@@ -66,7 +66,7 @@ export const prScale = stylex.defineConsts({
    *  standing summary card (its width plus its 12px gutter; the same sum as
    *  WS_SUMMARY_REVIEW_CANVAS_CLEARANCE). */
   overviewMax: "1120px",
-  canvasClearance: "calc(var(--spacing-summary-card) + 12px)",
+  canvasClearance: "calc(300px + 12px)",
   /** Where the file tree pins under the compact review toolbar. */
   fileTreeTop: "60px",
   /** The phone overview's title (Tailwind's `text-lg`, off the type roles:
@@ -124,7 +124,9 @@ export const prScale = stylex.defineConsts({
   /** The PR list's preview dialog on desktop. */
   previewHeight: "min(820px, 85vh)",
   previewWidth: "min(1280px, 92vw)",
-  summaryClearance: "calc(var(--spacing-summary-card) + 20px)",
+  /** The list beside a standing summary card: its 300px, its 12px gutter
+   *  and an 8px gap (summaryCard in lib/workspace.stylex.ts). */
+  summaryClearance: "calc(300px + 20px)",
 });
 
 /**

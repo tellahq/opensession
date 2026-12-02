@@ -113,6 +113,16 @@
 	   so the fill alone reads as lifted and the hairline is just an edge. Light
 	   is the case that needs its own pair, for the reason the composer states
 	   below — see the light block. */
+  /* The hairline ring in the elevation tiers (tokens.stylex.ts `elevation`).
+	   Resolved against --bg up front so a ring keeps one edge over both the
+	   page and a modal scrim: 14% light ink clears the raised surface in dark,
+	   light uses a quieter 5%. A surface can re-tint it in its own style. */
+  --smooth-ring-color: color-mix(in srgb, var(--text) 14%, var(--bg));
+  --smooth-ring-width: 1px;
+  /* The collapsed desktop sidebar's floating controls, which a header's
+	   title clears under window controls overlay (base-platform.css). The same
+	   148px as collapsedNav in lib/shell.stylex.ts. */
+  --collapsed-nav: 148px;
   --popup-surface: var(--control-surface);
   --popup-ring: var(--smooth-ring-color);
   /* A modal's edge, which is not a menu's. A menu floats over the page it
@@ -552,7 +562,7 @@
 	   quarter shapes, each the part of its corner square that the rounding
 	   takes away: a circle here, the squircle base-global.css swaps in
 	   where corner-shape is supported. */
-  --pane-r: var(--radius-tab);
+  --pane-r: calc(14px * var(--rf));
   --pane-corner-tl: radial-gradient(
     circle farthest-side at 100% 100%,
     transparent calc(100% - 0.5px),
@@ -612,6 +622,7 @@ html.desktop-shell {
    variable-driven, so redefining these ~15 core tokens re-themes it; the handful
    of hardcoded light-on-translucent spots get explicit overrides just below. */
 html[data-theme="light"] {
+  --smooth-ring-color: color-mix(in srgb, var(--text) 5%, var(--bg));
   /* Same four tiers as :root, stepping down from white instead of up from
 	   charcoal (L0 #ffffff → L1 -9 → L2 -15 → L3 -20). The steps are wider than
 	   dark's 6/10/13 because ink on white reads lighter than the same step of
