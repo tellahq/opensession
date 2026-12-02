@@ -127,6 +127,7 @@ import { ChannelCallButton } from "./ChannelCallButton";
 import { ChannelDetailsDialog, type DetailsTab } from "./ChannelDetailsDialog";
 import { ChannelComposer, type ComposerHandle } from "./ChannelComposer";
 import { EmojiPicker } from "./EmojiPicker";
+import { useDraftSync } from "../../lib/channel-drafts";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { ConversationGlyph, ConversationList } from "./ConversationList";
 import { ActivityPage } from "./ActivityPage";
@@ -911,6 +912,7 @@ export function ChannelsPage(props: {
   route: Extract<Route, { view: "channels" }>;
   navigate: Navigate;
 }) {
+  useDraftSync();
   return (
     <>
       <ChannelsPlace {...props} />
