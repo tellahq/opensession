@@ -756,8 +756,8 @@ function McpUsage({
   );
 }
 
-// Every line of text in a card is `text.itemTitle` (the sidebar's row
-// size); the figures are the dashboards' StatTile. A card pads by `space.s12`
+// A card's names and rows read at `text.body`, a row's source line under it
+// a step down at `text.itemTitle`; the figures are the dashboards' StatTile. A card pads by `space.s12`
 // and its rows and name by `space.s8`, so all text in a card shares one
 // inset.
 const styles = stylex.create({
@@ -834,7 +834,7 @@ const styles = stylex.create({
     paddingInlineStart: space.s8,
     paddingInlineEnd: space.s4,
     paddingBlock: space.s4,
-    fontSize: text.itemTitle,
+    fontSize: text.body,
     fontWeight: weight.strong,
     color: color.fg,
     cursor: "pointer",
@@ -867,7 +867,7 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.itemTitle,
+    fontSize: text.body,
     fontWeight: weight.regular,
     lineHeight: leading.title,
     color: color.fg,
@@ -876,19 +876,19 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.label,
+    fontSize: text.itemTitle,
     fontWeight: weight.regular,
     lineHeight: leading.title,
     color: color.faint,
   },
   quiet: {
-    fontSize: text.itemTitle,
+    fontSize: text.body,
     fontWeight: weight.regular,
     color: color.dim,
   },
   rowMeta: {
     flexShrink: 0,
-    fontSize: text.itemTitle,
+    fontSize: text.body,
     fontWeight: weight.regular,
     fontVariantNumeric: "tabular-nums",
     color: color.faint,
@@ -900,7 +900,7 @@ const styles = stylex.create({
     margin: 0,
     paddingInline: space.s8,
     paddingBlock: space.s8,
-    fontSize: text.itemTitle,
+    fontSize: text.body,
     fontWeight: weight.regular,
     color: color.faint,
   },

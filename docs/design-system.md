@@ -282,8 +282,8 @@ and keep the newest wording when a later ruling replaces an older one.
   across on a wide window, two on a narrower one, one on a phone. Its
   figures are the dashboards' `StatTile`s; each source is a `VizCard`
   whose name with a chevron opens its page, over rows that open the thing:
-  the title at `text.itemTitle` (the sidebar row size) over where it is
-  from in faint `text.label` (a pull request's repo and number, a
+  the title at `text.body` over where it is from a step down in faint
+  `text.itemTitle` (a pull request's repo and number, a
   meeting's channel), then who was there (`MeetingFaces`, shared with
   Meetings) and when. No tiles repeating the sidebar. (2026-12-02)
 - On a phone the app bar's Back steps from an open item to its list
