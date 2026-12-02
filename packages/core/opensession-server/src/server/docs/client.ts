@@ -7,7 +7,7 @@
 
 import { workerEntry } from "../../runner-host/exe";
 import { stateDir } from "../paths";
-import type { DocsAuthor } from "../../shared/docs/types";
+import type { DocsAuthor, DocsPagePin } from "../../shared/docs/types";
 import type { DocsService } from "./service";
 import type {
   DocsMethod,
@@ -164,9 +164,10 @@ class DocsWorkerClient {
     space: string,
     path: string,
     user: DocsAuthor,
+    pin?: DocsPagePin,
   ) {
     this.sockets.set(connId, socket);
-    this.post({ t: "collab-open", connId, space, path, user });
+    this.post({ t: "collab-open", connId, space, path, user, pin });
     this.refresh();
   }
 
@@ -208,8 +209,9 @@ export const docs = {
     space: string,
     path: string,
     user: DocsAuthor,
+    pin?: DocsPagePin,
   ) {
-    client().collabOpen(connId, socket, space, path, user);
+    client().collabOpen(connId, socket, space, path, user, pin);
   },
   collabMessage(connId: string, data: Uint8Array) {
     client().collabMessage(connId, data);

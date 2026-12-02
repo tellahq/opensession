@@ -1,6 +1,6 @@
 /** Messages between the gateway (docs/client.ts) and docs-worker.ts. */
 
-import type { DocsAuthor } from "../../shared/docs/types";
+import type { DocsAuthor, DocsPagePin } from "../../shared/docs/types";
 
 export const DOCS_METHODS = [
   "ensureSpace",
@@ -40,6 +40,7 @@ export type DocsWorkerRequest =
       space: string;
       path: string;
       user: DocsAuthor;
+      pin?: DocsPagePin;
     }
   | { t: "collab-msg"; connId: string; data: Uint8Array }
   | { t: "collab-close"; connId: string };

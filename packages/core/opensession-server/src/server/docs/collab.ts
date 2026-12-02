@@ -26,6 +26,7 @@ import {
   COLLAB_SYNC,
   type CollabControl,
   type DocsAuthor,
+  type DocsPagePin,
 } from "../../shared/docs/types";
 import {
   applyDocToYDoc,
@@ -41,6 +42,8 @@ import { merge3 } from "./merge";
 import type { DocsService } from "./service";
 
 const SAVE_DEBOUNCE_MS = 700;
+/** A pinned page's lookup raced a move: look again. */
+const RETRY = Symbol("docs-pin-retry");
 const SAVE_MAX_MS = 4_000;
 const ROOM_GRACE_MS = 30_000;
 /** Marks a transaction that came from the file, not from an editor. */
@@ -114,6 +117,9 @@ export class DocsCollab {
     string,
     { count: number; done: Promise<void>; release: () => void }
   >();
+  /** Moves and deletes begun, so a pinned open can tell whether one ran
+   *  while it looked its page up. */
+  private fenceCount = 0;
   /** Frames from editors waiting on a fenced page, by connection. */
   private readonly waiting = new Map<string, Uint8Array[]>();
 
@@ -134,6 +140,42 @@ export class DocsCollab {
       fence: (space, paths) => this.fence(space, paths),
       reserve: (space, paths) => this.reserve(space, paths),
     };
+  }
+
+  /**
+   * Where a pinned page is now, or null once it is gone. RETRY when a move
+   * or delete began during the lookup, whose answer may then be stale. A
+   * clean answer is only acted on in the tick it arrives, before any move
+   * can begin, so the room it opens is the pinned page: a later move fences
+   * that room and its editors follow.
+   */
+  private async pinned(
+    space: string,
+    pin: DocsPagePin,
+  ): Promise<string | null | typeof RETRY> {
+    // A move half done reads as neither place: wait until none runs.
+    for (let gates = this.spaceFences(space); gates.length;) {
+      await Promise.all(gates);
+      gates = this.spaceFences(space);
+    }
+    const began = this.fenceCount;
+    let located: string | null;
+    try {
+      located = await this.service.locate(space, pin.path, pin.version);
+    } catch {
+      located = null;
+    }
+    return began === this.fenceCount && !this.spaceFences(space).length
+      ? located
+      : RETRY;
+  }
+
+  /** The moves and deletes running in a space, as promises of their end. */
+  private spaceFences(space: string): Promise<void>[] {
+    const prefix = roomKey(space, "");
+    return [...this.pathFences]
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([, gate]) => gate.done);
   }
 
   // -------------------------------------------------------------------------
@@ -288,22 +330,45 @@ export class DocsCollab {
     else this.transport.send(conn.id, message);
   }
 
-  async open(connId: string, space: string, path: string, user: DocsAuthor) {
+  async open(
+    connId: string,
+    space: string,
+    requested: string,
+    user: DocsAuthor,
+    pin?: DocsPagePin,
+  ) {
     // A page being moved or deleted opens once that finishes: at its old
-    // path if the move failed, or not at all if it went.
-    const key = roomKey(space, path);
-    let early: Uint8Array[] = [];
-    if (this.pathFences.has(key)) {
-      this.waiting.set(connId, early);
-      for (
-        let gate = this.pathFences.get(key);
-        gate;
-        gate = this.pathFences.get(key)
-      )
-        await gate.done;
+    // path if the move failed, or not at all if it went. A pinned page is
+    // found again after every wait (see `pinned`).
+    let path = requested;
+    const early: Uint8Array[] = [];
+    this.waiting.set(connId, early);
+    for (;;) {
+      if (pin) {
+        const located = await this.pinned(space, pin);
+        if (this.waiting.get(connId) !== early) return; // Left while waiting.
+        if (located === RETRY) continue;
+        if (located === null) {
+          this.waiting.delete(connId);
+          this.transport.send(
+            connId,
+            control({
+              t: "error",
+              message:
+                "This page was deleted, moved out of this space, or replaced.",
+            }),
+          );
+          this.transport.close(connId, 4404, "not found");
+          return;
+        }
+        path = located;
+      }
+      const gate = this.pathFences.get(roomKey(space, path));
+      if (!gate) break;
+      await gate.done;
       if (this.waiting.get(connId) !== early) return; // Left while waiting.
-      this.waiting.delete(connId);
     }
+    this.waiting.delete(connId);
     const room = this.openRoom(space, path);
     const conn: Conn = {
       id: connId,
@@ -340,6 +405,9 @@ export class DocsCollab {
       connId,
       control({ t: "hello", epoch: String(metaOf(room.doc).get("epoch")) }),
     );
+    // A pinned page that moved since the client last saw it: it follows.
+    if (room.path !== requested)
+      this.transport.send(connId, control({ t: "moved", path: room.path }));
     const encoder = encoding.createEncoder();
     encoding.writeVarUint(encoder, COLLAB_SYNC);
     syncProtocol.writeSyncStep1(encoder, room.doc);
@@ -515,6 +583,7 @@ export class DocsCollab {
    * it would later save its stale snapshot over the moved edits).
    */
   reserve(space: string, paths: string[]): () => void {
+    this.fenceCount++;
     const keys = paths.map((path) => roomKey(space, path));
     for (const key of keys) {
       const gate = this.pathFences.get(key);

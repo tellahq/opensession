@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import useSWR from "swr";
 import { frontmatterValue } from "../../../shared/docs/markdown";
 import { pageTitle, TEAM_SPACE } from "../../../shared/docs/paths";
+import type { DocsPagePin } from "../../../shared/docs/types";
 import { locateDocsPage, useDocsTree } from "../../lib/api/docs";
 import { caretColor, type CollabStatus } from "../../lib/docs-collab";
 import { docsPageSession } from "../../lib/docs-page-session";
@@ -70,10 +71,13 @@ export function DocPageCard({
     },
   );
   if (!version) return <LivePageCard space={space} path={path} />;
-  if (located.data) return <LivePageCard space={space} path={located.data} />;
+  if (located.data)
+    return (
+      <LivePageCard space={space} path={located.data} pin={{ path, version }} />
+    );
   const missing =
     located.data === null
-      ? "This page was deleted or moved out of this space."
+      ? "This page was deleted, moved out of this space, or replaced."
       : located.error
         ? "Could not find this page."
         : null;
@@ -98,7 +102,17 @@ function spaceLabel(space: string): string {
 }
 
 /** The page, live: its own connection, shared with Docs. */
-function LivePageCard({ space, path }: { space: string; path: string }) {
+function LivePageCard({
+  space,
+  path,
+  pin,
+}: {
+  space: string;
+  path: string;
+  /** The page as the agent wrote it: the connection opens that page, also
+   *  on a reconnect, even if another took this path since the lookup. */
+  pin?: DocsPagePin;
+}) {
   const navigation = useNavigation();
   const userName = useCurrentUser();
   // Where the page is now. A rename or move while the card is open is
@@ -107,7 +121,7 @@ function LivePageCard({ space, path }: { space: string; path: string }) {
   const [current, setCurrent] = useState(path);
   // The same live connection the page in Docs uses, so the two never
   // disagree.
-  const session = docsPageSession(space, current);
+  const session = docsPageSession(space, current, pin);
   const { provider, generation, status, unsaved, synced, frontmatter, gone } =
     useSyncExternalStore(
       (changed) => session.subscribe(changed, setCurrent),

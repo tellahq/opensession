@@ -22,6 +22,7 @@ import {
   COLLAB_CONTROL,
   COLLAB_SYNC,
   type CollabControl,
+  type DocsPagePin,
 } from "../../shared/docs/types";
 import { BASE_PATH } from "./base";
 
@@ -71,6 +72,10 @@ export class DocsCollabProvider {
   constructor(
     readonly space: string,
     public path: string,
+    /** The page as it was written: every connect, reconnects included,
+     *  asks the server for that page wherever it is now, never a later
+     *  page at its path. */
+    public pin?: DocsPagePin,
   ) {
     this.doc = new Y.Doc();
     this.awareness = new awarenessProtocol.Awareness(this.doc);
@@ -116,6 +121,10 @@ export class DocsCollabProvider {
   private url(): string {
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
     const params = new URLSearchParams({ space: this.space, path: this.path });
+    if (this.pin) {
+      params.set("pinPath", this.pin.path);
+      params.set("pinVersion", this.pin.version);
+    }
     return `${proto}//${location.host}${BASE_PATH}/api/docs/collab?${params}`;
   }
 

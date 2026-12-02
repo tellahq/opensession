@@ -1150,8 +1150,9 @@ export class DocsService {
   /**
    * Where the page that was at `path` in commit `version` is now: followed
    * through every later rename and move on the checkout's history, or null
-   * once it went to the trash, left the space or was deleted. A page made
-   * later at the same path is a different page and never matches.
+   * once it went to the trash, left the space or was deleted, or when a
+   * commit left it unclear which file it became. A page made later at the
+   * same path is a different page and never matches.
    */
   async locate(
     space: string,
@@ -1173,7 +1174,8 @@ export class DocsService {
     if (had.code !== 0) return null;
     // The first-parent chain is this checkout's own line: merges of
     // commits pushed straight to the shared repository show as their diff
-    // against it, so their renames count too.
+    // against it, so their renames count too. Each commit starts with a
+    // \x01 field; its changes follow as NUL-separated status and paths.
     const { stdout } = await git(
       [
         "log",
@@ -1181,24 +1183,44 @@ export class DocsService {
         "--first-parent",
         "-m",
         "-M",
+        "-C",
         "--name-status",
         "-z",
-        "--format=",
+        "--format=%x01",
         `${version}..HEAD`,
       ],
       { cwd },
     );
-    const fields = stdout.split("\0").filter(Boolean);
-    for (let i = 0; i < fields.length;) {
-      const status = fields[i++].trim();
-      if (status.startsWith("R") || status.startsWith("C")) {
-        const from = fields[i++];
-        const to = fields[i++];
-        if (status.startsWith("R") && from === current) current = to;
-      } else {
-        const file = fields[i++];
-        if (file === current && status === "D") return null;
+    const commits: string[][] = [];
+    for (const field of stdout.split("\0")) {
+      if (field === "\x01") commits.push([]);
+      else if (field) commits.at(-1)?.push(field);
+    }
+    for (const fields of commits) {
+      let renamed: string | null = null;
+      let deleted = false;
+      let changed = false;
+      let copied = false;
+      for (let i = 0; i < fields.length;) {
+        const status = fields[i++].trim();
+        if (status.startsWith("R") || status.startsWith("C")) {
+          const from = fields[i++];
+          const to = fields[i++];
+          if (from !== current) continue;
+          if (status.startsWith("R")) renamed = to;
+          else copied = true;
+        } else if (fields[i++] === current) {
+          if (status === "D") deleted = true;
+          else changed = true;
+        }
       }
+      if (renamed) current = renamed;
+      else if (deleted) return null;
+      // Git saw the page copied and its path changed in one commit, which
+      // is what a move with a new page put at the old path looks like
+      // when the page is too small to read as rewritten. Either file may
+      // be the page now, so it is neither.
+      else if (copied && changed) return null;
     }
     if (current === TRASH_DIR || current.startsWith(`${TRASH_DIR}/`))
       return null;

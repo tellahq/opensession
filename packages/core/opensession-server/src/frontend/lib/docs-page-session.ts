@@ -1,5 +1,6 @@
 import { stringAttr, awarenessUser } from "./docs-editor/attrs";
 import { caretInk, DocsCollabProvider, type CollabStatus } from "./docs-collab";
+import type { DocsPagePin } from "../../shared/docs/types";
 
 /** Someone else on the page, for the faces in its header. */
 export interface DocsViewer {
@@ -56,7 +57,16 @@ export class DocsPageSession {
   constructor(
     readonly space: string,
     private initialPath: string,
+    private pin?: DocsPagePin,
   ) {}
+
+  /** Open this page as it was written from now on (see DocsPagePin), also
+   *  when it was first opened by its path alone. */
+  pinTo(pin: DocsPagePin) {
+    if (this.pin) return;
+    this.pin = pin;
+    if (this.snapshot.provider) this.snapshot.provider.pin = pin;
+  }
 
   /** The page's path now, which a move changes. */
   get path(): string {
@@ -109,7 +119,7 @@ export class DocsPageSession {
   }
 
   private connect(generation: number) {
-    const provider = new DocsCollabProvider(this.space, this.path);
+    const provider = new DocsCollabProvider(this.space, this.path, this.pin);
     const meta = provider.doc.getMap("meta");
     const readMeta = () =>
       this.update({
@@ -186,14 +196,20 @@ function viewersKey(viewers: DocsViewer[]): string {
  * The live session for a page: the one already showing it (also after it
  * moved there), or a new one that connects once something subscribes.
  */
-export function docsPageSession(space: string, path: string): DocsPageSession {
+export function docsPageSession(
+  space: string,
+  path: string,
+  pin?: DocsPagePin,
+): DocsPageSession {
   for (const session of sessions) {
-    if (!session.closed && session.space === space && session.path === path)
+    if (!session.closed && session.space === space && session.path === path) {
+      if (pin) session.pinTo(pin);
       return session;
+    }
     // One a render made but never showed holds nothing; let it go.
     if (session.idle) sessions.delete(session);
   }
-  const session = new DocsPageSession(space, path);
+  const session = new DocsPageSession(space, path, pin);
   sessions.add(session);
   return session;
 }
