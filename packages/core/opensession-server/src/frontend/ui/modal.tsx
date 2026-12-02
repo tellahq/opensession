@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { IconX } from "../components/icons";
+import { IconChevronLeft, IconX } from "../components/icons";
 import { cn } from "./cn";
 import { dialogText, SELECTABLE } from "./dialog-styles";
 import { focusStyles } from "./focus-styles";
@@ -349,6 +349,9 @@ const styles = stylex.create({
       },
     },
   },
+  // The close bubble's margins pull it into a header's right edge; the back
+  // bubble is placed by its bar instead.
+  back: { marginRight: space.s0, marginTop: space.s0 },
   footer: {
     marginTop: space.s8,
     display: "flex",
@@ -707,6 +710,29 @@ export function ModalCloseButton({ onClick }: { onClick: () => void }) {
       {...stylex.props(styles.close, focusStyles.ring)}
     >
       <IconX size={20} />
+    </button>
+  );
+}
+
+/** The close button's twin for a window's way back: the same round glass
+ *  bubble with a chevron, for the corner opposite the X. */
+export function ModalBackButton({
+  label,
+  onClick,
+}: {
+  /** Where it goes ("Preferences"), for its accessible name. */
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`Back to ${label}`}
+      title={`Back to ${label}`}
+      onClick={onClick}
+      {...stylex.props(styles.close, styles.back, focusStyles.ring)}
+    >
+      <IconChevronLeft size={20} />
     </button>
   );
 }

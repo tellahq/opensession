@@ -230,6 +230,21 @@ const styles = stylex.create({
     paddingBottom: space.s8,
     "::after": { insetInline: `calc(-1 * ${space.s16})` },
   },
+  contentHost: {
+    position: "relative",
+    display: "flex",
+    minWidth: 0,
+    minHeight: 0,
+    flex: "1 1 0%",
+  },
+  // Under the close button (layer.float), over the page it floats on.
+  backSlot: {
+    position: "absolute",
+    top: space.s0,
+    insetInline: space.s0,
+    zIndex: layer.sticky,
+    pointerEvents: "none",
+  },
   content: {
     display: "flex",
     minWidth: 0,
@@ -429,6 +444,10 @@ export const SETTINGS_PANEL = sx(styles.panel);
 export const SETTINGS_PANEL_CLOSING = sx(styles.panel, styles.panelClosing);
 /** Where the close button sits: the panel's top-right corner. */
 export const SETTINGS_CLOSE = sx(styles.close);
+/** The page column with its back bar: the scroller, and the slot over its
+ *  top a sub-page fills (ui/settings SettingsPageBack). */
+export const SETTINGS_CONTENT_HOST = sx(styles.contentHost);
+export const SETTINGS_BACK_SLOT = sx(styles.backSlot);
 
 /** Each group as a card on the desktop window's sunken page, as Granola does
  *  it. The phone sheet keeps its own plates. */
