@@ -51,6 +51,29 @@ describe("Button", () => {
     expect(html).toContain("button__styles.successStrong");
   });
 
+  test("a rendered element keeps its own handlers beside a trigger's", () => {
+    // A Tooltip or ContextMenu trigger renders the Button and hands it its own
+    // onClick. The element's must still run: the header's preview globe opens
+    // the Browser tab from its anchor's onClick, and lost it to the menu's.
+    const calls: string[] = [];
+    let onClick: (() => void) | undefined;
+    function Probe(props: {
+      onClick?: () => void;
+      children?: React.ReactNode;
+    }) {
+      onClick = props.onClick;
+      return <a href="https://example.test">{props.children}</a>;
+    }
+    renderToStaticMarkup(
+      <Button
+        onClick={() => calls.push("trigger")}
+        render={<Probe onClick={() => calls.push("own")} />}
+      />,
+    );
+    onClick?.();
+    expect(calls.sort()).toEqual(["own", "trigger"]);
+  });
+
   test("a trailing glyph does not cost the label its trim", () => {
     const html = renderToStaticMarkup(
       <Button trailing={<svg data-testid="arrow" />}>Review</Button>,

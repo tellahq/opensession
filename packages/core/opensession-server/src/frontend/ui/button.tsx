@@ -6,6 +6,7 @@ import type {
   StyleXArray,
   StyleXStyles,
 } from "@stylexjs/stylex";
+import { mergeProps } from "@base-ui/react/merge-props";
 import { cn } from "./cn";
 import {
   blur,
@@ -871,9 +872,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       // The caller's element is the more specific of the two, so its own
       // className lands last and wins the merge. `type="button"` is not
       // forced on: it means nothing on an anchor.
+      //
+      // Event handlers are chained, not overwritten. A trigger that renders
+      // this Button (a Tooltip, a ContextMenu) hands it its own onClick and
+      // pointer handlers, and a plain spread would drop the element's: the
+      // header's preview globe lost the click that opens the Browser tab and
+      // fell through to its href.
       const own = render.props;
       return React.cloneElement(render, {
-        ...rest,
+        ...mergeProps(own, rest),
         ...(busy ? { "aria-busy": true, "aria-disabled": true } : null),
         ...collapsedName,
         ref,
