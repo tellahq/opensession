@@ -109,8 +109,8 @@ export const catchUpScale = stylex.defineConsts({
   deckColumn: "640px",
 });
 
-/** Needs you: how tall one session's latest exchange stands before its card
- *  scrolls, so a long answer never pushes the next session off the page. */
+/** Needs you: where a thread's text starts inside its card, past the row's
+ *  16px inset, the 36px faces and their 8px gap (SessionThread). */
 export const needsYouScale = stylex.defineConsts({
-  exchangeMax: "min(60dvh, 480px)",
+  textInset: "60px",
 });
