@@ -272,8 +272,8 @@ export const appShellStyles = stylex.create({
    *
    * On phones it is a page pushed over the sidebar. `--pane-header-h` is how
    * much room the pane's own chrome (the docked tab strip, the transcript's
-   * top padding) leaves for the top bar: under a floating
-   * `.app-header-overlay` (home, a session) the bar covers the pane's first
+   * top padding) leaves for the top bar: under a floating bar
+   * (`.app[data-header-overlay]`: home, a session) it covers the pane's first
    * `--header-h` pixels; on every other route the bar stays in flow above
    * the pane, which already starts below it. `position: fixed` chrome inside
    * the pane is viewport-relative and keeps using `--header-h`.
@@ -292,7 +292,7 @@ export const appShellStyles = stylex.create({
       default: null,
       [media.phone]: {
         default: geometry.headerHeight,
-        ":is(.app:not(:has(.app-header-overlay)) *)": space.s0,
+        ":is(.app:not([data-header-overlay]) *)": space.s0,
       },
     },
     // `transform`, which is what the transition beside it names, and what
@@ -499,7 +499,7 @@ export const appShellStyles = stylex.create({
     "::after": {
       content: {
         default: '""',
-        ":is(.detail-pane:has(.session-tabs) *)": "none",
+        ":is(.detail-pane[data-session-tabs] *)": "none",
       },
       display: {
         default: null,

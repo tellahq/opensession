@@ -24,6 +24,7 @@ import {
 } from "../lib/api";
 import { stackLayersTopFirst, stackMergePlan } from "../lib/pr-stack";
 import { PR_WEBHOOK_FALLBACK_POLL_MS } from "../lib/poll";
+import { useAncestorFlag } from "../hooks/useAncestorFlag";
 import {
   useSessionGitResource,
   useSessionPrResource,
@@ -932,6 +933,17 @@ export function PrStatusBar({
     (headline.key === "clean" ||
       (!!git?.sharedCheckout && headline.key === "no-pr"));
 
+  // The summary card spaces the groups under its PR group off whether that
+  // group holds a band, and whether the band stands alone in it.
+  const [bandEl, setBandEl] = useState<HTMLDivElement | null>(null);
+  useAncestorFlag(bandEl, ".ws-summary-pr-group", "data-band");
+  useAncestorFlag(
+    bandEl,
+    ".ws-summary-pr-group",
+    "data-band-alone",
+    !loaded || statusRows.length === 0,
+  );
+
   // The strip still holds its place while the PR fetch runs (Kent: a topbar
   // that blinks in and out of existence shouldn't exist), so a session that
   // has a PR doesn't pop the bar in a GitHub round-trip late. Only when the
@@ -943,7 +955,10 @@ export function PrStatusBar({
       // No tone to paint yet, so the band holds its shape without a fill
       // rather than guessing a colour it may have to take back.
       return (
-        <div {...sx([wsSummary.band, wsBandMarker], WS_SUMMARY_BAND_HOOK)}>
+        <div
+          ref={setBandEl}
+          {...sx([wsSummary.band, wsBandMarker], WS_SUMMARY_BAND_HOOK)}
+        >
           <Skeleton label="Loading PR status">
             <div {...stylex.props(styles.summaryRow, styles.summaryRowLoading)}>
               {/* A round ghost mark in the status icon's place, drawn like a
@@ -1521,6 +1536,7 @@ export function PrStatusBar({
     );
     const primarySummary = (
       <div
+        ref={setBandEl}
         {...sx(
           [
             wsSummary.band,
