@@ -65,6 +65,7 @@ import { createGpuMcpServer } from "./gpu-mcp";
 import { createPortalsMcpServer } from "./portals-mcp";
 import { createChartsMcpServer } from "./charts-mcp";
 import { createChartMogulMcpServer } from "./chartmogul-mcp";
+import { createMcpAnalyticsMcpServer } from "./mcp-analytics-mcp";
 import { createRoadmapMcpServer } from "../agents/slack/roadmap-tools";
 import { createHtmlMcpServer } from "./html-mcp";
 import { createCommentsMcpServer } from "./comments-mcp";
@@ -612,6 +613,18 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
       "Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one).",
     note: "Read-only: every tool is a GET with the instance key, which the agent never sees. Interactive-only because revenue and customer names are company data.",
     build: () => createChartMogulMcpServer(),
+  },
+  {
+    name: "opensession-mcp-analytics",
+    summary: INTERNAL_MCP_CAPABILITIES["opensession-mcp-analytics"].summary,
+    source: "packages/core/opensession-server/src/server/mcp-analytics-mcp.ts",
+    wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
+    runClasses: ["interactive"],
+    condition:
+      "Only once the instance has a PostHog connection (the MCP analytics page in Library connects one).",
+    note: "Queries are read-only HogQL with the instance key, which the agent never sees. Saved charts land on the MCP analytics page; people add them to its dashboard. Interactive-only because product analytics are company data.",
+    build: () =>
+      createMcpAnalyticsMcpServer({ sessionId: SESSION_ID, user: USER }),
   },
   {
     name: "opensession-roadmap",

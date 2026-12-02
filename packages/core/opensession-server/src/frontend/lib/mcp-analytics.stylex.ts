@@ -9,6 +9,8 @@ export const mcpAnalyticsScale = stylex.defineConsts({
   /** The journey chart keeps its columns readable on a phone by scrolling
    *  sideways rather than squeezing six columns into 390px. */
   journeyMinWidth: "680px",
+  /** A table chart's narrowest column, before it scrolls sideways. */
+  tableCell: "64px",
   /** A tool row's figures, so they line up down the card. */
   figureColumn: "72px",
   /** The Ask bar's foot on a phone: 0.75rem, or the home indicator's inset. */

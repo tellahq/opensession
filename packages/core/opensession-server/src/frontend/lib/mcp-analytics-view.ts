@@ -400,7 +400,10 @@ export function suggestedQuestions(summary: McpAnalyticsSummary): string[] {
   const worst = [...summary.tools]
     .filter((t) => t.calls >= 20)
     .sort((a, b) => b.errors / b.calls - a.errors / a.calls)[0];
-  const questions = ["Which tools fail most often, and why?"];
+  const questions = [
+    "Which tools fail most often, and why?",
+    "Make a chart of sessions per client each day",
+  ];
   if (worst) questions.push(`Why does ${worst.tool} fail?`);
   questions.push(
     summary.tool
