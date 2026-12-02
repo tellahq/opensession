@@ -94,10 +94,8 @@ export const settingsShadow = stylex.defineConsts({
   swatchChecked: "0 0 0 2px var(--bg-raised), 0 0 0 4px var(--swatch)",
 });
 
-/** The Library catalog goes to two columns once its own box can hold them,
- *  and the override key. */
+/** The override key. */
 export const settingsMedia = stylex.defineConsts({
-  libraryWide: "@container (width >= 560px)",
   /**
    * An at-rule every width matches. A page that restyles a primitive it does
    * not own (SettingCard, SettingsHint, Input...) and sets a property the
