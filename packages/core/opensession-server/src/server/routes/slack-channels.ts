@@ -2892,10 +2892,14 @@ async function demoReaction(
 
 /** Search over the demo's in-memory conversations. */
 function demoSearch(query: string, sort: "score" | "timestamp") {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  // Slack's in:#name keeps to one channel.
+  const scope = terms.find((term) => term.startsWith("in:#"))?.slice(4);
+  const words = terms.filter((term) => !term.startsWith("in:#"));
   const conversations = demoConversations().conversations;
   const results = [];
   for (const conversation of conversations) {
+    if (scope && conversation.name.toLowerCase() !== scope) continue;
     const history = demoHistory(conversation.id);
     const threads = [...demoHistories.entries()].filter(([key]) =>
       key.startsWith(`${conversation.id}:`),

@@ -120,6 +120,7 @@ import {
   IconShare,
   IconPin,
   IconPeople,
+  IconSearch,
   IconX,
 } from "../icons";
 import { ChannelCallButton } from "./ChannelCallButton";
@@ -156,6 +157,7 @@ const MORE_GLYPH = <IconDotsVertical size={22} />;
 const PIN_GLYPH = <IconPin size={22} />;
 const DOWN_GLYPH = <IconArrowDown size={20} />;
 const UP_GLYPH = <IconArrowUp size={20} />;
+const SEARCH_GLYPH = <IconSearch size={20} />;
 
 function MessageList({
   state,
@@ -1380,6 +1382,20 @@ function ConversationView({
                       <IconLink size={20} />
                       <Menu.Label>Copy link</Menu.Label>
                     </Menu.Item>
+                    {isChannel && info?.name && (
+                      <Menu.Item
+                        onClick={() =>
+                          navigate({
+                            view: "channels",
+                            page: "search",
+                            query: `in:#${info.name}`,
+                          })
+                        }
+                      >
+                        {SEARCH_GLYPH}
+                        <Menu.Label>Search in channel</Menu.Label>
+                      </Menu.Item>
+                    )}
                     <Menu.Item
                       onClick={() => openConversationInSlack(channelId)}
                     >

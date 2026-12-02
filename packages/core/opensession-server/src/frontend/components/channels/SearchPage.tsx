@@ -38,6 +38,8 @@ const SEARCH_GLYPH = <IconSearch size={22} />;
  * Matches are grouped by conversation, best first or newest first, and each
  * opens its conversation (or thread) at the message.
  */
+const ONLY_SCOPE = /^in:\S+$/;
+
 export function SearchPage({
   query,
   navigate,
@@ -113,7 +115,13 @@ export function SearchPage({
         aria-label="Search Slack"
         placeholder="Search messages"
         value={draft}
-        autoFocus={!query}
+        // Opened from a conversation as just "in:#name": its latest
+        // messages show, and the field waits for the words to look for.
+        autoFocus={!query || ONLY_SCOPE.test(query)}
+        onFocus={(event) => {
+          const end = event.currentTarget.value.length;
+          event.currentTarget.setSelectionRange(end, end);
+        }}
         enterKeyHint="search"
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
