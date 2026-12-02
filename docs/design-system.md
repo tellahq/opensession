@@ -41,8 +41,9 @@ its odd values. A rule in a document does not stop that. A type does.
    counts any other z-index of 10 or more.
    Motion is named the same way: `motion.micro/standard/long`, `motion.ease`,
    `motion.pressScale` (a control), `material.pressScale` (a card), the
-   desk's pop, and named keyframes in `base-keyframes.css`. Every spinner is
-   the `Spinner` primitive, one turn a second, reduced motion included.
+   desk's pop, and `stylex.keyframes` beside the component that runs them.
+   Every spinner is the `Spinner` primitive, one turn a second, reduced
+   motion included.
    Radius is the `--rf` scale (`radius.xs` to `radius.xxl`, `control`,
    `popup`) plus named shapes: `radius.capsule` (a squircled pill),
    `composer`, `sheet`, the new layout's round, unscaled `tab`, and `pane`,

@@ -15,7 +15,7 @@ import {
   tint,
   weight,
 } from "../ui/tokens.stylex";
-import { paneScale } from "./shell.stylex";
+import { chromeMaterial, paneScale, platform } from "./shell.stylex";
 import { panelGapScale } from "./pane-gap.stylex";
 
 /**
@@ -32,17 +32,15 @@ import { panelGapScale } from "./pane-gap.stylex";
  * Class names that stay on the markup as bare hooks, because things outside
  * this file name them:
  *
- *   · `app-body` + `sidebar-collapsed` / `mobile-detail`: base-platform.css
- *     hides the WCO nav pane and insets the session header from the
- *     collapsed sidebar's floating controls; the app body also carries the
- *     same state as `data-*` attributes for StyleX (`appBodyMarker`);
- *   · `detail-pane`: the same base-platform.css rules, and DETAIL_TOPBAR's
- *     divider, which stands down while a tab strip is in the pane;
- *   · `detail-topbar` / `detail-topbar-title`: base-platform.css insets the
- *     title past the traffic lights while the desktop sidebar is collapsed,
- *     a rule about a platform state. The title row also wears `wco-chrome`,
- *     the one name that makes a top-of-pane row draggable in the desktop
- *     shell.
+ *   · `app-body` + `sidebar-collapsed`: the platform conditions below
+ *     (`:is(html.wco .app-body.sidebar-collapsed *)`) and the floating nav
+ *     cluster read them; the app body also carries the same state as
+ *     `data-*` attributes for StyleX (`appBodyMarker`);
+ *   · `detail-pane`: the floating nav cluster (TitleBar) shows only inside
+ *     it, and DETAIL_TOPBAR's divider stands down while a tab strip is in
+ *     the pane;
+ *   · `wco-chrome`: the one name that makes a top-of-pane row draggable in
+ *     the desktop shell (base-platform.css).
  */
 
 /* `stylex.when.ancestor(..., appBodyMarker)` below reads the app body's
@@ -91,14 +89,70 @@ export const appShellStyles = stylex.create({
     flex: 1,
     position: { default: null, [media.phone]: "relative" },
     overflow: { default: null, [media.phone]: "hidden" },
+    // Over the desktop shell's native backdrop the body owns the material
+    // behind the sidebar and the window row. Until the app has something to
+    // draw (`app-ready`, set as the launch splash comes down) it stays
+    // opaque, or the desktop shows through where the window should be.
+    // Glass keeps only a trace of the grey under its thinned chrome there.
     backgroundColor: {
       default: color.sidebar,
       [media.phone]: color.page,
+      [media.desktop]: {
+        default: color.sidebar,
+        ":is(html.material-backdrop:not(.app-ready) *)": color.sidebar,
+        ":is(html.material-backdrop.app-ready:not([data-material=glass]) *)": {
+          default: chromeMaterial.backdropFill,
+          [media.reducedTransparency]: color.sidebar,
+        },
+        ":is(html.material-backdrop.app-ready[data-material=glass] *)":
+          chromeMaterial.backdropGlassFill,
+      },
     },
+    // Glass: the tinted chrome, fixed to the window so the body and the
+    // window row read as one sheet.
     backgroundImage: {
       default: null,
-      [media.desktop]:
-        "linear-gradient(var(--sidebar-material), var(--sidebar-material))",
+      ":is(html[data-material=glass] *)": chromeMaterial.glassChrome,
+      [media.desktop]: {
+        default:
+          "linear-gradient(var(--sidebar-material), var(--sidebar-material))",
+        ":is(html[data-material=glass] *)": chromeMaterial.glassChrome,
+        ":is(html.material-backdrop:not(.app-ready):not([data-material=glass]) *)":
+          "none",
+        ":is(html.material-backdrop.app-ready:not([data-material=glass]) *)": {
+          default: chromeMaterial.backdropSheen,
+          [media.reducedTransparency]: "none",
+        },
+      },
+    },
+    backgroundAttachment: {
+      default: null,
+      ":is(html[data-material=glass] *)": "fixed",
+    },
+    // Glass: the workspace panel's shadow on the chrome. The panel clips
+    // what is inside it and carries the window row above its top edge, so it
+    // cannot cast its own; a layer anchored to it, just under it, does. It
+    // covers the panel from the row's foot (or its own top, with no row) and
+    // paints only outside itself. Without anchor positioning it draws
+    // nothing.
+    "::after": {
+      content: {
+        default: null,
+        [media.desktop]: {
+          default: null,
+          ":is(html[data-material=glass] *):has(> [data-minibar])": '""',
+        },
+      },
+      position: "fixed",
+      zIndex: chromeMaterial.paneShadowLayer,
+      pointerEvents: "none",
+      top: chromeMaterial.paneShadowTop,
+      right: chromeMaterial.paneShadowRight,
+      bottom: chromeMaterial.paneShadowBottom,
+      left: chromeMaterial.paneShadowLeft,
+      borderRadius: paneScale.radius,
+      ["cornerShape"]: "var(--cs)",
+      boxShadow: chromeMaterial.paneShadow,
     },
   },
 
@@ -141,6 +195,15 @@ export const appShellStyles = stylex.create({
    */
   workspace: {
     position: "relative",
+    // Glass: the workspace panel's own shadow is a layer on the app body
+    // anchored to it (`body`'s `::after`).
+    anchorName: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        ":is(html[data-material=glass] [data-minibar] ~ *)": "--glass-pane",
+      },
+    },
     zIndex: {
       default: layer.shellPane,
       // An open media viewer lifts the session input above its scrim,
@@ -373,11 +436,35 @@ export const appShellStyles = stylex.create({
       ":is(html.material-backdrop *)": color.transparent,
       ":is([data-in-panel])": color.transparent,
     },
+    // Glass paints the chrome here too, unless the row is a page's own
+    // title inside the panel. Over the native backdrop it paints nothing of
+    // its own, or it would double over the body behind it.
+    backgroundImage: {
+      default: null,
+      ":is(html[data-material=glass] *):not([data-in-panel])":
+        chromeMaterial.glassChrome,
+      [media.desktop]: {
+        default: null,
+        ":is(html.material-backdrop[data-material=glass] *)": "none",
+      },
+    },
+    backgroundAttachment: {
+      default: null,
+      ":is(html[data-material=glass] *):not([data-in-panel])": "fixed",
+    },
+    // The window row is what the panel hangs from: its shadow starts here.
+    anchorName: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        ":is(html[data-material=glass] *):not([data-in-panel])": "--glass-row",
+      },
+    },
   },
   /** The strip's share of the row, which brings its own room at each end.
    *  With the sidebar collapsed the floating re-open control sits over the
    *  row's first 40px; the desktop shell adds its navigation cluster there
-   *  (base-platform.css). A variable because a split's left strip takes it
+   *  (below). A variable because a split's left strip takes it
    *  out of its own width (SplitTabRow). */
   paneTopRowTabs: {
     display: "flex",
@@ -388,6 +475,9 @@ export const appShellStyles = stylex.create({
       default: space.s0,
       [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
         space.s40,
+      // In the desktop shell it also clears what the minibar leaves of the
+      // traffic lights, then the floating controls.
+      ":is(html.wco .app-body.sidebar-collapsed *)": platform.tabsInsetMinibar,
     },
     paddingLeft: "var(--tabs-inset)",
   },
@@ -403,9 +493,27 @@ export const appShellStyles = stylex.create({
       [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
         paneScale.reopenTopNew,
     },
-    left: space.s8,
+    // The open sidebar's brand row clears the traffic lights the same way,
+    // so collapsing does not move the panel icon sideways. Beside the
+    // minibar only what it leaves of them.
+    left: {
+      default: space.s8,
+      ":is(html.wco *):not(:is([data-minibar] ~ * *))": platform.reopenLeft,
+      ":is(html.wco [data-minibar] ~ * *)": platform.reopenLeftMinibar,
+    },
     zIndex: layer.float,
     display: "none",
+    // A sibling of the draggable header, not inside it, so it opts out of
+    // the window's drag region itself.
+    WebkitAppRegion: {
+      default: null,
+      ":is(html:is(.wco, .desktop-shell) *)": "no-drag",
+    },
+    appRegion: {
+      default: null,
+      ":is(html:is(.wco, .desktop-shell) *)": "no-drag",
+    },
+    ["cornerShape"]: "var(--cs)",
   },
   reopenShown: {
     display: { default: "none", [media.desktop]: "inline-flex" },
@@ -552,11 +660,22 @@ export const appShellStyles = stylex.create({
         [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
           paneScale.collapsedNav,
       },
+      // In the desktop shell the pane starts under the traffic lights.
+      ":is(html.wco .app-body.sidebar-collapsed *):not(:is([data-minibar] ~ * *))":
+        platform.collapsedInset,
+      ":is(html.wco .app-body.sidebar-collapsed [data-minibar] ~ * *)":
+        platform.collapsedInsetMinibar,
     },
     backgroundColor: {
       default: color.page,
       [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
         color.transparent,
+    },
+    // In the window row its controls keep to the traffic lights' line,
+    // `--row-drop` below the row's middle in the desktop shell.
+    paddingTop: {
+      default: null,
+      ":is([data-pane-top-row] *)": platform.rowDrop,
     },
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
@@ -639,6 +758,47 @@ export const PAGE_VIEWS: ReadonlySet<Route["view"]> = new Set<Route["view"]>([
 /** AppContent's own boxes: the boot screen, the session column, the
  *  inline new-session card and the phone's floating +. */
 export const appContentStyles = stylex.create({
+  /** The app root under the boot overlays. Over the desktop shell's native
+   *  backdrop it stays clear so the material shows, opaque until the app is
+   *  ready (or for reduced transparency), and blurs as a palette opens
+   *  (the blur itself is in base-platform.css, keyed on the palette). */
+  app: {
+    display: "flex",
+    flexDirection: "column",
+    height: "100%",
+    backgroundColor: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        ":is(html.material-backdrop *)": {
+          default: color.transparent,
+          [media.reducedTransparency]: color.sidebar,
+        },
+        ":is(html.material-backdrop:not(.app-ready) *)": color.sidebar,
+      },
+    },
+    transitionProperty: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        ":is(html.material-backdrop *)": "filter",
+      },
+    },
+    transitionDuration: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        ":is(html.material-backdrop *)": motion.micro,
+      },
+    },
+    transitionTimingFunction: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        ":is(html.material-backdrop *)": motion.easeOut,
+      },
+    },
+  },
   /** Before the app has anything to show: a full-height centred message. */
   boot: {
     display: "flex",

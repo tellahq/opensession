@@ -18,13 +18,10 @@
  * Three class names stay on the markup as bare hooks with no styling of their
  * own, because things outside this family name them:
  *
- *   · `viewer-header` — base-platform.css insets the row past the traffic
- *     lights and the floating nav cluster when the desktop sidebar is
- *     collapsed (`html.wco .app-body.sidebar-collapsed .viewer-header`), a rule
- *     about an element in a platform state. base-global.css sizes the row's
- *     controls in the new layout, a reach into buttons other components
- *     render. Dragging the window by the row comes from `wco-chrome` beside
- *     it, the one name every top-of-pane row wears;
+ *   · `viewer-header` — base-global.css sizes the row's controls in the new
+ *     layout, a reach into buttons other components render. Dragging the
+ *     window by the row comes from `wco-chrome` beside it, the one name
+ *     every top-of-pane row wears;
  *   · `viewer-header-actions` — lib/pr-tone-classes.ts spaces the PR chip off
  *     the row with `[.viewer-header-actions_&]:mx-1.5`, and base-global.css
  *     gives the row's buttons their phone touch target;
@@ -60,6 +57,7 @@ import {
   viewerMedia,
   viewerScrim,
 } from "./viewer.stylex";
+import { platform } from "./shell.stylex";
 
 /* ── Ancestor conditions ────────────────────────────────────────────────── */
 
@@ -137,10 +135,25 @@ const styles = stylex.create({
         [COLLAPSED_ALONE]: viewerHeader.collapsedNav,
       },
       [media.phone]: { default: space.s16, [IN_APP_HEADER]: 0 },
+      // In the desktop shell the pane starts under the traffic lights, so a
+      // collapsed sidebar's header clears them too (what the minibar leaves
+      // of them); beside a tab strip the strip has already cleared them.
+      ":is(html.wco .app-body.sidebar-collapsed *):not(:is([data-minibar] ~ * *)):not(:is([data-pane-top-row-tabs] ~ * *))":
+        platform.collapsedInset,
+      ":is(html.wco .app-body.sidebar-collapsed [data-minibar] ~ * *):not(:is([data-pane-top-row-tabs] ~ * *))":
+        platform.collapsedInsetMinibar,
+      ":is(html.wco .app-body.sidebar-collapsed [data-pane-top-row-tabs] ~ * *)":
+        space.s8,
     },
     paddingBlock: {
       default: null,
       [media.phone]: { default: null, [IN_APP_HEADER]: 0 },
+    },
+    // In the window row its controls keep to the traffic lights' line,
+    // `--row-drop` below the row's middle in the desktop shell.
+    paddingTop: {
+      default: null,
+      ":is([data-pane-top-row] *)": platform.rowDrop,
     },
   },
 

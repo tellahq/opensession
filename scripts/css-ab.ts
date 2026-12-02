@@ -372,7 +372,7 @@ const rootSel = flag("root");
 if (!label || !rootSel) {
   console.error(
     "usage: bun scripts/css-ab.ts <label> --root '<selector>' [--hover='<selector>'] [--freeze]\n" +
-      "                            [--views 719,720,1440] [--snaps <dir>]\n" +
+      "                            [--views 719,720,1440] [--snaps <dir>] [--init '<js>'] [--path /route]\n" +
       "       bun scripts/css-ab.ts --selftest --root '<selector>'   # do this before trusting a 0",
   );
   process.exit(2);
@@ -385,6 +385,10 @@ const hoverSel = flag("hover");
  *  so a change to the animation itself stops being visible — leave it off
  *  unless the noise floor says otherwise. */
 const freeze = argv.includes("--freeze");
+/** Script run at document start, before the app: puts the page in a state a
+ *  plain browser never reaches, such as the desktop shell's `html.wco
+ *  desktop-shell material-backdrop` classes or a stored Glass preference. */
+const init = flag("init");
 
 /**
  * Chrome resolves ~546 longhands per element, and a real page is thousands of
@@ -529,7 +533,8 @@ try {
         `try { localStorage.setItem('opensession-theme', ${JSON.stringify(theme)}); } catch (e) {}` +
         (freeze
           ? `document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(FREEZE)}; document.head.appendChild(s); });`
-          : ""),
+          : "") +
+        (init ? `\n;${init}` : ""),
     });
     for (const [vname, w, h] of VIEWS) {
       await send("Emulation.setDeviceMetricsOverride", {

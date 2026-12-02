@@ -490,6 +490,26 @@ export const shadow = stylex.defineConsts({
  * fill, because a custom property defined on <html> resolves its var()s
  * there: `--glass-glow` is only the strength, 0% when flat.
  */
+/** A dashboard card under Glass (Card `surface="dashboard"`): the
+ *  composer's paper, thinner, and a softer shadow, since a page holds a dozen
+ *  of them. The dots on a chart ring in the same paper (`--viz-card-fill`). */
+export const glassCard = stylex.defineConsts({
+  fill: "var(--composer-surface)",
+  paper:
+    "color-mix(in srgb, var(--composer-surface) var(--glass-card-alpha), transparent)",
+  sheen: "var(--glass-composer-sheen)",
+  shadow: "var(--glass-card-shadow)",
+});
+
+/** The place you are in, under Glass: the selected sidebar row or tool row
+ *  stands up off the chrome as a plate rather than sitting in a grey wash.
+ *  A translucent white in dark, which takes the chrome's colour under it. */
+export const glassRow = stylex.defineConsts({
+  plate: "var(--glass-row-plate)",
+  gloss: "var(--glass-control-gloss)",
+  shadow: "var(--glass-control-shadow)",
+});
+
 export const material = stylex.defineConsts({
   /** Light caught on a filled plate: primary, send, stop, a switch that is
    *  on. Flat keeps the plate's quiet sheen. */
@@ -1046,6 +1066,12 @@ export const media = stylex.defineConsts({
   /** Where a two-column form folds to one. */
   small: "@media (width < 40rem)",
   reducedMotion: "@media (prefers-reduced-motion: reduce)",
+  /** Someone who asked for solid surfaces over see-through ones. */
+  reducedTransparency: "@media (prefers-reduced-transparency: reduce)",
+  /** The installed phone app (a home-screen PWA). */
+  standalonePhone: "@media (display-mode: standalone) and (max-width: 720px)",
+  /** Motion that only plays for someone who has not asked for less. */
+  motionOk: "@media (prefers-reduced-motion: no-preference)",
   /** A strip that is itself a size container (`containerType: inline-size`)
    *  narrower than its actions' labels: Button `collapseLabel` folds to its
    *  icon here (the PR bar's strip). */

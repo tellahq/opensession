@@ -191,7 +191,7 @@ export function useTranscriptReaderLayout({
   // re-rendering on each draft line: the scroll padding can then clear the
   // whole composer instead of assuming the resting one-row pill.
   // The value goes on the scroller itself, the only reader, and the property
-  // is registered non-inherited (base-keyframes.css). Changing an inherited
+  // is registered non-inherited (base-properties.css). Changing an inherited
   // custom property restyles every transcript node, and this runs in the
   // mount commit right before relayout forces style, so on a session switch
   // that was a second full style recalc of the new transcript.

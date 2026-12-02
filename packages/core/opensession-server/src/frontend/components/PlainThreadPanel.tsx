@@ -34,11 +34,7 @@ import { SendButton } from "../ui/send-button";
 import { composer } from "../ui/composer-styles";
 import { PLAIN_WORKSPACE_ID, PRODUCT_NAME } from "../lib/brand";
 import { PlainStatusBadge } from "./PlainStatusBadge";
-import {
-  composerBox,
-  composerBoxExpanded,
-  composerBoxMinimized,
-} from "../lib/composer-classes";
+import { composerBoxStyles } from "../lib/composer-classes";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { noAutofill } from "../lib/composer-autofill";
 import { noteSurface } from "../lib/tinted-surface";
@@ -988,11 +984,14 @@ export function PlainReplyBox({
     <div
       className={cn(
         "composer",
-        classString(styles.shrink0),
-        composerBox,
-        minimized
-          ? cn("composer-min", composerBoxMinimized)
-          : cn(composerBoxExpanded, classString(styles.replyBoxOpen)),
+        minimized && "composer-min",
+        stylex.props(
+          styles.shrink0,
+          composerBoxStyles.box,
+          minimized ? composerBoxStyles.minimized : composerBoxStyles.expanded,
+          !minimized && styles.replyBoxOpen,
+          composerBoxStyles.material,
+        ).className,
         className,
       )}
       style={noteStyle}

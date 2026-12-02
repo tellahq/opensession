@@ -125,8 +125,8 @@ export const prBarStyles = stylex.create({
    *  so the actions can drop their labels when the panel is dragged narrow:
    *  the panel is resizable, so its width is not a function of the viewport.
    *
-   *  The markup keeps the bare `pr-bar` class as a hook (base-platform.css
-   *  names it), and where the strip tops a pane it also wears `wco-chrome`,
+   *  The markup keeps the bare `pr-bar` class as a hook, and where the
+   *  strip tops a pane it also wears `wco-chrome`,
    *  which makes the row draggable in the desktop shell. */
   bar: {
     containerType: "inline-size",

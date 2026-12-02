@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { MOBILE_BACK } from "../lib/app-header-classes";
 import { VIEWER_HEADER_ACTIONS } from "../lib/session-viewer-classes";
 import { readBaseCss } from "./base-css-test-support";
 
@@ -11,11 +10,8 @@ test("installed phone header controls use larger foreground icons", async () => 
   const mediaEnd = css.indexOf("\n}\n", mediaStart) + 3;
   const standalonePhone = css.slice(mediaStart, mediaEnd);
 
-  expect(MOBILE_BACK).toContain("pwa-header-back");
   expect(VIEWER_HEADER_ACTIONS).toContain("pwa-header-actions");
-  expect(standalonePhone).toContain(".app .pwa-header-back");
   expect(standalonePhone).toContain(".app .pwa-header-actions button");
   expect(standalonePhone).toContain("color: var(--text)");
-  expect(standalonePhone).toContain("width: 34px");
   expect(standalonePhone).toContain("width: 25px");
 });

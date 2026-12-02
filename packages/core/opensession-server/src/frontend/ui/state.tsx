@@ -76,6 +76,11 @@ const ink = (c: string, pct: number) =>
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
+// A ghost holds its place before it shows itself: `both` keeps it at 0%
+// opacity through the delay, so the shape reserves its height from the first
+// paint and only a wait long enough to notice ever shows it.
+const ghostIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
+
 // A page's empty sheets arrive as one stack and fan apart, so the picture
 // lands as a small gesture rather than appearing whole.
 const fanBack = stylex.keyframes({
@@ -373,7 +378,7 @@ const styles = stylex.create({
   // The delay sits on the outside and the breath on the inside: both
   // animate opacity, so they cannot share an element.
   ghostFrame: {
-    animationName: "ghost-in",
+    animationName: ghostIn,
     animationDuration: motion.standard,
     animationTimingFunction: motion.ease,
     animationDelay: motion.ghostDelay,
@@ -800,7 +805,7 @@ export function LoadingState({
  * The hold-back is the part worth stating. Most of what these stand in for
  * arrives fast enough that a placeholder would flash and go, which is more
  * distracting than the gap it filled, so only a wait long enough to notice
- * gets stood in for. It is spelled as a delayed CSS fade (`ghost-in`, base.css)
+ * gets stood in for. It is spelled as a delayed CSS fade (`ghostIn`)
  * rather than a mounted-later component, which is what keeps the shape in
  * layout from the first paint: the height is reserved while the ghost is still
  * invisible, so real rows replace it in place instead of dropping the page

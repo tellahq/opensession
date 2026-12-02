@@ -276,3 +276,69 @@ export const bubbleScale = stylex.defineConsts({
 
 /** On the minibar tile a bubble sits in: its hover, press and open state. */
 export const bubbleHostMarker = stylex.defineMarker();
+
+/**
+ * The desktop shell and the Window Controls Overlay: where the window's
+ * traffic lights sit (`env(titlebar-area-x)`, their right edge on macOS, 0
+ * in fullscreen or with the controls on the right) and what clears them.
+ * Read under `html.wco` / `html.desktop-shell` conditions.
+ */
+export const platform = stylex.defineConsts({
+  /** The re-open control clears the lights, as the brand row does. */
+  reopenLeft: "max(env(titlebar-area-x, 78px), 8px)",
+  /** Beside the minibar, which already covers 52px of the lights. */
+  reopenLeftMinibar: "max(calc(env(titlebar-area-x, 78px) - 52px), 8px)",
+  /** The floating back/forward cluster: past the re-open control. */
+  navLeft: "50px",
+  navLeftWco: "calc(env(titlebar-area-x, 78px) + 42px)",
+  navLeftMinibar: "calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 42px)",
+  navTop: "calc((var(--desktop-header-h) - 30px + var(--row-drop, 0px)) / 2)",
+  /** A header with the sidebar collapsed clears the lights and the
+   *  floating controls. */
+  collapsedInset: "calc(env(titlebar-area-x, 78px) + var(--collapsed-nav))",
+  collapsedInsetMinibar:
+    "calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + var(--collapsed-nav))",
+  /** A tab strip leading the collapsed row clears the floating controls. */
+  tabsInsetMinibar: "calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 132px)",
+  /** The media lightbox's top bar beside the window controls. */
+  lightboxBarLeft: "max(16px, calc(env(titlebar-area-x, 78px) + 8px))",
+  /** The titlebar row a modal keeps clear of. */
+  headerHeight: "var(--desktop-header-h)",
+  /** The pane row's labels sit this far below its middle in the shell. */
+  rowDrop: "var(--row-drop, 0px)",
+});
+
+/**
+ * The window's material: the macOS shell's native backdrop
+ * (`html.material-backdrop`) and the Glass style's tinted chrome
+ * (`html[data-material="glass"]`, styles/base-material.css defines the
+ * `--glass-*` values these read).
+ */
+export const chromeMaterial = stylex.defineConsts({
+  /** The sidebar colour at 88% over the native backdrop, with its sheen. */
+  backdropSheen:
+    "linear-gradient(180deg, var(--sidebar-material-sheen), transparent 180px), none",
+  backdropFill: "var(--sidebar-material)",
+  /** Glass, over the native backdrop: most of the solid grey goes. */
+  backdropGlassFill: "color-mix(in srgb, var(--sidebar-bg) 35%, transparent)",
+  /** Glass's grain over its tinted gradient. */
+  glassChrome: "var(--glass-grain), var(--glass-chrome)",
+  /** The workspace panel's shadow on the chrome (anchored, see the shell). */
+  paneShadow: "var(--glass-pane-shadow)",
+  paneShadowTop: "anchor(--glass-row bottom, anchor(--glass-pane top))",
+  paneShadowRight: "anchor(--glass-pane right)",
+  paneShadowBottom: "anchor(--glass-pane bottom)",
+  paneShadowLeft: "anchor(--glass-pane left)",
+  paneShadowLayer: "calc(var(--layer-shell-pane) - 1)",
+  /** The side panel under Glass: its seam starts under the window row,
+   *  and below the row it takes the panel's tinted surface. */
+  panelImages:
+    "linear-gradient(var(--divider), var(--divider)), linear-gradient(transparent calc(var(--desktop-header-h) - 1px), var(--panel-surface) 0)",
+  panelPosition: "left 0 top var(--desktop-header-h), 0% 0%",
+  panelSize: "1px 100%, auto",
+  panelRepeat: "no-repeat, repeat",
+  panelBox: "border-box, border-box",
+  /** Its tab strip runs over the panel's (transparent) left border too, or
+   *  the card shows through as a sliver in the row. */
+  panelTabsBleed: "-1px",
+});

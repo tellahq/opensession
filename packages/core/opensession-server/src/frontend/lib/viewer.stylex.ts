@@ -71,8 +71,8 @@ export const clearance = stylex.defineConsts({
 /** The session header row and the quick-reply row under the composer. */
 export const viewerHeader = stylex.defineConsts({
   /** The collapsed desktop sidebar's floating nav cluster, which the row
-   *  starts past (`--spacing-collapsed-nav`; base-platform.css adds the
-   *  window controls' width to it). */
+   *  starts past (`--spacing-collapsed-nav`; in the desktop shell the
+   *  window controls' width is added to it, lib/shell.stylex.ts). */
   collapsedNav: "148px",
   /** The new layout's 40px window row holds 30px controls. */
   newLayoutControl: "30px",
@@ -165,7 +165,6 @@ export const notice = stylex.defineConsts({
   cardFill: "var(--composer-surface)",
   cardEdge: "var(--composer-border)",
   cardShadowPhone: "var(--composer-shadow)",
-  cardInName: "update-toast-in",
 });
 
 /** A session voice call: its orb, and the floating dock that carries it

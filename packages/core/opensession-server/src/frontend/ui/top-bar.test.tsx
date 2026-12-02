@@ -60,7 +60,8 @@ test("floating controls reuse application mobile chrome", () => {
     </>,
   );
 
-  expect(html).toContain("pwa-header-back");
+  expect(html).toContain("appHeaderStyles.control");
+  expect(html).toContain("app-header-classes__styles.backGlyph");
   expect(html).toContain("appHeaderStyles.glassFill");
   expect(html).toContain("appHeaderStyles.glassEffects");
   expect(html).toContain('aria-label="Back"');

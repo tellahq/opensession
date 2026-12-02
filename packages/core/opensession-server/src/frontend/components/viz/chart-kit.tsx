@@ -259,9 +259,7 @@ export const readoutStyles = stylex.create({
 });
 
 /** A dashboard's card: the raised plate, and under Glass the composer's
- *  material (a translucent paper with a sheen and a lit rim, see
- *  `[data-viz-card]` in styles/base-material.css), so the numbers sit in
- *  the same glass as the input that asks about them. */
+ *  material (Card `surface="dashboard"`). */
 export function VizCard({
   xstyle,
   ...props
@@ -269,12 +267,7 @@ export function VizCard({
   xstyle?: CardStyles;
 }) {
   return (
-    <Card
-      data-viz-card=""
-      surface="raised"
-      xstyle={[styles.vizCard, xstyle]}
-      {...props}
-    />
+    <Card surface="dashboard" xstyle={[styles.vizCard, xstyle]} {...props} />
   );
 }
 

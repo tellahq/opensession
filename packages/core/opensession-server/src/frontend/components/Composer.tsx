@@ -1743,9 +1743,8 @@ export function Composer({
           borderBottomRightRadius: minimized ? 999 : composerRadius(),
         }}
         transition={composerMorph}
-        // `composer` stays on the markup as a hook, not as styling: the Glass
-        // material and the phone's round ends restyle `.composer` from the
-        // stylesheet (base-material.css, base-platform.css).
+        // `composer` stays on the markup as a hook, not as styling: toasts,
+        // the huddle dock and the media viewer find the box by it.
         className={`composer ${
           stylex.props(
             composerBoxStyles.box,
@@ -1755,6 +1754,7 @@ export function Composer({
             composerBoxStyles.wash,
             noteMode && composerBoxStyles.washOn,
             disabled && styles.disabled,
+            composerBoxStyles.material,
           ).className ?? ""
         }`}
         style={surfaceStyle}
