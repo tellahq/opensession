@@ -404,7 +404,9 @@ function ConversationRow({
           conversation={conversation}
           presence={status?.presence}
         />
-        <span {...stylex.props(styles.truncate)}>{conversation.name}</span>
+        <span {...stylex.props(styles.conversationName)}>
+          {conversation.name}
+        </span>
         {status?.statusEmoji && (
           <span
             title={status.statusText}
@@ -1147,6 +1149,18 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
+  },
+  // A conversation's name centres its x-height on the glyph: the names are
+  // lowercase (a channel's always), and a line box or cap band centred there
+  // put their letters under the middle. The trim shrinks the box to that
+  // band, so it clips only across the line, never above or below it.
+  conversationName: {
+    minWidth: 0,
+    overflowX: "clip",
+    overflowY: "visible",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    textBox: "trim-both ex alphabetic",
   },
   shrink0: { flexShrink: 0 },
   // A muted conversation reads one step back, as Slack's.
