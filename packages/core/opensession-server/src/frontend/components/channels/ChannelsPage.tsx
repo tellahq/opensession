@@ -53,7 +53,11 @@ import {
   layoutMessages,
   newSince,
   type ReactionLook,
+  plusReaction,
+  reactionLook,
 } from "../../lib/channel-messages";
+import { useCustomEmoji } from "../../lib/custom-emoji";
+import { emojiByName, type EmojiEntry } from "../../lib/emoji";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
 import {
@@ -602,6 +606,27 @@ function MessageList({
 }
 
 /** Up in an empty composer: open the person's latest message to edit. */
+/**
+ * Slack's "+:emoji:": the latest message gets that reaction and nothing is
+ * sent. True when the text was one (already there counts as done).
+ */
+function reactToLatest(
+  state: ReturnType<typeof useChannelMessages>,
+  text: string,
+  files: File[],
+  custom: readonly EmojiEntry[],
+): boolean {
+  const name = plusReaction(text);
+  const latest = state.messages.at(-1);
+  if (!name || files.length || !latest || !state.asUser) return false;
+  if (!latest.reactions?.some((r) => r.name === name && r.mine)) {
+    const entry =
+      emojiByName(name) ?? custom.find((emoji) => emoji.name === name);
+    state.react(latest, name, entry && reactionLook(entry));
+  }
+  return true;
+}
+
 function editLast(state: ReturnType<typeof useChannelMessages>) {
   if (!state.asUser) return;
   const message = lastEditable(state.messages);
@@ -657,6 +682,7 @@ function ThreadPanel({
   docked?: boolean;
 }) {
   const replies = useChannelMessages(channelId, thread);
+  const customEmoji = useCustomEmoji();
   const phone = useIsPhone();
   const composer = useRef<ComposerHandle>(null);
   // On a phone the thread covers the channel: swipe in from the edge to go
@@ -748,10 +774,12 @@ function ThreadPanel({
             disabledHint={NO_GRANT_HINT}
             broadcastLabel={`Also send to ${channelLabel}`}
             onSend={(text, broadcast, files) =>
-              replies.send(text, broadcast, files).then((ok) => {
-                if (ok) onSent?.();
-                return ok;
-              })
+              reactToLatest(replies, text, files, customEmoji)
+                ? Promise.resolve(true)
+                : replies.send(text, broadcast, files).then((ok) => {
+                    if (ok) onSent?.();
+                    return ok;
+                  })
             }
             onSchedule={replies.schedule}
             onEditLast={() => editLast(replies)}
@@ -1050,6 +1078,7 @@ function ConversationView({
   const phone = useIsPhone();
   const [info, setInfo] = useState<ConversationInfo | null>(null);
   const main = useChannelMessages(channelId);
+  const customEmoji = useCustomEmoji();
   const composer = useRef<ComposerHandle>(null);
 
   useEffect(() => {
@@ -1325,7 +1354,9 @@ function ConversationView({
                 disabled={!main.asUser}
                 disabledHint={NO_GRANT_HINT}
                 onSend={(text, _broadcast, files) =>
-                  main.send(text, false, files)
+                  reactToLatest(main, text, files, customEmoji)
+                    ? Promise.resolve(true)
+                    : main.send(text, false, files)
                 }
                 onSchedule={main.schedule}
                 onEditLast={() => editLast(main)}

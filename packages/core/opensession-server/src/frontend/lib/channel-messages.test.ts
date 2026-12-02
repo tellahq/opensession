@@ -138,3 +138,15 @@ test("the time's tooltip names the whole date, the jump counts new messages", as
   expect(newSince(list, "1.0")).toBe(2);
   expect(newSince(list, undefined)).toBe(0);
 });
+
+test("+:emoji: reads as a reaction to the latest message", async () => {
+  const { plusReaction } = await import("./channel-messages");
+  expect(plusReaction("+:thumbsup:")).toBe("thumbsup");
+  expect(plusReaction(" +:ship-it: ")).toBe("ship-it");
+  expect(plusReaction("+:wave::skin-tone-3:")).toBe("wave::skin-tone-3");
+  expect(plusReaction(":thumbsup:")).toBeUndefined();
+  expect(plusReaction("+:thumbsup: nice")).toBeUndefined();
+  expect(plusReaction("+1")).toBeUndefined();
+  expect(plusReaction("+🎉")).toBe("tada");
+  expect(plusReaction("+🎉🎉")).toBeUndefined();
+});

@@ -1,4 +1,4 @@
-import type { EmojiEntry } from "./emoji";
+import { emojiByChar, type EmojiEntry } from "./emoji";
 // How the Channels place lays out a run of Slack messages: a day divider
 // where the date changes, and a message from the same person within a few
 // minutes of their last one tucked under it without a second name and photo.
@@ -225,4 +225,16 @@ export function lastEditable(
   messages: readonly ChannelMessage[],
 ): ChannelMessage | undefined {
   return messages.findLast((m) => m.mine && m.source !== undefined);
+}
+
+/** Slack's "+:emoji:" shortcut: a message that is only that reacts to the
+ *  latest message instead of being sent. The emoji's name, or undefined. */
+export function plusReaction(text: string): string | undefined {
+  const typed = text.trim();
+  const code = /^\+:([a-z0-9_+'-]+(?:::skin-tone-[2-6])?):$/i.exec(typed)?.[1];
+  // The composer turns a finished ":name:" into its character.
+  return (
+    code ??
+    (typed.startsWith("+") ? emojiByChar(typed.slice(1))?.name : undefined)
+  );
 }
