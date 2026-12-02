@@ -462,6 +462,19 @@ export function ChannelMessageRow({
             tabIndex={-1}
             data-ts={message.ts}
             aria-busy={message.pending || undefined}
+            // Option+click marks the conversation unread from here, as in
+            // Slack; a click on a link or control inside keeps its own job.
+            onClickCapture={(event) => {
+              if (!event.altKey || !onMarkUnread || message.pending) return;
+              if (
+                event.target instanceof Element &&
+                event.target.closest("a,button,[role=button],input,textarea")
+              )
+                return;
+              event.preventDefault();
+              event.stopPropagation();
+              onMarkUnread();
+            }}
             {...sx(
               [
                 styles.row,
