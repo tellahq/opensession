@@ -21,6 +21,7 @@ import { toast } from "../../ui/toast";
 import { IconChevronLeft } from "../icons";
 import { RepoTile } from "../RepoTile";
 import { RepoTileButton } from "../SetupRepos";
+import { useManagesOrganization } from "../UserPicker";
 import { StateChip, repoLifecycleState, setupRequest } from "../setup-shared";
 import { DependencyCacheSection } from "./DependencyCacheSection";
 import { ProjectSandboxDefaults } from "./SandboxDefaults";
@@ -52,6 +53,8 @@ export function RepoPage({
   onRemoved: () => void;
 }) {
   const { status, failed, applyRepo, refetch } = useSetupStatus();
+  // A Member reads the repository's setup; changing it is an admin's.
+  const manages = useManagesOrganization();
   const [appearance, setAppearance] = useState<RepoInfo | undefined>();
   const loadAppearance = async () => {
     const list = await fetchRepos().catch(() => []);
@@ -212,6 +215,7 @@ export function RepoPage({
             <form {...stylex.props(styles.branchForm)} onSubmit={saveBranch}>
               <Input
                 aria-label="Default branch"
+                disabled={!manages}
                 xstyle={styles.branchInput}
                 value={branch}
                 onChange={(event) => setBranch(event.target.value)}
@@ -238,7 +242,7 @@ export function RepoPage({
             <Switch
               aria-label="Isolated worktrees"
               checked={repo.isolatedWorktrees}
-              disabled={saving === "worktrees"}
+              disabled={!manages || saving === "worktrees"}
               onCheckedChange={(next) =>
                 void patch("worktrees", { isolatedWorktrees: next })
               }
@@ -247,30 +251,33 @@ export function RepoPage({
         />
       </SettingCard>
 
-      <DependencyCacheSection repoId={repo.id} />
-      <ProjectSandboxDefaults repoId={repo.id} />
-
-      <SettingsGroupLabel>Remove</SettingsGroupLabel>
-      <SettingCard>
-        <SettingRow
-          title="Remove repository"
-          desc={
-            repo.isDefault
-              ? "The default repository can’t be removed."
-              : "Its checkout stays on the server."
-          }
-          control={
-            <Button
-              size="sm"
-              variant="danger"
-              disabled={repo.isDefault || saving === "remove"}
-              onClick={remove}
-            >
-              Remove
-            </Button>
-          }
-        />
-      </SettingCard>
+      {manages && (
+        <>
+          <DependencyCacheSection repoId={repo.id} />
+          <ProjectSandboxDefaults repoId={repo.id} />
+          <SettingsGroupLabel>Remove</SettingsGroupLabel>
+          <SettingCard>
+            <SettingRow
+              title="Remove repository"
+              desc={
+                repo.isDefault
+                  ? "The default repository can’t be removed."
+                  : "Its checkout stays on the server."
+              }
+              control={
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={repo.isDefault || saving === "remove"}
+                  onClick={remove}
+                >
+                  Remove
+                </Button>
+              }
+            />
+          </SettingCard>
+        </>
+      )}
       {confirmDialog}
     </SettingsPanel>
   );

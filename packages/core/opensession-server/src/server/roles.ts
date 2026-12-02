@@ -18,7 +18,8 @@
  *     none (one that predates roles) lets an Admin name the first.
  */
 
-import type { MemberRole, TeamMember } from "./config";
+import { configuredIdentity, type MemberRole, type TeamMember } from "./config";
+import { gitIdentityFor } from "./shared/user-mappings";
 import { webAuthRequired } from "./web-auth";
 
 export type { MemberRole };
@@ -68,6 +69,24 @@ export function viewerRole(
 ): MemberRole | null {
   if (!webAuthRequired()) return "owner";
   const member = viewerMember(viewer, team);
+  return member ? memberRole(member) : null;
+}
+
+/**
+ * The role of a person named the way turns and sessions name them (a first
+ * name, an alias, a GitHub login). Owner without sign-in, as for a viewer;
+ * null for someone not on the roster.
+ */
+export function personRole(person?: string | null): MemberRole | null {
+  if (!webAuthRequired()) return "owner";
+  const ref = person?.trim();
+  if (!ref) return null;
+  const team = configuredIdentity().team;
+  // A login or full name matches directly; a first name, an alias or a
+  // Slack id goes through the identity tables.
+  const name = viewerMember({ login: ref, name: ref }, team)?.name;
+  const resolved = name ?? gitIdentityFor(ref)?.name;
+  const member = resolved && team.find((m) => m.name === resolved);
   return member ? memberRole(member) : null;
 }
 
