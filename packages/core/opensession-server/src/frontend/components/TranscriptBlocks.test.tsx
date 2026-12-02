@@ -1170,6 +1170,7 @@ describe("TranscriptBlocks compact tool runs", () => {
       );
 
     const closed = render();
+    expect(closed).not.toContain("data-run-images");
     expect(closed).not.toContain("1 image");
     expect(closed).not.toContain("1 media");
     setTurnPrefs("open");
@@ -1177,7 +1178,9 @@ describe("TranscriptBlocks compact tool runs", () => {
 
     expect(html).not.toContain("1 failed");
     expect(html).not.toContain("failed step");
-    expect(html).toContain("1 image");
+    // Open, the run shows the picture itself under its row, not a count.
+    expect(html).toContain("data-run-images");
+    expect(html).toContain('src="/media?path=after.png"');
     setTurnPrefs(null);
   });
 

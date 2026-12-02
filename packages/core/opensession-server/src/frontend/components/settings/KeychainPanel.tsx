@@ -38,8 +38,6 @@ import { UserAvatar } from "../UserAvatar";
 import { InlineAlert } from "../../ui/state";
 import { SettingRow } from "./shared";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   corner,
@@ -374,9 +372,7 @@ export function KeychainPanel() {
           <span {...stylex.props(styles.emptyGlyph)}>
             <IconKey size={24} />
           </span>
-          <div {...sx(styles.emptyTitle, SETTINGS_TITLE)}>
-            No credentials yet
-          </div>
+          <div {...stylex.props(styles.emptyTitle)}>No credentials yet</div>
           <p {...stylex.props(styles.emptyCopy)}>
             Add a test login or an API key that sessions can borrow.
           </p>
@@ -863,6 +859,7 @@ const styles = stylex.create({
     ["cornerShape"]: corner.squircle,
   },
   emptyTitle: {
+    lineHeight: leading.title,
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
     color: color.fg,

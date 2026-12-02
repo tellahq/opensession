@@ -9,6 +9,7 @@ import {
   motion,
   opacity,
   radius,
+  shadow,
   space,
   stroke,
   text,
@@ -24,6 +25,7 @@ import type {
   AnalyticsPersonRepo,
   AnalyticsSummary,
 } from "../lib/types";
+import { PinToSidebarButton } from "./PinToSidebarButton";
 import { UserAvatar } from "./UserAvatar";
 import { Card } from "../ui/card";
 import { Button } from "../ui/button";
@@ -678,6 +680,7 @@ export function Analytics() {
           />
         </div>
       }
+      action={<PinToSidebarButton page="analytics" name="Analytics" />}
     >
       <VizStyle />
       <div data-page-scroll {...stylex.props(styles.scroll)}>
@@ -1556,18 +1559,30 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     color: color.fg,
   },
+  /** The groove a person's bar runs in, as a day's bar stands in one. */
   personRepoBarsIcon: {
     height: space.s12,
     minWidth: 0,
     flex: 1,
+    borderRadius: radius.capsule,
+    backgroundColor: color.hover,
   },
   personRepoBarsRow: {
+    position: "relative",
     display: "flex",
     height: space.s12,
     minWidth: space.s12,
     overflow: "hidden",
     borderRadius: radius.capsule,
-    ["cornerShape"]: corner.squircle,
+    // Lit from the top like the column charts' bars.
+    "::after": {
+      content: "''",
+      position: "absolute",
+      inset: 0,
+      pointerEvents: "none",
+      backgroundImage: shadow.bubbleGloss,
+      opacity: opacity.disabled,
+    },
   },
   personRepoBarsIcon2: {
     display: "block",

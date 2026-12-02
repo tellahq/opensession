@@ -996,7 +996,6 @@ const styles = stylex.create({
   pages: {
     display: "flex",
     flexDirection: "column",
-    gap: space.s2,
     paddingBottom: space.s12,
   },
   /**
@@ -1093,7 +1092,8 @@ const styles = stylex.create({
   },
   groupChevronClosed: { rotate: "-90deg" },
   danger: { color: color.red },
-  rows: { display: "flex", flexDirection: "column", gap: space.s2 },
+  // Slack's rows touch: no air between them, the pill is the row.
+  rows: { display: "flex", flexDirection: "column" },
   /** Jump to: the field's text on the rows' rail. */
   jump: {
     paddingInline: `calc(${channelScale.railPad} - ${space.s8})`,

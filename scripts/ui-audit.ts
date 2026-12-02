@@ -689,6 +689,16 @@ export function countStateRestyles(source: string): number {
  * known, a skeleton in that shape says what is arriving and lands it without
  * moving the page; the mark is for work in progress (Checking…, Preparing…).
  */
+/** A chart drawn outside the kit: Recharts imported directly, or the
+ *  kit's scale and bar helpers used to hand-roll one. */
+export function countChartsOutsideKit(source: string): number {
+  const code = stripComments(source);
+  return (
+    occurrences(code, /from\s+["']recharts["']/g) +
+    occurrences(code, /\b(?:niceTicks|niceRange|roundedBar|planStack)\(/g)
+  );
+}
+
 export function countContentLoadingMarks(source: string): number {
   let n = 0;
   for (const { children } of jsxElements(source, "LoadingState"))
@@ -1064,6 +1074,13 @@ const SIGNALS: Signal[] = [
       "a skeleton in the content's shape (ListSkeleton, Skeleton, TranscriptSkeleton in ui/state.tsx); LoadingState is for work in progress, labelled Checking…, Preparing…",
     exempt: ["ui/", "components/DesignSystemGallery.tsx"],
     count: countContentLoadingMarks,
+  },
+  {
+    id: "chart-outside-kit",
+    instead:
+      "a chart from components/viz (LineChart, MovementChart, BarChart in ChartCard); a new kind of chart is a new component there, on Recharts",
+    exempt: ["components/viz/", "lib/viz.ts"],
+    count: countChartsOutsideKit,
   },
   {
     id: "raw-hex-color",

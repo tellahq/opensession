@@ -196,15 +196,16 @@ export class AppRouteController {
   }
 
   /**
-   * The Sessions button. It shows your own list: beside the conversation on
-   * screen when there is one, else with the conversation you last had open
-   * there. With neither, only the list changes and the page stays until you
-   * pick a session from it.
+   * The Sessions button. It always lands on a conversation in your own
+   * list: the one on screen when there is one, else the one you last had
+   * open there, else `fallback` (a session from the list, for a tab that has
+   * not opened one yet). Only with none of those, or a fallback of null,
+   * does the page stay with the list beside it.
    *
    * `stillThere` says whether a remembered conversation can still be opened.
-   * One that was deleted or archived since is forgotten instead. When it
-   * has to ask the server, the list shows at once and the conversation
-   * opens once confirmed, unless you have moved on by then.
+   * One that was deleted or archived since is forgotten, and `fallback`
+   * opens instead. When it has to ask the server, the list shows at once and
+   * the conversation opens once answered, unless you have moved on by then.
    *
    * Clicking it again while your list is already beside a page asks again,
    * so a lookup that failed (the connection dropped) is not the last word.
@@ -212,24 +213,27 @@ export class AppRouteController {
    */
   openSessions(
     stillThere: (route: Route) => boolean | Promise<boolean> = () => true,
+    fallback: () => Route | null = () => null,
   ): void {
     const shown = this.currentPlace === "sessions";
-    const target = isConversationRoute(this.route) ? null : this.sessionsReturn;
+    const onConversation = isConversationRoute(this.route);
+    const target = onConversation ? null : this.sessionsReturn;
     if (target && target === this.returnLookup?.target) {
       // Already asking. The answer returns you from here instead.
       this.returnLookup.from = this.route;
     } else if (target) {
       const verdict = stillThere(target);
       if (verdict === true) {
-        // Set first, so the conversation lands in Sessions even when the
-        // page being left is one of Activity's.
-        this.currentPlace = "sessions";
-        this.navigate(target);
+        this.openInSessions(target);
         return;
       }
-      if (verdict === false) this.sessionsReturn = null;
-      else this.returnOnceConfirmed(target, verdict);
-    }
+      if (verdict !== false)
+        this.returnOnceConfirmed(target, verdict, fallback);
+      else {
+        this.sessionsReturn = null;
+        if (this.openFallback(fallback)) return;
+      }
+    } else if (!onConversation && this.openFallback(fallback)) return;
     if (shown) return;
     // The page stays, so its entry records the choice: Back to it, a reload,
     // or closing Settings over it then shows your list again.
@@ -267,7 +271,27 @@ export class AppRouteController {
     this.navigate(target);
   }
 
-  private returnOnceConfirmed(target: Route, verdict: Promise<boolean>): void {
+  /** Opens `route` in Sessions, even from a page of another place. */
+  private openInSessions(route: Route): void {
+    // Set first, so the conversation lands in Sessions even when the page
+    // being left belongs to Team.
+    this.currentPlace = "sessions";
+    this.navigate(route);
+  }
+
+  /** Opens the caller's fallback conversation, if it has one. */
+  private openFallback(fallback: () => Route | null): boolean {
+    const route = fallback();
+    if (!route) return false;
+    this.openInSessions(route);
+    return true;
+  }
+
+  private returnOnceConfirmed(
+    target: Route,
+    verdict: Promise<boolean>,
+    fallback: () => Route | null,
+  ): void {
     const lookup = { target, from: this.route };
     this.returnLookup = lookup;
     const settle = () => {
@@ -282,8 +306,10 @@ export class AppRouteController {
         // Only from the page the button was clicked on, with your list
         // still beside it. Anything opened since (a session, Archived,
         // another place) is where you chose to be.
-        else if (this.route === lookup.from && this.currentPlace === "sessions")
-          this.navigate(target);
+        if (this.route !== lookup.from || this.currentPlace !== "sessions")
+          return;
+        if (there) this.navigate(target);
+        else this.openFallback(fallback);
       },
       // Unknown, not gone: it stays remembered, and the next click asks again.
       settle,
@@ -649,8 +675,10 @@ export function useAppRoute({
       controller.forgetLastSession(expected),
     canonicalizePath: (path: string) => controller.canonicalizePath(path),
     forgetConversation: (route: Route) => controller.forgetConversation(route),
-    openSessions: (stillThere?: (route: Route) => boolean | Promise<boolean>) =>
-      controller.openSessions(stillThere),
+    openSessions: (
+      stillThere?: (route: Route) => boolean | Promise<boolean>,
+      fallback?: () => Route | null,
+    ) => controller.openSessions(stillThere, fallback),
     openPlace: (place: Exclude<Place, "sessions">, openDefault: () => void) =>
       controller.openPlace(place, openDefault),
   }));

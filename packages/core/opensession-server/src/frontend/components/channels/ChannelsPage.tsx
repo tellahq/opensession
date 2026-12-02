@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
-import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
+import { useBackSwipe } from "../../hooks/useBackSwipe";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
 import { PULL_TRIGGER } from "../../lib/edge-swipe";
 import { Spinner } from "../../ui/spinner";
@@ -47,6 +47,7 @@ import {
   lastEditable,
   layoutMessages,
   newSince,
+  type ReactionLook,
 } from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
@@ -500,18 +501,20 @@ function MessageList({
                       {item.label}
                     </Menu.Trigger>
                     <Menu.Popup align="center">
-                      <Menu.GroupLabel>Jump to</Menu.GroupLabel>
-                      <Menu.Item onClick={toLatest}>
-                        <Menu.Label>Most recent</Menu.Label>
-                      </Menu.Item>
-                      {jumpPresets().map((preset) => (
-                        <Menu.Item
-                          key={preset.label}
-                          onClick={() => jumpToDay(preset.ts)}
-                        >
-                          <Menu.Label>{preset.label}</Menu.Label>
+                      <Menu.Group>
+                        <Menu.GroupLabel>Jump to</Menu.GroupLabel>
+                        <Menu.Item onClick={toLatest}>
+                          <Menu.Label>Most recent</Menu.Label>
                         </Menu.Item>
-                      ))}
+                        {jumpPresets().map((preset) => (
+                          <Menu.Item
+                            key={preset.label}
+                            onClick={() => jumpToDay(preset.ts)}
+                          >
+                            <Menu.Label>{preset.label}</Menu.Label>
+                          </Menu.Item>
+                        ))}
+                      </Menu.Group>
                       <Menu.Separator />
                       <Menu.Item onClick={() => setPickingDate(true)}>
                         <Menu.Label>Jump to a specific date…</Menu.Label>
@@ -634,7 +637,7 @@ function ThreadPanel({
   onReactParent?: (
     message: ChannelMessage,
     name: string,
-    emoji?: string,
+    look?: ReactionLook,
   ) => void;
   onClose?: () => void;
   /** Filling a session's side panel, which brings its own edge and close. */
@@ -644,12 +647,19 @@ function ThreadPanel({
   const phone = useIsPhone();
   const composer = useRef<ComposerHandle>(null);
   // On a phone the thread covers the channel: swipe in from the edge to go
-  // back to it.
-  const swipe = useEdgeSwipeBack(phone && !docked ? onClose : undefined);
+  // back to it. A layer above the page's own, so one swipe closes only the
+  // thread and leaves the channel open.
+  const pane = useRef<HTMLElement | null>(null);
+  useBackSwipe({
+    active: phone && !docked && !!onClose,
+    onBack: () => onClose?.(),
+    paneRef: pane,
+    priority: 1,
+  });
   return (
     <aside
+      ref={pane}
       aria-label="Thread"
-      {...swipe}
       {...stylex.props(
         styles.thread,
         docked
@@ -700,7 +710,7 @@ function ThreadPanel({
                   onOpenImage={(index) => onOpenImage(parent, index)}
                   onReact={
                     replies.asUser && onReactParent
-                      ? (name, emoji) => onReactParent(parent, name, emoji)
+                      ? (name, look) => onReactParent(parent, name, look)
                       : undefined
                   }
                 />

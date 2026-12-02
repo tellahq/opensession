@@ -1,146 +1,62 @@
 /**
- * Two more charts for the kit, drawn like its bar chart: hairline dashed
- * gridlines over a solid floor, faint 10px ticks, a hover column that
- * dims the rest, and the same opaque readout.
+ * Two more charts for the kit, drawn on Recharts like its bar chart:
+ * hairline dashed gridlines over a solid floor, faint 10px ticks, and the
+ * same opaque readout. Charts given one `sync` key raise the same reading
+ * together, so hovering a month on one card shows it on every card.
  *
- * - `LineChart`: a value over time (MRR, customers, a rate), with an optional
- *   wash under the first line. Its scale fits the data rather than starting at
- *   zero: a business growing 4% a quarter is a flat line on a zero baseline,
- *   and the trend is what the card is for.
+ * - `LineChart`: a value over time (MRR, customers, a rate), as a monotone
+ *   curve with an optional wash under the first one. Its scale fits the data
+ *   rather than starting at zero: a business growing 4% a quarter is a flat
+ *   line on a zero baseline, and the trend is what the card is for. A last
+ *   bucket still filling is drawn dashed.
  * - `MovementChart`: flows that add and subtract (new business up, churn
  *   down), stacked either side of a zero line, with the net as a dot.
  */
 
-import * as stylex from "@stylexjs/stylex";
-import React, { useId, useState } from "react";
-import { Dot } from "../../ui/status";
-import { useElementWidth as useWidth } from "../../hooks/useElementWidth";
-import { fmt, niceRange, roundedBar, shortDate } from "../../lib/viz";
+import { useId, useState } from "react";
 import {
-  BarGloss,
-  ChartTooltip,
+  Area,
+  Bar,
+  BarChart as BarChartFrame,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceArea,
+  ReferenceLine,
+  Tooltip,
+  XAxis,
+  YAxis,
+  type TooltipContentProps,
+} from "recharts";
+import {
+  AXIS_TICK,
+  CHART_MARGIN,
+  fmt,
+  gutterFor,
+  niceRange,
+  planStack,
   POINT_RING,
-  readoutStyles,
+  shortDate,
+  TOOLTIP_MOTION,
+} from "../../lib/viz";
+import { isTouchPrimary } from "../../lib/platform";
+import { drawnWith } from "../../lib/viz";
+import {
+  ActiveDot,
+  BarGloss,
+  BarSegment,
+  Groove,
+  Readout,
   type Series,
 } from "./chart-kit";
 
-const styles = stylex.create({
-  plot: { position: "relative" },
-});
-
-const TOP = 8;
-const BOTTOM = 18;
-
-/** The gutter the widest tick label needs, at the ticks' 10px. */
-function gutterFor(labels: string[]): number {
-  const longest = Math.max(0, ...labels.map((label) => label.length));
-  return Math.max(30, Math.round(longest * 6.2) + 12);
-}
-
-function labelStep(n: number, plotW: number): number {
-  return Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 64))));
-}
-
-interface ReadoutRow {
-  label: string;
-  color: string;
-  value: string;
-  strong?: boolean;
-}
-
-/** The readout sits beside the reading it raises, on whichever side has
- *  more room, rather than on top of it: a stack of five flows is exactly
- *  the bar a person is trying to read. */
-function Readout({
-  title,
-  rows,
-  x,
-  width,
-  gap = 14,
-}: {
-  title: string;
-  rows: ReadoutRow[];
-  /** The hovered reading's x within the chart. */
-  x: number;
-  width: number;
-  /** Clearance from that x, so a bar's own width stays visible. */
-  gap?: number;
-}) {
-  const right = x < width / 2;
-  return (
-    <ChartTooltip
-      xstyle={readoutStyles.top}
-      style={right ? { left: x + gap } : { right: width - x + gap }}
-    >
-      <div {...stylex.props(readoutStyles.title)}>{title}</div>
-      {rows.map((row) => (
-        <div key={row.label} {...stylex.props(readoutStyles.row)}>
-          <Dot tone="current" style={{ color: row.color }} />
-          <span
-            {...stylex.props(
-              row.strong ? readoutStyles.labelStrong : readoutStyles.label,
-            )}
-          >
-            {row.label}
-          </span>
-          <span {...stylex.props(readoutStyles.value)}>{row.value}</span>
-        </div>
-      ))}
-    </ChartTooltip>
-  );
-}
-
-function Grid({
-  ticks,
-  yOf,
-  gutter,
-  width,
-  floor,
-  format,
-}: {
-  ticks: number[];
-  yOf: (v: number) => number;
-  gutter: number;
-  width: number;
-  floor: number;
-  format: (n: number) => string;
-}) {
-  return (
-    <>
-      {ticks.map((t) => (
-        <g key={t}>
-          {t !== floor && (
-            <line
-              x1={gutter}
-              x2={width}
-              y1={yOf(t)}
-              y2={yOf(t)}
-              stroke="var(--border)"
-              strokeWidth={1}
-              strokeDasharray="2 4"
-            />
-          )}
-          <text
-            x={gutter - 8}
-            y={yOf(t) + 3}
-            textAnchor="end"
-            fontSize={10}
-            fill="var(--text-faint)"
-          >
-            {format(t)}
-          </text>
-        </g>
-      ))}
-      <line
-        x1={gutter}
-        x2={width}
-        y1={yOf(floor)}
-        y2={yOf(floor)}
-        stroke="var(--border)"
-        strokeWidth={1}
-      />
-    </>
-  );
+interface TrendRow {
+  key: string;
+  /** Each series' reading, or null where its line does not run. */
+  solid: (number | null)[];
+  /** The dashed tail: the last two readings when the last is unfinished. */
+  tail: (number | null)[];
+  values: number[];
 }
 
 export interface LineChartProps {
@@ -155,11 +71,25 @@ export interface LineChartProps {
   area?: boolean;
   /** Start the scale at zero instead of fitting the data. */
   zero?: boolean;
+  /** The last point is a period still running: its segment is dashed and
+   *  its readout says so. */
+  lastInProgress?: boolean;
+  /** Charts sharing a key raise the same reading together. */
+  sync?: string;
+  /** Dragging across the chart picks the stretch between two points, by
+   *  their labels in order: the page zooms to it. */
+  onZoom?: (from: string, to: string) => void;
   formatValue?: (n: number) => string;
   formatTick?: (n: number) => string;
   formatLabel?: (label: string) => string;
   /** The readout's heading for a point. Defaults to its axis label. */
   formatTitle?: (label: string) => string;
+}
+
+/** The stretch being dragged out, by point index. */
+interface Drag {
+  from: number;
+  to: number;
 }
 
 export function LineChart({
@@ -170,15 +100,28 @@ export function LineChart({
   height = 190,
   area = false,
   zero = false,
+  lastInProgress = false,
+  sync,
+  onZoom,
   formatValue = fmt,
   formatTick,
   formatLabel = shortDate,
   formatTitle = formatLabel,
 }: LineChartProps) {
   const tickLabel = formatTick ?? formatValue;
-  const [ref, width] = useWidth<HTMLDivElement>();
-  const [hover, setHover] = useState<number | null>(null);
   const gradientId = useId();
+  const n = labels.length;
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const zoomable = Boolean(onZoom) && !isTouchPrimary && n > 2;
+  // The hint belongs to the chart under the pointer, not to the ones
+  // raising the same reading in sync with it.
+  const [pointed, setPointed] = useState(false);
+  const pointAt = (index: number | string | null | undefined) => {
+    const i = Number(index);
+    return Number.isInteger(i) && i >= 0 && i < n ? i : null;
+  };
+  const dragLo = drag ? Math.min(drag.from, drag.to) : 0;
+  const dragHi = drag ? Math.max(drag.from, drag.to) : 0;
 
   const all = values.flat().filter((v) => Number.isFinite(v));
   const dataMin = all.length ? Math.min(...all) : 0;
@@ -188,146 +131,213 @@ export function LineChart({
     dataMax,
     3,
   );
-  const gutter = gutterFor(ticks.map(tickLabel));
-  const n = labels.length;
-  const plotH = height - BOTTOM - TOP;
-  // A point sits at each end of the plot rather than in a bar's band: a
-  // line's first and last values are its two most important readings.
-  const plotW = Math.max(0, width - gutter - 8);
-  const xOf = (i: number) =>
-    gutter + 4 + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
-  const yOf = (v: number) => TOP + plotH - ((v - lo) / (hi - lo || 1)) * plotH;
-
-  if (width === 0) return <div ref={ref} style={{ height }} />;
-
-  const every = labelStep(n, plotW);
-  const pathOf = (j: number) =>
-    values
-      .map((row, i) => `${i === 0 ? "M" : "L"}${xOf(i)},${yOf(row[j] ?? 0)}`)
-      .join(" ");
+  const dashed = lastInProgress && n > 1;
+  const rows: TrendRow[] = labels.map((key, i) => {
+    const row = values[i] ?? [];
+    return {
+      key,
+      values: row,
+      solid: series.map((_, j) =>
+        dashed && i === n - 1 ? null : (row[j] ?? null),
+      ),
+      tail: series.map((_, j) =>
+        dashed && i >= n - 2 ? (row[j] ?? null) : null,
+      ),
+    };
+  });
   const first = series[0];
-  const areaPath =
-    area && first && n > 1
-      ? `${pathOf(0)} L${xOf(n - 1)},${yOf(lo)} L${xOf(0)},${yOf(lo)} Z`
-      : null;
-
-  const pick = (event: React.PointerEvent<SVGRectElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX - box.left;
-    const i = n > 1 ? Math.round((x / box.width) * (n - 1)) : 0;
-    setHover(Math.max(0, Math.min(n - 1, i)));
-  };
+  // Where each line stands now, at rest; the pointer raises the rest.
+  const restDot =
+    (color: string) => (props: { cx?: number; cy?: number; index: number }) => {
+      if (props.index !== n - 1 || props.cx === undefined) return null;
+      return (
+        <circle
+          key="now"
+          cx={props.cx}
+          cy={props.cy}
+          r={3}
+          fill={color}
+          stroke={POINT_RING}
+          strokeWidth={2}
+        />
+      );
+    };
 
   return (
-    <div
-      ref={ref}
-      {...stylex.props(styles.plot)}
-      style={{ height }}
-      onMouseLeave={() => setHover(null)}
+    <ComposedChart
+      responsive
+      data={rows}
+      margin={CHART_MARGIN}
+      syncId={sync}
+      syncMethod="value"
+      title={name}
+      style={{ width: "100%", height, userSelect: "none" }}
+      onMouseDown={(state) => {
+        const i = pointAt(state.activeTooltipIndex);
+        if (zoomable && i !== null) setDrag({ from: i, to: i });
+      }}
+      onMouseMove={(state) => {
+        const i = pointAt(state.activeTooltipIndex);
+        if (drag && i !== null && i !== drag.to) setDrag({ ...drag, to: i });
+      }}
+      onMouseUp={() => {
+        if (drag && dragHi > dragLo) onZoom?.(labels[dragLo]!, labels[dragHi]!);
+        setDrag(null);
+      }}
+      onMouseEnter={() => setPointed(true)}
+      onMouseLeave={() => {
+        setDrag(null);
+        setPointed(false);
+      }}
     >
-      <svg width={width} height={height} role="img" aria-label={name}>
+      <defs>
         {first && (
-          <defs>
-            <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={first.color} stopOpacity={0.28} />
-              <stop offset="60%" stopColor={first.color} stopOpacity={0.08} />
-              <stop offset="100%" stopColor={first.color} stopOpacity={0} />
-            </linearGradient>
-          </defs>
+          <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor={first.color} stopOpacity={0.34} />
+            <stop offset="60%" stopColor={first.color} stopOpacity={0.1} />
+            <stop offset="100%" stopColor={first.color} stopOpacity={0} />
+          </linearGradient>
         )}
-        <Grid
-          ticks={ticks}
-          yOf={yOf}
-          gutter={gutter}
-          width={width}
-          floor={lo}
-          format={tickLabel}
-        />
-        {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
-        {hover !== null && (
-          <line
-            x1={xOf(hover)}
-            x2={xOf(hover)}
-            y1={TOP}
-            y2={TOP + plotH}
-            stroke="var(--border)"
-            strokeWidth={1}
-          />
-        )}
-        {series.map((s, j) => (
-          <path
-            key={s.label}
-            d={pathOf(j)}
-            fill="none"
-            stroke={s.color}
-            strokeWidth={2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            // The line glows faintly in its own colour, lit like the
-            // glass it sits in rather than drawn on paper.
-            style={{
-              filter: `drop-shadow(0 3px 6px color-mix(in srgb, ${s.color} 35%, transparent))`,
-            }}
-          />
-        ))}
-        {/* Where each line stands now, at rest; under the pointer, the
-				    reading being raised. Ringed in the card's own fill so a dot
-				    sitting on its line still reads as a point. */}
-        {series.map((s, j) => {
-          const i = hover ?? n - 1;
-          const row = values[i];
-          if (!row || n === 0) return null;
-          return (
-            <circle
-              key={s.label}
-              cx={xOf(i)}
-              cy={yOf(row[j] ?? 0)}
-              r={hover === null ? 3 : 4}
-              fill={s.color}
-              stroke={POINT_RING}
-              strokeWidth={2}
-            />
-          );
-        })}
-        {labels.map((label, i) =>
-          i % every === 0 ? (
-            <text
-              key={label}
-              x={xOf(i)}
-              y={height - 4}
-              textAnchor={
-                i === 0 ? "start" : xOf(i) > width - 28 ? "end" : "middle"
-              }
-              fontSize={10}
-              fill="var(--text-faint)"
-            >
-              {formatLabel(label)}
-            </text>
-          ) : null,
-        )}
-        <rect
-          x={gutter}
-          y={0}
-          width={Math.max(0, width - gutter)}
-          height={height}
-          fill="transparent"
-          onPointerMove={pick}
-          onPointerDown={pick}
-        />
-      </svg>
-      {hover !== null && values[hover] && (
-        <Readout
-          title={formatTitle(labels[hover]!)}
-          x={xOf(hover)}
-          width={width}
-          rows={series.map((s, j) => ({
-            label: s.label,
-            color: s.color,
-            value: formatValue(values[hover][j] ?? 0),
-          }))}
+      </defs>
+      <CartesianGrid
+        vertical={false}
+        stroke="var(--border)"
+        strokeDasharray="2 4"
+      />
+      <XAxis
+        dataKey="key"
+        tickFormatter={formatLabel}
+        tick={AXIS_TICK}
+        axisLine={false}
+        tickLine={false}
+        tickMargin={8}
+        interval="equidistantPreserveStart"
+        minTickGap={20}
+        padding={{ left: 6, right: 6 }}
+      />
+      <YAxis
+        domain={[lo, hi]}
+        ticks={ticks}
+        tickFormatter={tickLabel}
+        tick={AXIS_TICK}
+        axisLine={false}
+        tickLine={false}
+        width={gutterFor(ticks.map(tickLabel))}
+        allowDataOverflow
+      />
+      <ReferenceLine y={lo} stroke="var(--border)" />
+      {drag && dragHi > dragLo && (
+        <ReferenceArea
+          x1={labels[dragLo]}
+          x2={labels[dragHi]}
+          fill="var(--accent)"
+          fillOpacity={0.1}
+          stroke="var(--accent)"
+          strokeOpacity={0.4}
+          strokeDasharray="3 3"
+          radius={6}
         />
       )}
-    </div>
+      <Tooltip
+        cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }}
+        position={{ y: 0 }}
+        {...TOOLTIP_MOTION}
+        content={(props: TooltipContentProps) => {
+          const row = rows[Number(props.activeIndex)];
+          if (!props.active || !row) return null;
+          const unfinished = dashed && row === rows[n - 1];
+          if (drag && dragHi > dragLo)
+            return (
+              <Readout
+                title={`${formatTitle(labels[dragLo]!)} to ${formatTitle(labels[dragHi]!)}`}
+                rows={[]}
+                hint="Let go to zoom in"
+              />
+            );
+          return (
+            <Readout
+              title={formatTitle(row.key)}
+              note={unfinished ? "so far" : undefined}
+              hint={zoomable && pointed ? "Drag across to zoom in" : undefined}
+              rows={series.map((s, j) => ({
+                label: s.label,
+                color: s.color,
+                value: formatValue(row.values[j] ?? 0),
+              }))}
+            />
+          );
+        }}
+      />
+      {area && first && (
+        <Area
+          type="monotone"
+          dataKey={(row: TrendRow) => row.values[0]}
+          stroke="none"
+          fill={`url(#${gradientId})`}
+          dot={false}
+          activeDot={false}
+          isAnimationActive="auto"
+          animationDuration={700}
+          tooltipType="none"
+        />
+      )}
+      {series.map((s, j) => (
+        <Line
+          key={s.label}
+          type="monotone"
+          dataKey={(row: TrendRow) => row.solid[j]}
+          name={s.label}
+          stroke={s.color}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          // The line glows faintly in its own colour, lit like the glass
+          // it sits in rather than drawn on paper.
+          style={{
+            filter: `drop-shadow(0 3px 6px color-mix(in srgb, ${s.color} 35%, transparent))`,
+          }}
+          dot={dashed ? false : restDot(s.color)}
+          activeDot={(props) =>
+            props.index === n - 1 && dashed ? null : (
+              <ActiveDot
+                key="active"
+                cx={props.cx}
+                cy={props.cy}
+                color={s.color}
+              />
+            )
+          }
+          isAnimationActive="auto"
+          animationDuration={700}
+        />
+      ))}
+      {dashed &&
+        series.map((s, j) => (
+          <Line
+            key={`${s.label}-so-far`}
+            type="monotone"
+            dataKey={(row: TrendRow) => row.tail[j]}
+            stroke={s.color}
+            strokeWidth={2.5}
+            strokeOpacity={0.75}
+            strokeDasharray="3 4"
+            strokeLinecap="round"
+            dot={restDot(s.color)}
+            activeDot={(props) =>
+              props.index === n - 1 ? (
+                <ActiveDot
+                  key="active"
+                  cx={props.cx}
+                  cy={props.cy}
+                  color={s.color}
+                />
+              ) : null
+            }
+            tooltipType="none"
+            isAnimationActive="auto"
+            animationDuration={700}
+          />
+        ))}
+    </ComposedChart>
   );
 }
 
@@ -347,11 +357,21 @@ export interface MovementChartProps {
   /** The last bucket is still running (this month so far): drawn faded, so
    *  a short bar reads as unfinished rather than as a bad month. */
   lastInProgress?: boolean;
+  /** Charts sharing a key raise the same reading together. */
+  sync?: string;
   height?: number;
   formatValue?: (n: number) => string;
   formatTick?: (n: number) => string;
   formatLabel?: (label: string) => string;
   formatTitle?: (label: string) => string;
+}
+
+interface MovementRow {
+  key: string;
+  values: number[];
+  net: number;
+  /** Whether anything moved: a quiet bucket has no net to mark. */
+  moved: boolean;
 }
 
 export function MovementChart({
@@ -363,6 +383,7 @@ export function MovementChart({
   net,
   netColor = "var(--text)",
   lastInProgress = false,
+  sync,
   height = 220,
   formatValue = fmt,
   formatTick,
@@ -370,9 +391,9 @@ export function MovementChart({
   formatTitle = formatLabel,
 }: MovementChartProps) {
   const tickLabel = formatTick ?? formatValue;
-  const [ref, width] = useWidth<HTMLDivElement>();
-  const [hover, setHover] = useState<number | null>(null);
   const gloss = useId();
+  const n = labels.length;
+  const all = [...gains, ...losses];
 
   const up = values.map((row) =>
     row.slice(0, gains.length).reduce((a, v) => a + Math.max(0, v), 0),
@@ -385,158 +406,143 @@ export function MovementChart({
     Math.max(0, ...up, ...net),
     4,
   );
-  const gutter = gutterFor(ticks.map(tickLabel));
-  const n = labels.length;
-  const plotH = height - BOTTOM - TOP;
-  const plotW = Math.max(0, width - gutter - 4);
-  const band = n > 0 ? plotW / n : 0;
-  const yOf = (v: number) => TOP + plotH - ((v - lo) / (hi - lo || 1)) * plotH;
-
-  if (width === 0) return <div ref={ref} style={{ height }} />;
-
-  const every = labelStep(n, plotW);
-  const barW = Math.max(3, Math.min(28, band * 0.66));
-  const r = Math.min(barW / 2, 6);
-  const all = [...gains, ...losses];
+  const rows: MovementRow[] = labels.map((key, i) => ({
+    key,
+    values: values[i] ?? [],
+    net: net[i] ?? 0,
+    moved: (values[i] ?? []).some((v) => v !== 0),
+  }));
+  const gainIdx = gains.map((_, j) => j);
+  const lossIdx = losses.map((_, j) => gains.length + j);
+  const plans = new Map([
+    ...planStack(values, gainIdx, 1),
+    ...planStack(values, lossIdx, -1),
+  ]);
+  const faded = lastInProgress ? n - 1 : -1;
 
   return (
-    <div
-      ref={ref}
-      {...stylex.props(styles.plot)}
-      style={{ height }}
-      onMouseLeave={() => setHover(null)}
+    // A bar chart frame, not a composed one, for the bucket-wide hover band
+    // drawn under the bars; the net still rides on it as a line of dots.
+    <BarChartFrame
+      responsive
+      style={{ width: "100%", height }}
+      data={rows}
+      margin={CHART_MARGIN}
+      stackOffset="sign"
+      barCategoryGap="26%"
+      syncId={sync}
+      syncMethod="value"
+      title={name}
     >
-      <svg width={width} height={height} role="img" aria-label={name}>
-        <BarGloss id={gloss} colors={all.map((s) => s.color)} />
-        <Grid
-          ticks={ticks}
-          yOf={yOf}
-          gutter={gutter}
-          width={width}
-          floor={0}
-          format={tickLabel}
-        />
-        {hover !== null && band > 0 && (
-          <rect
-            x={gutter + hover * band}
-            y={TOP - 2}
-            width={band}
-            height={plotH + 4}
-            rx={6}
-            fill="var(--hover)"
-          />
-        )}
-        {labels.map((label, i) => {
-          const x = gutter + i * band + (band - barW) / 2;
-          const row = values[i] ?? [];
-          const marks: React.ReactNode[] = [];
-          // Up: bottom segment first, the cap on the last non-zero one.
-          const stack = (from: number, to: number, sign: 1 | -1) => {
-            const idx: number[] = [];
-            for (let j = from; j < to; j++)
-              if ((row[j] ?? 0) * sign > 0) idx.push(j);
-            let cursor = 0;
-            idx.forEach((j, k) => {
-              const v = row[j]!;
-              const a = yOf(cursor);
-              const b = yOf(cursor + v);
-              cursor += v;
-              const top = Math.min(a, b);
-              const h = Math.abs(b - a);
-              const outer = k === idx.length - 1;
-              // A 2px gap where one segment meets the next, shaved off the
-              // inner one, as the stacked bars do.
-              const gap = outer ? 0 : Math.min(2, h);
-              marks.push(
-                <path
-                  key={j}
-                  d={roundedBar(
-                    x,
-                    sign > 0 ? top + gap : top,
-                    barW,
-                    Math.max(0, h - gap),
-                    sign > 0 && outer ? r : 0,
-                    sign < 0 && outer ? r : 0,
-                  )}
-                  fill={`url(#${gloss}-${j})`}
-                />,
-              );
-            });
-          };
-          stack(0, gains.length, 1);
-          stack(gains.length, all.length, -1);
-          const dim = hover !== null && hover !== i;
-          const unfinished = lastInProgress && i === n - 1;
+      <BarGloss id={gloss} colors={all.map((s) => s.color)} />
+      <CartesianGrid
+        vertical={false}
+        stroke="var(--border)"
+        strokeDasharray="2 4"
+      />
+      <XAxis
+        dataKey="key"
+        tickFormatter={formatLabel}
+        tick={AXIS_TICK}
+        axisLine={false}
+        tickLine={false}
+        tickMargin={8}
+        interval="equidistantPreserveStart"
+        minTickGap={20}
+      />
+      <YAxis
+        domain={[lo, hi]}
+        ticks={ticks}
+        tickFormatter={tickLabel}
+        tick={AXIS_TICK}
+        axisLine={false}
+        tickLine={false}
+        width={gutterFor(ticks.map(tickLabel))}
+        allowDataOverflow
+      />
+      <ReferenceLine y={0} stroke="var(--border)" />
+      <Tooltip
+        cursor={false}
+        position={{ y: 0 }}
+        {...TOOLTIP_MOTION}
+        content={(props: TooltipContentProps) => {
+          const row = rows[Number(props.activeIndex)];
+          if (!props.active || !row) return null;
           return (
-            <g key={label}>
-              <g opacity={dim ? 0.28 : unfinished ? 0.5 : 1}>
-                {marks}
-                {/* A bucket where nothing moved has no net to mark. */}
-                {marks.length > 0 && (
-                  <circle
-                    cx={x + barW / 2}
-                    cy={yOf(net[i] ?? 0)}
-                    r={3.5}
-                    fill={netColor}
-                    stroke={POINT_RING}
-                    strokeWidth={2}
-                  />
-                )}
-              </g>
-              {i % every === 0 && (
-                <text
-                  x={gutter + i * band + band / 2}
-                  y={height - 4}
-                  textAnchor="middle"
-                  fontSize={10}
-                  fill="var(--text-faint)"
-                >
-                  {formatLabel(label)}
-                </text>
-              )}
-              <rect
-                x={gutter + i * band}
-                y={0}
-                width={band}
-                height={height}
-                fill="transparent"
-                onMouseEnter={() => setHover(i)}
-                onClick={() => setHover(i)}
-              />
-            </g>
+            <Readout
+              title={formatTitle(row.key)}
+              note={
+                lastInProgress && row === rows[n - 1] ? "so far" : undefined
+              }
+              rows={[
+                ...all
+                  .map((s, j) => ({ s, raw: row.values[j] ?? 0 }))
+                  .filter(({ raw }) => raw !== 0)
+                  .map(({ s, raw }) => ({
+                    label: s.label,
+                    color: s.color,
+                    value: formatValue(raw),
+                  })),
+                {
+                  label: "Net",
+                  color: netColor,
+                  value: formatValue(row.net),
+                  strong: true,
+                },
+              ]}
+            />
           );
-        })}
-      </svg>
-      {hover !== null && values[hover] && (
-        <Readout
-          title={`${formatTitle(labels[hover]!)}${
-            lastInProgress && hover === n - 1 ? " so far" : ""
-          }`}
-          x={gutter + hover * band + band / 2}
-          width={width}
-          gap={band / 2 + 4}
-          rows={[
-            ...all
-              .map((s, j) => ({
-                label: s.label,
-                color: s.color,
-                raw: values[hover]![j] ?? 0,
-              }))
-              .filter((row) => row.raw !== 0)
-              .map((row) => ({
-                label: row.label,
-                color: row.color,
-                value: formatValue(row.raw),
-              })),
-            {
-              label: "Net",
-              color: netColor,
-              value: formatValue(net[hover] ?? 0),
-              strong: true,
-            },
-          ]}
-        />
-      )}
-    </div>
+        }}
+      />
+      {all.map((s, j) => {
+        const plan = plans.get(j);
+        return (
+          <Bar
+            key={s.label}
+            dataKey={(row: MovementRow) => row.values[j] ?? 0}
+            name={s.label}
+            stackId="flows"
+            maxBarSize={28}
+            fill={`url(#${gloss}-${j})`}
+            // The stack stands in one groove, the height of the plot.
+            background={j === 0 ? <Groove /> : false}
+            {...drawnWith(<BarSegment plan={plan} fadedIndex={faded} />)}
+            isAnimationActive="auto"
+            animationDuration={600}
+          />
+        );
+      })}
+      <Line
+        dataKey={(row: MovementRow) => row.net}
+        name="Net"
+        stroke="none"
+        legendType="none"
+        dot={(props) =>
+          rows[props.index]?.moved ? (
+            <circle
+              key={props.index}
+              cx={props.cx}
+              cy={props.cy}
+              r={3.5}
+              fill={netColor}
+              stroke={POINT_RING}
+              strokeWidth={2}
+              opacity={props.index === faded ? 0.5 : 1}
+            />
+          ) : null
+        }
+        activeDot={(props) =>
+          rows[props.index]?.moved ? (
+            <ActiveDot
+              key="active"
+              cx={props.cx}
+              cy={props.cy}
+              color={netColor}
+            />
+          ) : null
+        }
+        isAnimationActive={false}
+      />
+    </BarChartFrame>
   );
 }

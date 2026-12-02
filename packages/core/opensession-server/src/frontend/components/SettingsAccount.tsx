@@ -72,9 +72,7 @@ function AccountIdentity({
 /** Desktop: pinned to the bottom of the settings sub-nav. */
 export function SettingsAccountFooter() {
   const { currentUser, githubAuth, canSignOut, subtitle } = useAccount();
-  const switchRow = (
-    <ListRow variant="bare" className={SETTINGS_ACCOUNT_SWITCH} />
-  );
+  const switchRow = <ListRow variant="bare" xstyle={SETTINGS_ACCOUNT_SWITCH} />;
 
   return (
     // Sticky so it stays reachable once the section list outgrows the nav
@@ -114,7 +112,7 @@ export function SettingsAccountFooter() {
       {canSignOut && (
         <ListRow
           variant="bare"
-          className={SETTINGS_NAV_ROW}
+          xstyle={SETTINGS_NAV_ROW}
           onClick={() => void signOut()}
         >
           <span className={SETTINGS_NAV_ICON}>
@@ -137,7 +135,7 @@ export function SettingsAccountCard() {
       <div className={SETTINGS_SHEET_CAPTION}>Account</div>
       <div className={SETTINGS_PLATE}>
         {githubAuth ? (
-          <div className={rowClass}>
+          <div {...stylex.props(rowClass)}>
             <AccountIdentity name={currentUser} subtitle={subtitle} />
           </div>
         ) : (
@@ -145,7 +143,7 @@ export function SettingsAccountCard() {
             <ListRow
               variant="bare"
               key={name}
-              className={rowClass}
+              xstyle={rowClass}
               onClick={() => setCurrentUser(name)}
             >
               <UserAvatar
@@ -163,7 +161,7 @@ export function SettingsAccountCard() {
         {canSignOut && (
           <ListRow
             variant="bare"
-            className={rowClass}
+            xstyle={rowClass}
             onClick={() => void signOut()}
           >
             <span className={SETTINGS_SHEET_GLYPH}>

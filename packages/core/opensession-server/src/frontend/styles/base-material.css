@@ -265,6 +265,15 @@ html[data-material="glass"]
       );
     }
 
+    /* With an accent picked, your bubble keeps the accent wash it wears
+       outside Glass; the plain panel shade sat one step off the page and
+       all but disappeared in dark mode. */
+    html[data-material="glass"][data-accent]
+      [data-minibar]
+      ~ [data-workspace-shell] {
+      --bubble-user: color-mix(in srgb, var(--accent) 22%, var(--bg-panel));
+    }
+
     html[data-material="glass"][data-theme="light"]
       [data-minibar]
       ~ [data-workspace-shell] {

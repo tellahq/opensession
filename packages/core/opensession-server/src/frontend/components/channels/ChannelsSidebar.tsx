@@ -4,7 +4,7 @@ import { classString } from "../../ui/sx";
 import { sidebarScale, space } from "../../ui/tokens.stylex";
 import {
   SIDEBAR_NAV_X,
-  SIDEBAR_PLACE_DENSITY_VARS,
+  SIDEBAR_CHANNEL_DENSITY_VARS,
   SIDEBAR_PLACE_TITLE,
   SIDEBAR_PLACE_TITLE_GAP,
 } from "../../lib/sidebar-classes";
@@ -35,7 +35,7 @@ export function ChannelsSidebar({
       data-density={density}
       className={cn(
         classString(styles.nav),
-        SIDEBAR_PLACE_DENSITY_VARS,
+        SIDEBAR_CHANNEL_DENSITY_VARS,
         SIDEBAR_NAV_X,
       )}
     >
