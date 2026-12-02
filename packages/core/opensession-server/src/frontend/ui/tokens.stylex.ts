@@ -353,6 +353,8 @@ export const opacity = stylex.defineConsts({
   pressedSegment: "0.35",
   /** Text that is itself the tap target (the session title) while pressed. */
   pressedText: "0.6",
+  /** The full ring behind a spinner's arc: there, but well behind it. */
+  spinnerTrack: "0.25",
 });
 
 export const motion = stylex.defineConsts({
