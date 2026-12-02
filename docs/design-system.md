@@ -262,6 +262,13 @@ and keep the newest wording when a later ruling replaces an older one.
   under `SettingsAsPage`, and its `SettingsHeader` becomes the page's header
   row, with a sub-page's Back as a chevron before the title. Signal:
   `components/shell/place-nav-model.test.tsx`. (2026-12-02)
+- A Library list is rows on the page, never plates: rows divided by inset
+  hairlines, the row text on the page title's edge, groups under the quiet
+  faint label with a count (`SettingsGroupLabel count`), search in the
+  header's controls, the add action in the header, and an empty list is
+  the page's empty state. Settings panels get there under `SettingsAsPage`
+  (plates flatten, row empties become the page's); Pull requests and Issues
+  draw the same rows from `lib/pr-list-classes.ts`. (2026-12-02)
 - A list-and-detail page (Databases, Reports) keeps its header row for the
   page alone: title, count, the one primary action. The open item heads its
   own pane in Review's shape: its name large with its actions on that line

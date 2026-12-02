@@ -10,13 +10,20 @@
  * product whose repository this session works in, when there is exactly
  * one.
  *
- * Interactive-only, like the other opensession-* servers that write shared
- * state: a person is driving the turn. Automation runs never carry it, so
- * untrusted ticket text cannot rewrite the company's plan.
+ * Interactive sessions get every tool. An automation gets it only when a
+ * person names it in the automation's MCP allowlist, and then only the
+ * reads, suggest_idea, link_work and post_initiative_update
+ * (AUTOMATION_ROADMAP_TOOLS): a weekly run can keep the plan current from
+ * meetings and shipped work, but never rewrite a direction, add or move an
+ * initiative, or edit a product.
  */
 
 import { z } from "zod";
 import { createSdkMcpServer, tool } from "../../server/inprocess-mcp";
+import {
+  getMeetingNote,
+  listAllMeetingNotes,
+} from "../../server/meeting-notes";
 import {
   createInitiative,
   createProduct,
@@ -60,6 +67,26 @@ export interface RoadmapToolContext {
   /** The registered repositories this session works in (none for a scratch
    *  session), for the default product. Resolved per call. */
   repos?: () => Promise<string[]> | string[];
+  /** Set for an automation run: its name, for attribution, and the run
+   *  gets AUTOMATION_ROADMAP_TOOLS only. */
+  automation?: string;
+}
+
+/** What an automation that a person opted in may call: read the plan and
+ *  the meetings, file evidence, link work and post progress. */
+export const AUTOMATION_ROADMAP_TOOLS: ReadonlySet<string> = new Set([
+  "get_roadmap",
+  "get_initiative",
+  "list_ideas",
+  "recent_meetings",
+  "get_meeting_notes",
+  "suggest_idea",
+  "link_work",
+  "post_initiative_update",
+]);
+
+function day(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
 }
 
 function text(s: string) {
@@ -219,7 +246,9 @@ export function renderRoadmap(
 }
 
 export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
-  const by = ctx.user || undefined;
+  const by = ctx.automation
+    ? `${ctx.automation} (automation)`
+    : ctx.user || undefined;
   const sessionProducts = async (roadmap: Roadmap) =>
     productsForRepos(roadmap, (await ctx.repos?.()) ?? []);
 
@@ -474,6 +503,58 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
       },
     ),
     tool(
+      "recent_meetings",
+      "List the team's recent meeting and huddle notes, newest first: date, title, where it ran, who was there, and the gist. Read one with get_meeting_notes. Decisions and plans made in meetings are what keeps the roadmap current.",
+      {
+        days: z
+          .number()
+          .optional()
+          .describe("How far back to look. Default 7, max 60."),
+        limit: z.number().optional().describe("Default 30, max 100."),
+      },
+      async (args: { days?: number; limit?: number }) => {
+        try {
+          const days = Math.min(60, Math.max(1, args.days || 7));
+          const since = Date.now() - days * 86_400_000;
+          const notes = (await listAllMeetingNotes())
+            .filter((n) => n.endedAt >= since)
+            .slice(0, Math.min(100, Math.max(1, args.limit || 30)));
+          return text(
+            notes.length
+              ? notes
+                  .map(
+                    (n) =>
+                      `- [${n.id}] ${day(n.startedAt)} ${n.title} (${n.place}${n.attendees.length ? `; ${n.attendees.join(", ")}` : ""})${n.gist ? `\n  ${clip(n.gist, 200)}` : ""}`,
+                  )
+                  .join("\n")
+              : `No meeting notes in the last ${days} days.`,
+          );
+        } catch (e) {
+          return fail(e);
+        }
+      },
+    ),
+    tool(
+      "get_meeting_notes",
+      "One meeting's notes: the summary with its decisions and action items. Not the transcript.",
+      { meeting_id: z.string().describe("The id from recent_meetings.") },
+      async (args: { meeting_id: string }) => {
+        try {
+          const note = await getMeetingNote(args.meeting_id);
+          if (!note) return text(`No meeting notes "${args.meeting_id}".`);
+          return text(
+            [
+              `# ${note.title}`,
+              `${day(note.startedAt)} · ${note.place}${note.attendees.length ? ` · ${note.attendees.join(", ")}` : ""}${note.source ? ` · ${note.source.url}` : ""}`,
+              note.summary.trim() || "(No summary.)",
+            ].join("\n\n"),
+          );
+        } catch (e) {
+          return fail(e);
+        }
+      },
+    ),
+    tool(
       "link_work",
       "Attach work to an initiative: this session by default, or a pull request or other URL. Do it when a session works on an initiative, so the roadmap shows what is moving it.",
       {
@@ -659,6 +740,8 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
   return createSdkMcpServer({
     name: "opensession-roadmap",
     version: "1.0.0",
-    tools,
+    tools: ctx.automation
+      ? tools.filter((t) => AUTOMATION_ROADMAP_TOOLS.has(t.name))
+      : tools,
   });
 }
