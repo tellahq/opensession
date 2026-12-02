@@ -1086,7 +1086,18 @@ const styles = stylex.create({
     borderRadius: radius.lg,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popupGlass,
-    backdropFilter: "var(--popup-blur)",
+    // Blurred only while it shows: every row carries a bar, and a hidden
+    // one still kept a blur layer of its own, dozens per conversation.
+    backdropFilter: {
+      default: "none",
+      ":has([data-popup-open])": "var(--popup-blur)",
+      [stylex.when.ancestor(":focus-within", channelMessageMarker)]:
+        "var(--popup-blur)",
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: "none",
+        [media.hover]: "var(--popup-blur)",
+      },
+    },
     "--smooth-ring-color": color.floatingRing,
     boxShadow: shadow.ringSm,
     padding: space.s4,
