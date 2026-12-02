@@ -32,6 +32,12 @@ export const SETTINGS_KEYWORDS = {
     "download",
     "mac app",
     "desktop app",
+    "iphone app",
+    "time zone",
+    "mention",
+    "role",
+    "sign out",
+    "log out",
   ],
   keychain: [
     "credentials",
