@@ -187,6 +187,26 @@ body.pointer-dragging :is(iframe, webview, embed, object) {
 		   row titles sharp through every menu. */
     --popup-glass: var(--popup-surface);
   }
+
+  /* The same goes for a palette's scrim: its backdrop-filter paints the
+     blurred page over the page rather than in its place, so the sidebar's
+     titles, which sit on the see-through chrome, stayed sharp under the blur.
+     Here the page itself is blurred instead, which leaves no sharp copy
+     behind. The palette is portaled to <body>, outside .app, so it stays
+     crisp. */
+  html.material-backdrop .palette-backdrop {
+    backdrop-filter: none;
+  }
+
+  html.material-backdrop .app {
+    transition: filter var(--dur-micro) cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  html.material-backdrop
+    body:has(.palette-backdrop:not([hidden], [data-ending-style]))
+    .app {
+    filter: blur(6px);
+  }
 }
 /* A pinned sidebar heading has no fill, so what scrolls up under it is cut
    off at its bottom edge instead of being covered. useSidebarStickyHeadings
