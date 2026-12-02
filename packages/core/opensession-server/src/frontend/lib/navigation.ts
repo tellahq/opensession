@@ -49,6 +49,8 @@ export interface NavigationActions {
   openChartMogul(): void;
   /** Notes from every call you can see (Library → Meetings), or one note. */
   openMeetings(noteId?: string): void;
+  /** The company roadmap (Library → Roadmap): the plan, or its ideas. */
+  openRoadmap(target?: { tab?: "ideas"; id?: string }): void;
   openArchived(): void;
   openCatchUp(): void;
   /** The Channels place: a conversation id, `threads` or `drafts`, or
