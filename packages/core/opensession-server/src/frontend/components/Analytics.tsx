@@ -1468,7 +1468,10 @@ const styles = stylex.create({
   },
   columnFoot: { paddingBottom: space.s40 },
   controls: { marginInlineStart: "auto" },
-  scroll: { minHeight: 0, flex: 1, overflowY: "auto" },
+  // Its own stacking context: a chart's readout rides the sticky layer to
+  // clear the cards around it, and must stay under the header and the Ask
+  // bar, which sit outside the scroller.
+  scroll: { minHeight: 0, flex: 1, overflowY: "auto", isolation: "isolate" },
   blockTop: { marginTop: space.s16 },
   body: {
     transitionProperty: "opacity",
