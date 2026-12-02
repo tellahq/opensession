@@ -523,7 +523,17 @@ type Signal = {
   exempt?: (string | RegExp)[];
   /** `constants`: the frontend's exported string constants, by name. */
   count(source: string, constants: ReadonlyMap<string, string>): number;
+  /** Counts the global stylesheets under styles/ instead of the TS sources. */
+  css?: true;
 };
+
+/** Lines of rules in a global stylesheet, comments and blank lines aside. */
+export function countGlobalCssLines(css: string): number {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((line) => line.trim() !== "").length;
+}
 
 const occurrences = (source: string, pattern: RegExp) =>
   source.match(pattern)?.length ?? 0;
@@ -618,6 +628,13 @@ const SIGNALS: Signal[] = [
     count: countStylexRawValues,
   },
   {
+    id: "global-css-line",
+    instead:
+      "StyleX beside the component; styles/ is only for tokens, resets and DOM the app cannot class",
+    css: true,
+    count: countGlobalCssLines,
+  },
+  {
     id: "stylex-background-shorthand",
     instead:
       "the longhands (backgroundColor, backgroundImage, backgroundSize …): StyleX drops `background`",
@@ -706,7 +723,18 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const files = sourceFiles(FRONTEND).sort();
+const stylesheets = (dir: string, out: string[] = []): string[] => {
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) stylesheets(path, out);
+    else if (entry.endsWith(".css")) out.push(path);
+  }
+  return out;
+};
+const files = [
+  ...sourceFiles(FRONTEND),
+  ...stylesheets(join(FRONTEND, "styles")),
+].sort();
 const counts = new Map<string, number>();
 const perFile = new Map<string, Map<string, number>>();
 const sources = new Map(
@@ -717,7 +745,8 @@ const sources = new Map(
 // different values is ambiguous and left out rather than guessed.
 const exported = new Map<string, string>();
 const ambiguous = new Set<string>();
-for (const source of sources.values()) {
+for (const [path, source] of sources) {
+  if (path.endsWith(".css")) continue;
   for (const [name, value] of stringConstants(source)) {
     if (!new RegExp(`export\\s+const\\s+${name}\\b`).test(source)) continue;
     if (exported.has(name) && exported.get(name) !== value) ambiguous.add(name);
@@ -729,6 +758,7 @@ for (const name of ambiguous) exported.delete(name);
 for (const [path, source] of sources) {
   const rel = relative(FRONTEND, path);
   for (const signal of SIGNALS) {
+    if (Boolean(signal.css) !== path.endsWith(".css")) continue;
     if (
       signal.exempt?.some((rule) =>
         typeof rule === "string" ? rel.startsWith(rule) : rule.test(rel),

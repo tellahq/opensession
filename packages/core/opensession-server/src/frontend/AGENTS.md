@@ -143,7 +143,8 @@ The UI is StyleX primitives and feature styles on closed scales; read
   cannot put a class on (third-party widgets). Markup built as an HTML string
   still takes StyleX classes (`stylex.props(...).className`), and a condition
   on `<html>` or `<body>` state is a StyleX key such as
-  `":is(html.wco *)"`. A class name left on the markup is a hook for something
+  `":is(html.wco *)"`. `global-css-line` in `bun scripts/ui-audit.ts`
+  holds the sheet's size and only comes down. A class name left on the markup is a hook for something
   else (a `closest()` call, a test) — say which, in a comment, or drop the
   name.
 - Use the semantic colour tokens (`color.panel`, `color.fg`, `color.dim`,
