@@ -13,7 +13,8 @@
  * one path to keep honest, rather than a fallback nobody exercises.
  */
 
-import { organizationName } from "../config";
+import { configuredIdentity, organizationName } from "../config";
+import { viewerRole } from "../roles";
 import { organizationIconRevision } from "../organization-settings";
 import type { RouteContext } from "./context";
 import {
@@ -74,6 +75,17 @@ export async function handleAuthRoutes(
       // account whose authorization lapsed, which is the whole difference
       // between "sign in" and "sign in again as you".
       ...(identity ? { login: identity.login, name: identity.name } : {}),
+      // What the viewer may manage (roles.ts), so every client hides the
+      // admin-only pages from a Member. The server checks either way.
+      ...(signedIn || !webAuthRequired()
+        ? {
+            // The local automation principal passes the admin gate
+            // (routes/admin-gate.ts), so its browsers see what it may do.
+            role: identity?.automation
+              ? "admin"
+              : viewerRole(identity, configuredIdentity().team),
+          }
+        : {}),
     });
   }
 

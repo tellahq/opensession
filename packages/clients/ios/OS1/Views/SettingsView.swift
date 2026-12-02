@@ -15,6 +15,8 @@ struct SettingsView: View {
     @State private var checkResult: String?
     @State private var copiedCode = false
     @State private var confirmingSignOut = false
+    /// Owners and Admins see the organization's settings; a Member does not.
+    @State private var managesOrganization = true
     #if DEBUG
     @State private var opensKeychainFixture =
         ProcessInfo.processInfo.environment["OS1_OPEN_SETTINGS"] == "keychain"
@@ -81,6 +83,9 @@ struct SettingsView: View {
             #endif
             .toolbar { toolbar }
             .onAppear { signIn.nudge() }
+            .task(id: "\(config.activeId)\(config.token.isEmpty)") {
+                managesOrganization = await OS1API.viewerManagesOrganization()
+            }
             .onChange(of: config.activeId) { _, _ in
                 serverURL = config.baseURLString
                 userName = config.userName
@@ -155,11 +160,13 @@ struct SettingsView: View {
             // Identity is part of General. Members and Integrations stay as
             // dedicated destinations because they each carry their own lists.
             Section("Workspace") {
-                settingsLink("General", icon: "building.2") {
-                    GeneralSettingsView()
-                }
-                settingsLink("Setup", icon: "checklist") {
-                    SetupSettingsView()
+                if managesOrganization {
+                    settingsLink("General", icon: "building.2") {
+                        GeneralSettingsView()
+                    }
+                    settingsLink("Setup", icon: "checklist") {
+                        SetupSettingsView()
+                    }
                 }
                 settingsLink("Repositories", icon: "shippingbox") {
                     RepositoriesSettingsView()
@@ -167,24 +174,26 @@ struct SettingsView: View {
                 settingsLink("Members", icon: "person.2") {
                     MembersSettingsView()
                 }
-                settingsLink("Providers", icon: "square.grid.2x2") {
-                    ProvidersSettingsView()
-                }
-                // Not "cube": Repositories two rows up is a shipping box, and
-                // at 15pt the two solids are the same grey lozenge. The
-                // transparent one also says the thing a sandbox is — a box you
-                // can see into.
-                settingsLink("Sandboxes", icon: "cube.transparent") {
-                    SandboxesSettingsView()
-                }
-                settingsLink("Runners", icon: "desktopcomputer") {
-                    RunnersSettingsView()
-                }
-                settingsLink("Integrations", icon: "puzzlepiece.extension") {
-                    IntegrationsSettingsView()
-                }
-                settingsLink("Connections", icon: "point.3.connected.trianglepath.dotted") {
-                    ConnectionsSettingsView()
+                if managesOrganization {
+                    settingsLink("Providers", icon: "square.grid.2x2") {
+                        ProvidersSettingsView()
+                    }
+                    // Not "cube": Repositories two rows up is a shipping box, and
+                    // at 15pt the two solids are the same grey lozenge. The
+                    // transparent one also says the thing a sandbox is — a box you
+                    // can see into.
+                    settingsLink("Sandboxes", icon: "cube.transparent") {
+                        SandboxesSettingsView()
+                    }
+                    settingsLink("Runners", icon: "desktopcomputer") {
+                        RunnersSettingsView()
+                    }
+                    settingsLink("Integrations", icon: "puzzlepiece.extension") {
+                        IntegrationsSettingsView()
+                    }
+                    settingsLink("Connections", icon: "point.3.connected.trianglepath.dotted") {
+                        ConnectionsSettingsView()
+                    }
                 }
                 settingsLink("Memory", icon: "brain") {
                     MemorySettingsView()
@@ -208,21 +217,23 @@ struct SettingsView: View {
 
             // The machinery prepared ahead of a run, and what agents left
             // running behind one.
-            Section("Infrastructure") {
-                settingsLink("Acceleration", icon: "flame") {
-                    PrewarmingSettingsView()
+            if managesOrganization {
+                Section("Infrastructure") {
+                    settingsLink("Acceleration", icon: "flame") {
+                        PrewarmingSettingsView()
+                    }
+                    settingsLink("Deploys", icon: "square.stack.3d.up") {
+                        DeploysSettingsView()
+                    }
                 }
-                settingsLink("Deploys", icon: "square.stack.3d.up") {
-                    DeploysSettingsView()
-                }
-            }
 
-            Section("Activity") {
-                settingsLink("Papercuts", icon: "bandage") {
-                    PapercutsSettingsView()
-                }
-                settingsLink("Audit log", icon: "list.bullet.rectangle") {
-                    AuditLogSettingsView()
+                Section("Activity") {
+                    settingsLink("Papercuts", icon: "bandage") {
+                        PapercutsSettingsView()
+                    }
+                    settingsLink("Audit log", icon: "list.bullet.rectangle") {
+                        AuditLogSettingsView()
+                    }
                 }
             }
 
