@@ -4,7 +4,6 @@ import { channelPage, channelState } from "../lib/channel-page";
 import { needsYouScale } from "../lib/pages.stylex";
 import { stepUnread } from "../lib/channel-unreads-model";
 import {
-  deskLatestExchange,
   dropNeedsYou,
   refreshNeedsYou,
   useNeedsYou,
@@ -14,42 +13,30 @@ import { errorMessage } from "../lib/error-message";
 import {
   fetchModels,
   fetchProviderAccounts,
-  fetchTranscript,
+  fetchSessionThread,
+  type SessionThread as Thread,
   type ModelOption,
   type ProviderAccountOption,
 } from "../lib/api";
 import { markRead } from "../lib/reads";
 import { shortTime } from "../lib/time";
-import type {
-  TranscriptEntry,
-  UnifiedSession,
-  WSClientMessage,
-} from "../lib/types";
+import type { UnifiedSession, WSClientMessage } from "../lib/types";
 import { Button } from "../ui/button";
 import { focusStyles } from "../ui/focus-styles";
 import { ListRow } from "../ui/list-row";
 import { Page } from "../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { StatusDot } from "../ui/status";
-import {
-  color,
-  controlHeight,
-  geometry,
-  space,
-  text,
-  weight,
-} from "../ui/tokens.stylex";
+import { color, controlHeight, space, text, weight } from "../ui/tokens.stylex";
 import { IconInbox } from "./icons";
+import { shortModelLabel } from "./ModelEffortSelect";
 import { SessionReplyComposer } from "./SessionReplyComposer";
-import { TranscriptBlocks } from "./TranscriptBlocks";
+import { SessionThread } from "./SessionThread";
 
 const INBOX_GLYPH = <IconInbox size={22} />;
 /** Transcripts loaded at the same time. */
 const CONCURRENCY = 3;
-/** Entries read from the end of a transcript: enough for the last exchange. */
-const TAIL = 60;
-
-type Loaded = { entries: TranscriptEntry[] } | { error: string };
+type Loaded = Thread | { error: string };
 
 /**
  * Needs you: every session waiting on you, the way Channels shows Unreads.
@@ -76,7 +63,6 @@ export function NeedsYouPage({
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<ReadonlyMap<string, Loaded>>(new Map());
   const [current, setCurrent] = useState<string>();
-  const [replying, setReplying] = useState<string>();
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -120,11 +106,9 @@ export function NeedsYouPage({
     const next = () => {
       const item = queue.shift();
       if (!item || !alive) return;
-      void fetchTranscript(item.sessionId, TAIL)
+      void fetchSessionThread(item.sessionId)
         .then(
-          (entries): Loaded => ({
-            entries: deskLatestExchange(entries, undefined).entries,
-          }),
+          (thread): Loaded => thread,
           (e): Loaded => ({
             error: errorMessage(e, "Couldn't load the conversation"),
           }),
@@ -147,13 +131,25 @@ export function NeedsYouPage({
 
   const sessionOf = (id: string) => sessions.find((s) => s.id === id);
 
+  /** The whole conversation in place of its first ask and latest turn. */
+  function showAll(item: DeskBoardItem) {
+    void fetchSessionThread(item.sessionId, { all: true }).then(
+      (thread) => setLoaded((prev) => new Map(prev).set(keyOf(item), thread)),
+      () => onOpenSession(item.sessionId),
+    );
+  }
+
+  /** The agent by its model's name, as the composer shows it. */
+  function agentName(model: string | undefined): string {
+    return model ? shortModelLabel(model, models) : "Agent";
+  }
+
   /** Off the list: read, answered or replied to. */
   function settle(item: DeskBoardItem) {
     const session = sessionOf(item.sessionId);
     markRead(item.sessionId, session?.lastActivity || item.lastActivity);
     const at = ids.indexOf(item.sessionId);
     if (current === item.sessionId) setCurrent(ids[at + 1] ?? ids[at - 1]);
-    if (replying === item.sessionId) setReplying(undefined);
     dropNeedsYou(item.sessionId);
   }
 
@@ -267,27 +263,29 @@ export function NeedsYouPage({
                   </Button>
                 </div>
                 <div {...stylex.props(channelPage.card)}>
-                  <div {...stylex.props(styles.exchange)}>
-                    {!slice ? (
-                      <LoadingState xstyle={channelState.pad24} />
-                    ) : "error" in slice ? (
-                      <InlineAlert
-                        appearance="plain"
-                        xstyle={channelState.inCard}
-                      >
-                        {slice.error}
-                      </InlineAlert>
-                    ) : (
-                      <TranscriptBlocks
-                        entries={slice.entries}
-                        owner={session?.startedBy ?? undefined}
-                        sessionId={item.sessionId}
-                        virtualize={false}
-                      />
-                    )}
-                  </div>
-                  <div {...stylex.props(styles.below)}>
-                    <div {...stylex.props(styles.column)}>
+                  {!slice ? (
+                    <LoadingState xstyle={channelState.pad24} />
+                  ) : "error" in slice ? (
+                    <InlineAlert
+                      appearance="plain"
+                      xstyle={channelState.inCard}
+                    >
+                      {slice.error}
+                    </InlineAlert>
+                  ) : (
+                    <SessionThread
+                      sessionId={item.sessionId}
+                      first={slice.first}
+                      hidden={slice.hidden}
+                      entries={slice.entries}
+                      person={session?.startedBy || "You"}
+                      agentName={agentName}
+                      onShowMore={() => showAll(item)}
+                    />
+                  )}
+                  {/* Under the messages' text, past the faces' gutter. */}
+                  {(question || item.pr) && (
+                    <div {...stylex.props(styles.under)}>
                       {question && (
                         <div {...stylex.props(styles.question)}>
                           <p {...stylex.props(styles.questionText)}>
@@ -317,27 +315,14 @@ export function NeedsYouPage({
                           </div>
                         </div>
                       )}
-                      {(item.pr || session) && (
-                        <div {...stylex.props(styles.footer)}>
-                          {item.pr && <PrState pr={item.pr} />}
-                          <span {...stylex.props(styles.spacer)} />
-                          {session && replying !== item.sessionId && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setReplying(item.sessionId)}
-                            >
-                              Reply
-                            </Button>
-                          )}
-                        </div>
-                      )}
+                      {item.pr && <PrState pr={item.pr} />}
                     </div>
-                  </div>
-                  {session && replying === item.sessionId && (
+                  )}
+                  {session && (
                     <div {...stylex.props(styles.reply)}>
                       <SessionReplyComposer
                         target={session}
+                        placeholder="Reply…"
                         catalog={{
                           connected,
                           models,
@@ -397,26 +382,18 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   spacer: { flex: "1 1 0%" },
-  // The last exchange can be long; the card stays a glance and scrolls.
-  exchange: {
-    maxHeight: needsYouScale.exchangeMax,
-    overflowY: "auto",
-    paddingInline: space.s12,
-  },
-  // The question and the footer stand in the chat's column, as the
-  // messages above them do, so all of it shares one left edge.
-  below: { paddingInline: space.s12 },
-  column: {
-    width: "100%",
-    maxWidth: geometry.sessionColumn,
-    marginInline: "auto",
-  },
-  question: {
+  // The question and the PR sit under the messages' text: past the card
+  // row's inset, the 36px faces and their gap.
+  under: {
     display: "flex",
     flexDirection: "column",
+    alignItems: "flex-start",
     gap: space.s8,
-    paddingBlock: space.s8,
+    paddingInlineStart: needsYouScale.textInset,
+    paddingInlineEnd: space.s16,
+    paddingBottom: space.s8,
   },
+  question: { display: "flex", flexDirection: "column", gap: space.s8 },
   questionText: {
     margin: space.s0,
     fontSize: text.body,
@@ -424,12 +401,6 @@ const styles = stylex.create({
     color: color.fg,
   },
   actions: { display: "flex", flexWrap: "wrap", gap: space.s6 },
-  footer: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s8,
-    paddingBlock: space.s4,
-  },
   pr: {
     display: "inline-flex",
     alignItems: "center",
@@ -441,5 +412,5 @@ const styles = stylex.create({
   bad: { color: color.red },
   faint: { color: color.faint },
   merged: { color: color.purple },
-  reply: { paddingInline: space.s4, paddingBottom: space.s4 },
+  reply: { paddingInline: space.s8, paddingBottom: space.s8 },
 });
