@@ -381,6 +381,7 @@ export function EmojiPicker({
           onChange={(event) => {
             setQuery(event.target.value);
             setCursor(null);
+            setActive("frequent");
             if (scrollRef.current) scrollRef.current.scrollTop = 0;
           }}
           onKeyDown={onSearchKey}
@@ -525,6 +526,7 @@ const styles = stylex.create({
   scroll: {
     position: "relative",
     maxHeight: channelScale.emojiGridMaxHeight,
+    overflowX: "hidden",
     overflowY: "auto",
   },
   grid: {
@@ -541,6 +543,9 @@ const styles = stylex.create({
     width: "100%",
     aspectRatio: "1 / 1",
     minWidth: 0,
+    // A sequence the system font cannot join draws wide; keep it in its
+    // cell.
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
     textAlign: "left",
