@@ -82,7 +82,9 @@ export function isChannelsPage(value: string): value is ChannelsPageName {
 const TOOL_VIEWS = new Set(["automations", "security", "goals"]);
 const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<SettingsSectionKey>([
   "myAccounts",
+  "accounts",
   "keychain",
+  "workspaceConnections",
   "preferences",
   "appearance",
   "notifications",

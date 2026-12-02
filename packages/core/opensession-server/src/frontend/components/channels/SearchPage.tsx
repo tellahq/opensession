@@ -24,10 +24,15 @@ import {
   hasSearchToken,
   SEARCH_DATES,
   searchDateOf,
+  searchFromOf,
+  withSearchFrom,
   toggleSearchToken,
   withSearchDate,
 } from "../../lib/channel-search";
 import { Menu } from "../../ui/menu";
+import { Combobox } from "../../ui/combobox";
+import { fetchSlackUsers } from "../../lib/api/shipped-changes";
+import type { SlackMentionUser } from "../../../shared/slack-mentions";
 import { jumpKey, requestJump } from "../../lib/channel-jump";
 import { errorMessage } from "../../lib/error-message";
 import {
@@ -345,6 +350,7 @@ function SearchFilters({
           </Menu.RadioGroup>
         </Menu.Popup>
       </Menu.Root>
+      <FromFilter query={query} onChange={onChange} />
       {TOGGLES.map(({ token, label }) => {
         const on = hasSearchToken(query, token);
         return (
@@ -362,6 +368,69 @@ function SearchFilters({
         );
       })}
     </div>
+  );
+}
+
+/** Anyone, as the From list's first row. */
+const ANYONE: SlackMentionUser = { id: "", name: "Anyone" };
+
+/** Slack's From filter: one person's messages, picked from a list that
+ *  narrows as you type. */
+function FromFilter({
+  query,
+  onChange,
+}: {
+  query: string;
+  onChange: (query: string) => void;
+}) {
+  const [people, setPeople] = useState<SlackMentionUser[]>([]);
+  useEffect(() => {
+    void fetchSlackUsers().then(setPeople);
+  }, []);
+  const fromId = searchFromOf(query);
+  const from = fromId ? people.find((p) => p.id === fromId) : undefined;
+  const fromLabel = fromId ? (from?.realName ?? from?.name ?? "Someone") : "";
+  const items = [ANYONE, ...people];
+  return (
+    <Combobox.Root
+      items={items}
+      value={from ?? ANYONE}
+      autoHighlight
+      itemToStringLabel={(person: SlackMentionUser) =>
+        person.realName ? `${person.realName} ${person.name}` : person.name
+      }
+      isItemEqualToValue={(item, current) => item.id === current.id}
+      onValueChange={(next) => {
+        if (next) onChange(withSearchFrom(query, next.id || null));
+      }}
+    >
+      <Combobox.ButtonTrigger
+        render={
+          <Button
+            variant="soft"
+            size="md"
+            icon={fromId ? ON_GLYPH : undefined}
+            caret
+            data-on={fromId ? "" : undefined}
+            aria-label={fromId ? `From, ${fromLabel}` : "From"}
+            xstyle={styles.chip}
+          />
+        }
+      >
+        {fromId ? `From ${fromLabel}` : "From"}
+      </Combobox.ButtonTrigger>
+      <Combobox.Popup
+        searchPlaceholder="Find a person"
+        searchLabel="Find a person"
+        emptyText="No one matches"
+      >
+        {(person: SlackMentionUser) => (
+          <Combobox.Item key={person.id || "anyone"} value={person}>
+            {person.realName || person.name}
+          </Combobox.Item>
+        )}
+      </Combobox.Popup>
+    </Combobox.Root>
   );
 }
 

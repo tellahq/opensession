@@ -33,7 +33,7 @@ interface SidePanelShell {
   onOpenChange: HostProps["onOpenChange"];
   portalTarget: HostProps["portalTarget"];
   style: HostProps["style"];
-  resizeHandle: HostProps["resizeHandle"];
+  onResizeStart: HostProps["onResizeStart"];
   hasWorkspace: HostProps["hasWorkspace"];
   page: HostProps["page"];
   onPageChange: HostProps["onPageChange"];
@@ -194,7 +194,7 @@ export function SessionViewerSidePanel({
         onClose={surface?.onClose}
         portalTarget={shell.portalTarget}
         style={shell.style}
-        resizeHandle={shell.resizeHandle}
+        onResizeStart={shell.onResizeStart}
         hasWorkspace={shell.hasWorkspace}
         page={shell.page}
         onPageChange={shell.onPageChange}

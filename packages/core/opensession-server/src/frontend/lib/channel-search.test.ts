@@ -4,6 +4,8 @@ import {
   groupSearchResults,
   hasSearchToken,
   searchDateOf,
+  searchFromOf,
+  withSearchFrom,
   toggleSearchToken,
   withSearchDate,
 } from "./channel-search";
@@ -57,4 +59,14 @@ test("toggles a modifier in and out, whatever its case", () => {
   expect(toggleSearchToken("From:Me  launch", "from:me")).toBe("launch");
   expect(hasSearchToken("launch HAS:LINK", "has:link")).toBe(true);
   expect(hasSearchToken("launch", "has:link")).toBe(false);
+});
+
+test("a From filter keeps to one person", () => {
+  expect(withSearchFrom("launch", "U123")).toBe("launch from:<@U123>");
+  expect(withSearchFrom("from:<@U123> launch", "U456")).toBe(
+    "launch from:<@U456>",
+  );
+  expect(withSearchFrom("launch from:<@U123>", null)).toBe("launch");
+  expect(searchFromOf("launch from:<@u123>")).toBe("U123");
+  expect(searchFromOf("launch from:me")).toBeUndefined();
 });
