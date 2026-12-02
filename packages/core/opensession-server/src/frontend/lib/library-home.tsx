@@ -5,6 +5,7 @@ import {
   IconDollarCircle,
   IconFile,
   IconFlag,
+  IconHub,
   IconIssue,
   IconNote,
   IconPullRequest,
@@ -80,6 +81,13 @@ const TOOLS: LibraryShortcut[] = [
     glyph: <IconDollarCircle />,
     tone: "green",
     route: { view: "chartmogul" },
+  },
+  {
+    key: "tool:mcpanalytics",
+    label: "MCP analytics",
+    glyph: <IconHub />,
+    tone: "orange",
+    route: { view: "mcpanalytics" },
   },
 ];
 

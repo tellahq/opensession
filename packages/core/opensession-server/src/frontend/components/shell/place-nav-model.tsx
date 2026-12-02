@@ -39,6 +39,7 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
       { tool: "databases" },
       { tool: "analytics" },
       { tool: "chartmogul" },
+      { tool: "mcpanalytics" },
     ],
     [
       { settings: "repos" },

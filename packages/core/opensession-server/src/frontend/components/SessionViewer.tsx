@@ -4,6 +4,7 @@ import { BASE_PATH } from "../lib/base";
 import { useLocalFoldersFlap } from "./LocalFoldersFlap";
 import { useBuildsFlap } from "./BuildsFlap";
 import { useScriptRunsFlap } from "./ScriptRunsFlap";
+import { LoopFlap } from "./LoopFlap";
 import React, {
   useCallback,
   useEffect,
@@ -1351,12 +1352,22 @@ export function SessionViewer({
   ]);
   const workersFlap =
     liveWorkers.length > 0 ? <WorkersFlap workers={liveWorkers} /> : null;
+  // A running loop is something still going: it rides the flap too.
+  const loopFlap = session.loop ? (
+    <LoopFlap
+      loop={session.loop}
+      sessionId={session.id}
+      send={send}
+      connected={connected}
+    />
+  ) : null;
   // The composer takes one `attached` node: stack the live flaps above the queue.
   const attachedComposer =
     buildsFlap ||
     scriptsFlap ||
     foldersFlap ||
     workersFlap ||
+    loopFlap ||
     agentBubble ||
     attachedQueue ? (
       <>
@@ -1364,6 +1375,7 @@ export function SessionViewer({
         {scriptsFlap}
         {foldersFlap}
         {workersFlap}
+        {loopFlap}
         {agentBubble}
         {attachedQueue}
       </>

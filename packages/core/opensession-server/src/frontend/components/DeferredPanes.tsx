@@ -16,12 +16,14 @@ const panes = () => import("./panes");
 
 export const Analytics = deferredExport(panes, "Analytics");
 export const ChartMogul = deferredExport(panes, "ChartMogul");
+export const McpAnalytics = deferredExport(panes, "McpAnalytics");
 export const Roadmap = deferredExport(panes, "Roadmap");
 export const Meetings = deferredExport(panes, "Meetings");
 export const Archived = deferredExport(panes, "Archived");
 export const Automations = deferredExport(panes, "Automations");
 export const CatchUpDeck = deferredExport(panes, "CatchUpDeck");
 export const NeedsYouPage = deferredExport(panes, "NeedsYouPage");
+export const BoardPage = deferredExport(panes, "BoardPage");
 export const Databases = deferredExport(panes, "Databases");
 export const Feed = deferredExport(panes, "Feed");
 export const Goals = deferredExport(panes, "Goals");

@@ -149,3 +149,8 @@ test("Needs you has its own page", () => {
   expect(parseRoute("/needs-you")).toEqual({ view: "needsyou" });
   expect(routePath({ view: "needsyou" })).toBe(`${BASE_PATH}/needs-you`);
 });
+
+test("the Board has its own page", () => {
+  expect(parseRoute("/board")).toEqual({ view: "board" });
+  expect(routePath({ view: "board" })).toBe(`${BASE_PATH}/board`);
+});

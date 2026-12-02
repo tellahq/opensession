@@ -448,10 +448,20 @@ a {
   }
 }
 /* An open media viewer keeps the composer (with its queue flaps) above its
-   scrim; the composer band drops its own stacking context to let it out. */
+   scrim; the composer band drops its own stacking context to let it out. It
+   slides under the middle of the picture, which centres on the window
+   (`--lightbox-composer-shift`, MediaLightboxGallery, measured from its
+   unstepped place, so it replaces any summary card step). */
 html[data-lightbox-composer] .viewer-input > :has(.composer) {
   position: relative;
   z-index: var(--layer-lightbox-composer);
+  translate: var(--lightbox-composer-shift, 0px) 0;
+  transition: translate 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-lightbox-composer] .viewer-input > :has(.composer) {
+    transition: none;
+  }
 }
 /* The phone scroll arrow beside Next: a 44px touch target. */
 .viewer-scroll-touch > button {
