@@ -46,6 +46,7 @@ import {
   weight,
 } from "../../ui/tokens.stylex";
 import { sidebarClearance } from "../../lib/sidebar.stylex";
+import { useManagesOrganization } from "../UserPicker";
 
 const pressable = {
   transitionProperty: "background-color, color, scale",
@@ -333,7 +334,9 @@ export function SetupWidget({
   const [completedOpen, setCompletedOpen] = useState(false);
   const [desktopOpen, setDesktopOpen] = useState(false);
   const setup = useSetupStatus();
-  if (dismissed || !setup.status) return null;
+  // Every step sets up the organization, which is an admin's to do.
+  const manages = useManagesOrganization();
+  if (dismissed || !manages || !setup.status) return null;
 
   const items = setupWidgetItems(setup.status, hasCreatedSession);
   const completed = items.filter((item) => item.complete);

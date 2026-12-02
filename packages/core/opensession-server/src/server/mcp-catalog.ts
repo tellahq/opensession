@@ -205,6 +205,8 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     source: "packages/core/opensession-server/src/server/runners-mcp.ts",
     wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
     runClasses: ["interactive"],
+    condition:
+      "Only on an Owner's or Admin's turn (roles.ts): a Runner is a trusted machine.",
     build: () => createRunnersMcpServer({ user: USER, sessionId: SESSION_ID }),
   },
   {
@@ -235,7 +237,7 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
     runClasses: ["interactive"],
     condition:
-      "Withheld from dev instances (isDevInstance()) — the script targets the production service and state.",
+      "Withheld from dev instances (isDevInstance()) — the script targets the production service and state. Also withheld from a Member's turn (roles.ts).",
     build: () => createSelfDeployMcpServer({ user: USER }),
   },
   {

@@ -140,6 +140,10 @@ property, like the side panel plate) keep working unchanged.
    - A count on an icon control is `<CountBadge>` (`ui/badge.tsx`): 16px,
      18px on a phone, 11px semibold, a 2px cutout ring. `tone="warning"`
      sits on yellow with `--on-yellow` ink (white in light, dark in dark).
+   - Something new behind a piece of navigation chrome (the bell, a minibar
+     place) is a red dot on the glyph's top-right corner: `Dot tone="red"`
+     on a flat glyph, the glossy red badge on a Bubbly one. An unread row
+     inside a list (a notification, a chat) keeps the accent dot.
    - Prose (`styles/base-markdown.css`) names its steps once in `--prose-*`
      variables that mirror the StyleX tokens. Chat headings run section,
      dialog, body; a document (`markdown-doc.css`) runs one step up: page,
