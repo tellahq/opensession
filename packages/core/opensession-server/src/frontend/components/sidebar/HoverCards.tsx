@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { card } from "../../ui/hover-card";
 import { sx } from "../../ui/sx";
 import { StatusDot, type StatusDotState } from "../../ui/status";
-import { loopScheduleLabel } from "../SessionBanners";
+import { loopScheduleLabel } from "../../lib/session-loop";
 import { workspaceBranchList } from "../../lib/pr-workspace";
 import type { WorkspaceOverview } from "../../lib/api";
 import { providerFromUrl } from "../../lib/provider";

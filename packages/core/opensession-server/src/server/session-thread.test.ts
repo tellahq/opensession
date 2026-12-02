@@ -69,4 +69,41 @@ describe("sessionThread", () => {
     expect(thread.hidden).toBe(0);
     expect(thread.entries.map((e) => e.content)).toEqual(["", "Fixed it."]);
   });
+
+  test("carries the latest turn's plan whole", () => {
+    const thread = sessionThread([
+      entry("user", "Map the Alps"),
+      entry("tool_use", "", {
+        toolName: "todowrite",
+        toolInput: {
+          todos: [
+            { content: "Find the Alps", status: "completed" },
+            { content: "Draw them", status: "in_progress" },
+          ],
+        },
+      }),
+      entry("tool_use", "", { toolName: "Bash", toolInput: { command: "ls" } }),
+    ]);
+    expect(thread.plan).toEqual([
+      { content: "Find the Alps", status: "completed" },
+      { content: "Draw them", status: "in_progress" },
+    ]);
+    expect(sessionThread([entry("user", "Hi")]).plan).toBeUndefined();
+  });
+
+  test("lists the media the agent showed in the latest turn", () => {
+    const thread = sessionThread([
+      entry("user", "Show me"),
+      entry("assistant", "Before", { images: ["/media?path=a"] }),
+      entry("tool_use", "", { toolName: "Bash", toolInput: { command: "ls" } }),
+      entry("assistant", "After", {
+        images: ["/media?path=b"],
+        videos: ["/media?path=v"],
+      }),
+    ]);
+    expect(thread.shown).toEqual({
+      images: ["/media?path=a", "/media?path=b"],
+      videos: ["/media?path=v"],
+    });
+  });
 });

@@ -1,13 +1,15 @@
 import type { NotificationThread } from "./api/notifications";
-import { isBotAuthor } from "./pr-comments";
+import { isAgentLogin, isBotAuthor } from "./pr-comments";
 
 /** Whose picture leads an inbox row, if anyone's. */
 export interface InboxLeadPerson {
   name: string;
   /** A GitHub login, when that is what `name` is. */
   login?: string;
-  /** A machine (the agent's GitHub App, another bot): drawn as a robot, not
-   *  the app's logo. */
+  /** This instance's own agent: drawn with the agent's picture
+   *  (Settings → General), not the GitHub App's logo. */
+  agent?: boolean;
+  /** Someone else's bot: drawn as a robot. */
   bot?: boolean;
 }
 
@@ -32,7 +34,7 @@ export function inboxLeadPerson(
 }
 
 function githubPerson(login: string): InboxLeadPerson {
-  return isBotAuthor(login)
-    ? { name: login, bot: true }
-    : { name: login, login };
+  if (isAgentLogin(login)) return { name: login, agent: true };
+  if (isBotAuthor(login)) return { name: login, bot: true };
+  return { name: login, login };
 }

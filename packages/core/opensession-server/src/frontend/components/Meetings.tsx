@@ -71,6 +71,7 @@ export function Meetings({
     <div {...stylex.props(styles.page)}>
       <Page
         title="Meetings"
+        width="narrow"
         count={notes?.length || null}
         action={<PinToSidebarButton page="meetings" name="Meetings" />}
       >

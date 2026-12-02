@@ -1,3 +1,7 @@
+import {
+  parsePlanItems,
+  type PlanItem,
+} from "@tellahq/opensession-protocol/todo-plan";
 import type { TranscriptEntry } from "./types";
 
 /**
@@ -15,7 +19,23 @@ export interface SessionThread {
   /** Messages between `first` and `entries`, not sent. */
   hidden: number;
   entries: TranscriptEntry[];
+  /** The checklist the agent last wrote in the latest turn (its todowrite /
+   *  update_plan call), whole, since a tool call's input travels cut down.
+   *  Absent when the turn has no plan. */
+  plan?: PlanItem[];
+  /** Pictures and videos the agent showed in its messages during the latest
+   *  turn, oldest first; the messages that carried them may be folded into
+   *  the turn's work and not sent. */
+  shown?: { images: string[]; videos: string[] };
 }
+
+/** Most pictures or videos a thread lists as shown. */
+const SHOWN_MAX = 8;
+
+/** Most plan steps a thread carries; a longer plan is cut at the end. */
+const PLAN_MAX = 30;
+/** Longest plan step kept. */
+const PLAN_STEP_MAX = 200;
 
 /** Longest string a tool input keeps: a path or a command, not a file body. */
 const INPUT_STRING_MAX = 240;
@@ -72,6 +92,7 @@ function slim(entry: TranscriptEntry): TranscriptEntry {
       : {}),
     ...(entry.model ? { model: entry.model } : {}),
     ...(entry.images?.length ? { images: entry.images } : {}),
+    ...(entry.videos?.length ? { videos: entry.videos } : {}),
     ...(entry.sender ? { sender: entry.sender } : {}),
   };
 }
@@ -109,12 +130,54 @@ export function sessionThread(
   const answerAt = latest.findLastIndex(
     (entry) => entry.type === "assistant" && isMessage(entry),
   );
+  const plan = latestPlan(latest);
+  const media = shownMedia(latest);
   return {
     first,
     hidden: between.filter(isMessage).length,
+    ...(plan ? { plan } : {}),
+    ...(media ? { shown: media } : {}),
     entries: latest
       .filter((entry, i) => entry.type !== "assistant" || i === answerAt)
       .filter(shown)
       .map(slim),
+  };
+}
+
+/** The last plan written in these entries, trimmed to what a tile shows. */
+function latestPlan(
+  entries: readonly TranscriptEntry[],
+): PlanItem[] | undefined {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i]!;
+    if (entry.type !== "tool_use") continue;
+    const items = parsePlanItems(entry.toolInput);
+    if (!items.length) continue;
+    return items.slice(0, PLAN_MAX).map((item) => ({
+      status: item.status,
+      content:
+        item.content.length > PLAN_STEP_MAX
+          ? `${item.content.slice(0, PLAN_STEP_MAX)}…`
+          : item.content,
+    }));
+  }
+  return undefined;
+}
+
+/** The media in the agent's own messages: what it chose to show. */
+function shownMedia(
+  entries: readonly TranscriptEntry[],
+): SessionThread["shown"] | undefined {
+  const images = new Set<string>();
+  const videos = new Set<string>();
+  for (const entry of entries) {
+    if (entry.type !== "assistant") continue;
+    for (const src of entry.images ?? []) images.add(src);
+    for (const src of entry.videos ?? []) videos.add(src);
+  }
+  if (!images.size && !videos.size) return undefined;
+  return {
+    images: [...images].slice(-SHOWN_MAX),
+    videos: [...videos].slice(-SHOWN_MAX),
   };
 }

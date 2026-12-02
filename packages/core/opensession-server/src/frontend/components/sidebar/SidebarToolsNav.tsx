@@ -6,6 +6,8 @@ import { IconEyeOff } from "../icons";
 import { OrganizationSwitcher } from "../OrganizationSwitcher";
 import { sidebarToolRow } from "../../lib/sidebar-classes";
 import { CAP_LABEL } from "../../lib/cap-label";
+import { cn } from "../../ui/cn";
+import { classString } from "../../ui/sx";
 import { SidebarToolRow } from "./SidebarRowButton";
 import type { SidebarToolId } from "../../lib/sidebar-tools";
 import type { SupportSurface } from "../../lib/support-surface";
@@ -40,6 +42,10 @@ const styles = stylex.create({
     },
   },
   glyphActive: { color: color.dim },
+  // Centred on the row whatever row wears this body: a `ListRow` (the
+  // Channels and place lists) aligns its children to the top, which put a
+  // cap-trimmed label at the glyph's top edge.
+  centered: { alignSelf: "center" },
   // `rounded-full`: this pill never carried a corner-shape.
   count: {
     marginLeft: "auto",
@@ -118,13 +124,23 @@ export function SidebarToolRowBody({
 }) {
   return (
     <>
-      <span {...stylex.props(styles.glyph, active && styles.glyphActive)}>
+      <span
+        {...stylex.props(
+          styles.glyph,
+          styles.centered,
+          active && styles.glyphActive,
+        )}
+      >
         {toolGlyph(icon, 22)}
       </span>
       {/* Cap band, so the word centres on the glyph beside it rather than
           its line box, whose descender space put the letters high. */}
-      <span className={CAP_LABEL}>{label}</span>
-      {!!count && <span {...stylex.props(styles.count)}>{count}</span>}
+      <span className={cn(CAP_LABEL, classString(styles.centered))}>
+        {label}
+      </span>
+      {!!count && (
+        <span {...stylex.props(styles.count, styles.centered)}>{count}</span>
+      )}
     </>
   );
 }

@@ -417,6 +417,7 @@ export function AppSidebar({
           mcpAnalyticsActive={route.view === "mcpanalytics"}
           meetingsActive={route.view === "meetings"}
           roadmapActive={route.view === "roadmap"}
+          libraryHomeActive={route.view === "library"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
           draftRowActive={productEmpty && route.view === "prs"}
           onRenameWorkspace={renameWorkspaceFromSidebar}
