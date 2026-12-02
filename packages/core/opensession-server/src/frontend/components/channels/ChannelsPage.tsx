@@ -1050,7 +1050,13 @@ function ChannelsPlace({
   if (route.page === "threads") return <ThreadsPage navigate={navigate} />;
   if (route.page === "drafts") return <DraftsPage navigate={navigate} />;
   if (route.page === "search")
-    return <SearchPage query={route.query} navigate={navigate} />;
+    return (
+      <SearchPage
+        query={route.query}
+        tab={route.searchTab}
+        navigate={navigate}
+      />
+    );
 
   if (!route.id) {
     if (phone)
