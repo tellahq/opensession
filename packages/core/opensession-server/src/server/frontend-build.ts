@@ -16,6 +16,7 @@ import {
 } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "path";
 import type { BunFile, BunPlugin } from "bun";
+import { minifyCss } from "./css-minify";
 import { EMBEDDED_FRONTEND } from "./embedded-frontend";
 import {
   stylexCss,
@@ -346,16 +347,10 @@ export async function compileAssets(): Promise<BundleMeta> {
   const outputNames = result.outputs.map((o) => o.path.split("/").pop()!);
   const preload = await staticImportClosure(entryName, new Set(outputNames));
 
-  // Bun 1.3.14's CSS minifier strips the space after var(...) and breaks the
-  // .panel-overlay / .sidebar-overlay inset (and a few color-mix percentages),
-  // which knocks out the mobile overlay layer. Bypass it: write the source CSS
-  // unmodified with a content-hashed name and serve it ourselves.
-  // base.css is the permanent foundation (tokens, reset, platform chrome);
-  // legacy.css is the last of the old component stylesheet and is meant to
-  // stay empty. Bun's CSS build resolves base.css's local imports,
-  // but the unminified source path below bypasses that output. Inline those
-  // modules here in the same order before appending legacy.css, so every rule
-  // keeps its cascade position.
+  // The global sheet is stitched by hand rather than through Bun's CSS build,
+  // which drops repeated @supports blocks (see css-minify.ts).
+  // Inline base.css's local imports in order so every rule keeps its cascade
+  // position, append StyleX and xterm, then minify the whole sheet.
   const baseCss = await Bun.file(`${FRONTEND_SRC}/styles/base.css`).text();
   const localImportPattern = /^@import "\.\/([^"]+)";$/gm;
   const importedCss = await Promise.all(
@@ -381,6 +376,7 @@ export async function compileAssets(): Promise<BundleMeta> {
     ).text();
     cssSrc += `\n\n/* ── vendored @xterm/xterm/css/xterm.css (Shell tab) ── */\n${xtermCss}`;
   } catch {}
+  cssSrc = minifyCss(cssSrc);
   const cssHash = Bun.hash(cssSrc).toString(36);
   const cssName = `global-${cssHash}.css`;
   // Atomic: a mid-write bundle file has shipped corrupt before ("useState is
