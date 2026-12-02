@@ -596,6 +596,31 @@ export function IconLeaf(p: IconProps) {
   );
 }
 
+// A cup with a handle and steam: the emoji picker's Food & drink tab.
+export function IconCup(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M5.75 10.75H16.25V14.25A4 4 0 0 1 12.25 18.25H9.75A4 4 0 0 1 5.75 14.25Z"
+      />
+      <path {...stroke} d="M16.25 11.75H17A2 2 0 0 1 17 15.75H16" />
+      <path {...stroke} d="M9 4.75V7.25M12.75 4.75V7.25" />
+    </Svg>
+  );
+}
+
+// A tennis ball's seams: the emoji picker's Activities tab.
+export function IconBall(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle {...stroke} cx="12" cy="12" r="7.25" />
+      <path {...stroke} d="M6.75 7C9.25 9.5 9.25 14.5 6.75 17" />
+      <path {...stroke} d="M17.25 7C14.75 9.5 14.75 14.5 17.25 17" />
+    </Svg>
+  );
+}
+
 // An outlined heart: the emoji picker's Symbols tab.
 export function IconHeart(p: IconProps) {
   return (
@@ -2302,6 +2327,25 @@ export function IconDesk(p: IconProps) {
       />
       <path {...stroke} d="M10.9 4.4L5.2 11.9L8.35 15.4L8.9 19.25" />
       <path {...stroke} d="M4.75 19.25H14.1" />
+    </Svg>
+  );
+}
+
+// The Hub: one node with four spokes, the session that coordinates the
+// others. The centre is drawn larger than the nodes so it reads as the one
+// in charge at 20px; the spokes stop short of both so the joints stay open.
+export function IconHub(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle {...stroke} cx="12" cy="12" r="2.75" fill="none" />
+      <circle {...stroke} cx="5.25" cy="5.25" r="1.75" fill="none" />
+      <circle {...stroke} cx="18.75" cy="5.25" r="1.75" fill="none" />
+      <circle {...stroke} cx="5.25" cy="18.75" r="1.75" fill="none" />
+      <circle {...stroke} cx="18.75" cy="18.75" r="1.75" fill="none" />
+      <path {...stroke} d="M10.05 10.05L6.5 6.5" />
+      <path {...stroke} d="M13.95 10.05L17.5 6.5" />
+      <path {...stroke} d="M10.05 13.95L6.5 17.5" />
+      <path {...stroke} d="M13.95 13.95L17.5 17.5" />
     </Svg>
   );
 }
