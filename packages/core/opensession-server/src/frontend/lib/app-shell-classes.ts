@@ -16,6 +16,7 @@ import {
   weight,
 } from "../ui/tokens.stylex";
 import { paneScale } from "./shell.stylex";
+import { panelGapScale } from "./pane-gap.stylex";
 
 /**
  * The application shell, in StyleX: what used to be `.app-body`,
@@ -204,6 +205,16 @@ export const appShellStyles = stylex.create({
     "--panel-hole": {
       default: null,
       ":is([data-new-layout] *):has([data-panel-gap])": paneScale.panelHole,
+    },
+    // While the side panel's gap handle is hovered or dragged, the cut
+    // leaves its lit line standing down the middle of the gap.
+    "--panel-hole-line": {
+      default: null,
+      ":has([data-panel-gap-handle]:hover)": {
+        default: null,
+        [media.hover]: panelGapScale.handleLine,
+      },
+      ":is(body.resizing-panel *)": panelGapScale.handleLine,
     },
     // The first tab stands on the panel's left edge. While it is the open
     // one its side is that edge carried straight up, so the panel has no
