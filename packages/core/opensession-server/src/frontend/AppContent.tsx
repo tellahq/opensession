@@ -1326,6 +1326,7 @@ export function AppContent({
                 topbarTitle={phoneTopbarTitle}
                 phoneTitleHandedOver={phoneTitleHandedOver}
                 commandMenuRef={commandMenuRef}
+                appHeaderEl={appHeaderEl}
                 setAppHeaderEl={setAppHeaderEl}
                 setHeaderRepoEl={setHeaderRepoEl}
                 setHeaderStatusEl={setHeaderStatusEl}

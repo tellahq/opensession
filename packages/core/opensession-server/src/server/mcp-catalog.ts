@@ -345,7 +345,8 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     source: "packages/core/opensession-server/src/server/portals-mcp.ts",
     wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
     runClasses: ["interactive"],
-    condition: "Needs a session id.",
+    condition:
+      "Needs a session id. Not in an Ask session: it runs commands in the checkout.",
     build: () =>
       createPortalsMcpServer({
         sessionId: SESSION_ID,
@@ -399,7 +400,8 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     source: "packages/core/opensession-server/src/server/scripts-mcp.ts",
     wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
     runClasses: ["interactive"],
-    condition: "Needs a session id.",
+    condition:
+      "Needs a session id. Not in an Ask session: it runs commands in the checkout.",
     build: () => createScriptsMcpServer({ sessionId: SESSION_ID }),
   },
   {
@@ -477,7 +479,7 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     ],
     runClasses: ["interactive", "automation"],
     condition:
-      "Automation runs get it ONLY with the human-set `workflows` flag.",
+      "Automation runs get it ONLY with the human-set `workflows` flag. Not in an interactive Ask session: merge() lands write agents on its checkout.",
     note: "An automation's build passes its own mcpAllowlist + AUTOMATION_DENIED_TOOLS, so a script's mcp.* calls cannot widen the run's least-privilege surface. Same tools either way.",
     build: () =>
       createWorkflowsMcpServer({
