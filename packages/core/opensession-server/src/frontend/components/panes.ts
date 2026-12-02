@@ -1,11 +1,13 @@
 // The route panes AppContent loads lazily, as one chunk (see deferred there).
 export { Analytics } from "./Analytics";
 export { ChartMogul } from "./ChartMogul";
+export { McpAnalytics } from "./McpAnalytics";
 export { Roadmap } from "./Roadmap";
 export { Archived } from "./Archived";
 export { Automations } from "./Automations";
 export { CatchUpDeck } from "./CatchUpDeck";
 export { NeedsYouPage } from "./NeedsYouPage";
+export { BoardPage } from "./BoardPage";
 export { Databases } from "./Databases";
 export { Feed } from "./Feed";
 export { Goals } from "./Goals";

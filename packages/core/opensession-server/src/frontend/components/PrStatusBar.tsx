@@ -1640,19 +1640,26 @@ export function PrStatusBar({
             onOpenPrTab={() => onOpenPrTab?.()}
           />
         )}
-        <PrRefChips
-          refs={siblings}
-          maxInline={0}
-          primaryRepo={primaryRepoId}
-          onOpen={onOpenPrTab}
-        />
+        {/* As the side panel button, the other PRs ride in its pill as
+            `+N` (the panel lists them all) instead of a chip of their own. */}
+        {!surfaceToggle && (
+          <PrRefChips
+            refs={siblings}
+            maxInline={0}
+            primaryRepo={primaryRepoId}
+            onOpen={onOpenPrTab}
+          />
+        )}
         {actionLive && renderActionButton()}
         {forceConfirmation}
         {/* As the side panel button it goes last, in the corner the panel
             opens from. */}
         {surfaceToggle && (
           <PrSurfaceButton
-            pr={pr}
+            number={pr.number}
+            state={pr.state}
+            isDraft={pr.isDraft}
+            more={statusRows.length}
             tone={headline.tone}
             label={headlineLabel}
             pressed={surfaceToggle.pressed}
@@ -1669,20 +1676,32 @@ export function PrStatusBar({
       <div {...stylex.props(prBarStyles.head)}>
         {/* No room for a row of chips in the session header — the siblings
 				    collapse into one `+N` menu in their worst tone. */}
-        <PrRefChips
-          refs={siblings}
-          maxInline={0}
-          primaryRepo={primaryRepoId}
-          onOpen={onOpenPrTab}
-        />
+        {!surfaceToggle && (
+          <PrRefChips
+            refs={siblings}
+            maxInline={0}
+            primaryRepo={primaryRepoId}
+            onOpen={onOpenPrTab}
+          />
+        )}
         {error && (
           <span {...stylex.props(prBarStyles.headError)} title={error}>
             {error}
           </span>
         )}
         {renderAction()}
-        {/* No PR of its own to carry the panel button: keep the plain one. */}
-        {surfaceToggle && fallback}
+        {/* No PR of its own: the panel button counts the others, in their
+            worst tone, merged glyph once they have all landed. */}
+        {surfaceToggle && (
+          <PrSurfaceButton
+            state={seriesAllMerged ? "MERGED" : "OPEN"}
+            more={statusRows.length}
+            tone={headlineTone}
+            label={headlineLabel}
+            pressed={surfaceToggle.pressed}
+            onToggle={surfaceToggle.onToggle}
+          />
+        )}
       </div>
     );
   }

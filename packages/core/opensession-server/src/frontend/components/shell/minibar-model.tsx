@@ -10,6 +10,7 @@ import {
   IconClock,
   IconDatabase,
   IconDollarCircle,
+  IconHub,
   IconFile,
   IconFlag,
   IconHash,
@@ -156,6 +157,13 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
     icon: <IconDollarCircle size={24} />,
     open: (navigation) => navigation.openChartMogul(),
     onPage: onView("chartmogul"),
+  },
+  {
+    id: "mcpanalytics",
+    label: "MCP analytics",
+    icon: <IconHub size={24} />,
+    open: (navigation) => navigation.openMcpAnalytics(),
+    onPage: onView("mcpanalytics"),
   },
   {
     id: "meetings",

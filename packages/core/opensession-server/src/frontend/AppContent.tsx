@@ -21,10 +21,12 @@ import {
   Analytics,
   Archived,
   ChartMogul,
+  McpAnalytics,
   Meetings,
   Roadmap,
   CatchUpDeck,
   NeedsYouPage,
+  BoardPage,
   Databases,
   Feed,
   FirstMile,
@@ -1248,6 +1250,7 @@ export function AppContent({
       ),
     openAnalytics: () => navigate({ view: "analytics" }),
     openChartMogul: () => navigate({ view: "chartmogul" }),
+    openMcpAnalytics: () => navigate({ view: "mcpanalytics" }),
     openMeetings: (id) =>
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
     openRoadmap: (target) => navigate({ view: "roadmap", ...target }),
@@ -1606,6 +1609,8 @@ export function AppContent({
                     <Analytics />
                   ) : route.view === "chartmogul" ? (
                     <ChartMogul connected={connected} onAsk={askFromPage} />
+                  ) : route.view === "mcpanalytics" ? (
+                    <McpAnalytics connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
                   ) : route.view === "roadmap" ? (
@@ -1689,6 +1694,15 @@ export function AppContent({
                       send={send}
                       connected={connected}
                       onOpenSession={(id) => navigate({ view: "session", id })}
+                      onOpenBoard={() => navigate({ view: "board" })}
+                    />
+                  ) : route.view === "board" ? (
+                    <BoardPage
+                      sessions={sessions}
+                      send={send}
+                      connected={connected}
+                      onOpenSession={(id) => navigate({ view: "session", id })}
+                      onNewSession={() => openPalette()}
                     />
                   ) : route.view === "catchup" ? (
                     <CatchUpDeck

@@ -130,9 +130,12 @@ export type DeskBoardState = z.infer<typeof deskStateSchema>;
  *  and running (server desk-state.ts). */
 export async function fetchDeskState(
   signal?: AbortSignal,
+  /** Rows per bucket; the server's glance when left out. */
+  limit?: number,
 ): Promise<DeskBoardState> {
   const user = encodeURIComponent(getCurrentUser());
-  const body = await request<unknown>(`/desk/state?user=${user}`, {
+  const rows = limit ? `&limit=${limit}` : "";
+  const body = await request<unknown>(`/desk/state?user=${user}${rows}`, {
     signal,
     label: "Couldn't load your sessions",
   });

@@ -96,14 +96,14 @@ final class SidebarToolsTests: XCTestCase {
             SidebarTools.allIds,
             [
                 "feed", "prs", "issues", "tasks", "plain", "catchup", "supporttinder",
-                "reports", "analytics", "chartmogul", "meetings", "roadmap",
+                "reports", "analytics", "chartmogul", "meetings", "roadmap", "mcpanalytics",
             ]
         )
         XCTAssertEqual(SidebarTools.defaultVisible, ["feed", "prs", "plain", "catchup"])
         XCTAssertEqual(
             SidebarTools.defaultHidden.sorted(),
             [
-                "analytics", "chartmogul", "issues", "meetings", "reports", "roadmap",
+                "analytics", "chartmogul", "issues", "mcpanalytics", "meetings", "reports", "roadmap",
                 "supporttinder", "tasks",
             ]
         )
