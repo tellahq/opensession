@@ -1895,7 +1895,8 @@ describe("TranscriptBlocks featured media outlives the fold", () => {
     );
 
     expect(html).toContain('src="/media?path=demo.mp4"');
-    expect(html).toContain("md-video");
+    expect(html).toContain("md-player-video");
+    expect(html).toContain('aria-label="Play demo.mp4"');
   });
 
   test("renders one tile for a loop that captured to the same path twice", () => {

@@ -107,13 +107,35 @@ export const video = stylex.defineConsts({
   seekFocusRing: "0 0 0 2px color-mix(in oklab, #fff 70%, transparent)",
   /** The box's corner as a clip: the radius the squircle draws. */
   inlineClip: "inset(0 round calc(calc(14px * var(--rf)) / var(--rf)))",
-  /** Before play: a dark wash over the poster, a 72px play disc that grows
-   *  under the pointer, and the triangle nudged right to read centred. */
+  /** Before play, as Tella's player has it: a dark wash over the poster
+   *  that lifts a little under the pointer, and a bare play glyph (a 24-unit
+   *  icon drawn at 120px, 64px in a narrow player, its triangle about a
+   *  third of that) with a soft shadow, growing under the pointer. The
+   *  glyph's box carries air the length under it should not sit below. */
   startWash:
-    "radial-gradient(120% 120% at 50% -10%, transparent 0%, rgb(0 0 0 / 0.62) 100%)",
-  startDisc: "72px",
-  grow: "1.2",
+    "radial-gradient(113% 113% at 50% -13%, transparent 0%, rgb(0 0 0 / 0.69) 100%)",
+  washLifted: "0.8",
+  startGlyph: "120px",
+  startGlyphNarrow: "64px",
+  startGlyphAir: "-28px",
+  startGlyphAirNarrow: "-14px",
+  glyphShadow: "drop-shadow(0 2px 6px rgb(0 0 0 / 0.45))",
+  lengthShadow: "drop-shadow(0 1px 8px rgb(0 0 0 / 0.6))",
+  grow: "1.15",
   glyphNudge: "2px 0",
+  /** The frame preview over the seek bar. The player halves it in code to
+   *  keep the preview inside the bar's ends. */
+  previewWidth: "168px",
+  /** The corner clips of the transcript's 12px media corner and the media
+   *  viewer's 22px one, as `inlineClip` is of the 14px one. */
+  mediaClip: "inset(0 round calc(calc(12px * var(--rf)) / var(--rf)))",
+  viewerClip: "inset(0 round calc(calc(22px * var(--rf)) / var(--rf)))",
+  /** A box in the video's own shape (`--video-ratio`), no taller than the
+   *  transcript's 480px media cap (400px on a phone), or than the media
+   *  viewer's stage (a size container). */
+  transcriptWidth: "min(100%, calc(var(--video-ratio) * 480px))",
+  transcriptWidthPhone: "min(100%, calc(var(--video-ratio) * 400px))",
+  viewerWidth: "min(100cqw, calc(100cqh * var(--video-ratio)))",
   /** The large centre disc (play, replay); the skips take 48px. */
   discLarge: "64px",
   /** The controls' eased scrim (styles/scrim.css `scrim-to-b`), in black. */
