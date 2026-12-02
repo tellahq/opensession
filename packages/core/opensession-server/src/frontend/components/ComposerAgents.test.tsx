@@ -34,7 +34,6 @@ describe("PlanChecklist", () => {
     expect(html).toContain("status__toneDot.md status__toneDot.green");
     expect(html).toContain("status__toneDot.md status__toneDot.yellow");
     expect(html).toContain("status__toneDot.md status__toneDot.line");
-    expect(html).not.toContain("animate-agents");
     expect(html).not.toContain("<svg");
   });
 });

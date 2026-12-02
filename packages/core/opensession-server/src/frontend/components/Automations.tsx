@@ -1,3 +1,20 @@
+import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
+import { automationsScale, pageMedia } from "../lib/pages.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { AgentName } from "./AgentIdentity";
 import { BASE_PATH } from "../lib/base";
 import React, { useEffect, useEffectEvent, useState } from "react";
@@ -53,7 +70,6 @@ import {
 } from "../lib/brand";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
-import { cn } from "../ui/cn";
 import { Input, Select, Textarea } from "../ui/input";
 import { Modal, useEnterOnMount } from "../ui/modal";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
@@ -62,8 +78,7 @@ import { ListRow } from "../ui/list-row";
 import { Badge } from "../ui/badge";
 import {
   LIBRARY_PAGE,
-  LIBRARY_PAGE_PANEL,
-  LIBRARY_PAGE_PANEL_STYLE,
+  libraryPanel,
   LIBRARY_PAGE_SCROLL,
 } from "../lib/library-classes";
 import { Page } from "../ui/page";
@@ -72,28 +87,10 @@ import { formatDuration } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
 import { SettingsHeader, SettingsPanel } from "../ui/settings";
 import {
-  FIELD_LABEL,
-  FORM_ROW,
+  automationFormStyles as formStyles,
   sandboxProviderLabel,
 } from "../lib/automation-form";
 import { AutomationDataFlowEditor } from "./AutomationDataFlowEditor";
-
-/* The old .automation-form family, as utilities. Two of its rules reached in
-   from the form to the fields inside it and have to stay descendant selectors:
-   every field goes to 16px on phones (below that iOS zooms a focused field),
-   and a multi-line brief keeps paragraph leading, which the type scale
-   doesn't set. */
-const FORM_FIELDS = "[&_textarea]:leading-body";
-/** The form's own layout, with no chrome of its own: whatever hosts it (the
- *  detail drawer, the create dialog) already provides the surface, the padding
- *  and the heading. */
-const FORM_INLINE = `flex flex-col gap-3.5 ${FORM_FIELDS}`;
-/** .automation-form-actions */
-const FORM_ACTIONS = "flex justify-end gap-2.5";
-/** .automations-drawer-section-label */
-const SECTION_LABEL = "mb-1.5 text-label font-semibold text-faint";
-/** .automation-session-link */
-const LINK = "cursor-pointer text-link no-underline hover:underline";
 
 interface Props {
   onOpenSession: (sessionId: string) => void;
@@ -318,13 +315,13 @@ export function Automations({
     </Button>
   );
   const body = (
-    <div className="relative flex min-h-0 min-w-0 flex-1">
+    <div {...stylex.props(styles.automationsRow)}>
       {/* Drawer open: the list compresses to a narrow rail (Reviews-style), and
         on phones it steps aside entirely — Back returns to it. */}
       <div
         className={
           sel
-            ? "flex min-w-0 flex-[0_0_340px] justify-center overflow-y-auto border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
+            ? stylex.props(styles.rail).className
             : asPage
               ? LIBRARY_PAGE_SCROLL
               : LIBRARY_PAGE
@@ -332,26 +329,25 @@ export function Automations({
       >
         {/* The Library page shape Goals and Security use: the settings
             reading column with a SettingsHeader on top. */}
-        <SettingsPanel
-          className={cn(
-            "self-start",
-            sel && "max-w-none",
-            asPage && !sel && LIBRARY_PAGE_PANEL,
-          )}
-          style={asPage && !sel ? LIBRARY_PAGE_PANEL_STYLE : undefined}
-        >
+        <SettingsPanel xstyle={[styles.panel, asPage && !sel && libraryPanel]}>
           {!asPage && (
             <SettingsHeader
-              title="Automations"
+              title={
+                sel ? (
+                  <span {...stylex.props(styles.railTitle)}>Automations</span>
+                ) : (
+                  "Automations"
+                )
+              }
               description={
                 sel
                   ? undefined
                   : `Scheduled ${AGENT_NAME} sessions. Cron runs in UTC (server time).`
               }
-              className={cn(
-                "phone:flex-col phone:items-start phone:gap-3",
-                sel && "mb-3 px-2 [&_h1]:text-item-title",
-              )}
+              // The rail's compact header is keyed on its own attribute, so
+              // it outranks the header's resting values rather than tying them.
+              data-rail={sel ? "" : undefined}
+              className={stylex.props(styles.header).className}
               actions={primary}
             />
           )}
@@ -382,17 +378,11 @@ export function Automations({
               checks, weekly changelog drafts and flaky-test hunts.
             </EmptyState>
           ) : (
-            <div className="flex flex-col border-t border-line">
+            <div {...stylex.props(styles.automationsStack)}>
               {automations.map((a) => {
                 const running = a.isRunning || a.lastRunStatus === "running";
                 return (
-                  <div
-                    key={a.id}
-                    className={cn(
-                      "relative flex w-full min-w-0 items-center gap-3 border-b border-line px-2.5 py-3 text-left text-item-title text-fg",
-                      "max-[560px]:gap-2.5 max-[560px]:px-1",
-                    )}
-                  >
+                  <div key={a.id} {...stylex.props(styles.listRow)}>
                     {/* Two controls in one row: opening the automation, and
                     turning it on. So the row can't be a button around the
                     switch. The open target is a button stretched under the
@@ -401,37 +391,46 @@ export function Automations({
                     Content above it is inert unless it has its own tooltip.
                     The row's wash and its selected fill are this button's. */}
                     <ListRow
-                      className="absolute inset-0 min-h-0 rounded-none p-0"
+                      xstyle={styles.openTarget}
                       aria-current={sel?.id === a.id || undefined}
                       onClick={() => onSelect(a.id)}
                     >
-                      <span className="sr-only">Open {a.name}</span>
+                      <span {...stylex.props(a11y.visuallyHidden)}>
+                        Open {a.name}
+                      </span>
                     </ListRow>
                     <TriggerIcon automation={a} />
                     <span
-                      className={cn(
-                        "pointer-events-none relative flex min-w-0 flex-1 flex-col gap-0.5",
-                        !a.enabled && "opacity-55",
+                      {...stylex.props(
+                        styles.listRowText,
+                        !a.enabled && styles.off,
                       )}
                     >
-                      <span className="truncate text-item-title font-semibold leading-5">
+                      <span
+                        {...stylex.props(styles.automationsTitle)}
+                        data-setting-title
+                      >
                         {a.name}
                       </span>
-                      <span className="truncate text-meta text-faint">
+                      <span {...stylex.props(styles.automationsMeta)}>
                         {triggerSummary(a)}
                       </span>
                     </span>
                     {running ? (
-                      <WorkingPill className="pointer-events-none relative max-[560px]:max-w-23 max-[560px]:overflow-hidden max-[560px]:text-ellipsis" />
+                      <WorkingPill
+                        className={stylex.props(styles.listRowPill).className}
+                      />
                     ) : a.lastRunStatus === "ok" ||
                       a.lastRunStatus === "error" ? (
                       // Its own click target rather than an inert glyph: keeping
                       // pointer events is what keeps the tooltip, and the click
                       // does what the row does.
                       <span
-                        className={cn(
-                          "relative flex size-5 shrink-0 self-start cursor-pointer items-center justify-center [&_svg]:size-3.5",
-                          a.lastRunStatus === "ok" ? "text-green" : "text-red",
+                        {...stylex.props(
+                          styles.lastRun,
+                          a.lastRunStatus === "ok"
+                            ? styles.lastRunOk
+                            : styles.lastRunError,
                         )}
                         onClick={() => onSelect(a.id)}
                         title={
@@ -440,19 +439,22 @@ export function Automations({
                             : a.lastRunError || "Last run failed"
                         }
                       >
-                        <CheckStatusIcon
-                          kind={
-                            a.lastRunStatus === "ok" ? "success" : "failure"
-                          }
-                        />
+                        {/* The 16px status glyph drawn at 14. */}
+                        <span {...stylex.props(styles.lastRunGlyph)}>
+                          <CheckStatusIcon
+                            kind={
+                              a.lastRunStatus === "ok" ? "success" : "failure"
+                            }
+                          />
+                        </span>
                       </span>
                     ) : null}
                     {/* The graph and the next-run column are the first things to
                     go when width is scarce: the drawer's rail and phones. */}
                     <span
-                      className={cn(
-                        "relative shrink-0 cursor-pointer",
-                        sel ? "hidden" : "flex max-[560px]:hidden",
+                      {...stylex.props(
+                        styles.listRowGraph,
+                        sel && styles.hidden,
                       )}
                       onClick={() => onSelect(a.id)}
                     >
@@ -461,9 +463,9 @@ export function Automations({
                       )}
                     </span>
                     <span
-                      className={cn(
-                        "pointer-events-none relative w-21 shrink-0 text-right text-meta text-faint",
-                        sel ? "hidden" : "max-[560px]:hidden",
+                      {...stylex.props(
+                        styles.listRowNext,
+                        sel && styles.hidden,
                       )}
                     >
                       {/* No "off" here any more: it used to be the only state a
@@ -477,7 +479,6 @@ export function Automations({
                     here, so it sits on the edge, in a column of its own. */}
                     <Switch
                       size="sm"
-                      className="relative"
                       checked={a.enabled}
                       onCheckedChange={(enabled) => handleToggle(a, enabled)}
                       aria-label={`${a.name} · ${a.enabled ? "on" : "off"}`}
@@ -491,24 +492,26 @@ export function Automations({
       </div>
 
       {sel && (
-        <aside className="flex min-h-0 min-w-0 flex-auto flex-col border-l border-line bg-panel max-[900px]:border-l-0">
-          <div className="flex shrink-0 items-center gap-2.5 border-b border-divider px-4 py-3 phone:flex-wrap">
+        <aside {...stylex.props(styles.automationsStack2)}>
+          <div {...stylex.props(styles.automationsRow2)}>
             {/* Phones get Back instead of Close: there the drawer is the page.
                 On a phone the actions take their own row, so the name is not
                 cut to a couple of letters beside them. */}
-            <Button
-              variant="ghost"
-              className="-mx-2 hidden shrink-0 max-[900px]:inline-flex"
-              icon={<IconChevronLeft size={20} />}
-              onClick={() => onSelect("")}
-              title="Back to automations"
-              aria-label="Back to automations"
-            />
-            <span className="min-w-0 truncate text-label font-semibold phone:flex-1">
+            <span {...stylex.props(styles.narrowOnly)}>
+              <Button
+                variant="ghost"
+                xstyle={styles.drawerBack}
+                icon={<IconChevronLeft size={20} />}
+                onClick={() => onSelect("")}
+                title="Back to automations"
+                aria-label="Back to automations"
+              />
+            </span>
+            <span {...stylex.props(styles.automationsTitle2)}>
               {editMode ? `Edit ${sel.name}` : sel.name}
             </span>
             {!editMode && (
-              <div className="ml-auto flex shrink-0 gap-1.5 phone:ml-0 phone:w-full">
+              <div {...stylex.props(styles.automationsRow3)}>
                 <Button
                   size="sm"
                   variant="soft"
@@ -533,18 +536,20 @@ export function Automations({
                 </Button>
               </div>
             )}
-            <Button
-              variant="quiet"
-              className="-my-1 max-[900px]:hidden"
-              onClick={() => onSelect("")}
-              title="Close"
-              aria-label="Close"
-              icon={<IconX size={20} />}
-            />
+            <span {...stylex.props(styles.wideOnly)}>
+              <Button
+                variant="quiet"
+                xstyle={styles.drawerClose}
+                onClick={() => onSelect("")}
+                title="Close"
+                aria-label="Close"
+                icon={<IconX size={20} />}
+              />
+            </span>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-10">
+          <div {...stylex.props(styles.automationsStack3)}>
             {editMode ? (
-              <div className={FORM_INLINE}>
+              <div {...stylex.props(styles.formInline)}>
                 <AutomationForm
                   key={sel.id}
                   kind={sel.slackWatch?.channel ? "watch" : "classic"}
@@ -560,37 +565,39 @@ export function Automations({
               </div>
             ) : (
               <>
-                <div className="flex items-center gap-2.5">
+                <div {...stylex.props(styles.automationsRow4)}>
                   <Switch
                     checked={sel.enabled}
                     onCheckedChange={(enabled) => handleToggle(sel, enabled)}
                     aria-label={`${sel.name} · ${sel.enabled ? "on" : "off"}`}
                   />
-                  <span className="text-dim text-label">
+                  <span {...stylex.props(styles.automationsMuted)}>
                     {sel.enabled ? "Enabled" : "Disabled"}
                   </span>
                   {(sel.isRunning || sel.lastRunStatus === "running") && (
                     <WorkingPill />
                   )}
                   {sel.enabled && sel.nextRunAt && (
-                    <span className="text-faint text-label ml-auto shrink-0">
+                    <span {...stylex.props(styles.automationsMuted2)}>
                       next run {formatNext(sel.nextRunAt)}
                     </span>
                   )}
                 </div>
 
                 <div>
-                  <div className={SECTION_LABEL}>Instructions</div>
-                  <div className="bg-surface rounded-lg px-3.5 py-3 text-label leading-relaxed text-dim whitespace-pre-wrap">
+                  <div {...stylex.props(styles.sectionLabel)}>Instructions</div>
+                  <div {...stylex.props(styles.automationsChip)}>
                     {sel.prompt}
                   </div>
                 </div>
 
                 <div>
-                  <div className={SECTION_LABEL}>Configuration</div>
-                  <div className="grid grid-cols-[max-content_1fr] items-baseline gap-x-5 gap-y-2 text-label">
+                  <div {...stylex.props(styles.sectionLabel)}>
+                    Configuration
+                  </div>
+                  <div {...stylex.props(styles.automationsGrid)}>
                     <DetailKey>Trigger</DetailKey>
-                    <span className="text-dim min-w-0">
+                    <span {...stylex.props(styles.automationsMuted3)}>
                       {sel.slackWatch?.channel ? (
                         <>
                           watches{" "}
@@ -620,7 +627,7 @@ export function Automations({
                     </span>
 
                     <DetailKey>Mode</DetailKey>
-                    <span className="text-dim">
+                    <span {...stylex.props(styles.automationsMuted4)}>
                       {sel.mode === "scratch"
                         ? sel.sandbox
                           ? "Scratch · disposable Sandbox workspace"
@@ -635,7 +642,7 @@ export function Automations({
                     </span>
 
                     <DetailKey>Environment</DetailKey>
-                    <span className="text-dim">
+                    <span {...stylex.props(styles.automationsMuted4)}>
                       {sel.sandbox
                         ? sandboxStatus?.automation?.available
                           ? `${sandboxProviderLabel(sandboxStatus.automation.provider)} · fresh disposable Executor`
@@ -644,11 +651,11 @@ export function Automations({
                     </span>
 
                     <DetailKey>Model</DetailKey>
-                    <span className="text-dim">
+                    <span {...stylex.props(styles.automationsMuted4)}>
                       {sel.model || `${defaultModel || "default"} (default)`}
                       {sel.fallbackModel && sel.fallbackModel !== "none" && (
                         <span
-                          className="text-faint"
+                          {...stylex.props(styles.automationsMuted5)}
                           title="Used only when every account for the primary model has hit its usage limit"
                         >
                           {" "}
@@ -660,7 +667,7 @@ export function Automations({
                     {sel.accountId && (
                       <>
                         <DetailKey>Account</DetailKey>
-                        <span className="text-dim">
+                        <span {...stylex.props(styles.automationsMuted4)}>
                           {providerAccountLabel(
                             providerAccounts.find(
                               (x) => x.id === sel.accountId,
@@ -668,7 +675,7 @@ export function Automations({
                               name: "pinned account",
                             },
                           )}
-                          <span className="text-faint">
+                          <span {...stylex.props(styles.automationsMuted5)}>
                             {sel.accountStrict === false
                               ? " · preferred, falls back to the shared pool"
                               : " · hard pin (cost cap)"}
@@ -681,7 +688,7 @@ export function Automations({
                     )}
 
                     <DetailKey>MCPs</DetailKey>
-                    <span className="text-dim min-w-0">
+                    <span {...stylex.props(styles.automationsMuted3)}>
                       {sel.mcpServers === undefined
                         ? "all connectors"
                         : sel.mcpServers.length === 0
@@ -692,9 +699,9 @@ export function Automations({
                     {sel.mcpRunAs && (
                       <>
                         <DetailKey>MCP sign-ins</DetailKey>
-                        <span className="text-dim min-w-0">
+                        <span {...stylex.props(styles.automationsMuted3)}>
                           {sel.mcpRunAs.person}
-                          <span className="text-faint">
+                          <span {...stylex.props(styles.automationsMuted5)}>
                             {` · ${sel.mcpRunAs.servers.join(", ")}`}
                           </span>
                         </span>
@@ -704,7 +711,7 @@ export function Automations({
                     {sel.inputs?.length ? (
                       <>
                         <DetailKey>Inputs</DetailKey>
-                        <span className="text-dim min-w-0">
+                        <span {...stylex.props(styles.automationsMuted3)}>
                           {sel.inputs
                             .map(
                               (input) =>
@@ -723,7 +730,7 @@ export function Automations({
                     {sel.outputs?.length ? (
                       <>
                         <DetailKey>Outputs</DetailKey>
-                        <span className="text-dim min-w-0">
+                        <span {...stylex.props(styles.automationsMuted3)}>
                           {sel.outputs
                             .map((output) => {
                               if (output.type === "report")
@@ -743,7 +750,7 @@ export function Automations({
                     )}
 
                     <DetailKey>Created</DetailKey>
-                    <span className="text-dim">
+                    <span {...stylex.props(styles.automationsMuted4)}>
                       by {sel.createdBy}
                       {sel.createdAt &&
                         ` · ${new Date(sel.createdAt).toLocaleDateString(
@@ -759,16 +766,22 @@ export function Automations({
                 </div>
 
                 <div>
-                  <div className={SECTION_LABEL}>Activity</div>
+                  <div {...stylex.props(styles.sectionLabel)}>Activity</div>
                   {sel.lastRunAt ? (
-                    <div className="text-dim text-supporting">
+                    <div {...stylex.props(styles.automationsMuted6)}>
                       last run {relativeTime(sel.lastRunAt)}
                       {sel.lastTrigger ? ` via ${sel.lastTrigger}` : ""}
                       {sel.lastRunStatus === "ok" && (
-                        <span className="text-green"> ✓</span>
+                        <span {...stylex.props(styles.automationsTone)}>
+                          {" "}
+                          ✓
+                        </span>
                       )}
                       {sel.lastRunStatus === "error" && (
-                        <span className="text-red" title={sel.lastRunError}>
+                        <span
+                          {...stylex.props(styles.automationsTone2)}
+                          title={sel.lastRunError}
+                        >
                           {" "}
                           ✗
                         </span>
@@ -777,7 +790,7 @@ export function Automations({
                         <>
                           {" · "}
                           <a
-                            className={LINK}
+                            {...stylex.props(styles.link)}
                             onClick={(e) => {
                               e.preventDefault();
                               onOpenSession(sel.lastRunSessionId!);
@@ -790,7 +803,7 @@ export function Automations({
                       )}
                     </div>
                   ) : (
-                    <div className="text-faint text-supporting">
+                    <div {...stylex.props(styles.automationsMuted7)}>
                       No runs yet.
                     </div>
                   )}
@@ -853,15 +866,12 @@ function TriggerIcon({ automation }: { automation: Automation }) {
           : IconPlug;
   return (
     <span
-      className={cn(
-        "pointer-events-none relative flex size-5 shrink-0 self-start items-center justify-center text-faint",
-        !automation.enabled && "opacity-55",
-      )}
+      {...stylex.props(styles.triggerIcon, !automation.enabled && styles.off)}
     >
       {/* The standalone glyph size in a 20px slot: these glyphs draw small
           in the 24px grid, so the inline size read a step lighter than the
           name beside it. */}
-      <Icon size={22} className="max-w-none" />
+      <Icon size={22} />
     </span>
   );
 }
@@ -889,11 +899,7 @@ function eventLabel(key: string): string {
 
 /** Left column of the drawer's Configuration grid. */
 function DetailKey({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="text-faint text-label leading-relaxed whitespace-nowrap">
-      {children}
-    </span>
-  );
+  return <span {...stylex.props(styles.detailKeyMuted)}>{children}</span>;
 }
 
 // ── Trigger history graph ────────────────────────────────────
@@ -937,13 +943,13 @@ function TriggerGraph({
   if (total === 0) return null;
 
   return (
-    <div className={`flex items-end gap-2 ${compact ? "" : "mt-2"}`}>
+    <div {...stylex.props(styles.graph, !compact && styles.graphSpaced)}>
       <svg
         width={GRAPH_DAYS * SLOT - 2}
         height={PLOT_H + 1}
         role="img"
         aria-label={`Trigger history: ${total} runs in the last ${GRAPH_DAYS} days`}
-        className="shrink-0"
+        {...stylex.props(styles.triggerGraphGlyph)}
       >
         {/* baseline */}
         <rect
@@ -1005,7 +1011,7 @@ function TriggerGraph({
         })}
       </svg>
       {!compact && (
-        <span className="pb-px text-meta leading-none text-faint">
+        <span {...stylex.props(styles.triggerGraphMeta)}>
           {total} run{total === 1 ? "" : "s"} · last {GRAPH_DAYS}d
         </span>
       )}
@@ -1024,40 +1030,37 @@ function RunLedger({
   onRetrigger: (sessionId: string) => void;
 }) {
   return (
-    <div className="mt-2.5 border-t border-line pt-2 flex flex-col gap-1">
+    <div {...stylex.props(styles.runLedgerStack)}>
       {runs.map((r) => (
-        <div
-          key={r.sessionId + r.at}
-          className="flex items-baseline gap-2 text-label text-dim min-w-0 phone:flex-wrap"
-        >
+        <div key={r.sessionId + r.at} {...stylex.props(styles.runLedgerRow)}>
           {r.status === "running" ? (
-            <span className="text-yellow shrink-0">●</span>
+            <span {...stylex.props(styles.runLedgerTone)}>●</span>
           ) : r.status === "ok" ? (
-            <span className="text-green shrink-0">✓</span>
+            <span {...stylex.props(styles.runLedgerTone2)}>✓</span>
           ) : (
-            <span className="text-red shrink-0" title={r.error}>
+            <span {...stylex.props(styles.runLedgerTone3)} title={r.error}>
               ✗
             </span>
           )}
-          <span className="shrink-0" title={new Date(r.at).toLocaleString()}>
+          <span
+            {...stylex.props(styles.runLedgerText)}
+            title={new Date(r.at).toLocaleString()}
+          >
             {relativeTime(r.at)}
           </span>
-          <span className="text-faint shrink-0">via {r.trigger}</span>
+          <span {...stylex.props(styles.runLedgerMuted)}>via {r.trigger}</span>
           {r.durationMs != null && (
-            <span className="text-faint shrink-0">
+            <span {...stylex.props(styles.runLedgerMuted)}>
               {formatDuration(r.durationMs)}
             </span>
           )}
           {r.error && (
-            <span className="text-red truncate" title={r.error}>
+            <span {...stylex.props(styles.runLedgerTone4)} title={r.error}>
               {r.error}
             </span>
           )}
           <a
-            className={cn(
-              LINK,
-              "ml-auto max-w-full truncate phone:inline-flex phone:min-h-11 phone:items-center",
-            )}
+            {...stylex.props(styles.link, styles.runLink)}
             href={`${BASE_PATH}/session/${r.sessionId}`}
             onClick={(e) => {
               e.preventDefault();
@@ -1070,7 +1073,7 @@ function RunLedger({
             <Button
               variant="quiet"
               size="sm"
-              className="-my-1 shrink-0"
+              xstyle={styles.retrigger}
               title={
                 r.trigger === "event" || r.trigger === "webhook"
                   ? "Start a fresh run replaying this run's triggering event"
@@ -1093,14 +1096,14 @@ function WebhookUrl({ id, secret }: { id: string; secret: string }) {
   const url = `${WEBHOOK_BASE_URL}/automations/${id}/${secret}`;
 
   return (
-    <span className="flex items-center gap-2 min-w-0">
-      <span className="min-w-0 flex-1 truncate text-meta text-dim" title={url}>
+    <span {...stylex.props(styles.webhookUrlRow)}>
+      <span {...stylex.props(styles.webhookUrlMeta)} title={url}>
         POST {url.replace(secret, secret.slice(0, 6) + "…")}
       </span>
       <Button
         size="sm"
         variant="soft"
-        className="shrink-0"
+        xstyle={styles.noShrink}
         onClick={() => {
           navigator.clipboard.writeText(url).then(() => {
             setCopied(true);
@@ -1182,7 +1185,7 @@ function CreateAutomationModal({
                   : "Runs on a schedule, an internal event, or a webhook."
               }
             />
-            <div className={FORM_INLINE}>
+            <div {...stylex.props(styles.formInline)}>
               <AutomationForm
                 kind={step}
                 initial={null}
@@ -1218,22 +1221,18 @@ function ChooserRow({
   onClick: () => void;
 }) {
   return (
-    <ListRow className="gap-3 px-2.5 py-2" onClick={onClick}>
+    <ListRow xstyle={styles.chooserRow} onClick={onClick}>
       {/* The glyph at the list rows' size. */}
-      <span className="flex size-5 shrink-0 items-center justify-center text-faint">
-        <Icon size={22} className="max-w-none" />
+      <span {...stylex.props(styles.chooserRowRow)}>
+        <Icon size={22} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-item-title font-semibold leading-5 text-fg">
+      <span {...stylex.props(styles.chooserRowStack)}>
+        <span {...stylex.props(styles.chooserRowTitle)} data-setting-title>
           {title}
         </span>
-        <span className="text-supporting leading-body text-faint">
-          {description}
-        </span>
+        <span {...stylex.props(styles.chooserRowMuted)}>{description}</span>
       </span>
-      {meta && (
-        <span className="mt-0.5 shrink-0 text-meta text-faint">{meta}</span>
-      )}
+      {meta && <span {...stylex.props(styles.chooserRowMeta)}>{meta}</span>}
     </ListRow>
   );
 }
@@ -1286,7 +1285,7 @@ function TypeChooser({
         description="Describe what you want, or start from a template. Everything stays editable."
       />
 
-      <div className="flex flex-col gap-2">
+      <div {...stylex.props(styles.typeChooserStack)}>
         <Textarea
           ref={describeRef}
           value={description}
@@ -1306,7 +1305,7 @@ function TypeChooser({
             {templateLoadError}
           </InlineAlert>
         )}
-        <div className="flex justify-end">
+        <div {...stylex.props(styles.typeChooserRow)}>
           <Button
             variant="primary"
             onClick={handleDraft}
@@ -1319,8 +1318,10 @@ function TypeChooser({
 
       {/* Outdented by the rows' own padding, so each group's label shares an x
           with the rows under it (see src/frontend/AGENTS.md). */}
-      <div className="-mx-2.5">
-        <div className={cn(SECTION_LABEL, "px-2.5")}>Start from scratch</div>
+      <div {...stylex.props(styles.typeChooserBox)}>
+        <div {...stylex.props(styles.sectionLabel, styles.sectionLabelInset)}>
+          Start from scratch
+        </div>
         <ChooserRow
           icon={IconClock}
           title="Schedule, event or webhook"
@@ -1336,11 +1337,13 @@ function TypeChooser({
       </div>
 
       {templates.length > 0 && (
-        <div className="-mx-2.5 flex min-h-0 flex-col">
-          <div className={cn(SECTION_LABEL, "px-2.5")}>Templates</div>
+        <div {...stylex.props(styles.typeChooserStack2)}>
+          <div {...stylex.props(styles.sectionLabel, styles.sectionLabelInset)}>
+            Templates
+          </div>
           {/* The gallery scrolls inside the dialog rather than growing it, so
               the describe field and the two blank starts stay on screen. */}
-          <div className="min-h-0 overflow-y-auto overscroll-contain phone:max-h-none desktop:max-h-[32dvh]">
+          <div {...stylex.props(styles.templates)}>
             {templates.map((t) => (
               <ChooserRow
                 key={t.id}
@@ -1410,14 +1413,14 @@ function McpPicker({
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline gap-2">
-        <span className="text-fg text-label font-medium">MCPs</span>
-        <span className="text-dim text-label">
+    <div {...stylex.props(styles.mcpPickerStack)}>
+      <div {...stylex.props(styles.mcpPickerRow)}>
+        <span {...stylex.props(styles.mcpPickerText)}>MCPs</span>
+        <span {...stylex.props(styles.mcpPickerMuted)}>
           Select which connectors this automation's runs can use
         </span>
         <a
-          className="text-dim text-label underline ml-auto shrink-0"
+          {...stylex.props(styles.mcpPickerLink)}
           href={`${BASE_PATH}/settings`}
         >
           Manage MCPs
@@ -1428,8 +1431,8 @@ function McpPicker({
           {loadError}
         </InlineAlert>
       )}
-      <div className="bg-surface rounded-lg overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-divider px-3 py-1">
+      <div {...stylex.props(styles.mcpPickerChip)}>
+        <div {...stylex.props(styles.mcpPickerRow2)}>
           {/* Bare on purpose: the picker's own panel is the surface, so a
               second well inside it would read as a box in a box. */}
           <Input
@@ -1438,40 +1441,37 @@ function McpPicker({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search MCPs…"
-            className="min-w-0 flex-1"
+            xstyle={styles.searchField}
           />
-          <span className="text-faint text-meta shrink-0">
+          <span {...stylex.props(styles.mcpPickerMeta)}>
             {all ? "all connectors" : `${selected.length} selected`}
           </span>
         </div>
-        <label className="flex items-center gap-2.5 border-b border-line px-3 py-2 text-label cursor-pointer hover:bg-hover">
+        <label {...stylex.props(styles.mcpPickerLabel)}>
           <Checkbox
             checked={all}
             onCheckedChange={() => onChange(all ? [] : undefined)}
           />
-          <span className="text-fg">All connectors</span>
-          <span className="text-faint text-meta">
+          <span {...stylex.props(styles.mcpPickerText2)}>All connectors</span>
+          <span {...stylex.props(styles.mcpPickerMeta2)}>
             every configured server (pre-least-privilege default)
           </span>
         </label>
-        <div className="max-h-45 overflow-y-auto">
+        <div {...stylex.props(styles.mcpList)}>
           {shown.map((s) => (
-            <label
-              key={s.name}
-              className="flex items-center gap-2.5 px-3 py-1.5 text-label cursor-pointer hover:bg-hover"
-            >
+            <label key={s.name} {...stylex.props(styles.mcpPickerLabel2)}>
               <Checkbox
                 checked={all || selected.includes(s.name)}
                 onCheckedChange={() => toggle(s.name)}
               />
-              <span className="text-fg">{s.name}</span>
+              <span {...stylex.props(styles.mcpPickerText2)}>{s.name}</span>
               {s.status !== "connected" && s.status !== "ready" && (
-                <span className="text-yellow text-meta">{s.status}</span>
+                <span {...stylex.props(styles.mcpPickerMeta3)}>{s.status}</span>
               )}
             </label>
           ))}
           {shown.length === 0 && (
-            <div className="px-3 py-2 text-faint text-label">
+            <div {...stylex.props(styles.mcpPickerMuted2)}>
               No connectors match.
             </div>
           )}
@@ -1729,7 +1729,7 @@ function AutomationForm({
 
   return (
     <>
-      <label className={FIELD_LABEL}>
+      <label {...stylex.props(formStyles.fieldLabel)}>
         Automation name
         <Input
           value={name}
@@ -1740,19 +1740,19 @@ function AutomationForm({
         />
       </label>
 
-      <div className="flex gap-3">
-        <label className={FIELD_LABEL}>
+      <div {...stylex.props(styles.automationFormRow)}>
+        <label {...stylex.props(formStyles.fieldLabel)}>
           Owner
           <Input
             value={owner}
             onChange={(e) => setOwner(e.target.value)}
             placeholder={getCurrentUser() || "Kent"}
           />
-          <span className="mt-1 text-supporting leading-snug text-faint">
+          <span {...stylex.props(styles.automationFormMuted)}>
             Who reviews what it does. It appears in their sidebar.
           </span>
         </label>
-        <label className={FIELD_LABEL}>
+        <label {...stylex.props(formStyles.fieldLabel)}>
           Workspace
           <Select
             value={workspaceId}
@@ -1765,7 +1765,7 @@ function AutomationForm({
               </option>
             ))}
           </Select>
-          <span className="mt-1 text-supporting leading-snug text-faint">
+          <span {...stylex.props(styles.automationFormMuted)}>
             Files the automation under a workspace. Its runs stay in the
             Automations section.
           </span>
@@ -1773,7 +1773,7 @@ function AutomationForm({
       </div>
 
       {isWatch ? (
-        <label className={FIELD_LABEL}>
+        <label {...stylex.props(formStyles.fieldLabel)}>
           Slack channel: what channel should {AGENT_NAME} watch?
           <Input
             value={watchChannel}
@@ -1781,7 +1781,7 @@ function AutomationForm({
             placeholder="C0123456789 (channel id)"
             className="mono-input"
           />
-          <span className="mt-1 text-supporting leading-snug text-faint">
+          <span {...stylex.props(styles.automationFormMuted)}>
             Invite @{AGENT_NAME} to the channel first. The bot only receives
             messages for channels it's a member of. One run per top-level
             message; thread replies don't re-trigger. Channel id is in the
@@ -1789,15 +1789,15 @@ function AutomationForm({
           </span>
         </label>
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div {...stylex.props(styles.automationFormStack)}>
           <div>
-            <span className="text-fg text-label font-medium">Triggers</span>
-            <span className="text-dim text-label ml-2">
+            <span {...stylex.props(styles.automationFormText)}>Triggers</span>
+            <span {...stylex.props(styles.automationFormMuted2)}>
               Run the automation when any of these conditions are met
             </span>
           </div>
-          <div className="bg-surface rounded-lg px-3 py-2.5 flex flex-col gap-2.5">
-            <label className={FIELD_LABEL}>
+          <div {...stylex.props(styles.automationFormStack2)}>
+            <label {...stylex.props(formStyles.fieldLabel)}>
               Schedule
               <Select
                 value={preset}
@@ -1811,7 +1811,7 @@ function AutomationForm({
               </Select>
             </label>
             {preset === CUSTOM && (
-              <label className={FIELD_LABEL}>
+              <label {...stylex.props(formStyles.fieldLabel)}>
                 Cron expression (UTC)
                 <Input
                   value={customCron}
@@ -1821,7 +1821,7 @@ function AutomationForm({
                 />
               </label>
             )}
-            <label className={FIELD_LABEL}>
+            <label {...stylex.props(formStyles.fieldLabel)}>
               Internal event
               <Select
                 value={eventKey}
@@ -1835,18 +1835,18 @@ function AutomationForm({
                 ))}
               </Select>
             </label>
-            <div className="text-supporting text-faint">
+            <div {...stylex.props(styles.automationFormMuted3)}>
               Schedules and events can be combined. Manual “Run now” is always
               available.
             </div>
-            <label className="flex min-h-10 items-center gap-2.5 text-label text-dim">
+            <label {...stylex.props(styles.automationFormLabel)}>
               <Checkbox
                 checked={webhookEnabled}
                 onCheckedChange={setWebhookEnabled}
               />
               <span>
                 Accept webhook triggers
-                <span className="ml-1.5 text-faint">
+                <span {...stylex.props(styles.automationFormMuted4)}>
                   Creates a secret external POST URL
                 </span>
               </span>
@@ -1855,13 +1855,14 @@ function AutomationForm({
         </div>
       )}
 
-      <label className={FIELD_LABEL}>
+      <label {...stylex.props(formStyles.fieldLabel)}>
         Instructions: what {AGENT_NAME} does{" "}
         {isWatch ? "with each message" : "when triggers activate"}
         <Textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           rows={6}
+          xstyle={styles.brief}
           placeholder={
             isWatch
               ? `Tell ${AGENT_NAME} how to handle messages in this channel. e.g. “triage each report: reproduce, check Sentry, file a Linear issue, reply in the thread with what you found.”`
@@ -1892,8 +1893,8 @@ function AutomationForm({
       </div>
 
       {showAdvanced && (
-        <div className={cn(FORM_ROW, "desktop:flex-wrap")}>
-          <label className={FIELD_LABEL}>
+        <div {...stylex.props(formStyles.formRow, formStyles.formRowWrap)}>
+          <label {...stylex.props(formStyles.fieldLabel)}>
             Mode
             <Select
               value={mode}
@@ -1912,7 +1913,10 @@ function AutomationForm({
           </label>
 
           <label
-            className={cn(FIELD_LABEL, "desktop:w-full desktop:flex-none")}
+            {...stylex.props(
+              formStyles.fieldLabel,
+              formStyles.fieldLabelFullRow,
+            )}
           >
             Execution environment
             <Select
@@ -1944,14 +1948,14 @@ function AutomationForm({
                   </option>
                 ))}
             </Select>
-            <span className="mt-1 text-supporting leading-snug text-faint">
+            <span {...stylex.props(styles.automationFormMuted)}>
               {sandboxAvailability?.available
                 ? "Daytona uses a fresh disposable Executor with pinned credentials and restricted network access."
                 : sandboxAvailability?.reason || "Checking availability"}
             </span>
           </label>
 
-          <label className={FIELD_LABEL}>
+          <label {...stylex.props(formStyles.fieldLabel)}>
             Model
             <Select value={model} onChange={(e) => setModel(e.target.value)}>
               <option value="">
@@ -1966,7 +1970,7 @@ function AutomationForm({
             </Select>
           </label>
 
-          <label className={FIELD_LABEL}>
+          <label {...stylex.props(formStyles.fieldLabel)}>
             Fallback (when all accounts hit usage limits)
             <Select
               value={fallbackModel}
@@ -1984,7 +1988,7 @@ function AutomationForm({
           </label>
 
           <label
-            className={FIELD_LABEL}
+            {...stylex.props(formStyles.fieldLabel)}
             title="Pin runs to one account from the selected model's provider pool."
           >
             Provider account
@@ -2014,7 +2018,7 @@ function AutomationForm({
 
           {accountId && (
             <label
-              className={FIELD_LABEL}
+              {...stylex.props(formStyles.fieldLabel)}
               title="Out of usage, runs switch to the fallback model rather than the shared pool, so this account's limits cap the cost. Prefer it rotates into the pool instead."
             >
               When the pinned account is out of usage
@@ -2034,7 +2038,7 @@ function AutomationForm({
           )}
 
           <label
-            className={FIELD_LABEL}
+            {...stylex.props(formStyles.fieldLabel)}
             title="Pay-as-you-go spend past the subscription's included limits. Only applies to accounts with extra usage enabled at claude.ai, bounded by their monthly credit cap."
           >
             Usage credits
@@ -2052,7 +2056,7 @@ function AutomationForm({
           </label>
 
           <label
-            className={FIELD_LABEL}
+            {...stylex.props(formStyles.fieldLabel)}
             title="Runs use this person's own sign-ins for the MCPs above that have no workspace connection. Only you can choose yourself. Needs an MCP list."
           >
             Run MCP sign-ins as
@@ -2096,11 +2100,11 @@ function AutomationForm({
         </InlineAlert>
       )}
 
-      <div className={FORM_ACTIONS}>
+      <div {...stylex.props(styles.formActions)}>
         {onBack && (
           <Button
             variant="ghost"
-            className="mr-auto"
+            xstyle={styles.formBack}
             icon={<IconChevronLeft size={20} />}
             onClick={onBack}
             disabled={saving}
@@ -2129,3 +2133,628 @@ function AutomationForm({
     </>
   );
 }
+
+const styles = stylex.create({
+  // The open target under a list row's content: the row look, stretched
+  // over the whole row, square and flat.
+  openTarget: {
+    position: "absolute",
+    inset: 0,
+    minHeight: 0,
+    borderRadius: 0,
+    padding: 0,
+  },
+  chooserRow: {
+    gap: space.s12,
+    paddingInline: space.s10,
+    paddingBlock: space.s8,
+  },
+
+  // The list compressed to a rail beside the open automation.
+  rail: {
+    display: { default: "flex", [pageMedia.paneNarrow]: "none" },
+    minWidth: 0,
+    flex: automationsScale.railFlex,
+    justifyContent: "center",
+    overflowY: "auto",
+    borderRightStyle: "solid",
+    borderRightWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: space.s10,
+    paddingTop: space.s16,
+    paddingBottom: space.s40,
+  },
+  panel: { alignSelf: "flex-start" },
+  header: {
+    flexDirection: { default: null, [media.phone]: "column" },
+    alignItems: { default: null, [media.phone]: "flex-start" },
+    gap: { default: null, [media.phone]: space.s12 },
+    marginBottom: { default: null, ":is([data-rail])": space.s12 },
+    paddingInline: { default: null, ":is([data-rail])": space.s8 },
+  },
+  // A block inside the page title's h1, so the h1's own line box does not
+  // hold the row to the page title's height.
+  railTitle: { display: "block", fontSize: text.itemTitle },
+  listRow: {
+    position: "relative",
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "center",
+    gap: { default: space.s12, [media.narrow]: space.s10 },
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: { default: space.s10, [media.narrow]: space.s4 },
+    paddingBlock: space.s12,
+    textAlign: "left",
+    fontSize: text.itemTitle,
+    color: color.fg,
+  },
+  listRowText: {
+    pointerEvents: "none",
+    position: "relative",
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  off: { opacity: automationsScale.offOpacity },
+  listRowPill: {
+    pointerEvents: "none",
+    position: "relative",
+    maxWidth: { default: null, [media.narrow]: automationsScale.pillNarrowMax },
+    overflow: { default: null, [media.narrow]: "hidden" },
+    textOverflow: { default: null, [media.narrow]: "ellipsis" },
+  },
+  lastRun: {
+    position: "relative",
+    display: "flex",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+    alignSelf: "flex-start",
+    cursor: "pointer",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lastRunOk: { color: color.green },
+  lastRunError: { color: color.red },
+  lastRunGlyph: { display: "flex", scale: automationsScale.statusGlyphScale },
+  listRowGraph: {
+    position: "relative",
+    display: { default: "flex", [media.narrow]: "none" },
+    flexShrink: 0,
+    cursor: "pointer",
+  },
+  listRowNext: {
+    pointerEvents: "none",
+    position: "relative",
+    display: { default: null, [media.narrow]: "none" },
+    width: automationsScale.nextRunWidth,
+    flexShrink: 0,
+    textAlign: "right",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  hidden: { display: "none" },
+  narrowOnly: {
+    display: { default: "none", [pageMedia.paneNarrow]: "contents" },
+  },
+  wideOnly: {
+    display: { default: "contents", [pageMedia.paneNarrow]: "none" },
+  },
+  drawerBack: { marginInline: `-${space.s8}`, flexShrink: 0 },
+  drawerClose: { marginBlock: `-${space.s4}` },
+  // The form's own layout, with no chrome: whatever hosts it (the detail
+  // drawer, the create dialog) provides the surface, padding and heading.
+  formInline: { display: "flex", flexDirection: "column", gap: space.s14 },
+  // A multi-line brief keeps paragraph leading.
+  brief: { lineHeight: leading.body },
+  formActions: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: space.s10,
+  },
+  formBack: { marginInlineEnd: "auto" },
+  sectionLabel: {
+    marginBottom: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  sectionLabelInset: { paddingInline: space.s10 },
+  link: {
+    cursor: "pointer",
+    color: color.link,
+    textDecorationLine: {
+      default: "none",
+      ":hover": { default: null, [media.hover]: "underline" },
+    },
+  },
+  runLink: {
+    marginLeft: "auto",
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    display: { default: null, [media.phone]: "inline-flex" },
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    alignItems: { default: null, [media.phone]: "center" },
+  },
+  retrigger: { marginBlock: `-${space.s4}`, flexShrink: 0 },
+  noShrink: { flexShrink: 0 },
+  searchField: { minWidth: 0, flex: 1 },
+  triggerIcon: {
+    pointerEvents: "none",
+    position: "relative",
+    display: "flex",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+    alignSelf: "flex-start",
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  graph: { display: "flex", alignItems: "flex-end", gap: space.s8 },
+  graphSpaced: { marginTop: space.s8 },
+  templates: {
+    minHeight: 0,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    maxHeight: {
+      default: null,
+      [media.phone]: "none",
+      [media.desktop]: automationsScale.templatesMax,
+    },
+  },
+  mcpList: { maxHeight: automationsScale.mcpListMax, overflowY: "auto" },
+  automationsRow: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: 1,
+  },
+  automationsStack: {
+    display: "flex",
+    flexDirection: "column",
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+  },
+  automationsTitle: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    fontWeight: weight.strong,
+  },
+  automationsMeta: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  automationsStack2: {
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: "auto",
+    flexDirection: "column",
+    borderLeftStyle: {
+      default: "solid",
+      [pageMedia.paneNarrow]: "solid",
+    },
+    borderLeftWidth: {
+      default: stroke.hairline,
+      [pageMedia.paneNarrow]: 0,
+    },
+    borderColor: color.line,
+    backgroundColor: color.panel,
+  },
+  automationsRow2: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s10,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+    flexWrap: {
+      default: null,
+      [media.phone]: "wrap",
+    },
+  },
+  automationsTitle2: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    flex: {
+      default: null,
+      [media.phone]: 1,
+    },
+  },
+  automationsRow3: {
+    marginLeft: {
+      default: "auto",
+      [media.phone]: 0,
+    },
+    display: "flex",
+    flexShrink: 0,
+    gap: space.s6,
+    width: {
+      default: null,
+      [media.phone]: "100%",
+    },
+  },
+  automationsStack3: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s14,
+    overflowY: "auto",
+    paddingInline: space.s20,
+    paddingTop: space.s16,
+    paddingBottom: space.s40,
+  },
+  automationsRow4: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+  },
+  automationsMuted: {
+    fontSize: text.label,
+    color: color.dim,
+  },
+  automationsMuted2: {
+    marginLeft: "auto",
+    flexShrink: 0,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  automationsChip: {
+    borderRadius: radius.lg,
+    backgroundColor: color.page,
+    paddingInline: space.s14,
+    paddingBlock: space.s12,
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    whiteSpace: "pre-wrap",
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  automationsGrid: {
+    display: "grid",
+    gridTemplateColumns: "max-content 1fr",
+    alignItems: "baseline",
+    columnGap: space.s20,
+    rowGap: space.s8,
+    fontSize: text.label,
+  },
+  automationsMuted3: {
+    minWidth: 0,
+    color: color.dim,
+  },
+  automationsMuted4: {
+    color: color.dim,
+  },
+  automationsMuted5: {
+    color: color.faint,
+  },
+  automationsMuted6: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  automationsTone: {
+    color: color.green,
+  },
+  automationsTone2: {
+    color: color.red,
+  },
+  automationsMuted7: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  detailKeyMuted: {
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    whiteSpace: "nowrap",
+    color: color.faint,
+  },
+  triggerGraphGlyph: {
+    flexShrink: 0,
+  },
+  triggerGraphMeta: {
+    paddingBottom: geometry.hairline,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.none,
+    color: color.faint,
+  },
+  runLedgerStack: {
+    marginTop: space.s10,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingTop: space.s8,
+  },
+  runLedgerRow: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+    flexWrap: {
+      default: null,
+      [media.phone]: "wrap",
+    },
+  },
+  runLedgerTone: {
+    flexShrink: 0,
+    color: color.yellow,
+  },
+  runLedgerTone2: {
+    flexShrink: 0,
+    color: color.green,
+  },
+  runLedgerTone3: {
+    flexShrink: 0,
+    color: color.red,
+  },
+  runLedgerText: {
+    flexShrink: 0,
+  },
+  runLedgerMuted: {
+    flexShrink: 0,
+    color: color.faint,
+  },
+  runLedgerTone4: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.red,
+  },
+  webhookUrlRow: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  webhookUrlMeta: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  chooserRowRow: {
+    display: "flex",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  chooserRowStack: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  chooserRowTitle: {
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  chooserRowMuted: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.body,
+    color: color.faint,
+  },
+  chooserRowMeta: {
+    marginTop: space.s2,
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  typeChooserStack: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  typeChooserRow: {
+    display: "flex",
+    justifyContent: "flex-end",
+  },
+  typeChooserBox: {
+    marginInline: `-${space.s10}`,
+  },
+  typeChooserStack2: {
+    marginInline: `-${space.s10}`,
+    display: "flex",
+    minHeight: 0,
+    flexDirection: "column",
+  },
+  mcpPickerStack: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s6,
+  },
+  mcpPickerRow: {
+    display: "flex",
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  mcpPickerText: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  mcpPickerMuted: {
+    fontSize: text.label,
+    color: color.dim,
+  },
+  mcpPickerLink: {
+    marginLeft: "auto",
+    flexShrink: 0,
+    fontSize: text.label,
+    color: color.dim,
+    textDecorationLine: "underline",
+  },
+  mcpPickerChip: {
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    backgroundColor: color.page,
+    ["cornerShape"]: corner.squircle,
+  },
+  mcpPickerRow2: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s12,
+    paddingBlock: space.s4,
+  },
+  mcpPickerMeta: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  mcpPickerLabel: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s10,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    backgroundColor: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: color.hover,
+      },
+    },
+  },
+  mcpPickerText2: {
+    color: color.fg,
+  },
+  mcpPickerMeta2: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  mcpPickerLabel2: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s10,
+    paddingInline: space.s12,
+    paddingBlock: space.s6,
+    fontSize: text.label,
+    backgroundColor: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: color.hover,
+      },
+    },
+  },
+  mcpPickerMeta3: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.yellow,
+  },
+  mcpPickerMuted2: {
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  automationFormRow: {
+    display: "flex",
+    gap: space.s12,
+  },
+  automationFormMuted: {
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+  automationFormStack: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s6,
+  },
+  automationFormText: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  automationFormMuted2: {
+    marginLeft: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  automationFormStack2: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s10,
+    borderRadius: radius.lg,
+    backgroundColor: color.page,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    ["cornerShape"]: corner.squircle,
+  },
+  automationFormMuted3: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  automationFormLabel: {
+    display: "flex",
+    minHeight: controlHeight.xl,
+    alignItems: "center",
+    gap: space.s10,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  automationFormMuted4: {
+    marginLeft: space.s6,
+    color: color.faint,
+  },
+});

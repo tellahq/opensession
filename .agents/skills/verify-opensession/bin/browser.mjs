@@ -253,9 +253,13 @@ async function waitForReady() {
     const result = await send("Runtime.evaluate", {
       expression: `(() => {
         if (document.readyState !== "complete") return false;
-        const twLink = document.querySelector('link[rel="stylesheet"][href*="tailwind"]');
-        if (!twLink) return false;
-        return Boolean(twLink.sheet);
+        // The app's sheet: global-<hash>.css in a built bundle, /stylex.css
+        // under the dev server.
+        const sheet = document.querySelector(
+          'link[rel="stylesheet"][href*="global-"], link[rel="stylesheet"][href*="stylex"]',
+        );
+        if (!sheet) return false;
+        return Boolean(sheet.sheet);
       })()`,
       returnByValue: true,
     });

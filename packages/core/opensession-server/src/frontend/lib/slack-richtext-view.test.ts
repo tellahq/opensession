@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { listMarker, richDate, richStyleClass } from "./slack-richtext-view";
+import * as stylex from "@stylexjs/stylex";
+import { listMarker, richDate, richStyles } from "./slack-richtext-view";
+
+const richStyleClass = (style: Parameters<typeof richStyles>[0]) =>
+  stylex.props(richStyles(style)).className ?? "";
 
 test("list markers change with depth, as Slack's do", () => {
   expect(listMarker("bullet", 0)).toBe("disc");
@@ -8,11 +12,16 @@ test("list markers change with depth, as Slack's do", () => {
   expect(listMarker("ordered", 1)).toBe("lower-alpha");
 });
 
-test("styled runs map to classes", () => {
-  expect(richStyleClass({ bold: true, italic: true })).toBe(
-    "font-semibold italic",
+test("styled runs map to their styles", () => {
+  const boldItalic = richStyleClass({ bold: true, italic: true });
+  expect(boldItalic).toContain("slack-richtext-view__styles.bold");
+  expect(boldItalic).toContain("slack-richtext-view__styles.italic");
+  expect(richStyleClass({ code: true })).toContain(
+    "slack-richtext-view__styles.code",
   );
-  expect(richStyleClass({ code: true })).toContain("font-mono");
+  expect(richStyleClass({ strike: true, underline: true })).toContain(
+    "slack-richtext-view__styles.strikeUnderline",
+  );
   expect(richStyleClass(undefined)).toBe("");
 });
 

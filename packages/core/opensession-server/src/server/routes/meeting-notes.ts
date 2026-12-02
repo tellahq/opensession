@@ -73,6 +73,33 @@ async function visibleNotes(ctx: RouteContext) {
   return notes.filter((note) => allowed.has(note.origin));
 }
 
+/** Longest a list waits for Slack's notes before answering with what is
+ *  already kept; the import goes on, and the next look shows the rest. */
+const SLACK_SYNC_WAIT_MS = 6_000;
+
+/** Bring in Slack's own huddle notes the caller can see: one channel's, or
+ *  their recent ones from everywhere. Never in the demo, never failing. */
+async function syncSlackNotes(
+  ctx: RouteContext,
+  channelId?: string,
+): Promise<void> {
+  if (isDemo()) return;
+  const caller = ctx.authUser?.login || ctx.authUser?.name;
+  if (!caller) return;
+  const { mcpUserGrantToken } = await import("../mcp-oauth");
+  const token = mcpUserGrantToken("slack", caller);
+  if (!token) return;
+  const { syncChannelHuddleNotes, syncRecentHuddleNotes } =
+    await import("../slack-huddle-notes");
+  const sync = channelId
+    ? syncChannelHuddleNotes(channelId, token, caller)
+    : syncRecentHuddleNotes(token, caller);
+  await Promise.race([
+    sync,
+    new Promise((resolve) => setTimeout(resolve, SLACK_SYNC_WAIT_MS)),
+  ]);
+}
+
 export async function handleMeetingNotesRoutes(
   ctx: RouteContext,
 ): Promise<Response | undefined> {
@@ -81,13 +108,17 @@ export async function handleMeetingNotesRoutes(
     return undefined;
 
   if (path === "/api/meeting-notes") {
-    if (!url.searchParams.has("origin"))
+    if (!url.searchParams.has("origin")) {
+      await syncSlackNotes(ctx);
       return Response.json({ notes: await visibleNotes(ctx) });
+    }
     const origin = url.searchParams.get("origin") || "";
     if (!isMeetingOrigin(origin))
       return Response.json({ error: "origin required" }, { status: 400 });
     if (!(await canRead(ctx, origin)))
       return Response.json({ error: "not found" }, { status: 404 });
+    if (origin.startsWith("channel:"))
+      await syncSlackNotes(ctx, origin.slice("channel:".length));
     const notes = await listMeetingNotes(origin);
     const demo = isDemo()
       ? demoNotes().filter((note) => note.origin === origin)
@@ -193,6 +224,36 @@ const DEMO_NOTES: MeetingNote[] = [
       "- Ada: update the onboarding mocks",
     ].join("\n"),
     transcript: [],
+  },
+  {
+    id: "demo-meeting-slack-roadmap",
+    origin: "channel:CDEMO0002",
+    sessionId: null,
+    title: "Q1 roadmap and pricing",
+    place: "#engineering",
+    startedAt: demoStart(3, 16),
+    endedAt: demoStart(3, 16) + 29 * 60 * 1000,
+    attendees: ["Ada Lovelace", "Linus"],
+    gist: "@Ada Lovelace and @Linus discussed the Q1 roadmap, pricing tiers and the search rewrite.",
+    summary: [
+      "@Ada Lovelace and @Linus discussed the Q1 roadmap, pricing tiers and the search rewrite.",
+      "",
+      "**Summary**",
+      "- Q1 roadmap and pricing",
+      "  - @Ada Lovelace wants usage-based pricing live before March [2:14]",
+      "  - @Linus estimates the search rewrite at six weeks [9:40]",
+      "- Team pricing tier",
+      "",
+      "**Action items**",
+      "- @Linus write the search rewrite plan [21:05]",
+      "- @Ada Lovelace draft the new pricing page [24:30]",
+    ].join("\n"),
+    transcript: [],
+    source: {
+      kind: "slack",
+      url: "https://example.slack.com/docs/T000/F000",
+      updated: demoStart(3, 17),
+    },
   },
 ];
 

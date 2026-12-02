@@ -154,8 +154,8 @@ test("summary rows show every stacked PR in the workspace card", () => {
   expect(html).toContain("Checks failed");
   expect(html).toContain('href="https://github.com/tellahq/tella-mac/pull/73"');
   // Summary rows use the card's quiet row grammar instead of another status band.
-  expect(html).not.toContain("bg-green-soft");
-  expect(html).not.toContain("bg-red-soft");
+  expect(html).not.toContain("pr-tone-classes__band.green");
+  expect(html).not.toContain("pr-tone-classes__band.red");
 });
 
 test("a summary row leads with its own PR's preview link when it has one", () => {

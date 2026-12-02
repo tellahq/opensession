@@ -248,9 +248,9 @@ interface Props {
    */
   hasRoom?: boolean;
   /**
-   * Draw the card's own header button. The new layout leaves it out: one
-   * button there drives the card and the side panel together, writing the
-   * same preference this card follows.
+   * Draw the card's own header button. The new layout leaves it out: the
+   * docked side panel's Show as card writes the same preference this card
+   * follows.
    */
   ownTrigger?: boolean;
 }
@@ -297,14 +297,8 @@ type SummaryChangeFile = {
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
-/** A review line's tone (`text-green`, from lib/review-lines) as its ink. */
-const isTextTone = (name: string): name is TextTone =>
-  Object.hasOwn(toneText, name);
-
 function reviewTone(line: ReviewLine) {
-  // lib/review-lines still names its tone as a Tailwind ink class.
-  const name = line.tone.replace(/^text-/, "");
-  return isTextTone(name) ? toneText[name] : toneText.dim;
+  return toneText[line.tone];
 }
 
 function ReviewerAvatar({ reviewer }: { reviewer: ReviewLine }) {
@@ -329,6 +323,9 @@ const ASSETS_SHOWN = 6;
  *  many pictures the card is willing to load, not about the room it has. */
 const ASSET_FRAMES_SHOWN = 6;
 const NO_LIVE_MEDIA: WorkspaceMediaItem[] = [];
+
+/** Shift rather than flip along the header row; see the Popup below. */
+const KEEP_ALIGNMENT = { align: "shift" } as const;
 
 export function WorkspaceSummary({
   session,
@@ -494,6 +491,11 @@ export function WorkspaceSummary({
         alignOffset={-4}
         collisionPadding={12}
         collisionBoundary={column ?? undefined}
+        // Hold the card to the row's right end. Its edge sits exactly on the
+        // 12px gutter, and Base UI's alignment flip tests a pixel more, so
+        // once the row grew wider than the card (a "Fixing" pill joining it)
+        // the flip moved the card to the row's left end instead.
+        collisionAvoidance={KEEP_ALIGNMENT}
         // The card hangs 12px below whatever chrome it clears, in both
         // positions: the same gutter it keeps at the window's right edge, so
         // it reads as inset into a corner. Offsets are measured from the

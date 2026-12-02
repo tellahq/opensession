@@ -4,8 +4,8 @@
  * same opaque readout. Charts given one `sync` key raise the same reading
  * together, so hovering a month on one card shows it on every card.
  *
- * - `LineChart`: a value over time (MRR, customers, a rate), as a smooth
- *   line with an optional wash under the first one. Its scale fits the data
+ * - `LineChart`: a value over time (MRR, customers, a rate), as a monotone
+ *   curve with an optional wash under the first one. Its scale fits the data
  *   rather than starting at zero: a business growing 4% a quarter is a flat
  *   line on a zero baseline, and the trend is what the card is for. A last
  *   bucket still filling is drawn dashed.
@@ -39,10 +39,16 @@ import {
   shortDate,
   TOOLTIP_MOTION,
 } from "../../lib/viz";
-import { BarGloss, type Series } from "./chart-kit";
 import { isTouchPrimary } from "../../lib/platform";
-import { ActiveDot, BarSegment, HoverBand, Readout } from "./chart-parts";
 import { drawnWith } from "../../lib/viz";
+import {
+  ActiveDot,
+  BarGloss,
+  BarSegment,
+  Groove,
+  Readout,
+  type Series,
+} from "./chart-kit";
 
 interface TrendRow {
   key: string;
@@ -187,8 +193,8 @@ export function LineChart({
       <defs>
         {first && (
           <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={first.color} stopOpacity={0.36} />
-            <stop offset="55%" stopColor={first.color} stopOpacity={0.11} />
+            <stop offset="0%" stopColor={first.color} stopOpacity={0.34} />
+            <stop offset="60%" stopColor={first.color} stopOpacity={0.1} />
             <stop offset="100%" stopColor={first.color} stopOpacity={0} />
           </linearGradient>
         )}
@@ -282,7 +288,7 @@ export function LineChart({
           dataKey={(row: TrendRow) => row.solid[j]}
           name={s.label}
           stroke={s.color}
-          strokeWidth={2}
+          strokeWidth={2.5}
           strokeLinecap="round"
           // The line glows faintly in its own colour, lit like the glass
           // it sits in rather than drawn on paper.
@@ -311,7 +317,7 @@ export function LineChart({
             type="monotone"
             dataKey={(row: TrendRow) => row.tail[j]}
             stroke={s.color}
-            strokeWidth={2}
+            strokeWidth={2.5}
             strokeOpacity={0.75}
             strokeDasharray="3 4"
             strokeLinecap="round"
@@ -423,7 +429,7 @@ export function MovementChart({
       data={rows}
       margin={CHART_MARGIN}
       stackOffset="sign"
-      barCategoryGap="30%"
+      barCategoryGap="26%"
       syncId={sync}
       syncMethod="value"
       title={name}
@@ -456,7 +462,7 @@ export function MovementChart({
       />
       <ReferenceLine y={0} stroke="var(--border)" />
       <Tooltip
-        cursor={<HoverBand />}
+        cursor={false}
         position={{ y: 0 }}
         {...TOOLTIP_MOTION}
         content={(props: TooltipContentProps) => {
@@ -498,9 +504,9 @@ export function MovementChart({
             stackId="flows"
             maxBarSize={28}
             fill={`url(#${gloss}-${j})`}
-            {...drawnWith(
-              plan ? <BarSegment plan={plan} fadedIndex={faded} /> : undefined,
-            )}
+            // The stack stands in one groove, the height of the plot.
+            background={j === 0 ? <Groove /> : false}
+            {...drawnWith(<BarSegment plan={plan} fadedIndex={faded} />)}
             isAnimationActive="auto"
             animationDuration={600}
           />

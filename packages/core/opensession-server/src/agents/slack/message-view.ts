@@ -185,13 +185,18 @@ export function messageFiles(files: unknown): SlackMessageFile[] {
 export async function renderSlackText(
   raw: string,
   emojify: (t: string) => string,
+  /** User group handles by id, for a mention Slack sent without one. */
+  groups?: ReadonlyMap<string, string>,
 ): Promise<string> {
   let text = raw
     .replace(/<(https?:[^|>]+)\|([^>]+)>/g, "[$2]($1)")
     .replace(/<(https?:[^>]+)>/g, "$1")
     .replace(/<!(here|channel|everyone)(\|[^>]*)?>/g, "[[@$1]]")
     .replace(/<!subteam\^[A-Z0-9]+\|@?([^>]+)>/g, "[[@$1]]")
-    .replace(/<!subteam\^[A-Z0-9]+>/g, "[[@group]]")
+    .replace(/<!subteam\^([A-Z0-9]+)>/g, (_, id: string) => {
+      const handle = groups?.get(id);
+      return `[[${handle ?? "@group"}]]`;
+    })
     // A date, in the words its author gave it.
     .replace(/<!date\^\d+\^[^|>]*\|([^>]*)>/g, "$1")
     .replace(/<#[A-Z0-9]+\|([^>]*)>/g, "[[#$1]]")
@@ -274,10 +279,17 @@ export async function messageConverter(
     if (ids.channels.some((id) => !channels.has(id)))
       for (const [id, name] of await channelNames())
         if (!channels.has(id)) channels.set(id, name);
+    // A mention Slack sent without its handle: the workspace's groups.
+    const groups = new Map(spelled.groups);
+    if (caller && grantToken && ids.groups.some((id) => !groups.has(id)))
+      for (const [id, handle] of await import("./usergroups").then(
+        ({ slackUserGroups }) => slackUserGroups(caller, grantToken),
+      ))
+        if (!groups.has(id)) groups.set(id, handle);
     return richTextBlocks(raw, {
       users,
       channels,
-      groups: spelled.groups,
+      groups,
       custom,
       standard: standardEmoji,
     });
@@ -287,7 +299,14 @@ export async function messageConverter(
     if (m?.type !== "message") return null;
     if (m.subtype && !SHOWN_SUBTYPES.has(m.subtype)) return null;
     const files = messageFiles(m.files);
-    const render = (markup: string) => renderSlackText(markup, emojify);
+    // A group mention without its handle: the workspace's groups.
+    const groups =
+      caller && grantToken && /<!subteam\^[A-Z0-9]+>/.test(String(m.text))
+        ? await import("./usergroups").then(({ slackUserGroups }) =>
+            slackUserGroups(caller, grantToken),
+          )
+        : undefined;
+    const render = (markup: string) => renderSlackText(markup, emojify, groups);
     // An app's own layout replaces its text, which is only the fallback.
     const blocks = hasLayoutBlocks(m.blocks)
       ? await richBlocks(m.blocks, render)
@@ -302,7 +321,9 @@ export async function messageConverter(
     if (!m.text && !files.length && !blocks.length && !attachments.length)
       return null;
     const text =
-      m.text && !blocks.length ? await renderSlackText(m.text, emojify) : "";
+      m.text && !blocks.length
+        ? await renderSlackText(m.text, emojify, groups)
+        : "";
     const thread =
       !opts.inThread && (m.reply_count || 0) > 0
         ? {

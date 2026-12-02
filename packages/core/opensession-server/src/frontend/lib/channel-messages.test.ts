@@ -52,7 +52,17 @@ test("toggles the person's own reaction", () => {
     reactions: [{ name: "eyes", count: 1, mine: true }],
   };
   expect(toggledReactions(mine, "eyes")).toEqual([]);
-  expect(toggledReactions(message, "+1", "👍").at(-1)).toEqual({
+  // A workspace emoji draws its image until Slack's copy arrives.
+  expect(
+    toggledReactions(message, "partyparrot", {
+      url: "https://emoji.example.test/partyparrot.gif",
+    }).at(-1),
+  ).toMatchObject({
+    name: "partyparrot",
+    url: "https://emoji.example.test/partyparrot.gif",
+    mine: true,
+  });
+  expect(toggledReactions(message, "+1", { emoji: "👍" }).at(-1)).toEqual({
     name: "+1",
     count: 1,
     emoji: "👍",

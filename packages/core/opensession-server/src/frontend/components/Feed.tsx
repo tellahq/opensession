@@ -1,3 +1,18 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { feedScale } from "../lib/pages.stylex";
+import { focusStyles } from "../ui/focus-styles";
 import { useEffect, useState } from "react";
 import type { UnifiedSession } from "../lib/types";
 import {
@@ -33,7 +48,6 @@ import { presenceState, StatusDot, useTeamPresence } from "./TeamPresence";
 import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
-import { cn } from "../ui/cn";
 import { IconFeed, IconRepo, IconRobot } from "./icons";
 import { errorMessage } from "../lib/error-message";
 import { ListRow } from "../ui/list-row";
@@ -121,7 +135,7 @@ function FeedSize({
   if (!additions && !deletions) return null;
   return (
     <span
-      className="flex gap-1.5"
+      {...stylex.props(styles.feedSizeRow)}
       aria-label={[
         additions ? `${additions} lines added` : "",
         deletions ? `${deletions} removed` : "",
@@ -130,12 +144,12 @@ function FeedSize({
         .join(", ")}
     >
       {!!additions && (
-        <span aria-hidden className="text-diff-add">
+        <span aria-hidden {...stylex.props(styles.feedSizeText)}>
           +{compactDiff(additions)}
         </span>
       )}
       {!!deletions && (
-        <span aria-hidden className="text-diff-del">
+        <span aria-hidden {...stylex.props(styles.feedSizeText2)}>
           −{compactDiff(deletions)}
         </span>
       )}
@@ -301,10 +315,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
   const visibleMembers = showAllMembers ? chips : chips.slice(0, 5);
   const hiddenMemberCount = chips.length - visibleMembers.length;
   const renderMemberPicker = () => (
-    <div
-      className="flex shrink-0 items-center gap-px"
-      aria-label="Filter feed by person"
-    >
+    <div {...stylex.props(styles.feedRow)} aria-label="Filter feed by person">
       {visibleMembers.map((member) => {
         const selected = scope.kind === "person" && scope.key === member.key;
         return (
@@ -312,10 +323,11 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
             variant="bare"
             key={member.key}
             type="button"
-            className={cn(
-              "focus-ring flex min-h-8 shrink-0 items-center gap-1 rounded-md p-1 text-supporting font-medium text-fg transition-[background-color,color,scale] duration-micro ease-standard hover:bg-hover active:scale-press phone:min-h-11 motion-reduce:transform-none",
-              selected && "bg-selected pr-1.5 font-semibold hover:bg-pressed",
-            )}
+            xstyle={[
+              focusStyles.ring,
+              styles.member,
+              selected && styles.memberSelected,
+            ]}
             onClick={() =>
               pick(
                 selected
@@ -328,7 +340,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
               selected ? "Show everyone" : `Show ${member.person.name}`
             }
           >
-            <span className="relative flex">
+            <span {...stylex.props(styles.feedRow2)}>
               <UserAvatar name={member.person.name} size={24} edge={false} />
               <StatusDot
                 state={presenceState(member)}
@@ -337,14 +349,12 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
             </span>
             <span
               aria-hidden={!selected}
-              className={cn(
-                "grid min-w-0 transition-[grid-template-columns,opacity] duration-standard ease-standard motion-reduce:transition-none",
-                selected
-                  ? "grid-cols-[1fr] opacity-100"
-                  : "grid-cols-[0fr] opacity-0",
+              {...stylex.props(
+                styles.memberName,
+                selected ? styles.memberNameShown : styles.memberNameHidden,
               )}
             >
-              <span className="min-w-0 max-w-24 overflow-hidden whitespace-nowrap">
+              <span {...stylex.props(styles.feedText)}>
                 {member.isYou ? "You" : personLabel(member.key)}
               </span>
             </span>
@@ -355,13 +365,11 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
         <ListRow
           variant="bare"
           type="button"
-          className="focus-ring flex min-h-8 shrink-0 items-center justify-center rounded-md p-1 hover:bg-hover phone:min-h-11"
+          xstyle={[focusStyles.ring, styles.more]}
           onClick={() => setShowAllMembers(true)}
           aria-label={`Show ${hiddenMemberCount} more people`}
         >
-          <span className="flex size-6 items-center justify-center rounded-md bg-active text-supporting font-semibold text-dim">
-            +{hiddenMemberCount}
-          </span>
+          <span {...stylex.props(styles.feedRow3)}>+{hiddenMemberCount}</span>
         </ListRow>
       )}
     </div>
@@ -374,9 +382,9 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
             variant="ghost"
             icon={<IconRepo size={20} />}
             caret
-            className="shrink-0"
+            xstyle={styles.noShrink}
           >
-            <span className="max-w-40 truncate">
+            <span {...stylex.props(styles.feedText2)}>
               {repo === "all" ? "In all repos" : `In ${repoLabel(repo)}`}
             </span>
           </Button>
@@ -389,14 +397,14 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
         >
           <Menu.RadioItem value="all" closeOnClick>
             {/* Sized to the tiles below so every label shares one edge. */}
-            <span className="size-4.5 shrink-0" />
-            <span className="min-w-0 flex-1 truncate">All repos</span>
+            <span {...stylex.props(styles.feedIcon)} />
+            <span {...stylex.props(styles.feedText3)}>All repos</span>
             <Menu.Check on={repo === "all"} />
           </Menu.RadioItem>
           {repoOptions.map((name) => (
             <Menu.RadioItem key={name} value={name} closeOnClick>
               <RepoTile name={name} size={18} />
-              <span className="min-w-0 flex-1 truncate">{repoLabel(name)}</span>
+              <span {...stylex.props(styles.feedText3)}>{repoLabel(name)}</span>
               <Menu.Check on={repo === name} />
             </Menu.RadioItem>
           ))}
@@ -416,7 +424,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
       title="Feed"
       controls={
         repoOptions.length > 1 || team.length > 0 ? (
-          <div className="ml-auto flex min-w-0 items-center gap-1">
+          <div {...stylex.props(styles.controls)}>
             {repoOptions.length > 1 && renderRepoPicker("end")}
             {team.length > 0 && renderMemberPicker()}
           </div>
@@ -424,17 +432,26 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
       }
     >
       {recentPrsError && (
-        <InlineAlert className="mb-3" onDismiss={() => setRecentPrsError(null)}>
+        <InlineAlert
+          xstyle={styles.alert}
+          onDismiss={() => setRecentPrsError(null)}
+        >
           {recentPrsError}
         </InlineAlert>
       )}
       {commitsError && (
-        <InlineAlert className="mb-3" onDismiss={() => setCommitsError(null)}>
+        <InlineAlert
+          xstyle={styles.alert}
+          onDismiss={() => setCommitsError(null)}
+        >
           {commitsError}
         </InlineAlert>
       )}
       {personPrsError && (
-        <InlineAlert className="mb-3" onDismiss={() => setPersonPrsError(null)}>
+        <InlineAlert
+          xstyle={styles.alert}
+          onDismiss={() => setPersonPrsError(null)}
+        >
           {personPrsError}
         </InlineAlert>
       )}
@@ -444,7 +461,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
           rows={6}
           label="Loading feed"
           className={PR_LIST}
-          rowClassName="py-4"
+          rowClassName={stylex.props(styles.skeletonRow).className}
         />
       ) : recentPrs.length === 0 && commits.length === 0 ? (
         <EmptyState
@@ -466,7 +483,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
               rows={6}
               label="Loading feed"
               className={PR_LIST}
-              rowClassName="py-4"
+              rowClassName={stylex.props(styles.skeletonRow).className}
             />
           ) : dayGroups.length === 0 ? (
             // A picked teammate or repo with nothing shipped is an answer,
@@ -476,7 +493,11 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
             <EmptyState
               // Narrowed to a person or repo, nothing shipped is an
               // answer to the filter rather than an empty page.
-              placement={scopeName || repo !== "all" ? "block" : "page"}
+              placement={
+                EMPTY_PLACEMENT[
+                  scopeName || repo !== "all" ? "narrowed" : "all"
+                ]
+              }
               icon={<IconFeed size={22} />}
               title="Nothing shipped yet"
             >
@@ -491,12 +512,14 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
           ) : null}
           <div className={PR_LIST}>
             {dayGroups.map(([label, rows]) => (
-              <section key={label} className="mb-6" aria-label={label}>
+              <section
+                key={label}
+                {...stylex.props(styles.feedBox2)}
+                aria-label={label}
+              >
                 <h4 className={FEED_DAY_LABEL}>
                   {label}
-                  <span className="text-label font-medium tabular-nums">
-                    {rows.length}
-                  </span>
+                  <span {...stylex.props(styles.feedText4)}>{rows.length}</span>
                 </h4>
                 <div>
                   {rows.map((row) => (
@@ -522,7 +545,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
                           {showRepoMarks && (
                             <RepoTile name={row.repo} size={14} />
                           )}
-                          <span className="truncate">
+                          <span {...stylex.props(styles.feedText5)}>
                             {[
                               showRepoMarks ? repoLabel(row.repo) : "",
                               row.owner?.label,
@@ -554,7 +577,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
 						    it holds nothing older, so the last page ends in the list
 						    rather than in a button that would do nothing. */}
           {canWiden && (
-            <div className="mt-1 flex justify-center">
+            <div {...stylex.props(styles.feedRow5)}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -570,3 +593,157 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
     </Page>
   );
 }
+
+/** A filtered-out feed is an answer in the page; an empty one is the page. */
+const EMPTY_PLACEMENT = { narrowed: "block", all: "page" } as const;
+
+const styles = stylex.create({
+  // Longhands, so they outrank the ghost row's own block padding.
+  skeletonRow: { paddingTop: space.s16, paddingBottom: space.s16 },
+  member: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    padding: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+    transitionProperty: "background-color, color, scale",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    scale: { default: null, ":active": motion.pressScale },
+  },
+  memberSelected: {
+    backgroundColor: {
+      default: color.selected,
+      ":hover": { default: null, [media.hover]: color.pressed },
+    },
+    paddingRight: space.s6,
+    fontWeight: weight.strong,
+  },
+  // The selected person's name opens beside their face.
+  memberName: {
+    display: "grid",
+    minWidth: 0,
+    transitionProperty: {
+      default: "grid-template-columns, opacity",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.standard,
+  },
+  memberNameShown: { gridTemplateColumns: "1fr", opacity: 1 },
+  memberNameHidden: { gridTemplateColumns: "0fr", opacity: 0 },
+  more: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    padding: space.s4,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  noShrink: { flexShrink: 0 },
+  alert: { marginBottom: space.s12 },
+  controls: {
+    marginInlineStart: "auto",
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  feedSizeRow: {
+    display: "flex",
+    gap: space.s6,
+  },
+  feedSizeText: {
+    color: "var(--diff-add)",
+  },
+  feedSizeText2: {
+    color: "var(--diff-del)",
+  },
+  feedRow: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: geometry.hairline,
+  },
+  feedRow2: {
+    position: "relative",
+    display: "flex",
+  },
+  feedText: {
+    maxWidth: geometry.emptyArtWidth,
+    minWidth: 0,
+    overflow: "hidden",
+    whiteSpace: "nowrap",
+  },
+  feedRow3: {
+    display: "flex",
+    width: space.s24,
+    height: space.s24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    backgroundColor: color.active,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  feedText2: {
+    maxWidth: feedScale.repoMax,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  feedIcon: {
+    width: geometry.countBadgePhone,
+    height: geometry.countBadgePhone,
+    flexShrink: 0,
+  },
+  feedText3: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  feedBox2: {
+    marginBottom: space.s24,
+  },
+  feedText4: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    fontVariantNumeric: "tabular-nums",
+  },
+  feedText5: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  feedRow5: {
+    marginTop: space.s4,
+    display: "flex",
+    justifyContent: "center",
+  },
+});

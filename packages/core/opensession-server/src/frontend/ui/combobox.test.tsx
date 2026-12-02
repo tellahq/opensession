@@ -17,7 +17,7 @@ describe("SearchSelect", () => {
         value="C2"
         options={channels}
         onChange={() => {}}
-        className="w-32"
+        className="channel-hook"
       />,
     );
     const plain = renderToStaticMarkup(
@@ -26,7 +26,7 @@ describe("SearchSelect", () => {
         value="C2"
         options={channels}
         onChange={() => {}}
-        className="w-32"
+        className="channel-hook"
       />,
     );
     // The closed control reads its label from the items, like a select.

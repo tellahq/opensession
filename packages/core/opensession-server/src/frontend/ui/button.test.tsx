@@ -83,16 +83,15 @@ describe("Button", () => {
   });
 
   test("a caller's className lands after the variant", () => {
-    // Coexistence with Tailwind: the StyleX sheet is linked ahead of the
-    // utilities, so a caller's class wins a tie by coming later in the
-    // cascade, and it is kept verbatim rather than merged away.
+    // A hook class (a platform or test hook) is kept verbatim, after the
+    // variant's own classes, rather than merged away.
     const html = renderToStaticMarkup(
-      <Button variant="primary" className="bg-purple hover:bg-purple/90">
+      <Button variant="primary" className="archive-hook">
         Archive
       </Button>,
     );
     expect(html).toContain(
-      'class="button__styles.base button__styles.plainGap button__styles.md button__styles.primary bg-purple hover:bg-purple/90"',
+      'class="button__styles.base button__styles.plainGap button__styles.md button__styles.primary archive-hook"',
     );
   });
 

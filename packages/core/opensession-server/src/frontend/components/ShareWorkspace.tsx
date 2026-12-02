@@ -1,18 +1,134 @@
+import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { personKey } from "../lib/review-queue";
 import { dedupeViewers } from "../lib/presence";
 import { useWorkspaceRecord } from "../lib/workspace-records";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { CopyCheck } from "../ui/copy";
 import { Menu } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import { ResponsiveDialog, SheetBody, SheetIconButton } from "../ui/sheet";
 import { InlineAlert } from "../ui/state";
+import {
+  color,
+  controlHeight,
+  geometry,
+  leading,
+  media,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { shareScale } from "../lib/share.stylex";
 import { IconLink, IconUserPlus, IconX } from "./icons";
 import { UserAvatar } from "./UserAvatar";
 import { getCurrentUser } from "./UserPicker";
 import { useWorkspaceCollaborators } from "./WorkspaceCollaborators";
+
+const styles = stylex.create({
+  panel: { display: "flex", flexDirection: "column", gap: space.s12 },
+  note: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  menuPopup: { minWidth: geometry.popupMinWidth },
+  menuName: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  people: {
+    margin: 0,
+    padding: 0,
+    display: "flex",
+    flexDirection: "column",
+    listStyleType: "none",
+  },
+  person: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.xl,
+      [media.phone]: controlHeight.touch,
+    },
+    alignItems: "center",
+    gap: space.s10,
+  },
+  personName: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    color: color.fg,
+  },
+  personState: {
+    flexShrink: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  /** The rule runs the popup's full width; the button outdents by its own
+   *  padding so the glyph lines up with the avatars above. */
+  linkRow: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderTopColor: color.divider,
+    paddingTop: space.s8,
+  },
+  linkRowPopover: {
+    marginInline: `calc(-1 * ${space.s16})`,
+    paddingInline: space.s6,
+  },
+  /** The sheet's sides are 24px rather than the popover's 16px. */
+  linkRowSheet: {
+    marginInline: `calc(-1 * ${space.s24})`,
+    paddingInline: space.s14,
+  },
+  popover: {
+    width: shareScale.popoverWidth,
+    padding: space.s16,
+    paddingBottom: space.s8,
+  },
+  popoverTitle: {
+    margin: 0,
+    marginBottom: space.s4,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  dialog: { width: shareScale.dialogWidth },
+  dialogHeader: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: space.s24,
+    paddingTop: { default: space.s2, [media.desktop]: space.s20 },
+    paddingBottom: space.s12,
+  },
+  dialogTitle: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.dialogTitle,
+    lineHeight: leading.tight,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  dialogBody: { paddingInline: space.s24, paddingBottom: space.s16 },
+});
 
 type ShareProps = {
   /** The session's workspace, whose people the sheet lists and changes. */
@@ -100,13 +216,13 @@ function SharePanel({
   );
   const addable = state?.candidates.filter((name) => !state.isOn(name)) ?? [];
   return (
-    <div className="flex flex-col gap-3">
+    <div {...stylex.props(styles.panel)}>
       {state ? (
-        <p className="m-0 text-supporting text-dim">
+        <p {...stylex.props(styles.note)}>
           People you add see it in their sidebar.
         </p>
       ) : (
-        <p className="m-0 text-supporting text-dim">
+        <p {...stylex.props(styles.note)}>
           Anyone on your team with the link can open this session.
         </p>
       )}
@@ -124,34 +240,27 @@ function SharePanel({
           >
             Add people
           </Menu.Trigger>
-          <Menu.Popup align="start" sideOffset={6} className="min-w-menu">
+          <Menu.Popup align="start" sideOffset={6} xstyle={styles.menuPopup}>
             {addable.map((name) => (
               <Menu.Item key={name} onClick={() => state.toggle(name)}>
                 <UserAvatar name={name} size={22} />
-                <span className="min-w-0 flex-1 truncate">{name}</span>
+                <span {...stylex.props(styles.menuName)}>{name}</span>
               </Menu.Item>
             ))}
           </Menu.Popup>
         </Menu.Root>
       )}
       {state && people.length > 0 && (
-        <ul className="m-0 flex list-none flex-col p-0" aria-label="People">
+        <ul {...stylex.props(styles.people)} aria-label="People">
           {people.map((person) => {
             const isMe = personKey(person.name) === me;
             const label = personState(person, isMe);
             return (
-              <li
-                key={person.name}
-                className="flex min-h-10 items-center gap-2.5 phone:min-h-11"
-              >
+              <li key={person.name} {...stylex.props(styles.person)}>
                 <UserAvatar name={person.name} size={24} />
-                <span className="min-w-0 flex-1 truncate text-item-title text-fg">
-                  {person.name}
-                </span>
+                <span {...stylex.props(styles.personName)}>{person.name}</span>
                 {label && (
-                  <span className="shrink-0 text-supporting text-dim">
-                    {label}
-                  </span>
+                  <span {...stylex.props(styles.personState)}>{label}</span>
                 )}
                 {person.role === "collaborator" && (
                   <Button
@@ -171,12 +280,10 @@ function SharePanel({
       {state?.error && (
         <InlineAlert appearance="plain">{state.error}</InlineAlert>
       )}
-      {/* The rule runs the popup's full width; the button outdents by its
-          own padding so the glyph lines up with the avatars above. */}
       <div
-        className={cn(
-          "border-t border-divider pt-2",
-          inSheet ? "-mx-6 px-3.5" : "-mx-4 px-1.5",
+        {...stylex.props(
+          styles.linkRow,
+          inSheet ? styles.linkRowSheet : styles.linkRowPopover,
         )}
       >
         <Button
@@ -212,11 +319,9 @@ export function ShareButton(props: ShareProps) {
         sideOffset={8}
         elevation="lg"
         aria-label="Share"
-        className="w-[min(340px,calc(100vw-24px))] p-4 pb-2"
+        xstyle={styles.popover}
       >
-        <h2 className="m-0 mb-1 truncate text-item-title font-title text-fg">
-          Share “{props.title}”
-        </h2>
+        <h2 {...stylex.props(styles.popoverTitle)}>Share “{props.title}”</h2>
         <SharePanel {...props} />
       </Popover.Popup>
     </Popover.Root>
@@ -239,17 +344,15 @@ export function ShareDialog({
       onClose={onClose}
       phone={isPhone}
       label="Share"
-      modalClassName="w-[min(400px,calc(100vw-24px))]"
+      modalXstyle={styles.dialog}
     >
-      <div className="flex shrink-0 items-center gap-3 px-6 pb-3 pt-0.5 desktop:pt-5">
-        <h2 className="m-0 min-w-0 flex-1 truncate text-dialog-title font-title leading-tight text-fg">
-          Share “{props.title}”
-        </h2>
+      <div {...stylex.props(styles.dialogHeader)}>
+        <h2 {...stylex.props(styles.dialogTitle)}>Share “{props.title}”</h2>
         <SheetIconButton aria-label="Close" onClick={onClose}>
           <IconX />
         </SheetIconButton>
       </div>
-      <SheetBody className="px-6 pb-4">
+      <SheetBody xstyle={styles.dialogBody}>
         <SharePanel {...props} inSheet />
       </SheetBody>
     </ResponsiveDialog>

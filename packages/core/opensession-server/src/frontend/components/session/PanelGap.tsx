@@ -1,13 +1,7 @@
+import * as stylex from "@stylexjs/stylex";
 import { useLayoutEffect, useRef } from "react";
 import { useShellHole } from "../../hooks/useShellHole";
-import { cn } from "../../ui/cn";
-import {
-  GAP_CORNERS,
-  GAP_CORNERS_BOTTOM,
-  GAP_CORNERS_TOP,
-  PANEL_GAP,
-  PANEL_GAP_EDGE,
-} from "../../lib/pane-gap-classes";
+import { paneGapStyles } from "../../lib/pane-gap-classes";
 
 /**
  * The new layout's gap between the conversation and the side panel: the
@@ -39,10 +33,19 @@ export function PanelGap({
   }, [squareTopLeft]);
   return (
     // `data-panel-gap` is WORKSPACE_SHELL's hook for cutting it out.
-    <div ref={gapRef} className={PANEL_GAP} data-panel-gap aria-hidden="true">
-      <span className={PANEL_GAP_EDGE}>
-        <span className={cn(GAP_CORNERS, GAP_CORNERS_TOP)} />
-        <span className={cn(GAP_CORNERS, GAP_CORNERS_BOTTOM)} />
+    <div
+      ref={gapRef}
+      {...stylex.props(paneGapStyles.panelGap)}
+      data-panel-gap
+      aria-hidden="true"
+    >
+      <span {...stylex.props(paneGapStyles.panelGapEdge)}>
+        <span
+          {...stylex.props(paneGapStyles.corners, paneGapStyles.cornersTop)}
+        />
+        <span
+          {...stylex.props(paneGapStyles.corners, paneGapStyles.cornersBottom)}
+        />
       </span>
     </div>
   );

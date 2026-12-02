@@ -7,7 +7,7 @@ import { color, geometry, media, tint } from "../ui/tokens.stylex";
 
 const styles = stylex.create({
   link: {
-    color: color.accent,
+    color: color.accentInk,
     textDecorationLine: "underline",
     textDecorationColor: {
       default: tint.accent40,
