@@ -64,7 +64,14 @@ const styles = stylex.create({
     width: "100%",
     maxWidth: geometry.pageNarrow,
   },
-  days: { display: "flex", flexDirection: "column", gap: space.s20 },
+  // The rows' hover padding hangs outside the column, so the tiles and day
+  // labels start on the page title's edge.
+  days: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s20,
+    marginInline: `calc(-1 * ${space.s8})`,
+  },
   dayLabel: {
     margin: 0,
     marginBottom: space.s4,
