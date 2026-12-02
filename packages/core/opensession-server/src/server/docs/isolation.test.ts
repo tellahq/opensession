@@ -1,0 +1,226 @@
+/**
+ * End to end: a Private page stays with its owner through the real entry
+ * points, the HTTP routes and the co-editing WebSocket, served by a real
+ * server and the Docs worker. Two people are signed in; the test server
+ * stands in for the sign-in gate by naming the person in a header.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as decoding from "lib0/decoding";
+import * as encoding from "lib0/encoding";
+import * as syncProtocol from "y-protocols/sync";
+import * as Y from "yjs";
+import { handleDocsRoutes } from "../routes/docs";
+import { COLLAB_SYNC } from "../../shared/docs/types";
+import {
+  DOCS_COLLAB_PATH,
+  docsCollabClose,
+  docsCollabMessage,
+  docsCollabOpen,
+  handleDocsCollabUpgrade,
+} from "./collab-ws";
+
+const PEOPLE = new Map([
+  ["ada", { login: "ada", name: "Ada" }],
+  ["bo", { login: "bo", name: "Bo" }],
+]);
+const SECRET = "Salary bands 42";
+
+let base = "";
+let server: ReturnType<typeof Bun.serve>;
+let origin = "";
+const previousDir = process.env.OPENSESSION_DOCS_DIR;
+
+beforeAll(async () => {
+  base = await mkdtemp(join(tmpdir(), "docs-isolation-"));
+  process.env.OPENSESSION_DOCS_DIR = base;
+  server = Bun.serve({
+    port: 0,
+    fetch(req, srv) {
+      const url = new URL(req.url);
+      const authUser = PEOPLE.get(req.headers.get("x-test-login") ?? "");
+      if (url.pathname === DOCS_COLLAB_PATH)
+        return handleDocsCollabUpgrade(req, url, srv, authUser);
+      return handleDocsRoutes({
+        req,
+        url,
+        path: url.pathname,
+        publicPrefix: "",
+        authUser,
+      }).then((res) => res ?? new Response("Not found", { status: 404 }));
+    },
+    websocket: {
+      open: (ws) => void docsCollabOpen(ws),
+      message: (ws, message) => void docsCollabMessage(ws, message),
+      close: (ws) => void docsCollabClose(ws),
+    },
+  });
+  origin = `http://127.0.0.1:${server.port}`;
+});
+
+afterAll(async () => {
+  server.stop(true);
+  if (previousDir === undefined) delete process.env.OPENSESSION_DOCS_DIR;
+  else process.env.OPENSESSION_DOCS_DIR = previousDir;
+  await rm(base, { recursive: true, force: true });
+});
+
+function as(login: string, path: string, init: RequestInit = {}) {
+  return fetch(`${origin}/api/docs/${path}`, {
+    ...init,
+    headers: {
+      "x-test-login": login,
+      "content-type": "application/json",
+      ...init.headers,
+    },
+  });
+}
+
+interface Socket {
+  opened: boolean;
+  closed: boolean;
+  doc: Y.Doc;
+  frames: number;
+  socket: WebSocket;
+}
+
+/** Open a page's co-editing socket the way the editor does, and keep
+ *  whatever document state the server sends. */
+function connect(login: string, space: string, path: string): Socket {
+  const query = new URLSearchParams({ space, path });
+  const socket = new WebSocket(
+    `${origin.replace("http", "ws")}${DOCS_COLLAB_PATH}?${query}`,
+    // SAFETY: Bun's WebSocket takes request headers in place of protocols;
+    // the DOM type only knows protocols.
+    { headers: { "x-test-login": login } } as unknown as string[],
+  );
+  socket.binaryType = "arraybuffer";
+  const state: Socket = {
+    opened: false,
+    closed: false,
+    doc: new Y.Doc(),
+    frames: 0,
+    socket,
+  };
+  socket.addEventListener("open", () => {
+    state.opened = true;
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, COLLAB_SYNC);
+    syncProtocol.writeSyncStep1(encoder, state.doc);
+    socket.send(encoding.toUint8Array(encoder));
+  });
+  socket.addEventListener("message", (event) => {
+    if (!(event.data instanceof ArrayBuffer)) return;
+    state.frames++;
+    const decoder = decoding.createDecoder(new Uint8Array(event.data));
+    if (decoding.readVarUint(decoder) !== COLLAB_SYNC) return;
+    syncProtocol.readSyncMessage(
+      decoder,
+      encoding.createEncoder(),
+      state.doc,
+      null,
+    );
+  });
+  socket.addEventListener("close", () => {
+    state.closed = true;
+  });
+  return state;
+}
+
+const text = (socket: Socket) =>
+  socket.doc.getXmlFragment("default").toString();
+
+async function until(done: () => boolean, ms = 20_000) {
+  const end = Date.now() + ms;
+  while (!done() && Date.now() < end) await Bun.sleep(25);
+}
+
+describe("Private pages", () => {
+  test("stay with their owner over HTTP and the co-editing socket", async () => {
+    const created = await as("ada", "pages", {
+      method: "POST",
+      body: JSON.stringify({
+        space: "user-ada",
+        title: "Pay",
+        markdown: `${SECRET}\n`,
+      }),
+    });
+    expect(created.status).toBe(200);
+
+    // The owner reads it, over HTTP and live: the harness works.
+    const own = await as("ada", "page?space=user-ada&path=Pay.md");
+    expect(await own.text()).toContain(SECRET);
+    const ada = connect("ada", "user-ada", "Pay.md");
+    await until(() => text(ada).includes(SECRET));
+    expect(text(ada)).toContain(SECRET);
+
+    // A teammate gets nothing over HTTP: the page, the space's tree,
+    // its history and search all refuse or leave it out.
+    for (const path of [
+      "page?space=user-ada&path=Pay.md",
+      "tree?space=user-ada",
+      "history?space=user-ada&path=Pay.md",
+    ]) {
+      const res = await as("bo", path);
+      expect(res.status).toBe(404);
+      expect(await res.text()).not.toContain(SECRET);
+    }
+    for (const path of ["search?space=user-ada&q=Salary", "search?q=Salary"]) {
+      const res = await as("bo", path);
+      expect(await res.text()).not.toContain(SECRET);
+    }
+    const tree = await as("bo", "tree?space=team");
+    expect(await tree.text()).not.toContain("Pay");
+
+    // Nor live: the socket for Ada's space never opens for Bo, and a page
+    // path that tries to climb out of Team is refused or stays in Team.
+    const attempts = [
+      connect("bo", "user-ada", "Pay.md"),
+      connect("bo", "team", "../user-ada/Pay.md"),
+      connect("bo", "team", "/../../work/user-ada/Pay.md"),
+      connect("bo", "team", "Pay.md"),
+    ];
+    await until(() =>
+      attempts.every((socket) => socket.closed || socket.frames > 0),
+    );
+    // Give a late frame time to arrive before judging.
+    await Bun.sleep(300);
+    expect(attempts[0].opened).toBe(false);
+    for (const socket of attempts) expect(text(socket)).not.toContain(SECRET);
+
+    // A signed-out caller gets neither.
+    const anonymous = connect("", "user-ada", "Pay.md");
+    await until(() => anonymous.closed);
+    expect(anonymous.opened).toBe(false);
+
+    // Ada's live edit reaches her own socket, never Bo's Team socket of the
+    // same name.
+    const bo = attempts[3];
+    const fragment = ada.doc.getXmlFragment("default");
+    ada.doc.on("update", (update: Uint8Array, from: unknown) => {
+      if (from === null) return;
+      const encoder = encoding.createEncoder();
+      encoding.writeVarUint(encoder, COLLAB_SYNC);
+      syncProtocol.writeUpdate(encoder, update);
+      ada.socket.send(encoding.toUint8Array(encoder));
+    });
+    ada.doc.transact(() => {
+      const paragraph = new Y.XmlElement("paragraph");
+      paragraph.insert(0, [new Y.XmlText("Bonus pool 7")]);
+      fragment.insert(fragment.length, [paragraph]);
+    }, "local");
+    for (const socket of [ada, ...attempts]) socket.socket.close();
+    // Saved in Ada's space once her socket closes.
+    let saved = "";
+    for (let tries = 0; tries < 80 && !saved.includes("Bonus pool"); tries++) {
+      saved = await (await as("ada", "page?space=user-ada&path=Pay.md")).text();
+      await Bun.sleep(250);
+    }
+    expect(saved).toContain("Bonus pool");
+    expect(text(bo)).not.toContain("Bonus pool");
+    expect(text(bo)).not.toContain(SECRET);
+  }, 60_000);
+});

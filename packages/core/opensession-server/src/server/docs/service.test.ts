@@ -633,9 +633,24 @@ describe("docs service", () => {
     // The Team repository's main ref is locked: every push fails.
     const lock = join(base, "repos", "team.git", "refs", "heads", "main.lock");
     await writeFile(lock, "");
+    const work = join(base, "work", "team");
+    // While the move waits on the shared repository, the copy is nowhere a
+    // teammate reads or a restart commits from.
+    const handOff = service.hooks.handOff!;
+    let checked = false;
+    service.hooks.handOff = (space, paths, write, commit) =>
+      handOff(space, paths, write, async () => {
+        expect(
+          (await git(["status", "--porcelain"], { cwd: work })).stdout,
+        ).toBe("");
+        await expect(service.read("team", "Plan.md")).rejects.toThrow();
+        checked = true;
+        await commit();
+      });
     await expect(
       service.moveToSpace("user-ada", "Plan.md", "team", null),
     ).rejects.toThrow();
+    expect(checked).toBe(true);
     release();
     await collab.flush("user-ada", []);
     expect(
@@ -644,22 +659,14 @@ describe("docs service", () => {
     expect((await service.tree("team")).map((e) => e.path)).toEqual([
       "Welcome.md",
     ]);
-    // The copy is out of Team's history too: nothing a teammate can read
-    // back, and nothing for a later push to publish.
-    const work = join(base, "work", "team");
+    // Nor is it in Team's history: nothing a teammate can read back, and
+    // nothing for a later push to publish.
     expect(
       (await git(["log", "--all", "--format=%s"], { cwd: work })).stdout,
     ).not.toContain("Plan");
     expect(await service.history("team", "Plan.md")).toEqual([]);
-    const orphan = (
-      await git(["reflog", "--format=%H %gs"], { cwd: work })
-    ).stdout
-      .split("\n")
-      .find((line) => line.includes("Move Plan here"))
-      ?.split(" ")[0];
-    expect(orphan).toBeTruthy();
-    await expect(service.version("team", "Plan.md", orphan!)).rejects.toThrow(
-      "Version not found.",
+    expect((await git(["status", "--porcelain"], { cwd: work })).stdout).toBe(
+      "",
     );
     await rm(lock);
     await service.syncFromBare("team");
@@ -705,6 +712,54 @@ describe("docs service", () => {
     expect(
       await readFile(join(base, "work", "team", "Roadmap", "Q2.md"), "utf8"),
     ).toBe("Draft two three\n");
+  }, 30_000);
+
+  test("a move whose pages keep growing asks to be tried again", async () => {
+    const { service, collab, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One\n" });
+    // A new subpage appears every time the move fences Plan's pages.
+    const fence = service.hooks.fence!;
+    let added = 0;
+    service.hooks.fence = async (space, paths) => {
+      const release = await fence(space, paths);
+      await service.createPage("team", {
+        parent: "Plan.md",
+        title: `Q${++added}`,
+        markdown: "Draft\n",
+      });
+      return release;
+    };
+    await expect(service.move("team", "Plan.md", "Roadmap.md")).rejects.toThrow(
+      "Try again",
+    );
+    expect(added).toBeGreaterThan(1);
+    // Nothing moved: no page left the fence.
+    const tree = (await service.tree("team")).map((e) => e.path);
+    expect(tree).toContain("Plan.md");
+    expect(tree).not.toContain("Roadmap.md");
+    await collab.flush("team", []);
+    expect(
+      await readFile(join(base, "work", "team", "Plan", "Q1.md"), "utf8"),
+    ).toBe("Draft\n");
+  }, 30_000);
+
+  test("a rename whose commit fails reaches history once git is free", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One\n" });
+    // Another git process holds the checkout's index.
+    const lock = join(base, "work", "team", ".git", "index.lock");
+    await writeFile(lock, "");
+    await service.move("team", "Plan.md", "Roadmap.md");
+    // The first try again still finds git busy.
+    await expect(service.flushCommits("team")).rejects.toThrow();
+    await rm(lock);
+    // No further edit: the pending rename is still tried.
+    await service.flushCommits("team");
+    const bare = ["--git-dir", join(base, "repos", "team.git")];
+    const files = (await git([...bare, "ls-tree", "--name-only", "main"]))
+      .stdout;
+    expect(files).toContain("Roadmap.md");
+    expect(files).not.toContain("Plan.md");
   }, 30_000);
 
   test("a rename whose push fails still moves its open page", async () => {

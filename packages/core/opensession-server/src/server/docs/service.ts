@@ -11,9 +11,11 @@
  *   repos/<space>.git   canonical bare repository (sessions clone this)
  *   work/<space>        the service's checkout; files are written here,
  *                       committed and pushed to the bare repository
+ *   staging/<space>/    a page moving in from another space, committed
+ *                       here until the bare repository has it
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   cp,
   mkdir,
@@ -94,6 +96,8 @@ interface SpaceState {
   pendingAuthors: Map<string, DocsAuthor>;
   commitTimer: ReturnType<typeof setTimeout> | null;
   firstPendingAt: number;
+  /** Commits that failed in a row; backs off the next try. */
+  commitFailures: number;
   lastSync: number;
 }
 
@@ -147,8 +151,11 @@ export interface DocsServiceHooks {
 const COMMIT_IDLE_MS = 15_000;
 const COMMIT_MAX_MS = 120_000;
 /** How often a move or delete widens its fence to pages that appeared
- *  under it before it gives up widening and runs with what it holds. */
+ *  under it before it gives up and asks to be tried again. */
 const FENCE_RETRIES = 5;
+/** Backoff of a commit that failed (a held index lock), doubling up to
+ *  the batch limit, until it succeeds. */
+const COMMIT_RETRY_MS = 2_000;
 
 /** A move's subtree gained a page while it waited for the lock. */
 class FenceGrew extends Error {}
@@ -232,6 +239,7 @@ export class DocsService {
         pendingAuthors: new Map(),
         commitTimer: null,
         firstPendingAt: 0,
+        commitFailures: 0,
         lastSync: 0,
       };
       this.spaces.set(space, state);
@@ -268,6 +276,11 @@ export class DocsService {
       () => false,
     );
     if (hasBare && hasWork) {
+      // Moves the process stopped in the middle of: never in the checkout.
+      await rm(join(this.opts.base, "staging", space), {
+        recursive: true,
+        force: true,
+      });
       await this.commitLeftovers(space);
       return;
     }
@@ -906,14 +919,6 @@ export class DocsService {
   }
 
   /**
-   * Rename a page and then its folder, putting the page back if the folder
-   * cannot follow, so a failure never splits them.
-   */
-  /**
-   * Hold live edits of these pages while `task` runs (the `fence` hook).
-   * `after` re-keys or closes their rooms before the release.
-   */
-  /**
    * Run a move or delete over the pages `members` lists, with their rooms
    * fenced. The task calls `confirm` once it holds the space's lock: it
    * lists the pages again, and if one appeared meanwhile (a subpage added
@@ -942,9 +947,14 @@ export class DocsService {
       };
       const confirm = async () => {
         const now = await members();
-        if (now.some((p) => !fencedSet.has(p)) && attempt < FENCE_RETRIES)
-          throw new FenceGrew();
-        return now;
+        if (now.every((p) => fencedSet.has(p))) return now;
+        if (attempt < FENCE_RETRIES) throw new FenceGrew();
+        // Never move or delete a page whose editor is not fenced: its
+        // saves would go to a path that is gone. Nothing changed yet.
+        throw new DocsError(
+          "Pages are being added here right now. Try again.",
+          409,
+        );
       };
       try {
         const result = await task({ reserve, confirm });
@@ -986,22 +996,20 @@ export class DocsService {
     message: string,
     author?: DocsAuthor,
   ) {
-    const cwd = this.workDir(space);
-    const head = async () =>
-      (await git(["rev-parse", "HEAD"], { cwd, check: false })).stdout.trim();
-    const before = await head();
     try {
       await this.commitNow(space, message, author);
     } catch (error) {
-      if ((await head()) !== before) {
-        console.warn(`[docs] push failed for ${space}, kept locally:`, error);
-        return;
-      }
+      // Either the commit or only its push failed; the batch commit picks
+      // up both, and keeps trying until they go through.
       console.warn(`[docs] commit failed for ${space}, retrying:`, error);
-      this.scheduleCommit(space, author ? [author] : []);
+      this.retryCommit(space, author ? [author] : []);
     }
   }
 
+  /**
+   * Rename a page and then its folder, putting the page back if the folder
+   * cannot follow, so a failure never splits them.
+   */
   private async renamePage(space: string, from: string, to: string) {
     await mkdir(dirname(this.abs(space, to)), { recursive: true });
     await rename(this.abs(space, from), this.abs(space, to));
@@ -1273,26 +1281,64 @@ export class DocsService {
   }
 
   /**
-   * Take a moved page's copy (and its folder) back out of a space it never
-   * reached the shared repository of: off the disk, and out of the local
-   * history back to `base`, so neither its history nor a later push holds
-   * the page. Other unsaved edits in the space stay as they were.
+   * Build a commit for `space` outside its checkout. Files go under
+   * `abs(path)`, `commit` records the given paths on top of the
+   * checkout's HEAD (or the last staged commit) through a private index,
+   * and `push` offers it to the shared repository. The checkout, which
+   * teammates read and a restart commits from, changes only at `install`,
+   * once the shared repository has the commit.
    */
-  private async unpublishCopy(space: string, page: string, base: string) {
-    const cwd = this.workDir(space);
-    const paths = [page, pageFolder(page)];
-    await rm(this.abs(space, page), { force: true });
-    await rm(this.abs(space, pageFolder(page)), {
-      recursive: true,
-      force: true,
-    });
-    // One path at a time: a folder that never existed fails its pathspec.
-    for (const path of paths)
-      await git(["add", "-A", "--", path], { cwd, check: false });
-    await git(["reset", "-q", "--soft", base], { cwd });
-    for (const path of paths)
-      await git(["reset", "-q", "--", path], { cwd, check: false });
-    this.state(space).index = null;
+  private async openStage(space: string) {
+    const root = join(this.opts.base, "staging", space, randomUUID());
+    const files = join(root, "files");
+    await mkdir(files, { recursive: true });
+    const gitDir = join(this.workDir(space), ".git");
+    const repo = ["--git-dir", gitDir, "--work-tree", files];
+    let tip = (
+      await git(["rev-parse", "HEAD"], { cwd: this.workDir(space) })
+    ).stdout.trim();
+    const abs = (path: string) => join(files, ...path.split("/"));
+    return {
+      abs,
+      /** Commit `paths` as they are now; false when nothing changed. */
+      commit: async (paths: string[], message: string, author?: DocsAuthor) => {
+        const env = {
+          ...authorEnv(author),
+          GIT_INDEX_FILE: join(root, "index"),
+        };
+        const opts = { cwd: files, env };
+        await git([...repo, "read-tree", tip], opts);
+        for (const path of paths) {
+          if (!(await stat(abs(path)).catch(() => null))) continue;
+          await git([...repo, "add", "-A", "--", path], opts);
+        }
+        const tree = (await git([...repo, "write-tree"], opts)).stdout.trim();
+        const before = (
+          await git([...repo, "rev-parse", `${tip}^{tree}`], opts)
+        ).stdout.trim();
+        if (tree === before) return false;
+        tip = (
+          await git(
+            [...repo, "commit-tree", tree, "-p", tip, "-m", message],
+            opts,
+          )
+        ).stdout.trim();
+        return true;
+      },
+      push: async () => {
+        await git(["push", "-q", "origin", `${tip}:refs/heads/main`], {
+          cwd: this.workDir(space),
+        });
+      },
+      /** Bring the checkout up to the staged commits. */
+      install: async () => {
+        await git(["merge", "-q", "--ff-only", tip], {
+          cwd: this.workDir(space),
+        });
+        this.state(space).index = null;
+      },
+      close: () => rm(root, { recursive: true, force: true }),
+    };
   }
 
   /**
@@ -1386,94 +1432,79 @@ export class DocsService {
             // Nobody opens the copy until the hand-off has put the moved
             // edits in it (or the move is undone).
             reserve(toSpace, [...renames.values()]);
-            await mkdir(dirname(this.abs(toSpace, unique)) || "/", {
-              recursive: true,
-            });
-            await cp(this.abs(space, clean), this.abs(toSpace, unique));
-            if (await this.exists(space, pageFolder(clean)))
-              await cp(
-                this.abs(space, pageFolder(clean)),
-                this.abs(toSpace, pageFolder(unique)),
-                { recursive: true, errorOnExist: true, force: false },
-              ).catch(async (error) => {
-                // Leave the destination as it was: no page without its folder.
-                await rm(this.abs(toSpace, unique), { force: true });
-                await rm(this.abs(toSpace, pageFolder(unique)), {
-                  recursive: true,
-                  force: true,
-                });
-                throw error;
-              });
-            for (const [oldPath, newPath] of renames) {
-              const text = await readFile(
-                this.abs(toSpace, newPath),
-                "utf8",
-              ).catch(() => null);
-              const next = text === null ? null : rebase(text, oldPath);
-              if (next !== null && next !== text)
-                await this.writeAtomic(this.abs(toSpace, newPath), next);
-            }
-            // The copy is committed before the source goes. Edits the open
-            // pages hold go into it first, under both locks, and their rooms
-            // close only once a pass after the commit finds nothing new.
-            // Until the copy is committed, a failure removes it and the
-            // source and its rooms stay as they were; after that, the
-            // source stays too, so nothing typed is lost.
-            const destWork = this.workDir(toSpace);
-            // Where the space's history stood before the move, to return
-            // to if the copy never reaches its shared repository.
-            const moveBase = (
-              await git(["rev-parse", "HEAD"], { cwd: destWork })
-            ).stdout.trim();
+            // The copy is built and committed beside the space's checkout,
+            // not in it: until the shared repository has it, nobody reads it
+            // and no restart commits it. Edits the open pages hold go into
+            // it first, under both locks, and their rooms close only once a
+            // pass after the commit finds nothing new. If the copy never
+            // reaches the shared repository the move has not happened, and
+            // the source and its rooms stay as they were; once it has, the
+            // source stays on a later failure too, so nothing typed is lost.
+            const stage = await this.openStage(toSpace);
+            const copied = [unique, to];
             let committed = false;
-            const commit = async () => {
-              this.state(toSpace).index = null;
-              const head = async () =>
-                (
-                  await git(["rev-parse", "HEAD"], { cwd: destWork })
-                ).stdout.trim();
-              const before = await head();
-              try {
-                await this.commitNow(
-                  toSpace,
+            try {
+              await mkdir(dirname(stage.abs(unique)), { recursive: true });
+              await cp(this.abs(space, clean), stage.abs(unique));
+              if (await this.exists(space, from))
+                await cp(this.abs(space, from), stage.abs(to), {
+                  recursive: true,
+                });
+              for (const [oldPath, newPath] of renames) {
+                const text = await readFile(stage.abs(newPath), "utf8").catch(
+                  () => null,
+                );
+                const next = text === null ? null : rebase(text, oldPath);
+                if (next !== null && next !== text)
+                  await this.writeAtomic(stage.abs(newPath), next);
+              }
+              const commit = async () => {
+                const made = await stage.commit(
+                  copied,
                   committed
                     ? `Edit ${pageTitle(unique)}`
                     : `Move ${pageTitle(unique)} here`,
                   author,
                 );
-              } catch (error) {
-                const made = (await head().catch(() => before)) !== before;
-                if (made && committed) {
-                  // The copy already reached the bare repository; these are
-                  // later edits, kept in a local commit that the next sync
-                  // pushes (syncFromBare pushes whatever is ahead).
+                if (!made) return;
+                try {
+                  await stage.push();
+                } catch (error) {
+                  if (!committed) throw error;
+                  // The copy is shared; these later edits stay in a local
+                  // commit that the batch commit keeps pushing.
                   console.warn(`[docs] push failed for ${toSpace}:`, error);
-                  committed = true;
-                  return;
+                  this.retryCommit(toSpace, author ? [author] : []);
                 }
-                // The copy never reached the bare repository, so the move
-                // has not happened: the catch below takes it back out of
-                // the space and its history, and the source stays.
-                throw error;
+                committed = true;
+              };
+              const write = async (p: string, markdown: string) => {
+                const dest = renames.get(p);
+                if (!dest) return;
+                await this.writeAtomic(
+                  stage.abs(dest),
+                  rebase(markdown, p) ?? markdown,
+                );
+              };
+              try {
+                if (this.hooks.handOff)
+                  await this.hooks.handOff(space, moved, write, commit);
+                else await commit();
+              } finally {
+                // A checkout that cannot take it yet gets it from the
+                // shared repository at the next sync.
+                if (committed)
+                  await stage
+                    .install()
+                    .catch((error) =>
+                      console.warn(
+                        `[docs] install failed for ${toSpace}:`,
+                        error,
+                      ),
+                    );
               }
-              committed = true;
-            };
-            const write = async (p: string, markdown: string) => {
-              const dest = renames.get(p);
-              if (!dest) return;
-              await this.writeAtomic(
-                this.abs(toSpace, dest),
-                rebase(markdown, p) ?? markdown,
-              );
-            };
-            try {
-              if (this.hooks.handOff)
-                await this.hooks.handOff(space, moved, write, commit);
-              else await commit();
-            } catch (error) {
-              if (!committed)
-                await this.unpublishCopy(toSpace, unique, moveBase);
-              throw error;
+            } finally {
+              await stage.close();
             }
             await rm(this.abs(space, clean), { force: true });
             await rm(this.abs(space, pageFolder(clean)), {
@@ -1634,7 +1665,32 @@ export class DocsService {
     }, wait);
   }
 
-  /** Commit everything written but not committed yet. */
+  /**
+   * Try a failed commit again after a backoff, with its authors, and keep
+   * trying: the change is already on disk and acknowledged, so it must
+   * reach history and the shared repository without another edit.
+   */
+  private retryCommit(space: string, authors: DocsAuthor[]) {
+    const state = this.state(space);
+    for (const author of authors)
+      state.pendingAuthors.set(author.email || author.name, author);
+    if (!state.firstPendingAt) state.firstPendingAt = Date.now();
+    if (state.commitTimer) clearTimeout(state.commitTimer);
+    const wait = Math.min(
+      COMMIT_MAX_MS,
+      COMMIT_RETRY_MS * 2 ** Math.min(state.commitFailures, 16),
+    );
+    state.commitFailures++;
+    state.commitTimer = setTimeout(() => {
+      state.commitTimer = null;
+      void this.flushCommits(space).catch((error) =>
+        console.warn(`[docs] commit failed for ${space}:`, error),
+      );
+    }, wait);
+  }
+
+  /** Commit everything written but not committed yet, and push any
+   *  commit the shared repository lacks. A failure is tried again. */
   async flushCommits(space: string): Promise<void> {
     const state = this.state(space);
     if (state.commitTimer) {
@@ -1645,9 +1701,23 @@ export class DocsService {
     const authors = [...state.pendingAuthors.values()];
     state.pendingAuthors.clear();
     state.firstPendingAt = 0;
+    try {
+      await this.commitPending(space, authors);
+    } catch (error) {
+      this.retryCommit(space, authors);
+      throw error;
+    }
+    state.commitFailures = 0;
+  }
+
+  private async commitPending(space: string, authors: DocsAuthor[]) {
     await this.exclusive(space, async () => {
       const files = await this.changedFiles(space);
-      if (!files.length) return;
+      if (!files.length) {
+        // An earlier commit whose push failed.
+        if (await this.aheadOfBare(space)) await this.pushOrMerge(space);
+        return;
+      }
       const titles = [...new Set(files.filter(isPagePath).map(pageTitle))];
       const message = titles.length
         ? `Edit ${titles.slice(0, 3).join(", ")}${titles.length > 3 ? ` and ${titles.length - 3} more` : ""}`
@@ -1664,6 +1734,15 @@ export class DocsService {
         authors[0],
       );
     });
+  }
+
+  /** True when the checkout has commits the shared repository lacks. */
+  private async aheadOfBare(space: string): Promise<boolean> {
+    const ahead = await git(["rev-list", "--count", "origin/main..HEAD"], {
+      cwd: this.workDir(space),
+      check: false,
+    });
+    return Number(ahead.stdout.trim()) > 0;
   }
 
   private async changedFiles(space: string): Promise<string[]> {
@@ -1759,11 +1838,7 @@ export class DocsService {
       // Push what the bare repository lacks: a merge, or a commit whose
       // push failed earlier (a briefly locked ref), which would otherwise
       // stay local until the next edit.
-      const ahead = await git(["rev-list", "--count", "origin/main..HEAD"], {
-        cwd: this.workDir(space),
-        check: false,
-      });
-      if (files.length || Number(ahead.stdout.trim()) > 0)
+      if (files.length || (await this.aheadOfBare(space)))
         await git(["push", "-q", "origin", "HEAD:main"], {
           cwd: this.workDir(space),
           check: false,
@@ -1783,8 +1858,12 @@ export class DocsService {
   }
 
   async close(): Promise<void> {
-    for (const space of this.spaces.keys())
+    for (const [space, state] of this.spaces) {
       await this.flushCommits(space).catch(() => {});
+      // A commit that still fails is committed on the next start.
+      if (state.commitTimer) clearTimeout(state.commitTimer);
+      state.commitTimer = null;
+    }
   }
 }
 
