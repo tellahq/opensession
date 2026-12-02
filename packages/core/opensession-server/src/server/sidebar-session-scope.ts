@@ -527,7 +527,12 @@ export function scopeSessionsForSidebar<T extends SidebarScopeSession>(
     const selected = selectedIds.has(session.id);
     const claimed = context.lanes.has(session.id) || !!session.manualStatus;
     if (session.automation && !claimed && !selected) {
-      if (automationMatchesScope(session, scope, context))
+      // A run whose PR asks you for a review stays whoever owns the
+      // automation: the sidebar's Needs review row opens this session.
+      if (
+        automationMatchesScope(session, scope, context) ||
+        (scope.person === "me" && requestInvolvesPerson(session, scope.user))
+      )
         automationRuns.push(session);
       continue;
     }

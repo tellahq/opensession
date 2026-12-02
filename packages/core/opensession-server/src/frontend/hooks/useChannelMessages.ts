@@ -17,6 +17,7 @@ import {
   type ReactionLook,
 } from "../lib/channel-messages";
 import { errorMessage } from "../lib/error-message";
+import { keepUnchanged } from "../lib/keep-unchanged";
 import { setReadMark } from "../lib/channel-read-marks";
 import { scheduledWhen } from "../../shared/slack-scheduled";
 import {
@@ -170,7 +171,13 @@ export function useChannelMessages(
                   (m) => !m.pending && Number(m.ts) < Number(oldest),
                 )
               : [];
-            return [...older, ...page.messages, ...pending];
+            // A poll that changed nothing leaves the list as it was, so the
+            // rows on screen are not rebuilt every few seconds.
+            return keepUnchanged(
+              previous,
+              [...older, ...page.messages, ...pending],
+              (m) => m.ts,
+            );
           });
           setLoadedKey(conversationKey(channelId, thread));
           setError(null);

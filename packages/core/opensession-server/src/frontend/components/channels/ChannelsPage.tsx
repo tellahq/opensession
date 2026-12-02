@@ -13,8 +13,8 @@ import { Spinner } from "../../ui/spinner";
 import { useChannelMessages } from "../../hooks/useChannelMessages";
 import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
+import { cachedInfo, loadInfo } from "../../lib/channel-message-cache";
 import {
-  fetchConversationInfo,
   setChannelText,
   fetchThreadParent,
   pinMessage,
@@ -850,13 +850,15 @@ export function SlackThreadPane({
   channelId: string;
   thread: string;
 }) {
-  const [info, setInfo] = useState<ConversationInfo | null>(null);
+  const [info, setInfo] = useState<ConversationInfo | null>(() =>
+    cachedInfo(channelId),
+  );
   const [parent, setParent] = useState<ChannelMessage | undefined>();
   const { payload } = useSlackConversations();
   const listed = payload?.conversations.find((c) => c.id === channelId);
   useEffect(() => {
     let alive = true;
-    void fetchConversationInfo(channelId)
+    void loadInfo(channelId)
       .then((next) => alive && setInfo(next))
       .catch(() => {});
     void fetchThreadParent(channelId, thread)
@@ -1123,7 +1125,10 @@ function ConversationView({
   navigate: Navigate;
 }) {
   const phone = useIsPhone();
-  const [info, setInfo] = useState<ConversationInfo | null>(null);
+  // Seen before: the header shows whole at once and refreshes in place.
+  const [info, setInfo] = useState<ConversationInfo | null>(() =>
+    cachedInfo(channelId),
+  );
   const main = useChannelMessages(channelId);
   const customEmoji = useCustomEmoji();
   const composer = useRef<ComposerHandle>(null);
@@ -1147,7 +1152,7 @@ function ConversationView({
   useEffect(() => {
     rememberChannel(channelId);
     let alive = true;
-    void fetchConversationInfo(channelId)
+    void loadInfo(channelId)
       .then((next) => alive && setInfo(next))
       .catch(() => {});
     return () => {
@@ -1186,7 +1191,7 @@ function ConversationView({
     setJoining(false);
     if (!ok) return;
     // The member count is stale either way: ask Slack again.
-    void fetchConversationInfo(channelId)
+    void loadInfo(channelId)
       .then(setInfo)
       .catch(() => {});
   }
@@ -1239,7 +1244,7 @@ function ConversationView({
             return false;
           });
         if (ok)
-          void fetchConversationInfo(channelId)
+          void loadInfo(channelId)
             .then(setInfo)
             .catch(() => {});
         return ok;
@@ -1553,7 +1558,7 @@ function ConversationView({
               onClose={() => setDetailsTab(null)}
               canEdit={main.asUser && info.isMember !== false}
               onChanged={() =>
-                void fetchConversationInfo(channelId)
+                void loadInfo(channelId)
                   .then(setInfo)
                   .catch(() => {})
               }

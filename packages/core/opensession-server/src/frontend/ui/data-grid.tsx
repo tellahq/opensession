@@ -10,16 +10,16 @@
  * NULL is named rather than left blank, and long text truncates on the cell
  * with the whole value on hover, so a wide row never sets the page's width.
  *
- * A grid is a card, the dashboard card (`[data-viz-card]`, so Glass gives it
- * the composer's material as it does Analytics and ChartMogul): rounded,
- * inset from the pane, scrolling inside its own corners, with the caller's
- * pager or count as its foot. A table never runs edge to edge under the
- * page header as a bare sheet.
+ * A grid is part of the page, not a panel floating on it: it runs edge to
+ * edge across the column it is given, rows parted by hairlines, its first
+ * and last values on the page's gutter, so it lines up with the text above
+ * it. It hugs its rows, with the caller's count or pager right under the
+ * last one, and scrolls in place once the rows outgrow the column.
  */
 
 import React from "react";
 import * as stylex from "@stylexjs/stylex";
-import { Card, type CardStyles } from "./card";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import {
   color,
   corner,
@@ -40,14 +40,13 @@ const RULE = {
 
 const styles = stylex.create({
   // Hugs its rows, and stops at the column's foot, where the rows scroll
-  // inside the card instead.
+  // in place instead.
   frame: {
     display: "flex",
     minHeight: 0,
     minWidth: 0,
     flex: "0 1 auto",
     flexDirection: "column",
-    overflow: "hidden",
   },
   scroller: { minHeight: 0, minWidth: 0, flex: "1 1 auto", overflow: "auto" },
   table: {
@@ -60,7 +59,7 @@ const styles = stylex.create({
     position: "sticky",
     top: space.s0,
     zIndex: layer.tableHead,
-    backgroundColor: color.cardFill,
+    backgroundColor: color.page,
   },
   headLabel: {
     display: "inline-flex",
@@ -84,10 +83,14 @@ const styles = stylex.create({
     fontWeight: weight.medium,
     color: color.faint,
   },
-  // The outer columns sit on the card's own padding, so the first and last
-  // values line up with the foot's count and buttons.
-  edgeStart: { paddingInlineStart: space.s16 },
-  edgeEnd: { paddingInlineEnd: space.s16 },
+  // The outer columns sit on the page's gutter, so the first and last values
+  // line up with the text and controls above the grid and the foot below.
+  edgeStart: {
+    paddingInlineStart: { default: space.s16, [media.phone]: space.s12 },
+  },
+  edgeEnd: {
+    paddingInlineEnd: { default: space.s16, [media.phone]: space.s12 },
+  },
   left: { textAlign: "left" },
   right: { textAlign: "right" },
   sort: {
@@ -122,20 +125,17 @@ const styles = stylex.create({
     verticalAlign: "top",
     color: color.fg,
   },
-  // The card's edge closes the last row; a rule there would be a second one.
-  lastRow: { borderBottomWidth: space.s0 },
   foot: {
     display: "flex",
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "space-between",
     gap: space.s12,
-    borderTopStyle: "solid",
-    borderTopWidth: geometry.hairline,
-    borderTopColor: color.divider,
-    paddingInlineStart: space.s16,
-    paddingInlineEnd: space.s8,
-    paddingBlock: space.s6,
+    paddingInlineStart: { default: space.s16, [media.phone]: space.s12 },
+    paddingInlineEnd: { default: space.s8, [media.phone]: space.s4 },
+    paddingTop: space.s6,
+    // On a phone the foot is the screen's last line: clear the home bar.
+    paddingBottom: { default: space.s6, [media.phone]: geometry.pagePadBottom },
     fontSize: text.meta,
     color: color.faint,
     fontVariantNumeric: "tabular-nums",
@@ -166,10 +166,14 @@ export function DataGrid({
   sort?: DataGridSort;
   /** Present when the caller can reorder; header cells become buttons. */
   onSort?: (sort: DataGridSort) => void;
-  /** The card's foot: a count, a pager. Pinned while the rows scroll. */
+  /** The grid's foot: a count, a pager. Pinned while the rows scroll. */
   footer?: React.ReactNode;
   /** Where the card sits; by default it hugs its rows up to the column's height. */
-  xstyle?: CardStyles;
+  xstyle?: StyleXStyles<{
+    flex?: string | number | null;
+    margin?: string | number | null;
+    marginTop?: string | number | null;
+  }>;
 }) {
   // A column is numeric when every present value in it is a number, so a
   // column of ids lines up on the right and a column of names on the left.
@@ -191,7 +195,7 @@ export function DataGrid({
     });
   };
   return (
-    <Card data-viz-card="" surface="raised" xstyle={[styles.frame, xstyle]}>
+    <div {...stylex.props(styles.frame, xstyle)}>
       <div {...stylex.props(styles.scroller)}>
         <table {...stylex.props(styles.table)}>
           <thead {...stylex.props(styles.head)}>
@@ -262,7 +266,6 @@ export function DataGrid({
                       numeric[index] && styles.numeric,
                       index === 0 && styles.edgeStart,
                       index === row.length - 1 && styles.edgeEnd,
-                      rowIndex === rows.length - 1 && styles.lastRow,
                     )}
                     title={cell === null ? undefined : String(cell)}
                   >
@@ -279,6 +282,6 @@ export function DataGrid({
         </table>
       </div>
       {footer && <div {...stylex.props(styles.foot)}>{footer}</div>}
-    </Card>
+    </div>
   );
 }

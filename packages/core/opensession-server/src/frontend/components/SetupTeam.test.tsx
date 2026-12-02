@@ -21,14 +21,14 @@ function renderTeam(required: boolean): string {
   return renderToStaticMarkup(<TeamSection onChanged={() => {}} />);
 }
 
-test("GitHub sign-in describes automatic enrollment and optional roster editing", () => {
+test("GitHub sign-in describes joining as a member and who manages", () => {
   const markup = renderTeam(true);
   expect(markup).toContain("Add member</span></button>");
   expect(markup).toContain("Copy invite link</span></button>");
   expect(markup).toContain(
     "Anyone with GitHub who can reach this server can join",
   );
-  expect(markup).toContain("every member can manage the workspace.");
+  expect(markup).toContain("join as a member. Admins manage members.");
   expect(markup).not.toContain("Only listed GitHub accounts can sign in.");
 });
 

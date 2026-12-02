@@ -619,8 +619,9 @@ describe("connect-time auth bootstrap", () => {
       // Rostered member AND the flip live in the SAME persisted file — a
       // single atomic write, so no readable state ever had the gate on without
       // the member present (the no-locked-out-window property).
+      // Whoever turns sign-in on is the instance's first Owner.
       expect(written.identity.team).toEqual([
-        { name: "Octo Cat", github: "octocat" },
+        { name: "Octo Cat", github: "octocat", role: "owner" },
       ]);
       expect(written.integrations.github.userPrAuth).toBe(true);
       // Intent consumed; the personal App learns its verified installation owner.
