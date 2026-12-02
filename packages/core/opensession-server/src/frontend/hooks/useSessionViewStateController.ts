@@ -363,10 +363,12 @@ export function useSessionViewStateController({
     },
   );
   useEffect(() => onPanelBrowserRequest(takePanelBrowserRequest), []);
+  /** Detach the panel's page and close the tab it shows in (a Portal's is
+   *  Portals). */
   const closePanelBrowser = () => {
     dropKeptFrame(keptFrameKey("panel", sidePanelKey(session.id)));
     sidePanel.setBrowser(null);
-    sidePanel.closeTab("browser");
+    sidePanel.closeTab(panelBrowser?.kind === "portal" ? "portals" : "browser");
   };
   // In the new layout the panel is the window's, so the pinned Portal can be
   // another session's; it is still this panel's to close or expand.
