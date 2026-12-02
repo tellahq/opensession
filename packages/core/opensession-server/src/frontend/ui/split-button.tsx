@@ -1,7 +1,7 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { Button, type ButtonProps } from "./button";
-import { radius, stroke } from "./tokens.stylex";
+import { controlHeight, media, radius, space, stroke } from "./tokens.stylex";
 
 /**
  * Split button: one labelled action and a glyph shortcut beside it, joined
@@ -32,7 +32,14 @@ const styles = stylex.create({
     borderRadius: `${radius.pill} 0 0 ${radius.pill}`,
     ["cornerShape"]: null,
   },
+  // The glyph sits a little left of centre: the pill's round end eats into
+  // the air on its right, so a centred glyph read as crowding the curve.
+  // Phones keep the 44px touch target.
   end: {
+    width: "auto",
+    minWidth: { default: null, [media.phone]: controlHeight.touch },
+    paddingInlineStart: space.s6,
+    paddingInlineEnd: space.s10,
     marginInlineStart: `calc(-1 * ${stroke.hairline})`,
     borderRadius: `0 ${radius.pill} ${radius.pill} 0`,
     ["cornerShape"]: null,

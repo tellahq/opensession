@@ -59,6 +59,8 @@ import {
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { useCustomEmoji } from "../../lib/custom-emoji";
+import { loadEmojiCatalog, useEmojiCatalog } from "../../lib/emoji-catalog";
+import { composerEmojiMatches } from "../../lib/emoji-catalog-model";
 import {
   commandContextAt,
   commandMatches,
@@ -322,6 +324,12 @@ export function ChannelComposer({
   const channel = command || mention ? null : channelContextAt(draft, caret);
   const emoji =
     command || mention || channel ? null : emojiContextAt(draft, caret);
+  // The full standard set joins the suggestions once loaded.
+  const emojiCatalog = useEmojiCatalog();
+  const typingEmoji = !!emoji;
+  useEffect(() => {
+    if (typingEmoji) loadEmojiCatalog();
+  }, [typingEmoji]);
   const context = command ?? mention ?? channel ?? emoji;
   const suggestions: Suggestion[] =
     !context || context.start === dismissedAt
@@ -351,9 +359,12 @@ export function ChannelComposer({
             ? channelMatches(peekConversations() ?? [], channel.query).map(
                 (conversation) => ({ kind: "channel" as const, conversation }),
               )
-            : emojiMatches(emoji!.query, customEmoji)
-                .slice(0, 6)
-                .map((entry) => ({ kind: "emoji" as const, entry }));
+            : composerEmojiMatches(
+                emojiCatalog,
+                emojiMatches(emoji!.query, customEmoji),
+                emoji!.query,
+                6,
+              ).map((entry) => ({ kind: "emoji" as const, entry }));
   const active = suggestions[Math.min(highlight, suggestions.length - 1)];
 
   function setDraft(value: string, picked: Map<string, string> = mentions) {
