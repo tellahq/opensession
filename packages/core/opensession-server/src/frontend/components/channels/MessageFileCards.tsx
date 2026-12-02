@@ -161,7 +161,15 @@ export function AudioClip({
  * Any other file: Slack's first page of a PDF or document when it has one,
  * then the name, kind and size, opening in Slack, with Download beside it.
  */
-export function FileCard({ file }: { file: MessageFile }) {
+export function FileCard({
+  file,
+  onOpen,
+}: {
+  file: MessageFile;
+  /** Opening the file here instead of in Slack (a picture in a file
+   *  list opens the image viewer). */
+  onOpen?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const meta = [file.kind, file.size ? formatBytes(file.size) : ""]
     .filter(Boolean)
     .join(", ");
@@ -204,6 +212,7 @@ export function FileCard({ file }: { file: MessageFile }) {
           href={file.permalink}
           target="_blank"
           rel="noreferrer"
+          onClick={onOpen}
           {...stylex.props(styles.docLink)}
         >
           <span {...stylex.props(styles.truncate, styles.docName)}>

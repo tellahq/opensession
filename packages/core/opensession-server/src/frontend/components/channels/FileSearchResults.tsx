@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import {
+  fileSrc,
   searchFiles,
   type FileResultsPage,
   type FoundFile,
@@ -11,6 +12,7 @@ import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { color, space, text, weight } from "../../ui/tokens.stylex";
 import { IconFile } from "../icons";
 import { FileCard } from "./MessageFileCards";
+import { openLightbox } from "../../lib/media-lightbox";
 
 const FILE_GLYPH = <IconFile size={22} />;
 
@@ -75,6 +77,31 @@ export function FileSearchResults({
       .finally(() => setLoading(false));
   }
 
+  // The pictures in the list, browsed together in the app's lightbox.
+  const pictures = files.flatMap(({ file }) =>
+    file.full && !file.video ? [file] : [],
+  );
+  const images = pictures.map((file) => ({
+    kind: "image" as const,
+    src: fileSrc(file.full ?? ""),
+    description: file.name,
+  }));
+  function openPicture(
+    event: React.MouseEvent<HTMLAnchorElement>,
+    found: FoundFile,
+  ) {
+    // A modified click still opens the file in Slack, in a new tab.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
+      return;
+    event.preventDefault();
+    const index = Math.max(0, pictures.indexOf(found.file));
+    openLightbox(
+      images,
+      index,
+      event.currentTarget.parentElement?.querySelector("img") ?? null,
+    );
+  }
+
   if (loading && !files.length)
     return <ListSkeleton rows={4} variant="cards" label="Searching files" />;
   if (error && !files.length)
@@ -106,7 +133,14 @@ export function FileSearchResults({
         >
           {/* A list to scan: each file as one row, its preview left to
               the conversation it was shared in. */}
-          <FileCard file={{ ...found.file, preview: undefined }} />
+          <FileCard
+            file={{ ...found.file, preview: undefined }}
+            onOpen={
+              found.file.full && !found.file.video
+                ? (event) => openPicture(event, found)
+                : undefined
+            }
+          />
           <span {...stylex.props(styles.shared)}>{sharedLine(found)}</span>
         </div>
       ))}
