@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { frontmatterValue } from "../../../shared/docs/markdown";
 import { pageTitle, TEAM_SPACE } from "../../../shared/docs/paths";
 import { useDocsTree } from "../../lib/api/docs";
@@ -38,16 +38,19 @@ function statusLabel(status: CollabStatus, unsaved: boolean): string | null {
 export function DocPageCard({ space, path }: { space: string; path: string }) {
   const navigation = useNavigation();
   const userName = useCurrentUser();
+  // Where the page is now: the transcript names where the agent wrote it,
+  // and a rename or move since then is followed here, so the card keeps
+  // the same live connection instead of opening the old path again.
+  const [current, setCurrent] = useState(path);
   // The same live connection the page in Docs uses, so the two never
-  // disagree, and it follows the page when it moves.
-  const session = docsPageSession(space, path);
+  // disagree.
+  const session = docsPageSession(space, current);
   const { provider, generation, status, unsaved, synced, frontmatter, gone } =
     useSyncExternalStore(
-      (changed) => session.subscribe(changed),
+      (changed) => session.subscribe(changed, setCurrent),
       session.getSnapshot,
     );
   const tree = useDocsTree(space);
-  const current = provider?.path ?? path;
   const title = pageTitle(current);
   const icon = frontmatterValue(frontmatter, "icon");
   const where = space === TEAM_SPACE ? "Team" : "Private";
