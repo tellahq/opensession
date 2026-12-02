@@ -28,63 +28,37 @@ test("workspace surfaces keep committed and uncommitted work separate", () => {
   expect(summarySource).toContain("function uncommittedRow()");
   expect(summarySource).toContain("{uncommittedRow()}");
   expect(summarySource).not.toContain(">Uncommitted</div>");
-  expect(summarySource).toContain("commits.map(committedRow)");
   expect(infoSource).toContain("commits.map((commit)");
   expect(infoSource).toContain(
     "<CommitRow key={commit.sha} commit={commit} />",
   );
 });
 
-test("the work row expands to files with hover diff previews", () => {
-  expect(summarySource).toContain(
-    "onClick={() => setWorkOpen((open) => !open)}",
-  );
-  expect(summarySource).toContain("changeFiles.map(fileChangeRow)");
-  expect(summarySource).toContain("openOnHover={Boolean(file.patch)}");
-  expect(summarySource).toContain("<PatchFileDiff");
-  expect(summarySource).toContain("useSessionPrDiffResource(");
-  expect(summarySource).not.toContain("files committed");
-});
-
-test("the Changes row lists files, and commits only when there is no file diff", () => {
-  expect(summarySource).toContain("const prCommits = pr?.commits ?? []");
-  expect(summarySource).toContain(
-    "const commitCount = prCommits.length || commits.length",
-  );
-  expect(summarySource).toContain("aria-expanded={workOpen}");
-  expect(summarySource).not.toContain('aria-label="Show files or commits"');
-  expect(summarySource).not.toContain('["commits", "Commits", commitCount]');
-  expect(summarySource).toContain("(showDiffChanges ? (");
-  expect(summarySource).not.toContain("<Segmented");
+test("the Changes row opens the side panel instead of unfolding in the card", () => {
   expect(summarySource).toContain(
     "<span {...stylex.props(wsSummary.label)}>Changes</span>",
   );
-  expect(summarySource).toContain("prCommits.map(prCommittedRow)");
-  expect(summarySource).toContain("commits.map(committedRow)");
-  expect(summarySource).not.toContain("<span>Committed</span>");
-  // The only "Changes" block is a commit's patch header, not a section.
-  expect(
-    summarySource.match(/>Changes<\/div>/g)?.length ?? 0,
-  ).toBeLessThanOrEqual(1);
   expect(summarySource).toContain(
-    "{...stylex.props(styles.commitPatchHead)}>Changes</div>",
+    'onClick={() => go(() => onOpenPanelTab("changes"))}',
   );
+  expect(summarySource).toContain(
+    "const commitCount = (pr?.commits ?? []).length || commits.length",
+  );
+  expect(summarySource).not.toContain("aria-expanded={workOpen}");
+  expect(summarySource).not.toContain("fileChangeRow");
+  expect(summarySource).not.toContain("function committedRow(");
+  expect(summarySource).not.toContain("prCommittedRow");
+  expect(summarySource).not.toContain("<PatchFileDiff");
+  expect(summarySource).not.toContain("useSessionPrDiffResource(");
+  expect(summarySource).not.toContain("<Segmented");
 });
 
-test("a commit opens its details and code changes in a nested overlay", () => {
-  expect(summarySource).toContain("function setCommitDetailsOpen(");
+test("bot reviewers stay off the card next to the automated review row", () => {
+  expect(summarySource).not.toContain("otherReviewers");
+  expect(summarySource).not.toContain("GITHUB_BOT_LOGINS");
   expect(summarySource).toContain(
-    "fetchCommit(sha, repo, { includeChanges: true })",
+    "const reviewEmpty = !showOsReview && humanReviewers.length === 0;",
   );
-  expect(summarySource).toContain("function commitDetailsPopup(");
-  expect(summarySource).toContain("(workOpen || Boolean(openCommit))");
-  expect(summarySource).toContain("prCommits.length === 1");
-  expect(summarySource).toContain("{rawPatch?.trim() && (");
-  expect(summarySource).toContain("<PatchDiffs");
-  expect(summarySource).toContain("Some large changes aren’t shown.");
-  expect(summarySource).toContain("exclusive={false}");
-  expect(summarySource).toContain('side={embedded ? "top" : "left"}');
-  expect(summarySource).not.toContain("href={commit.url}");
 });
 
 test("uncommitted work opens Changes without using the separate commit action", () => {
