@@ -550,7 +550,10 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
                           </span>
                           {showRepoMarks && cluster.owner && (
                             <span {...stylex.props(styles.repo)}>
-                              {repoLabel(cluster.repo)}
+                              <RepoTile name={cluster.repo} size={16} />
+                              <span {...stylex.props(styles.repoName)}>
+                                {repoLabel(cluster.repo)}
+                              </span>
                             </span>
                           )}
                           <time
@@ -830,13 +833,21 @@ const styles = stylex.create({
     fontWeight: weight.strong,
     color: color.fg,
   },
+  // The repo beside the name, its tile then its label, as the repo picker
+  // lists it.
   repo: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  repoName: {
     minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.label,
-    color: color.faint,
   },
   age: {
     marginInlineStart: "auto",
