@@ -13,6 +13,7 @@
  */
 
 import { z } from "zod";
+import { noteReviewAskLink } from "./review-ask-landing";
 import { noteThreadLink } from "./thread-focus";
 import {
   DEFAULT_NOTIFICATION_ALERTS,
@@ -144,6 +145,9 @@ export function startNotifications(open: (url: string) => void): void {
       if (!tap.success) return;
       markNotificationRead(tap.data.id);
       if (tap.data.url) noteThreadLink(tap.data.url);
+      const thread = state.threads.find((t) => t.id === tap.data.id);
+      if (thread && tap.data.url && isReviewAsk(thread))
+        noteReviewAskLink(tap.data.url);
     });
   } catch {}
 }
@@ -267,10 +271,19 @@ export function markAllNotificationsRead(): void {
   }).catch(() => refreshNotifications());
 }
 
+function isReviewAsk(thread: NotificationThread): boolean {
+  return (
+    thread.subject.type === "pr" &&
+    (thread.kind === "review_requested" ||
+      thread.kind === "team_review_requested")
+  );
+}
+
 /** Open a row: go where it points and mark it read. */
 export function openNotification(thread: NotificationThread): void {
   if (thread.unread) markNotifications([thread.id], { unread: false });
   noteThreadLink(thread.url);
+  if (isReviewAsk(thread)) noteReviewAskLink(thread.url);
   openUrl(thread.url);
 }
 

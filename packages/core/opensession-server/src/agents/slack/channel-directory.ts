@@ -173,7 +173,7 @@ export async function joinSlackChannelIfNeeded(
   }
   if (joined?.error === "missing_scope")
     throw new Error(
-      `Reconnect Slack in Settings → Account to post in channels you haven't joined, or join #${channel.name} in Slack first`,
+      `Reconnect Slack in Settings, Connections to post in channels you haven't joined, or join #${channel.name} in Slack first`,
     );
   throw new Error(`Join #${channel.name} in Slack first, then send again`);
 }

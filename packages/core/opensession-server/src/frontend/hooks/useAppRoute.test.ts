@@ -528,6 +528,36 @@ describe("back inside Channels", () => {
   });
 });
 
+describe("back from an open database or report", () => {
+  test("steps out to the list, which the selection replaced in place", () => {
+    const fake = fakeBrowser();
+    const controller = new AppRouteController(fake.browser);
+    controller.start(false);
+    controller.navigate({ view: "databases" });
+    controller.navigate(
+      { view: "databases", databaseId: "acme", table: "rows" },
+      { replace: true },
+    );
+
+    controller.goBack();
+
+    expect(controller.getCurrentRoute()).toEqual({ view: "databases" });
+  });
+
+  test("a report opened cold goes back to the Reports list", () => {
+    const fake = fakeBrowser({ singleHistoryEntry: true });
+    const controller = new AppRouteController(fake.browser);
+    controller.navigate(
+      { view: "reports", automationId: "auto", reportId: "r1" },
+      { replace: true },
+    );
+
+    controller.goBack();
+
+    expect(controller.getCurrentRoute()).toEqual({ view: "reports" });
+  });
+});
+
 describe("returning from a PR link", () => {
   test("back pops to the session through the PR's redirects", () => {
     const fake = fakeBrowser();

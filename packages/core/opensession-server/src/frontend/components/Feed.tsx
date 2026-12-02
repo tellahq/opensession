@@ -47,7 +47,14 @@ import { presenceState, StatusDot, useTeamPresence } from "./TeamPresence";
 import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
-import { IconFeed, IconRepo, IconRobot } from "./icons";
+import {
+  IconFeed,
+  IconGitCommit,
+  IconGitMerge,
+  IconMessage,
+  IconRepo,
+  IconRobot,
+} from "./icons";
 import { errorMessage } from "../lib/error-message";
 import { ListRow } from "../ui/list-row";
 
@@ -99,7 +106,7 @@ type Scope = { kind: "everyone" } | { kind: "person"; key: string };
 const CLUSTER_PREVIEW = 4;
 
 /**
- * Who shipped a cluster, in a 32px slot beside their name. A teammate wears
+ * Who shipped a cluster, in a 24px slot beside their name. A teammate wears
  * their face; an automation a bare faint glyph, so the faces are what the eye
  * lands on. Older work that recorded no author wears its repo's tile.
  */
@@ -108,11 +115,11 @@ function FeedClusterLead({ cluster }: { cluster: FeedCluster }) {
   return (
     <span {...stylex.props(styles.lead)} aria-hidden>
       {owner?.person ? (
-        <UserAvatar name={owner.label} size={32} edge={false} />
+        <UserAvatar name={owner.label} size={24} edge={false} />
       ) : owner ? (
-        <IconRobot size={22} />
+        <IconRobot size={20} />
       ) : (
-        <RepoTile name={cluster.repo} size={28} />
+        <RepoTile name={cluster.repo} size={22} />
       )}
     </span>
   );
@@ -573,6 +580,21 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
                                   window.open(row.url, "_blank", "noopener")
                             }
                           >
+                            {/* What the entry opens, as the session and PR
+                                chips say it: the session's conversation when
+                                there is one, else the merge or commit. */}
+                            <span
+                              {...stylex.props(styles.itemGlyph)}
+                              aria-hidden
+                            >
+                              {row.sessionId ? (
+                                <IconMessage size={20} />
+                              ) : row.kind === "pr" ? (
+                                <IconGitMerge size={20} />
+                              ) : (
+                                <IconGitCommit size={20} />
+                              )}
+                            </span>
                             <span {...stylex.props(styles.itemTitle)}>
                               {row.title}
                             </span>
@@ -775,9 +797,11 @@ const styles = stylex.create({
     paddingInline: space.s12,
     paddingBlock: space.s8,
   },
+  // The picture is 24px, a step under the name line it centres on, so the
+  // names and titles lead rather than the faces.
   lead: {
     display: "flex",
-    width: controlHeight.md,
+    width: space.s24,
     height: controlHeight.md,
     flexShrink: 0,
     alignItems: "center",
@@ -829,7 +853,7 @@ const styles = stylex.create({
     minHeight: { default: null, [media.phone]: controlHeight.touch },
     marginInline: `calc(-1 * ${space.s8})`,
     alignItems: "center",
-    gap: space.s12,
+    gap: space.s8,
     borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     borderWidth: 0,
@@ -844,6 +868,11 @@ const styles = stylex.create({
     transitionProperty: "background-color",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
+  },
+  itemGlyph: {
+    display: "flex",
+    flexShrink: 0,
+    color: color.dim,
   },
   itemTitle: {
     display: { default: "block", [media.phone]: "-webkit-box" },

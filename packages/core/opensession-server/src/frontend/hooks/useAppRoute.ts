@@ -139,6 +139,16 @@ function sameConversation(remembered: Route | null | undefined, route: Route) {
 }
 
 /** Owns the logical route and the metadata carried by browser history entries. */
+/** The list an open database or report sits under, which Back steps out
+ *  to on a phone; undefined for any other route. */
+function listOf(route: Route): Route | undefined {
+  if (route.view === "databases" && route.databaseId)
+    return { view: "databases" };
+  if (route.view === "reports" && (route.automationId || route.reportId))
+    return { view: "reports" };
+  return undefined;
+}
+
 export class AppRouteController {
   // Assigned by `commit`, which the constructor always reaches.
   private route!: Route;
@@ -462,6 +472,14 @@ export class AppRouteController {
       const list = () => this.navigate({ view: "channels" }, { replace: true });
       if (depth !== null && depth > 0) this.popOr(1, list);
       else list();
+      return;
+    }
+    // An open database or report is the same: one level under its list. Its
+    // selection replaces the history entry rather than pushing one, so the
+    // list is put back in place instead of popped to.
+    const listRoute = listOf(this.route);
+    if (listRoute) {
+      this.navigate(listRoute, { replace: true });
       return;
     }
     if (depth !== null && depth > 0) {

@@ -19,7 +19,6 @@ import {
   IconCopy,
   IconFeed,
   IconDatabase,
-  IconHub,
   IconFile,
   IconGear,
   IconInbox,
@@ -66,7 +65,7 @@ interface BuildAppCommandActionsOptions {
   >["archive"]["reopenLastArchived"];
   toggleSidebarCollapsed: () => void;
   showToast: (message: string) => void;
-  openDesk: () => void;
+  openNeedsYou: () => void;
 }
 
 export function buildAppCommandActions({
@@ -88,7 +87,7 @@ export function buildAppCommandActions({
   reopenLastArchived,
   toggleSidebarCollapsed,
   showToast,
-  openDesk,
+  openNeedsYou,
 }: BuildAppCommandActionsOptions): CommandPaletteAction[] {
   // Same target as the ⌘G/⌘⇧G chords: the primary branch's PR, else the
   // first linked repo PR on a multi-repo session.
@@ -238,13 +237,13 @@ export function buildAppCommandActions({
       : []),
     {
       id: "desk",
-      label: "Open Hub",
-      description: "Coordinate your other sessions from one place",
+      label: "Needs you",
+      description: "Questions from your sessions and work to check",
       category: "Navigate",
-      keywords: ["desk", "coordinator", "concierge", "assistant"],
+      keywords: ["inbox", "unread", "questions", "hub", "desk", "triage"],
       shortcut: shortcutPrimaryKeys("desk") ?? undefined,
-      icon: <IconHub size={20} />,
-      run: openDesk,
+      icon: <IconInbox size={20} />,
+      run: openNeedsYou,
     },
     {
       id: "tasks",

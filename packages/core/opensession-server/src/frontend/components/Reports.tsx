@@ -28,7 +28,7 @@ import { ReportTasksDialog } from "./ReportTasksDialog";
 import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
 import { CopyCheck, useCopy } from "../ui/copy";
-import { IconChevronLeft, IconChevronRight, IconFile, IconLink } from "./icons";
+import { IconChevronRight, IconFile, IconLink } from "./icons";
 import { OptionSelect } from "../ui/select";
 import { Dot } from "../ui/status";
 import { TopBar, TopBarActions } from "../ui/top-bar";
@@ -45,8 +45,6 @@ interface Props {
   selectedAutomationId?: string;
   selectedReportId?: string;
   onSelect: (automationId: string, reportId?: string) => void;
-  /** Phone list/detail navigation: clear the selection to return to the list. */
-  onBack: () => void;
   onOpenSession: (id: string) => void;
   onOpenSupport: (threadId: string) => void;
   onOpenNewSession: (prefill: NewSessionPrefill) => void;
@@ -69,7 +67,6 @@ export function Reports({
   selectedAutomationId,
   selectedReportId,
   onSelect,
-  onBack,
   onOpenSession,
   onOpenSupport,
   onOpenNewSession,
@@ -333,14 +330,8 @@ export function Reports({
         <section {...stylex.props(styles.reportsStack3)}>
           {isPhone ? (
             <TopBar as="header" xstyle={styles.phoneBar}>
-              <Button
-                variant="ghost"
-                xstyle={styles.back}
-                icon={<IconChevronLeft size={20} />}
-                onClick={onBack}
-              >
-                Reports
-              </Button>
+              {/* The app bar's Back steps out to the list (useAppRoute
+                  goBack), so the page needs no back of its own. */}
               {selected && (
                 <>
                   {/* Same argument as the desktop header below: the name,
@@ -462,7 +453,6 @@ const styles = stylex.create({
     paddingTop: space.s8,
     paddingBottom: space.s12,
   },
-  back: { marginInlineStart: `-${space.s4}` },
   historyPhone: { minWidth: 0, flex: 1 },
   historyDesktop: { maxWidth: reportsScale.historyMax, flexShrink: 0 },
   noShrink: { flexShrink: 0 },

@@ -130,6 +130,15 @@ export const SECTIONS: SettingsSection[] = [
     icon: <IconKey />,
     tone: "orange",
   },
+  // Yours first (the accounts sessions use as you), then the workspace's
+  // apps and servers: one page for every sign-in (YourAccounts.tsx).
+  {
+    key: "connections",
+    label: "Connections",
+    scope: "personal",
+    icon: <IconConnections />,
+    tone: "teal",
+  },
   {
     key: "preferences",
     label: "Preferences",
@@ -187,14 +196,6 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     icon: <IconProviders />,
     tone: "pink",
-    adminOnly: true,
-  },
-  {
-    key: "connections",
-    label: "Connections",
-    scope: "organization",
-    icon: <IconConnections />,
-    tone: "teal",
     adminOnly: true,
   },
   {
