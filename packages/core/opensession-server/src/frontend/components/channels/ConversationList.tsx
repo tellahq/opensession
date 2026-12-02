@@ -188,11 +188,14 @@ export function ConversationGlyph({
   conversation,
   size = 22,
   presence,
+  onPage = false,
 }: {
   conversation: Pick<Conversation, "kind" | "name" | "avatarUrl" | "members">;
   size?: IconSize;
   /** A direct message: whether the person is around, as Slack's dot. */
   presence?: "active" | "away";
+  /** Drawn on the page (a header), not the sidebar: the dot's cut matches. */
+  onPage?: boolean;
 }) {
   if (conversation.kind === "dm")
     return (
@@ -209,14 +212,16 @@ export function ConversationGlyph({
         {presence && (
           <Dot
             tone={presence === "active" ? "green" : "faint"}
-            size="badge"
+            size={onPage ? "sm" : "badge"}
             // Away is the same ring, hollow, filled with the sidebar so the
             // photo does not show through it.
             hollow={presence !== "active"}
             title={presence === "active" ? "Active" : "Away"}
             className={classString(
               styles.presence,
-              presence !== "active" && styles.presenceAway,
+              onPage && styles.presenceOnPage,
+              presence !== "active" &&
+                (onPage ? styles.presenceAwayOnPage : styles.presenceAway),
             )}
           />
         )}
@@ -1098,6 +1103,8 @@ const styles = stylex.create({
     boxShadow: channelScale.presenceRing,
   },
   presenceAway: { backgroundColor: color.sidebar },
+  presenceOnPage: { boxShadow: channelScale.presenceRingPage },
+  presenceAwayOnPage: { backgroundColor: color.page },
   groupGlyph: {
     display: "inline-flex",
     flexShrink: 0,

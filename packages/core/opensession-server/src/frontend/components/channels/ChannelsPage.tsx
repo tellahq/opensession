@@ -134,6 +134,7 @@ import { ActivityPage } from "./ActivityPage";
 import { BrowseChannelsPage } from "./BrowseChannelsPage";
 import { DraftsPage } from "./DraftsPage";
 import { PersonPopover } from "./PersonCard";
+import { usePeopleStatus } from "../../hooks/usePeopleStatus";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
 import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
@@ -1178,6 +1179,10 @@ function ConversationView({
     return () => window.removeEventListener("keydown", onEscape);
   }, []);
 
+  // A direct message's header: the person's presence and status emoji.
+  const dmStatus = usePeopleStatus(
+    listed?.kind === "dm" && listed.userId ? [listed.userId] : [],
+  ).get(listed?.userId ?? "");
   const head = info ?? listed;
   const label = head ? displayName(head) : "";
   const isChannel = info?.kind === "channel" || info?.kind === "private";
@@ -1367,8 +1372,30 @@ function ConversationView({
                   />
                 }
               >
-                <ConversationGlyph conversation={head} size={20} />
+                <ConversationGlyph
+                  conversation={head}
+                  size={20}
+                  presence={dmStatus?.presence}
+                  onPage
+                />
                 <h1 {...stylex.props(styles.title)}>{head.name}</h1>
+                {dmStatus?.statusEmoji && (
+                  <span
+                    title={dmStatus.statusText}
+                    aria-label={dmStatus.statusText || "Status"}
+                    {...stylex.props(styles.headerStatus)}
+                  >
+                    {dmStatus.statusEmoji.startsWith("http") ? (
+                      <img
+                        src={dmStatus.statusEmoji}
+                        alt=""
+                        {...stylex.props(styles.headerStatusImage)}
+                      />
+                    ) : (
+                      dmStatus.statusEmoji
+                    )}
+                  </span>
+                )}
               </PersonPopover>
             ) : (
               <>
@@ -1868,6 +1895,8 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
+  headerStatus: { flexShrink: 0, fontSize: text.label },
+  headerStatusImage: { width: space.s16, height: space.s16 },
   nameRow: {
     marginLeft: `calc(-1 * ${space.s6})`,
     flexShrink: 1,
