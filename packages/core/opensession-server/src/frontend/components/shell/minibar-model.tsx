@@ -3,6 +3,7 @@ import type { Route } from "../../lib/app-route";
 import type { MinibarItemId } from "../../lib/minibar-items";
 import type { NavigationActions } from "../../lib/navigation";
 import type { Place } from "../../lib/new-layout-place";
+import { prefetchLastChannel } from "../../lib/slack-conversations";
 import {
   IconBooks,
   IconChart,
@@ -36,6 +37,8 @@ export interface MinibarItem {
   /** Set on a place: the one it stands for. */
   place?: Place;
   open: (navigation: NavigationActions) => void;
+  /** Starts loading what `open` will show, on a hover of its button. */
+  warm?: () => void;
   /** A page: whether the route is on it. Places light from `place`. */
   onPage?: (route: Route) => boolean;
 }
@@ -54,6 +57,7 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
     icon: <IconHash size={24} />,
     place: "channels",
     open: (navigation) => navigation.openChannels(),
+    warm: prefetchLastChannel,
   },
   {
     id: "team",

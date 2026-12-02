@@ -196,6 +196,7 @@ function PlaceButton({
   active,
   unread = false,
   onClick,
+  onWarm,
   icon,
   badged,
 }: {
@@ -204,6 +205,8 @@ function PlaceButton({
   /** Something new waits there. */
   unread?: boolean;
   onClick: () => void;
+  /** A hover: start loading what the click opens. */
+  onWarm?: () => void;
   icon: ReactNode;
   badged?: boolean;
 }) {
@@ -223,6 +226,7 @@ function PlaceButton({
         // Called bare: a navigation action handed the click event would read
         // it as its own optional argument.
         onClick={() => onClick()}
+        onPointerEnter={onWarm}
       />
     </Tooltip>
   );
@@ -436,6 +440,9 @@ export function Minibar({
               // The inbox lives in Activity, so its unread notifications do.
               unread={unread(item)}
               onClick={() => open(item)}
+              // Not when it is the place on screen: the click changes
+              // nothing then.
+              onWarm={place === item.place ? undefined : item.warm}
               icon={glyph(item.id, item.icon, unread(item))}
               badged={bubbly(item.id)}
             />

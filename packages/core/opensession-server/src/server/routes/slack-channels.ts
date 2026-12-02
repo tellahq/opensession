@@ -342,6 +342,8 @@ const demoSelf = {
   statusCode: "",
   statusExpiresAt: 0,
   away: false,
+  /** The demo reader has notifications paused for the next two hours. */
+  pausedFor: 2 * 3600,
 };
 
 /** The demo's scheduled messages, as the reader schedules and cancels. */
@@ -1252,6 +1254,7 @@ export async function handleSlackChannelRoutes(
         away: demoSelf.away,
         statusCode: demoSelf.statusCode,
         statusExpiresAt: demoSelf.statusExpiresAt,
+        pausedUntil: Math.floor(Date.now() / 1000) + demoSelf.pausedFor,
       });
     }
     const caller = callerOf(ctx);
@@ -1270,10 +1273,12 @@ export async function handleSlackChannelRoutes(
       return Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
     const { slackPerson } = await import("../../agents/slack/people");
     const { slackApiGet } = await import("../../agents/slack/slack-api");
-    const [person, presence, profile] = await Promise.all([
+    const { dndPausedUntil } = await import("../../shared/slack-status");
+    const [person, presence, profile, dnd] = await Promise.all([
       slackPerson(caller, grantToken, selfId).catch(() => null),
       slackApiGet("users.getPresence", {}, grantToken).catch(() => null),
       slackApiGet("users.profile.get", {}, grantToken).catch(() => null),
+      slackApiGet("dnd.info", {}, grantToken).catch(() => null),
     ]);
     if (!person)
       return Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
@@ -1283,6 +1288,7 @@ export async function handleSlackChannelRoutes(
       away: presence?.manual_away === true,
       statusCode: typeof raw?.status_emoji === "string" ? raw.status_emoji : "",
       statusExpiresAt: Number(raw?.status_expiration) || 0,
+      pausedUntil: dndPausedUntil(dnd, Math.floor(Date.now() / 1000)),
     });
   }
 

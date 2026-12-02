@@ -647,7 +647,9 @@ export function Databases({
                     create time.
                   </EmptyState>
                 ) : rowsError ? (
-                  <InlineAlert>{rowsError}</InlineAlert>
+                  <InlineAlert xstyle={styles.gutterAlert}>
+                    {rowsError}
+                  </InlineAlert>
                 ) : page === null ? (
                   <LoadingState xstyle={styles.fillState}>
                     Loading rows…
@@ -738,7 +740,11 @@ export function Databases({
                       </span>
                     </div>
                   </div>
-                  {queryError && <InlineAlert>{queryError}</InlineAlert>}
+                  {queryError && (
+                    <InlineAlert xstyle={styles.gutterAlert}>
+                      {queryError}
+                    </InlineAlert>
+                  )}
                   {queryResult &&
                     (queryResult.rows.length ? (
                       <DataGrid
@@ -815,17 +821,18 @@ const styles = stylex.create({
     paddingBottom: space.s32,
   },
   panes: { display: "flex", minHeight: 0, flex: 1 },
-  // The open database on the pane's gutter: what it is, how to look at it,
-  // then the grid card filling the rest.
+  // The open database: what it is and how to look at it on the pane's
+  // gutter, then the grid running edge to edge under them.
   detailBody: {
     display: "flex",
     minHeight: 0,
     flex: 1,
     flexDirection: "column",
     gap: space.s12,
-    paddingInline: { default: space.s16, [media.phone]: space.s12 },
     paddingTop: { default: space.s12, [media.phone]: space.s4 },
-    paddingBottom: { default: space.s16, [media.phone]: space.s12 },
+  },
+  gutterAlert: {
+    marginInline: { default: space.s16, [media.phone]: space.s12 },
   },
   openTitle: {
     margin: 0,
@@ -969,6 +976,7 @@ const styles = stylex.create({
     flexShrink: 0,
     flexDirection: "column",
     gap: space.s8,
+    paddingInline: { default: space.s16, [media.phone]: space.s12 },
   },
   databasesRow8: {
     display: "flex",
@@ -981,6 +989,7 @@ const styles = stylex.create({
     color: color.faint,
   },
   databasesMuted: {
+    paddingInline: { default: space.s16, [media.phone]: space.s12 },
     fontSize: text.label,
     color: color.dim,
   },
