@@ -59,6 +59,8 @@ import {
   useRecentSearches,
 } from "../../lib/channel-recent-searches";
 import { ChannelMessageRow } from "./ChannelMessageRow";
+import { FileSearchResults } from "./FileSearchResults";
+import { UnderlineTabs } from "../../ui/tabs";
 import { ConversationGlyph } from "./ConversationList";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
@@ -94,6 +96,8 @@ export function SearchPage({
   const parts = splitSearchQuery(query ?? "");
   const [draft, setDraft] = useState(parts.text);
   const [sort, setSort] = useState<Sort>("score");
+  // Slack's Messages and Files tabs over the same words and filters.
+  const [kind, setKind] = useState<"messages" | "files">("messages");
   const [pages, setPages] = useState<SearchResultsPage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,6 +129,7 @@ export function SearchPage({
     setError(null);
     if (!query) return;
     rememberSearch(query);
+    if (kind === "files") return;
     let alive = true;
     setLoading(true);
     void searchMessages(query, { sort })
@@ -134,7 +139,7 @@ export function SearchPage({
     return () => {
       alive = false;
     };
-  }, [query, sort, reloadKey]);
+  }, [query, sort, kind, reloadKey]);
 
   const last = pages.at(-1);
   const results = pages.flatMap((page) => page.results);
@@ -252,7 +257,21 @@ export function SearchPage({
           }
         />
       )}
-      {!query ? null : loading && !results.length ? (
+      {query && (
+        <UnderlineTabs.Root
+          label="Search results"
+          value={kind}
+          onValueChange={(value) =>
+            setKind(value === "files" ? "files" : "messages")
+          }
+        >
+          <UnderlineTabs.Tab value="messages">Messages</UnderlineTabs.Tab>
+          <UnderlineTabs.Tab value="files">Files</UnderlineTabs.Tab>
+        </UnderlineTabs.Root>
+      )}
+      {!query ? null : kind === "files" ? (
+        <FileSearchResults query={query} sort={sort} />
+      ) : loading && !results.length ? (
         <LoadingState xstyle={channelState.pad48} />
       ) : error && !results.length ? (
         <InlineAlert
