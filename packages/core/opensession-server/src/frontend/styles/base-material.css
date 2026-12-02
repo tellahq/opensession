@@ -195,6 +195,47 @@ html[data-material="glass"][data-theme="light"] {
     0 1px 3px -1px rgb(0 0 0 / 0.05), 0 12px 32px -18px rgb(0 0 0 / 0.1);
 }
 
+/* Calm (Settings → Appearance → Style, `data-calm`): the same tinted
+   window and cards, without the shine. Every control is flat (`initial`
+   leaves a property unset, so `material.*` in ui/tokens.stylex.ts takes its
+   flat fallback): no gloss, no lit rims, no cast colour, the plain press.
+   The minibar, sidebar and window row are one even tint with no grain and
+   no gradient, and the composer and dashboard cards lose their sheen. The
+   minibar's bubbles give way to its flat glyphs (Minibar.tsx). */
+html[data-material="glass"][data-calm] {
+  --glass-glow: initial;
+  --glass-plate-gloss: initial;
+  --glass-plate-rim: initial;
+  --glass-knob-plate-shadow: initial;
+  --glass-rim: initial;
+  --glass-press-scale: initial;
+  --glass-press-ease: initial;
+  --glass-press-duration: initial;
+  --glass-grain: none;
+  --glass-composer-sheen: none;
+  --glass-chrome: linear-gradient(
+    oklch(
+      from var(--glass-tint) 0.25 calc(c * 0.1) h / var(--glass-chrome-alpha, 1)
+    ),
+    oklch(
+      from var(--glass-tint) 0.25 calc(c * 0.1) h / var(--glass-chrome-alpha, 1)
+    )
+  );
+}
+
+html[data-material="glass"][data-calm][data-theme="light"] {
+  --glass-chrome: linear-gradient(
+    oklch(
+      from var(--glass-tint) 0.925 calc(c * 0.08) h /
+        var(--glass-chrome-alpha, 1)
+    ),
+    oklch(
+      from var(--glass-tint) 0.925 calc(c * 0.08) h /
+        var(--glass-chrome-alpha, 1)
+    )
+  );
+}
+
 /* The chrome: the body behind the minibar and sidebar (`.app-body`,
    lib/app-shell-classes) and the window row (`[data-pane-top-row]`,
    PaneTopRow, unless it is a page's own title row inside the panel), the
