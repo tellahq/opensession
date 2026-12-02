@@ -26,10 +26,13 @@ export function DeskRow({
   selected,
   running,
   onClick,
+  onWarm,
 }: {
   selected: boolean;
   running: boolean;
   onClick: () => void;
+  /** Resolve the Desk ahead of the click (pointer over or focus). */
+  onWarm?: () => void;
 }) {
   return (
     <SidebarRowButton
@@ -38,6 +41,8 @@ export function DeskRow({
       data-selected={selected || undefined}
       data-running={running || undefined}
       onClick={onClick}
+      onPointerEnter={onWarm}
+      onFocus={onWarm}
       aria-label={running ? "Desk, working" : "Desk"}
     >
       <span className={SIDEBAR_RAIL}>

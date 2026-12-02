@@ -70,6 +70,16 @@ export const TOOL_SECTIONS = new Set<SettingsSectionKey>([
   "security",
 ]);
 
+/** The sections Library lists, which desktop shows as pages of the app
+ *  rather than in the Settings window: the tools, and Repositories, Skills
+ *  and Memory. Settings leaves them out of its own list there. */
+export const LIBRARY_PAGE_SECTIONS = new Set<SettingsSectionKey>([
+  ...TOOL_SECTIONS,
+  "repos",
+  "library",
+  "memory",
+]);
+
 /** The tabs across the top of Settings: yours alone, what everyone in the
  *  organization shares, and the machines it runs on. */
 export type SettingsScope = "personal" | "organization" | "server";

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { relativeTime } from "../../lib/api";
 import { BASE_PATH } from "../../lib/base";
 import { errorMessage } from "../../lib/error-message";
@@ -30,6 +30,7 @@ import {
   SettingRowText,
   SettingRowTitle,
   SettingsGroupLabel,
+  SettingsAsPage,
   SettingsHeader,
   SettingsPanel,
   SettingsSection,
@@ -394,21 +395,27 @@ export function MemoryRepoPage({
       );
   }, [repo, version]);
 
+  // As a Library page, Back leads the header row instead.
+  const asPage = useContext(SettingsAsPage);
+
   return (
     <SettingsPanel>
       <SettingsHeader
         title={info?.label ? `${info.label} memory` : "Memory repository"}
         description={`Git repository ${repo}. Sessions clone it, edit it and push; every change below can be reverted.`}
+        pageBack={{ label: "Memory", onClick: onBack }}
       />
-      <div {...stylex.props(styles.intro)}>
-        <Button
-          variant="ghost"
-          icon={<IconChevronLeft size={20} />}
-          onClick={onBack}
-        >
-          Back
-        </Button>
-      </div>
+      {!asPage && (
+        <div {...stylex.props(styles.intro)}>
+          <Button
+            variant="ghost"
+            icon={<IconChevronLeft size={20} />}
+            onClick={onBack}
+          >
+            Back
+          </Button>
+        </div>
+      )}
       {error && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}

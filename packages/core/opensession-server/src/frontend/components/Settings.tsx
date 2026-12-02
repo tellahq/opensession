@@ -51,6 +51,7 @@ import {
 import { matchSections, type SectionHit } from "../lib/settings-search";
 import {
   SECTIONS,
+  LIBRARY_PAGE_SECTIONS,
   TOOL_SECTIONS,
   pageOf,
   pageParts,
@@ -423,13 +424,14 @@ export function Settings({
   children?: React.ReactNode;
 }) {
   const isPhone = useIsPhone();
-  // On desktop Automations, Goals and Security are pages of the app, so
+  // On desktop the sections Library lists are pages of the app, so
   // Settings stops listing them there.
-  const toolPages = !isPhone;
+  const libraryPages = !isPhone;
   // Parts of another section's page are not rows of their own; their page
   // carries them, so a search for one still finds it.
   const offered: Section[] = SECTIONS.filter(
-    (entry) => !entry.page && !(toolPages && TOOL_SECTIONS.has(entry.key)),
+    (entry) =>
+      !entry.page && !(libraryPages && LIBRARY_PAGE_SECTIONS.has(entry.key)),
   ).map((entry) => ({
     ...entry,
     parts: SECTIONS.filter((part) => part.page === entry.key),
@@ -787,7 +789,8 @@ const styles = stylex.create({
   // first, which is what separates it from the part above.
   part: { scrollMarginTop: space.s24 },
   partAfter: { marginTop: space.s48 },
-  partUnderTitle: { marginTop: space.s16 },
+  // Padding, not margin: a margin collapses into the title's own.
+  partUnderTitle: { paddingTop: space.s20 },
   searchBox: { position: "relative" },
   searchGlyph: {
     pointerEvents: "none",
