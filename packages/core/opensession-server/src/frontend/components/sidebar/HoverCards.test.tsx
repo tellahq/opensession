@@ -64,6 +64,14 @@ describe("hover cards drop the repo and the idle timestamp", () => {
     expect(html).not.toContain("Updated");
   });
 
+  test("the session card names the repo when the list around it does not", () => {
+    const html = renderToStaticMarkup(
+      <SessionCardBody session={session()} showRepo />,
+    );
+    expect(html).toContain("Repo");
+    expect(html).toContain("opensession");
+  });
+
   test("the workspace card leads with neither the repo nor a timestamp", () => {
     const html = renderToStaticMarkup(
       <WsCardBody
