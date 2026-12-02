@@ -18,21 +18,12 @@ import { Menu, MENU_ICON } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import { color, space, text } from "../../ui/tokens.stylex";
 import { BrandMark } from "../BrandTile";
-import { IconGauge, IconPeople } from "../icons";
-import { Dot } from "../../ui/status";
-import { minibarScale } from "../../lib/shell.stylex";
+import { IconPeople } from "../icons";
+import { ContextRing, type ContextRingTone } from "../UsageMeter";
 import { useCurrentUser } from "../UserPicker";
 import { UserAvatar } from "../UserAvatar";
 
 const styles = stylex.create({
-  glyph: { position: "relative", display: "inline-flex" },
-  // Running low somewhere: the red dot the minibar's places use.
-  lowDot: {
-    pointerEvents: "none",
-    position: "absolute",
-    top: minibarScale.dotBleed,
-    right: minibarScale.dotBleed,
-  },
   mark: { flexShrink: 0, color: color.fg },
   ok: { color: color.dim },
   warn: { color: color.yellow },
@@ -239,11 +230,18 @@ function ProviderRow({
   );
 }
 
+/** The ring's ink: quiet until a provider runs short. */
+const RING_TONE: Record<WeeklyRemainingRow["tone"], ContextRingTone> = {
+  ok: "dim",
+  warn: "yellow",
+  low: "red",
+};
+
 /**
- * The minibar's usage tile, above Settings, opening onto every provider you
- * can run on. A red dot when one of them is down to its last tenth.
- * The composer no longer carries a limits glance of its own; the model menu
- * still shows the account a conversation runs on.
+ * The minibar's usage tile, above the organization: a ring filled as far as
+ * the tightest provider has spent its week, opening onto every provider you
+ * can run on. The composer carries no limits glance of its own; the model
+ * menu still shows the account a conversation runs on.
  */
 export function UsageLimitsTile() {
   const { accounts, reload } = useLimitAccounts();
@@ -252,8 +250,8 @@ export function UsageLimitsTile() {
   const tightest = tightestProvider(
     usageLimitsOverview(accounts ?? [], viewer),
   );
-  const low = tightest?.tone === "low";
-  const label = low
+  const used = tightest ? 100 - tightest.remaining! : 0;
+  const label = tightest
     ? `Usage limits, ${tightest.label} ${tightest.remaining}% left this week`
     : "Usage limits";
   return (
@@ -265,10 +263,11 @@ export function UsageLimitsTile() {
               variant="ghost"
               size="xl"
               icon={
-                <span {...stylex.props(styles.glyph)}>
-                  <IconGauge size={24} />
-                  {low && <Dot tone="red" xstyle={styles.lowDot} />}
-                </span>
+                <ContextRing
+                  frac={used / 100}
+                  tone={RING_TONE[tightest?.tone ?? "ok"]}
+                  size={20}
+                />
               }
               aria-label={label}
             />
