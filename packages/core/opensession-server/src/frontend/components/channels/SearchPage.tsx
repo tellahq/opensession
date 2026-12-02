@@ -26,6 +26,8 @@ import {
   searchDateOf,
   searchFromOf,
   searchInOf,
+  splitSearchQuery,
+  joinSearchQuery,
   withSearchIn,
   withSearchFrom,
   toggleSearchToken,
@@ -84,7 +86,10 @@ export function SearchPage({
   query?: string;
   navigate: Navigate;
 }) {
-  const [draft, setDraft] = useState(query ?? "");
+  // The field holds the words; a person or channel picked from a chip
+  // stays on the chip, and joins the words again on search.
+  const parts = splitSearchQuery(query ?? "");
+  const [draft, setDraft] = useState(parts.text);
   const [sort, setSort] = useState<Sort>("score");
   const [pages, setPages] = useState<SearchResultsPage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -94,7 +99,7 @@ export function SearchPage({
   const recent = useRecentSearches();
 
   useEffect(() => {
-    setDraft(query ?? "");
+    setDraft(splitSearchQuery(query ?? "").text);
   }, [query]);
 
   useEffect(() => {
@@ -141,7 +146,7 @@ export function SearchPage({
       {...stylex.props(styles.filters)}
       onSubmit={(event) => {
         event.preventDefault();
-        const next = draft.trim();
+        const next = joinSearchQuery(draft, parts.filters);
         if (next)
           navigate(
             { view: "channels", page: "search", query: next },

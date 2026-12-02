@@ -6,6 +6,8 @@ import {
   searchDateOf,
   searchFromOf,
   searchInOf,
+  splitSearchQuery,
+  joinSearchQuery,
   withSearchIn,
   withSearchFrom,
   toggleSearchToken,
@@ -80,4 +82,16 @@ test("an In filter keeps to one channel", () => {
   expect(searchInOf("launch in:<#c123|design>")).toEqual({ id: "C123" });
   expect(searchInOf("in:#Design launch")).toEqual({ name: "design" });
   expect(searchInOf("launch")).toBeUndefined();
+});
+
+test("the field shows the words, the chips keep the ids", () => {
+  const parts = splitSearchQuery("launch from:<@U1> in:<#C2> has:link");
+  expect(parts).toEqual({
+    text: "launch has:link",
+    filters: ["from:<@U1>", "in:<#C2>"],
+  });
+  expect(joinSearchQuery(" deploy  ", parts.filters)).toBe(
+    "deploy from:<@U1> in:<#C2>",
+  );
+  expect(joinSearchQuery("", [])).toBe("");
 });

@@ -7,7 +7,6 @@ import {
   blur,
   color,
   controlHeight,
-  geometry,
   layer,
   leading,
   media,
@@ -866,14 +865,13 @@ const styles = stylex.create({
   clearSheet: { right: space.s0 },
   clearGlass: { right: space.s4 },
   // Caps centred on the tile whatever the font's own ascent (it differs
-  // between Mac and other systems), then lifted half a pixel so a mostly
-  // lowercase word does not read low beside it.
+  // between Mac and other systems). No optical lift: half a pixel up already
+  // read high beside the tile on a Mac.
   navLabel: {
     minWidth: 0,
     flex: "1 1 0%",
     lineHeight: leading.body,
     textBox: "trim-both cap alphabetic",
-    translate: geometry.tileLabelLift,
   },
   navHint: {
     display: "block",
