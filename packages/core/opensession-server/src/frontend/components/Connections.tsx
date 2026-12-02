@@ -390,13 +390,13 @@ interface McpOauthStatus {
   manualToken?: boolean;
 }
 
-export function Connections({
-  yours,
-}: {
-  /** The accounts sessions use as you, at the top of the page
-   *  (settings/YourAccounts.tsx; passed in, since it imports from here). */
-  yours?: React.ReactNode;
-}) {
+/**
+ * Settings → Connections, last part: what the whole workspace shares. Apps
+ * (integrations whose events start sessions), MCP servers (the tools every
+ * session gets, each with an optional workspace sign-in) and Feed projects.
+ * Your own sign-ins and keychain are the parts above it.
+ */
+export function Connections() {
   const [data, setData] = useState<ConnectionsData | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
@@ -539,8 +539,7 @@ export function Connections({
 
   return (
     <SettingsPanel>
-      <SettingsHeader title="Connections" />
-      {yours}
+      <SettingsHeader title="Workspace" />
       <IntegrationsSection />
 
       {removeError && (
@@ -610,43 +609,40 @@ export function Connections({
                             <LockIcon /> {s.allowedUsers!.join(", ")}
                           </span>
                         )}
-                        {oauthByName[s.name]?.shared ||
-                        oauthByName[s.name]?.users.length ? (
+                        {/* People's own sign-ins are each person's
+                            business (Your accounts); the row says whether
+                            the workspace has one. */}
+                        {oauthByName[s.name]?.shared ? (
                           <span
                             {...stylex.props(styles.badge, styles.badgeOn)}
-                            title={[
-                              oauthByName[s.name]?.shared
-                                ? `Workspace grant${oauthByName[s.name]!.shared!.connectedBy ? ` (by ${oauthByName[s.name]!.shared!.connectedBy})` : ""}`
-                                : null,
-                              oauthByName[s.name]!.users.length
-                                ? `Personal: ${oauthByName[s.name]!.users.join(", ")}`
-                                : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
+                            title={
+                              oauthByName[s.name]!.shared!.connectedBy
+                                ? `Signed in by ${oauthByName[s.name]!.shared!.connectedBy}`
+                                : undefined
+                            }
                           >
-                            OAuth
-                            {oauthByName[s.name]?.shared ? " · workspace" : ""}
-                            {oauthByName[s.name]!.users.length
-                              ? ` · ${oauthByName[s.name]!.users.join(", ")}`
-                              : ""}
+                            Workspace sign-in
                           </span>
                         ) : null}
                       </div>
                       <div {...stylex.props(styles.truncate, styles.blurb)}>
                         {MCP_BLURBS.get(s.name) || "MCP server"}
                       </div>
-                      <div {...stylex.props(styles.target)}>
-                        <span {...stylex.props(styles.transport)}>
-                          {s.transport}
-                        </span>
-                        <span
-                          {...stylex.props(styles.truncate)}
-                          title={s.target}
-                        >
-                          {s.target}
-                        </span>
-                      </div>
+                      {/* How it runs (command or URL) matters only when
+                          it fails, so it shows then, with the error. */}
+                      {meta.bad && (
+                        <div {...stylex.props(styles.target)}>
+                          <span {...stylex.props(styles.transport)}>
+                            {s.transport}
+                          </span>
+                          <span
+                            {...stylex.props(styles.truncate)}
+                            title={s.target}
+                          >
+                            {s.target}
+                          </span>
+                        </div>
+                      )}
                       {meta.bad && s.detail && (
                         <div
                           {...stylex.props(styles.truncate, styles.detail)}

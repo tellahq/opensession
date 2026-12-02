@@ -3,10 +3,9 @@ import { ProfileSection } from "./settings/ProfileSection";
 
 /**
  * Settings → Personal → Account: you on this instance. Your profile
- * (picture, name, the roster fields you own: ProfileSection); Settings shows
- * your keychain under it as a part of this page. The accounts sessions use
- * as you (GitHub, Slack and other tools) are on Connections, beside the
- * workspace's own (settings/YourAccounts.tsx).
+ * (picture, name, the roster fields you own: ProfileSection). The accounts
+ * sessions use as you (GitHub, Slack and other tools) and your keychain are
+ * on Connections, above the workspace's own (settings/YourAccounts.tsx).
  */
 export function MyAccountsPanel() {
   return (
