@@ -185,9 +185,9 @@ integration: there is no flag and no restart.
 - `CHARTMOGUL_API_URL` points the client at a stand-in API for tests and demo
   instances.
 
-## MCP analytics (PostHog)
+## PostHog
 
-Library → MCP analytics shows how agents use an MCP server, from the
+Library → PostHog shows how agents use an MCP server, from the
 `$mcp_tool_call` events that PostHog's MCP analytics SDK records: sessions,
 tool calls, error rates per tool, calls over time, and session journeys (the
 first four tools each session calls, where sessions end, and which end on a

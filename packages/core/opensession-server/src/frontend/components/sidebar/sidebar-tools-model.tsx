@@ -211,7 +211,7 @@ export function createSidebarToolsModel({
       icon: <IconHub />,
       active: mcpAnalyticsActive,
       onClick: navigation.openMcpAnalytics,
-      title: "Tool usage, errors and session journeys of your MCP server",
+      title: "MCP tool usage, errors, journeys and team charts from PostHog",
     },
     {
       id: "meetings",

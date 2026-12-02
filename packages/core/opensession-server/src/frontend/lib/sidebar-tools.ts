@@ -48,7 +48,8 @@ export const SIDEBAR_TOOL_LABELS: Record<SidebarToolId, string> = {
   chartmogul: "ChartMogul",
   meetings: "Meetings",
   roadmap: "Roadmap",
-  mcpanalytics: "MCP analytics",
+  // The id predates the name: kept so stored sidebar choices still apply.
+  mcpanalytics: "PostHog",
 };
 
 /**

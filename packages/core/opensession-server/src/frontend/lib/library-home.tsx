@@ -84,7 +84,7 @@ const TOOLS: LibraryShortcut[] = [
   },
   {
     key: "tool:mcpanalytics",
-    label: "MCP analytics",
+    label: "PostHog",
     glyph: <IconHub />,
     tone: "orange",
     route: { view: "mcpanalytics" },

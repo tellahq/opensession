@@ -175,9 +175,9 @@ const CORE_TOOLS: {
   },
   {
     slug: "mcpanalytics",
-    name: "MCP analytics",
+    name: "PostHog",
     description:
-      "Tool usage, errors and session journeys of your MCP server, from PostHog.",
+      "MCP tool usage, errors and session journeys from PostHog, and charts the team saves.",
     category: "Insight",
   },
 ];

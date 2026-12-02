@@ -162,8 +162,8 @@ function chartmogulServerFor(): Record<string, () => unknown> {
   return { "opensession-chartmogul": () => createChartMogulMcpServer() };
 }
 
-/** PostHog's MCP analytics, once the instance is connected (the MCP
- *  analytics page in Library connects it): query it and save charts to the
+/** PostHog's MCP analytics, once the instance is connected (the PostHog
+ *  page in Library connects it): query it and save charts to the
  *  page. Absent otherwise, as ChartMogul's are. */
 function mcpAnalyticsServerFor(
   sessionId: string,
