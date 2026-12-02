@@ -58,6 +58,11 @@ import {
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { useCustomEmoji } from "../../lib/custom-emoji";
+import {
+  commandContextAt,
+  commandMatches,
+  type CommandInfo,
+} from "../../lib/channel-commands";
 import { highlightRuns } from "../../lib/channel-draft-style";
 import { Textarea } from "../../ui/input";
 import { pasteMarkup, richPaste } from "../../lib/channel-paste";
@@ -161,7 +166,8 @@ type Suggestion =
   | { kind: "person"; user: SlackMentionUser }
   | { kind: "broadcast"; broadcast: Broadcast }
   | { kind: "channel"; conversation: Conversation }
-  | { kind: "emoji"; entry: EmojiEntry };
+  | { kind: "emoji"; entry: EmojiEntry }
+  | { kind: "command"; command: CommandInfo };
 
 /** Slack's formatting keys with Shift held, by the key's place on the
  *  keyboard (Shift+7 types "&" on many layouts). */
@@ -183,6 +189,8 @@ function suggestionKey(suggestion: Suggestion): string {
       return suggestion.conversation.id;
     case "emoji":
       return suggestion.entry.name;
+    case "command":
+      return `/${suggestion.command.name}`;
   }
 }
 
@@ -215,6 +223,7 @@ export function ChannelComposer({
   autoFocus,
   draftOf,
   compact = false,
+  commands = false,
   initial,
   onCancel,
   onEditLast,
@@ -235,6 +244,8 @@ export function ChannelComposer({
   draftOf?: { channelId: string; thread?: string };
   /** Start with the formatting row hidden, for a box among other content. */
   compact?: boolean;
+  /** Offer the slash commands Channels runs itself as "/" is typed. */
+  commands?: boolean;
   /** Text to start from instead of a saved draft: the message being edited. */
   initial?: { text: string; mentions: Map<string, string> };
   /** Editing a message: Cancel and Save replace the send button, Esc
@@ -304,36 +315,43 @@ export function ChannelComposer({
   });
   useEffect(() => focusAtEnd(), []);
 
-  const mention = mentionContextAt(draft, caret);
-  const channel = mention ? null : channelContextAt(draft, caret);
-  const emoji = mention || channel ? null : emojiContextAt(draft, caret);
-  const context = mention ?? channel ?? emoji;
+  const command = commands ? commandContextAt(draft, caret) : null;
+  const mention = command ? null : mentionContextAt(draft, caret);
+  const channel = command || mention ? null : channelContextAt(draft, caret);
+  const emoji =
+    command || mention || channel ? null : emojiContextAt(draft, caret);
+  const context = command ?? mention ?? channel ?? emoji;
   const suggestions: Suggestion[] =
     !context || context.start === dismissedAt
       ? []
-      : mention
-        ? [
-            ...broadcastMatches(mention.query).map((broadcast) => ({
-              kind: "broadcast" as const,
-              broadcast,
-            })),
-            ...users
-              .filter((user) => {
-                const q = mention.query.toLowerCase();
-                return (
-                  user.name.toLowerCase().includes(q) ||
-                  !!user.realName?.toLowerCase().includes(q)
-                );
-              })
-              .map((user) => ({ kind: "person" as const, user })),
-          ].slice(0, 6)
-        : channel
-          ? channelMatches(peekConversations() ?? [], channel.query).map(
-              (conversation) => ({ kind: "channel" as const, conversation }),
-            )
-          : emojiMatches(emoji!.query, customEmoji)
-              .slice(0, 6)
-              .map((entry) => ({ kind: "emoji" as const, entry }));
+      : command
+        ? commandMatches(command.query).map((info) => ({
+            kind: "command" as const,
+            command: info,
+          }))
+        : mention
+          ? [
+              ...broadcastMatches(mention.query).map((broadcast) => ({
+                kind: "broadcast" as const,
+                broadcast,
+              })),
+              ...users
+                .filter((user) => {
+                  const q = mention.query.toLowerCase();
+                  return (
+                    user.name.toLowerCase().includes(q) ||
+                    !!user.realName?.toLowerCase().includes(q)
+                  );
+                })
+                .map((user) => ({ kind: "person" as const, user })),
+            ].slice(0, 6)
+          : channel
+            ? channelMatches(peekConversations() ?? [], channel.query).map(
+                (conversation) => ({ kind: "channel" as const, conversation }),
+              )
+            : emojiMatches(emoji!.query, customEmoji)
+                .slice(0, 6)
+                .map((entry) => ({ kind: "emoji" as const, entry }));
   const active = suggestions[Math.min(highlight, suggestions.length - 1)];
 
   function setDraft(value: string, picked: Map<string, string> = mentions) {
@@ -422,7 +440,9 @@ export function ChannelComposer({
           ? `@${suggestion.broadcast.name} `
           : suggestion.kind === "channel"
             ? `#${suggestion.conversation.name} `
-            : suggestion.entry.char;
+            : suggestion.kind === "command"
+              ? `/${suggestion.command.name} `
+              : suggestion.entry.char;
     const picked =
       suggestion.kind === "person"
         ? new Map(mentions).set(suggestion.user.name, suggestion.user.id)
@@ -533,6 +553,20 @@ export function ChannelComposer({
                   </span>
                   <span {...stylex.props(styles.suggestionHint)}>
                     {suggestion.broadcast.hint}
+                  </span>
+                </>
+              ) : suggestion.kind === "command" ? (
+                <>
+                  <span {...stylex.props(styles.suggestionName)}>
+                    /{suggestion.command.name}
+                  </span>
+                  {suggestion.command.args && (
+                    <span {...stylex.props(styles.suggestionHint)}>
+                      {suggestion.command.args}
+                    </span>
+                  )}
+                  <span {...stylex.props(styles.suggestionHint)}>
+                    {suggestion.command.hint}
                   </span>
                 </>
               ) : suggestion.kind === "channel" ? (

@@ -1410,6 +1410,7 @@ function ConversationView({
                 acceptFiles
                 ref={composer}
                 autoFocus={!phone && !thread}
+                commands
               />
             )}
           </div>

@@ -30,3 +30,33 @@ export function parseCommand(input: string): ChannelCommand | undefined {
       return undefined;
   }
 }
+
+export interface CommandInfo {
+  name: string;
+  /** What follows the name, for the suggestion row. */
+  args?: string;
+  hint: string;
+}
+
+/** The commands as the composer's "/" list offers them. */
+export const COMMANDS: readonly CommandInfo[] = [
+  { name: "shrug", args: "[message]", hint: `Send ${SHRUG}` },
+  { name: "topic", args: "[text]", hint: "Set the channel topic" },
+  { name: "mute", hint: "Mute this conversation" },
+  { name: "unmute", hint: "Unmute this conversation" },
+  { name: "leave", hint: "Leave this channel" },
+];
+
+/** A "/" being typed as the very start of the message: its query. */
+export function commandContextAt(
+  draft: string,
+  caret: number,
+): { start: number; query: string } | null {
+  const typed = draft.slice(0, caret);
+  if (!/^\/[a-z]*$/i.test(typed)) return null;
+  return { start: 0, query: typed.slice(1).toLowerCase() };
+}
+
+export function commandMatches(query: string): CommandInfo[] {
+  return COMMANDS.filter((command) => command.name.startsWith(query));
+}
