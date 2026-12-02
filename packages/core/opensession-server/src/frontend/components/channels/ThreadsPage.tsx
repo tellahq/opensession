@@ -42,7 +42,12 @@ function ThreadCard({
   label: string;
   conversation: Parameters<typeof ConversationGlyph>[0]["conversation"];
   onOpen: () => void;
-  onReact: (message: ChannelMessage, name: string, emoji?: string) => void;
+  onReact: (
+    message: ChannelMessage,
+    name: string,
+    emoji?: string,
+    url?: string,
+  ) => void;
   onReplied: () => void;
 }) {
   const hidden = thread.replyCount - thread.latest.length;
@@ -75,7 +80,9 @@ function ThreadCard({
           message={thread.parent}
           head
           className={ROW_IN_CARD}
-          onReact={(name, emoji) => onReact(thread.parent, name, emoji)}
+          onReact={(name, emoji, url) =>
+            onReact(thread.parent, name, emoji, url)
+          }
         />
         {hidden > 0 && (
           <ListRow
@@ -92,7 +99,7 @@ function ThreadCard({
             message={reply}
             head
             className={ROW_IN_CARD}
-            onReact={(name, emoji) => onReact(reply, name, emoji)}
+            onReact={(name, emoji, url) => onReact(reply, name, emoji, url)}
           />
         ))}
         <div className="px-3 pt-1.5 pb-2">
@@ -178,12 +185,13 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
     message: ChannelMessage,
     name: string,
     emoji?: string,
+    url?: string,
   ) {
     const before = message.reactions ?? [];
     const remove = !!before.find((r) => r.name === name)?.mine;
     updateMessage(channelId, message.ts, (m) => ({
       ...m,
-      reactions: toggledReactions(m, name, emoji),
+      reactions: toggledReactions(m, name, emoji, url),
     }));
     void setReaction(channelId, message.ts, name, remove).catch((e) => {
       updateMessage(channelId, message.ts, (m) => ({
@@ -231,8 +239,8 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
                     thread: thread.parent.ts,
                   })
                 }
-                onReact={(message, name, emoji) =>
-                  react(thread.channelId, message, name, emoji)
+                onReact={(message, name, emoji, url) =>
+                  react(thread.channelId, message, name, emoji, url)
                 }
                 onReplied={() => void load(true)}
               />

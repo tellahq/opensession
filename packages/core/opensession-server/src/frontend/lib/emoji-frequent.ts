@@ -1,4 +1,4 @@
-import { emojiByName, type EmojiEntry } from "./emoji";
+import type { EmojiEntry } from "./emoji";
 
 /**
  * Frequently used emoji, as the top of Slack's picker shows them. The history
@@ -34,7 +34,7 @@ export const FREQUENT_DEFAULTS = [
 ];
 
 export function parseHistory(raw: string): string[] {
-  return raw.split(" ").filter((name) => !!emojiByName(name));
+  return raw.split(" ").filter(Boolean);
 }
 
 /** The history after one more pick. */
@@ -42,23 +42,28 @@ export function recordUse(history: string[], name: string): string[] {
   return [name, ...history].slice(0, FREQUENT_HISTORY);
 }
 
-export function frequentEmoji(history: string[], limit: number): EmojiEntry[] {
-  const count = new Map<string, number>();
-  const firstSeen = new Map<string, number>();
-  history.forEach((name, index) => {
-    count.set(name, (count.get(name) ?? 0) + 1);
-    if (!firstSeen.has(name)) firstSeen.set(name, index);
+/** The most used first; names `lookup` no longer knows are skipped. Two
+ *  names of one emoji (`+1`, `thumbsup`) count together. */
+export function frequentEmoji<T extends EmojiEntry>(
+  history: string[],
+  limit: number,
+  lookup: (name: string) => T | undefined,
+): T[] {
+  const count = new Map<T, number>();
+  history.forEach((name) => {
+    const entry = lookup(name);
+    // Map order is first use, which is the newest: the tie-break.
+    if (entry) count.set(entry, (count.get(entry) ?? 0) + 1);
   });
   const ranked = [...count.keys()].sort(
-    (a, b) =>
-      count.get(b)! - count.get(a)! || firstSeen.get(a)! - firstSeen.get(b)!,
+    (a, b) => count.get(b)! - count.get(a)!,
   );
-  const names = [
-    ...ranked,
-    ...FREQUENT_DEFAULTS.filter((name) => !count.has(name)),
-  ];
-  return names
-    .map((name) => emojiByName(name))
-    .filter((entry): entry is EmojiEntry => !!entry)
-    .slice(0, limit);
+  for (const name of FREQUENT_DEFAULTS) {
+    const entry = lookup(name);
+    if (entry && !count.has(entry)) {
+      count.set(entry, 0);
+      ranked.push(entry);
+    }
+  }
+  return ranked.slice(0, limit);
 }

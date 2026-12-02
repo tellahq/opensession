@@ -63,7 +63,7 @@ function Reactions({
 }: {
   reactions: MessageReaction[];
   onToggle?: (reaction: MessageReaction) => void;
-  onAdd?: (name: string, emoji?: string) => void;
+  onAdd?: (name: string, emoji?: string, url?: string) => void;
 }) {
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1">
@@ -91,7 +91,9 @@ function Reactions({
         <EmojiPicker
           side="bottom"
           align="start"
-          onPick={(entry) => onAdd(entry.name, entry.char)}
+          onPick={(entry) =>
+            onAdd(entry.name, entry.char || undefined, entry.url)
+          }
           trigger={
             <ListRow
               aria-label="Add reaction"
@@ -300,7 +302,7 @@ export function ChannelMessageRow({
   channelId: string;
   head: boolean;
   /** Absent without a Slack grant: reading only. */
-  onReact?: (name: string, emoji?: string) => void;
+  onReact?: (name: string, emoji?: string, url?: string) => void;
   /** Absent inside a thread. */
   onOpenThread?: () => void;
   /** Opens one of its images in the image viewer. */
@@ -555,7 +557,7 @@ export function ChannelMessageRow({
           {!!message.reactions?.length && (
             <Reactions
               reactions={message.reactions}
-              onToggle={onReact && ((r) => onReact(r.name, r.emoji))}
+              onToggle={onReact && ((r) => onReact(r.name, r.emoji, r.url))}
               onAdd={onReact}
             />
           )}
@@ -621,7 +623,9 @@ export function ChannelMessageRow({
               <EmojiPicker
                 side="bottom"
                 tooltip="Add reaction…"
-                onPick={(entry) => onReact(entry.name, entry.char)}
+                onPick={(entry) =>
+                  onReact(entry.name, entry.char || undefined, entry.url)
+                }
                 trigger={
                   <Button
                     variant="ghost"

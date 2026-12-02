@@ -32,6 +32,8 @@ import { peekConversations } from "../../lib/slack-conversations";
 import type { Conversation } from "../../lib/api/slack-channels";
 import { emojiContextAt, emojiMatches, type EmojiEntry } from "../../lib/emoji";
 import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
+import { loadEmojiCatalog, useEmojiCatalog } from "../../lib/emoji-catalog";
+import { composerEmojiMatches, emojiText } from "../../lib/emoji-catalog-model";
 import { pickFiles } from "../../lib/file-picker";
 import { isApple } from "../../lib/platform";
 import { effectiveSendKey, isSendCombo } from "../../lib/send-key";
@@ -288,6 +290,12 @@ export function ChannelComposer({
   const mention = mentionContextAt(draft, caret);
   const channel = mention ? null : channelContextAt(draft, caret);
   const emoji = mention || channel ? null : emojiContextAt(draft, caret);
+  // The full set and custom emoji join the suggestions once loaded.
+  const catalog = useEmojiCatalog();
+  const typingEmoji = !!emoji;
+  useEffect(() => {
+    if (typingEmoji) loadEmojiCatalog();
+  }, [typingEmoji]);
   const context = mention ?? channel ?? emoji;
   const suggestions: Suggestion[] =
     !context || context.start === dismissedAt
@@ -312,9 +320,12 @@ export function ChannelComposer({
           ? channelMatches(peekConversations() ?? [], channel.query).map(
               (conversation) => ({ kind: "channel" as const, conversation }),
             )
-          : emojiMatches(emoji!.query)
-              .slice(0, 6)
-              .map((entry) => ({ kind: "emoji" as const, entry }));
+          : composerEmojiMatches(
+              catalog,
+              emojiMatches(emoji!.query),
+              emoji!.query,
+              6,
+            ).map((entry) => ({ kind: "emoji" as const, entry }));
   const active = suggestions[Math.min(highlight, suggestions.length - 1)];
 
   function setDraft(value: string, picked: Map<string, string> = mentions) {
@@ -403,7 +414,7 @@ export function ChannelComposer({
           ? `@${suggestion.broadcast.name} `
           : suggestion.kind === "channel"
             ? `#${suggestion.conversation.name} `
-            : suggestion.entry.char;
+            : emojiText(suggestion.entry);
     const picked =
       suggestion.kind === "person"
         ? new Map(mentions).set(suggestion.user.name, suggestion.user.id)
@@ -526,8 +537,16 @@ export function ChannelComposer({
                 </>
               ) : (
                 <>
-                  <span className="text-dialog-title">
-                    {suggestion.entry.char}
+                  <span className="flex text-dialog-title">
+                    {suggestion.entry.url ? (
+                      <img
+                        src={suggestion.entry.url}
+                        alt=""
+                        className="size-5 object-contain"
+                      />
+                    ) : (
+                      suggestion.entry.char
+                    )}
                   </span>
                   <span className="text-dim">:{suggestion.entry.name}:</span>
                 </>
@@ -720,7 +739,7 @@ export function ChannelComposer({
           <EmojiPicker
             align="start"
             tooltip="Emoji"
-            onPick={(entry) => insert(entry.char)}
+            onPick={(entry) => insert(emojiText(entry))}
             trigger={
               <Button
                 variant="ghost"

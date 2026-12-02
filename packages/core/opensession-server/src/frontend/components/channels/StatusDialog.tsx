@@ -69,7 +69,12 @@ function StatusForm({
   onClose: () => void;
 }) {
   const [text, setText] = useState(current.text);
-  const [emoji, setEmoji] = useState({
+  const [emoji, setEmoji] = useState<{
+    char: string;
+    code: string;
+    /** A custom emoji's image. */
+    url?: string;
+  }>({
     char: current.emoji,
     code: current.code,
   });
@@ -105,14 +110,30 @@ function StatusForm({
           side="bottom"
           tooltip="Pick an emoji"
           onPick={(entry) =>
-            setEmoji({ char: entry.char, code: `:${entry.name}:` })
+            setEmoji({
+              char: entry.char,
+              code: `:${entry.name}:`,
+              url: entry.url,
+            })
           }
           trigger={
             <Button
               variant="soft"
               size="md"
               aria-label="Status emoji"
-              icon={emoji.char ? <span>{emoji.char}</span> : SMILE_GLYPH}
+              icon={
+                emoji.url ? (
+                  <img
+                    src={emoji.url}
+                    alt=""
+                    className="size-5 object-contain"
+                  />
+                ) : emoji.char ? (
+                  <span>{emoji.char}</span>
+                ) : (
+                  SMILE_GLYPH
+                )
+              }
             />
           }
         />

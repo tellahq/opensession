@@ -10,6 +10,11 @@
  */
 import emojiData from "emoji-datasource";
 import { slackApiGet } from "./slack-api";
+import type {
+  EmojiCatalogPayload,
+  EmojiCategoryId,
+  WireEmoji,
+} from "../../shared/slack-emoji";
 
 let standardMap: Map<string, string> | null = null;
 
@@ -30,6 +35,73 @@ export function standardEmoji(name: string): string | undefined {
     }
   }
   return standardMap.get(name);
+}
+
+const CATEGORY_OF: Record<string, EmojiCategoryId> = {
+  "Smileys & Emotion": "people",
+  "People & Body": "people",
+  "Animals & Nature": "nature",
+  "Food & Drink": "food",
+  Activities: "activities",
+  "Travel & Places": "travel",
+  Objects: "objects",
+  Symbols: "symbols",
+  Flags: "flags",
+};
+
+const TONES = ["1F3FB", "1F3FC", "1F3FD", "1F3FE", "1F3FF"];
+
+let standardCatalog: EmojiCatalogPayload["standard"] | null = null;
+
+/**
+ * Every standard emoji in Slack's picker categories and order (the
+ * dataset's sort_order), with its other short names, its Unicode name as
+ * search words and its five skin tones where it has them. Built once.
+ */
+export function standardEmojiCatalog(): EmojiCatalogPayload["standard"] {
+  if (standardCatalog) return standardCatalog;
+  const byCategory = new Map<
+    EmojiCategoryId,
+    { order: number; e: WireEmoji }[]
+  >();
+  for (const raw of emojiData as any[]) {
+    const id = CATEGORY_OF[raw.category];
+    if (!id || !raw.short_name) continue;
+    const entry: WireEmoji = {
+      n: raw.short_name,
+      c: unifiedToChar(raw.unified),
+    };
+    const others = (raw.short_names as string[]).filter(
+      (n) => n !== raw.short_name,
+    );
+    if (others.length) entry.a = others;
+    if (raw.name) entry.w = String(raw.name).toLowerCase();
+    const variations = raw.skin_variations as
+      | Record<string, { unified: string }>
+      | undefined;
+    if (variations && TONES.every((tone) => variations[tone]))
+      entry.t = TONES.map((tone) => unifiedToChar(variations[tone]!.unified));
+    const list = byCategory.get(id) ?? [];
+    list.push({ order: raw.sort_order ?? 0, e: entry });
+    byCategory.set(id, list);
+  }
+  const order: EmojiCategoryId[] = [
+    "people",
+    "nature",
+    "food",
+    "activities",
+    "travel",
+    "objects",
+    "symbols",
+    "flags",
+  ];
+  standardCatalog = order.map((id) => ({
+    id,
+    entries: (byCategory.get(id) ?? [])
+      .sort((a, b) => a.order - b.order)
+      .map((row) => row.e),
+  }));
+  return standardCatalog;
 }
 
 const CUSTOM_TTL_MS = 60 * 60 * 1000;

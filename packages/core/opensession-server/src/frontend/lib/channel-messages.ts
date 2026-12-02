@@ -151,10 +151,16 @@ export function toggledReactions(
   message: ChannelMessage,
   name: string,
   emoji?: string,
+  /** A custom emoji's image. */
+  url?: string,
 ): NonNullable<ChannelMessage["reactions"]> {
   const reactions = message.reactions ?? [];
   const existing = reactions.find((r) => r.name === name);
-  if (!existing) return [...reactions, { name, count: 1, emoji, mine: true }];
+  if (!existing)
+    return [
+      ...reactions,
+      { name, count: 1, ...(url ? { url } : { emoji }), mine: true },
+    ];
   if (existing.mine) {
     return existing.count <= 1
       ? reactions.filter((r) => r.name !== name)

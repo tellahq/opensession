@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { EMOJI, EMOJI_CATEGORIES, emojiByChar, emojiSearch } from "./emoji";
+import {
+  EMOJI,
+  EMOJI_CATEGORIES,
+  emojiByChar,
+  emojiByName,
+  emojiSearch,
+} from "./emoji";
 import {
   FREQUENT_DEFAULTS,
   FREQUENT_HISTORY,
@@ -9,7 +15,7 @@ import {
 } from "./emoji-frequent";
 
 const names = (history: string[], limit = 18) =>
-  frequentEmoji(history, limit).map((entry) => entry.name);
+  frequentEmoji(history, limit, emojiByName).map((entry) => entry.name);
 
 describe("frequently used emoji", () => {
   test("with no history, Slack's defaults fill the rows", () => {
@@ -37,9 +43,10 @@ describe("frequently used emoji", () => {
     expect(recordUse(history, "tada")[0]).toBe("tada");
   });
 
-  test("stored names that no longer exist are dropped", () => {
-    expect(parseHistory("fire nope  eyes")).toEqual(["fire", "eyes"]);
+  test("names that no longer exist are skipped", () => {
+    expect(parseHistory("fire nope  eyes")).toEqual(["fire", "nope", "eyes"]);
     expect(parseHistory("")).toEqual([]);
+    expect(names(["nope", "eyes"]).slice(0, 2)).toEqual(["eyes", "thumbsup"]);
   });
 
   test("every default is a real emoji", () => {

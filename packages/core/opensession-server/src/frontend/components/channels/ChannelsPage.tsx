@@ -346,7 +346,8 @@ function MessageList({
                 highlight={highlighted === item.message.ts}
                 onReact={
                   state.asUser
-                    ? (name, emoji) => state.react(item.message, name, emoji)
+                    ? (name, emoji, url) =>
+                        state.react(item.message, name, emoji, url)
                     : undefined
                 }
                 onOpenThread={
@@ -432,6 +433,7 @@ function ThreadPanel({
     message: ChannelMessage,
     name: string,
     emoji?: string,
+    url?: string,
   ) => void;
   onClose?: () => void;
   /** Filling a session's side panel, which brings its own edge and close. */
@@ -493,7 +495,8 @@ function ThreadPanel({
                   onOpenImage={(index) => onOpenImage(parent, index)}
                   onReact={
                     replies.asUser && onReactParent
-                      ? (name, emoji) => onReactParent(parent, name, emoji)
+                      ? (name, emoji, url) =>
+                          onReactParent(parent, name, emoji, url)
                       : undefined
                   }
                 />

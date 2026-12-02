@@ -18,6 +18,9 @@ export interface EmojiEntry {
   char: string;
   /** Extra words that should also match this emoji. */
   alias?: string[];
+  /** A workspace's custom emoji: its image. `char` is empty then, and text
+   *  carries it as `:name:`. */
+  url?: string;
 }
 
 export const EMOJI: EmojiEntry[] = [

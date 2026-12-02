@@ -279,6 +279,20 @@ export function slackFileUrl(raw: string | null): string | undefined {
 }
 
 /** The demo instance's Slack sidebar: a few channels and people. */
+/** The demo workspace's custom emoji: three drawn badges. */
+function demoCustomEmoji(): { n: string; u: string }[] {
+  const badge = (fill: string, label: string) =>
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${fill}"/><text x="32" y="43" font-family="sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="#fff">${label}</text></svg>`,
+    );
+  return [
+    { n: "acme", u: badge("#5b5bd6", "A") },
+    { n: "shipit", u: badge("#1d8842", "S") },
+    { n: "lgtm_badge", u: badge("#c6521a", "OK") },
+  ];
+}
+
 /** The demo's people, for their profile cards. */
 function demoPerson(userId: string): SlackPerson | undefined {
   const people: Record<string, SlackPerson> = {
@@ -615,6 +629,33 @@ export async function handleSlackChannelRoutes(
         ? demoSlackMentionUsers()
         : await slackMentionUsers();
     return Response.json({ users });
+  }
+
+  // The emoji picker's catalog: Slack's standard set, and the workspace's
+  // custom emoji (emoji.list through the person's grant, else the app's).
+  if (path === "/api/slack/emoji" && req.method === "GET") {
+    const { customEmojiMap, standardEmojiCatalog } =
+      await import("../../agents/slack/emoji");
+    const headers = { "cache-control": "private, max-age=300" };
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json(
+        { standard: standardEmojiCatalog(), custom: demoCustomEmoji() },
+        { headers },
+      );
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const custom = await customEmojiMap(mcpUserGrantToken("slack", caller));
+    return Response.json(
+      {
+        standard: standardEmojiCatalog(),
+        custom: [...custom]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([n, u]) => ({ n, u })),
+      },
+      { headers },
+    );
   }
 
   // The Channels place: the caller's own Slack sidebar, through their grant.
