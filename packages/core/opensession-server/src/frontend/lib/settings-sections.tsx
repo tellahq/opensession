@@ -216,7 +216,6 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     icon: <IconProviders />,
     tone: "pink",
-    adminOnly: true,
   },
   {
     key: "library",
