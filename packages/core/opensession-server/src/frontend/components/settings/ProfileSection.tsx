@@ -16,13 +16,22 @@ import { ListRow } from "../../ui/list-row";
 import { pickFiles } from "../../lib/file-picker";
 import { OverlayAction } from "../../ui/overlay-action";
 import { overlayActionMarker } from "../../ui/markers.stylex";
-import { SettingsForm, SettingsGroupLabel } from "../../ui/settings";
+import {
+  SettingCard,
+  SettingLinkRow,
+  SettingRowDescription,
+  SettingRowTitle,
+  SettingsForm,
+  SettingsGroupLabel,
+} from "../../ui/settings";
+import { timeInZone } from "../../lib/local-time";
+import { SettingRow } from "./shared";
 import { ResponsiveDialog } from "../../ui/sheet";
 import { Spinner } from "../../ui/spinner";
 import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconImage, IconPencil, IconTrash } from "../icons";
-import { useCurrentUser } from "../UserPicker";
+import { useAuthStatus, useCurrentUser } from "../UserPicker";
 import { UserAvatar } from "../UserAvatar";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -49,7 +58,8 @@ import { focusStyles } from "../../ui/focus-styles";
 /**
  * Settings > Personal > Account, first block: who you are on this instance.
  *
- * At rest it is a portrait, not a form: your picture and your name. Editing is
+ * At rest it is a portrait, not a form: your picture and your name, then the
+ * few facts others see of you as read-only rows (ProfileDetails). Editing is
  * a dialog, so the page a person opens to check something is not four input
  * rectangles they have to read past (and on a phone the fields get the whole
  * screen instead of a card's width).
@@ -98,6 +108,86 @@ export function ProfileSection() {
         <ProfileCard profile={profile} onChange={setProfile} />
       )}
     </>
+  );
+}
+
+const ROLE_LABEL = { owner: "Owner", admin: "Admin", member: "Member" };
+
+/** Now, to the minute, so a clock on the page keeps time while it is open. */
+function useMinuteClock(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/**
+ * What the rest of the workspace sees of you, under the portrait: the email
+ * and time zone you set (each opens the editor), the name you are mentioned
+ * by, and your role.
+ */
+function ProfileDetails({
+  profile,
+  onEdit,
+}: {
+  profile: Profile;
+  onEdit: () => void;
+}) {
+  const now = useMinuteClock();
+  const role = useAuthStatus()?.role;
+  const localTime = timeInZone(profile.timezone, now);
+  return (
+    <SettingCard>
+      <SettingLinkRow
+        onClick={onEdit}
+        trailing={
+          <span {...stylex.props(styles.detailValue)}>
+            {profile.email || "Not set"}
+          </span>
+        }
+      >
+        <SettingRowTitle>Email</SettingRowTitle>
+      </SettingLinkRow>
+      <SettingLinkRow
+        onClick={onEdit}
+        trailing={
+          <span {...stylex.props(styles.detailValue)}>
+            {profile.timezone || "Not set"}
+          </span>
+        }
+      >
+        <SettingRowTitle>Time zone</SettingRowTitle>
+        {localTime && (
+          <SettingRowDescription>{localTime} for you now</SettingRowDescription>
+        )}
+      </SettingLinkRow>
+      <SettingRow
+        title="Mentioned as"
+        desc="Changes with the first word of your name."
+        control={
+          <span {...stylex.props(styles.detailValue)}>
+            @{profile.shortName}
+          </span>
+        }
+      />
+      {role && (
+        <SettingRow
+          title="Role"
+          desc={
+            role === "member"
+              ? "An Owner or Admin can change it in Members."
+              : "You can change the workspace's settings."
+          }
+          control={
+            <span {...stylex.props(styles.detailValue)}>
+              {ROLE_LABEL[role]}
+            </span>
+          }
+        />
+      )}
+    </SettingCard>
   );
 }
 
@@ -280,6 +370,7 @@ function ProfileCard({
       {error && !editing && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}
+      <ProfileDetails profile={profile} onEdit={() => setEditing(true)} />
       <ResponsiveDialog
         open={editing}
         onClose={() => setEditing(false)}
@@ -453,6 +544,11 @@ const styles = stylex.create({
   },
   firstLabel: {
     marginTop: 0,
+  },
+  detailValue: {
+    flexShrink: 0,
+    fontSize: text.label,
+    color: color.dim,
   },
   profileCard: {
     alignItems: "center",

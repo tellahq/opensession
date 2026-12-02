@@ -109,10 +109,12 @@ export const catchUpScale = stylex.defineConsts({
   deckColumn: "640px",
 });
 
-/** Needs you: where a thread's text starts inside its card, past the row's
- *  16px inset, the 36px faces and their 8px gap (SessionThread). */
+/** Needs you: how much of a message a thread shows before "Show more".
+ *  The ask that started a session is context, so it gets less room than
+ *  the latest answer, which is what you came to read. */
 export const needsYouScale = stylex.defineConsts({
-  textInset: "60px",
+  askMax: "5lh",
+  answerMax: "10lh",
 });
 
 /** Board: the tile columns' cap, and a single picture's frame in a tile. */

@@ -5,6 +5,10 @@ import {
   hasSearchToken,
   searchDateOf,
   searchFromOf,
+  searchInOf,
+  splitSearchQuery,
+  joinSearchQuery,
+  withSearchIn,
   withSearchFrom,
   toggleSearchToken,
   withSearchDate,
@@ -69,4 +73,25 @@ test("a From filter keeps to one person", () => {
   expect(withSearchFrom("launch from:<@U123>", null)).toBe("launch");
   expect(searchFromOf("launch from:<@u123>")).toBe("U123");
   expect(searchFromOf("launch from:me")).toBeUndefined();
+});
+
+test("an In filter keeps to one channel", () => {
+  expect(withSearchIn("launch", "C123")).toBe("launch in:<#C123>");
+  expect(withSearchIn("in:#design launch", "C456")).toBe("launch in:<#C456>");
+  expect(withSearchIn("launch in:<#C123>", null)).toBe("launch");
+  expect(searchInOf("launch in:<#c123|design>")).toEqual({ id: "C123" });
+  expect(searchInOf("in:#Design launch")).toEqual({ name: "design" });
+  expect(searchInOf("launch")).toBeUndefined();
+});
+
+test("the field shows the words, the chips keep the ids", () => {
+  const parts = splitSearchQuery("launch from:<@U1> in:<#C2> has:link");
+  expect(parts).toEqual({
+    text: "launch has:link",
+    filters: ["from:<@U1>", "in:<#C2>"],
+  });
+  expect(joinSearchQuery(" deploy  ", parts.filters)).toBe(
+    "deploy from:<@U1> in:<#C2>",
+  );
+  expect(joinSearchQuery("", [])).toBe("");
 });

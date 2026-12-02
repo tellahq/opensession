@@ -6,4 +6,11 @@ export const panelGapScale = stylex.defineConsts({
    *  (`--split-tl`): `--panel-side-tl`, which PanelGap sets on the
    *  workspace panel, or the pane's own corner. */
   sideTopLeft: "var(--panel-side-tl, var(--pane-r))",
+  /** The lit line down the middle of the gap while its drag handle is
+   *  hovered or dragged (`panelGapHandle`). */
+  handleLine: "2px",
+  /** Where the gap is cut out of the panel, the cut leaves this much open
+   *  down its middle (`--panel-hole-line`, paneScale.panelHole) while lit,
+   *  so the line shows. */
+  handleLineCenter: "calc(50% - 1px)",
 });

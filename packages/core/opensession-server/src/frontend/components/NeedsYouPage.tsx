@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { channelPage, channelState } from "../lib/channel-page";
-import { needsYouScale } from "../lib/pages.stylex";
+import { channelScale } from "../lib/channels.stylex";
 import { stepUnread } from "../lib/channel-unreads-model";
 import {
   dropNeedsYou,
@@ -30,6 +30,7 @@ import { StatusDot } from "../ui/status";
 import { color, controlHeight, space, text, weight } from "../ui/tokens.stylex";
 import { IconInbox, IconViewGrid } from "./icons";
 import { shortModelLabel } from "./ModelEffortSelect";
+import { RepoTile } from "./RepoTile";
 import { SessionReplyComposer } from "./SessionReplyComposer";
 import { SessionThread } from "./SessionThread";
 
@@ -233,7 +234,13 @@ export function NeedsYouPage({
               question?.kind === "session" && question.questionId
                 ? (question.options ?? [])
                 : [];
-            const meta = [item.repo, shortTime(item.lastActivity)]
+            // Who is in the thread, as Channels names a thread's people,
+            // then where and when.
+            const meta = [
+              `You and ${agentName(session?.model)}`,
+              item.repo,
+              shortTime(item.lastActivity),
+            ]
               .filter(Boolean)
               .join(" · ");
             return (
@@ -256,19 +263,31 @@ export function NeedsYouPage({
                       styles.head,
                     ]}
                   >
-                    <span {...stylex.props(styles.dot)}>
-                      <StatusDot state={question ? "waiting" : "idle"} />
-                    </span>
-                    <span {...stylex.props(channelPage.groupTitle)}>
-                      {item.title}
-                    </span>
-                    {meta && (
+                    {item.repo ? (
+                      <RepoTile name={item.repo} size={20} />
+                    ) : (
+                      <span {...stylex.props(styles.dot)}>
+                        <StatusDot state={question ? "waiting" : "idle"} />
+                      </span>
+                    )}
+                    <span {...stylex.props(styles.names)}>
                       <span
-                        {...stylex.props(channelPage.groupMeta, styles.meta)}
+                        {...stylex.props(
+                          channelPage.groupTitle,
+                          channelPage.truncate,
+                        )}
+                      >
+                        {item.title}
+                      </span>
+                      <span
+                        {...stylex.props(
+                          channelPage.groupMeta,
+                          channelPage.truncate,
+                        )}
                       >
                         {meta}
                       </span>
-                    )}
+                    </span>
                   </ListRow>
                   <span {...stylex.props(styles.spacer)} />
                   <Button
@@ -390,14 +409,7 @@ const styles = stylex.create({
   headRow: { display: "flex", alignItems: "center", gap: space.s8 },
   head: { minWidth: 0 },
   dot: { display: "grid", placeItems: "center", width: controlHeight.xs },
-  // The repo and time give way before the title does.
-  meta: {
-    flexShrink: 4,
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
+  names: { display: "flex", minWidth: 0, flexDirection: "column" },
   spacer: { flex: "1 1 0%" },
   // The question and the PR sit under the messages' text: past the card
   // row's inset, the 36px faces and their gap.
@@ -406,8 +418,9 @@ const styles = stylex.create({
     flexDirection: "column",
     alignItems: "flex-start",
     gap: space.s8,
-    paddingInlineStart: needsYouScale.textInset,
-    paddingInlineEnd: space.s16,
+    paddingInlineStart: channelScale.messageText,
+    paddingInlineEnd: space.s20,
+    paddingTop: space.s4,
     paddingBottom: space.s8,
   },
   question: { display: "flex", flexDirection: "column", gap: space.s8 },
@@ -429,5 +442,10 @@ const styles = stylex.create({
   bad: { color: color.red },
   faint: { color: color.faint },
   merged: { color: color.purple },
-  reply: { paddingInline: space.s8, paddingBottom: space.s8 },
+  // As ThreadsPage's reply box.
+  reply: {
+    paddingInline: space.s12,
+    paddingTop: space.s6,
+    paddingBottom: space.s8,
+  },
 });
