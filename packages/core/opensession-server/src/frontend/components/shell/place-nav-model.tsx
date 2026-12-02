@@ -92,18 +92,3 @@ export function placeNavGroups(
     }),
   );
 }
-
-/** Every page Library lists, home aside, as `tool:<id>` or
- *  `settings:<section>`: Library's home offers a way to each of them
- *  (place-nav-model.test.tsx holds the two lists together). */
-export function libraryPageKeys(): string[] {
-  return (PLACE_PAGES.library ?? [])
-    .flat()
-    .flatMap((entry) =>
-      "tool" in entry
-        ? [`tool:${entry.tool}`]
-        : "settings" in entry
-          ? [`settings:${entry.settings}`]
-          : [],
-    );
-}
