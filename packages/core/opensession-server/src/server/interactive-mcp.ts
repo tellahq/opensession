@@ -213,15 +213,52 @@ function turnManages(user?: string, sessionId?: string): boolean {
   return canManage(personRole(person));
 }
 
+/**
+ * Servers an Ask session does not get. Ask mode is read-only: the runner
+ * fences its file and shell tools, but these three would still run commands
+ * in its checkout (a script run, a Portal's setup and app) or land write
+ * agents' branches on it (a workflow's merge()). An Ask child shares its
+ * parent's checkout, so without this a reviewer could change the work it is
+ * reviewing.
+ */
+export const ASK_WITHHELD_SERVERS = [
+  "opensession-scripts",
+  "opensession-portals",
+  "opensession-workflows",
+] as const;
+
 export function interactiveMcpServers(
   user?: string,
   sessionId?: string,
   promptEntryId?: string,
+  /** The session's mode, for a create whose session is not cached yet. */
+  mode?: string,
 ): Record<string, unknown> {
   const createdBy = user || productName();
   // A Member's turn gets no Runner or self-deploy tools, and the admin
   // server's MCP connection tools stay locked.
   const manages = turnManages(user, sessionId);
+  const servers = interactiveServerRecord(
+    user,
+    sessionId,
+    promptEntryId,
+    createdBy,
+    manages,
+  );
+  const sessionMode =
+    mode ?? (sessionId ? findSession(sessionId)?.mode : undefined);
+  if (sessionMode === "ask")
+    for (const name of ASK_WITHHELD_SERVERS) delete servers[name];
+  return servers;
+}
+
+function interactiveServerRecord(
+  user: string | undefined,
+  sessionId: string | undefined,
+  promptEntryId: string | undefined,
+  createdBy: string,
+  manages: boolean,
+): Record<string, unknown> {
   return lazyServerRecord({
     "opensession-sessions": () =>
       createSessionsMcpServer({

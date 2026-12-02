@@ -664,6 +664,9 @@ export const geometry = stylex.defineConsts({
   /** A Page's first line on a phone: under the app's top bar where it
    *  floats over the pane (`--pane-header-h`), then 16px of air. */
   pagePhoneTop: "calc(var(--pane-header-h, 0px) + 16px)",
+  /** A search field in a Page's header row: wide enough for a phrase, not
+   *  the row's whole free width. */
+  pageSearch: "320px",
   /** A page's empty state (EmptyState placement="page"): the plate its 40px
    *  glyph sits on, and the air above it, so an empty page reads as resting
    *  rather than as a list that failed to arrive. */
@@ -676,9 +679,6 @@ export const geometry = stylex.defineConsts({
   codeTrackingBack: "-0.14em",
   /** Half a pixel down: a word reads a touch high at the geometric centre. */
   opticalNudge: "0 0.5px",
-  /** Half a pixel up: a mostly lowercase label with its caps centred on a
-   *  glyph tile beside it reads low, its letters' mass under the middle. */
-  tileLabelLift: "0 -0.5px",
   /** A data grid's widest header label and widest cell before truncating. */
   gridHeaderMax: "320px",
   gridCellMax: "420px",
