@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import * as React from "react";
 import { useEffect, useEffectEvent, useState } from "react";
-import type { MeetingNoteSummary } from "../../shared/meeting-notes";
 import type { Initiative } from "../../shared/roadmap";
 import { HEALTH_LABELS } from "../../shared/roadmap";
 import {
@@ -10,7 +9,7 @@ import {
 } from "../lib/api/chartmogul";
 import { fetchDatabases } from "../lib/api/databases";
 import { fetchAllMeetingNotes } from "../lib/api/meeting-notes";
-import { fetchOpenPrs, type OpenPr } from "../lib/api/prs";
+import { fetchOpenPrs } from "../lib/api/prs";
 import { fetchHomeStats, fetchReportGroups } from "../lib/api/reports";
 import { relativeTime } from "../lib/api/request";
 import { fetchRoadmap } from "../lib/api/roadmap";
@@ -20,20 +19,18 @@ import { shortWhen } from "../lib/channel-messages";
 import type { ChartMogulSummary } from "../lib/api/chartmogul";
 import { moneyFormat, relativeDelta } from "../lib/chartmogul-view";
 import { addDays, todayIsoDay } from "../lib/date-grid";
-import { libraryShortcuts } from "../lib/library-home";
 import { libraryHomeScale } from "../lib/library-home.stylex";
 import { repoLabel } from "../lib/repo-label";
-import { HEALTH_TONE } from "../lib/roadmap-view";
 import { slot, VIZ_CLASS } from "../lib/viz";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { focusStyles } from "../ui/focus-styles";
 import { ListRow } from "../ui/list-row";
-import { statGroupMarker } from "../ui/markers.stylex";
 import { Page } from "../ui/page";
 import { SkeletonBar } from "../ui/state";
 import {
   color,
+  controlHeight,
+  corner,
   leading,
   media,
   radius,
@@ -42,16 +39,15 @@ import {
   tracking,
   weight,
 } from "../ui/tokens.stylex";
-import { GlyphTile } from "./GlyphTile";
 import {
   IconDatabase,
   IconFile,
   IconFlag,
   IconNote,
+  IconChevronRight,
   IconPullRequest,
 } from "./icons";
-import { libraryPageKeys } from "./shell/place-nav-model";
-import { StatTile, VizCard, VizStyle } from "./viz/chart-kit";
+import { VizStyle } from "./viz/chart-kit";
 import { LineChart } from "./viz/trend-charts";
 
 type Navigate = (route: Route) => void;
@@ -91,10 +87,14 @@ function fmtAgentTime(ms: number): string {
 const WEEK_MS = 7 * 86_400_000;
 
 /**
- * Library's home: what is in the Library at a glance, and the way to every
- * page in it. The pages first, as tiles; then the day's figures; then a card
- * per source (meetings, pull requests, revenue, the roadmap, files), each
- * showing its latest few and opening its page. Every card loads on its own.
+ * Library's home: a quiet look at what is in the Library. The sidebar beside
+ * it already lists every page, so the home only reads: four figures, then a
+ * section per source (meetings, pull requests, revenue, the roadmap, files)
+ * with its latest few rows. A section's name opens its page; a row opens the
+ * thing itself. Every section loads on its own.
+ *
+ * One size for every line of text and one for figures, no cards: rows on the
+ * page, as in Library's lists.
  */
 export function LibraryHome({ navigate }: { navigate: Navigate }) {
   useEffect(() => {
@@ -111,136 +111,74 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
   const roadmap = useLoaded(fetchRoadmap);
   const files = useLoaded(loadFiles);
 
-  const weekNotes =
-    notes.state === "ready"
-      ? notes.data.filter((note) => Date.now() - note.startedAt < WEEK_MS)
-          .length
-      : undefined;
-
   return (
     <Page title="Library" width="full" className={VIZ_CLASS}>
       <VizStyle />
       <div {...stylex.props(styles.root)}>
-        <nav aria-label="Library pages" {...stylex.props(styles.shortcuts)}>
-          {libraryShortcuts(libraryPageKeys()).map((page) => (
-            <ListRow
-              key={page.key}
-              align="center"
-              xstyle={styles.shortcut}
-              onClick={() => navigate(page.route)}
-            >
-              <GlyphTile tone={page.tone} size={28} glyph={page.glyph} />
-              <span {...stylex.props(styles.shortcutLabel)}>{page.label}</span>
-            </ListRow>
-          ))}
-        </nav>
-
-        <div {...stylex.props(styles.stats)}>
-          <StatButton
-            label="Open Analytics"
-            onClick={() => navigate({ view: "analytics" })}
-          >
-            <StatTile
-              label="Sessions today"
-              value={
-                stats.state === "ready"
-                  ? stats.data.today.sessions.toLocaleString()
-                  : stats.state === "failed"
-                    ? "–"
-                    : undefined
-              }
-              sub={
-                stats.state === "ready"
-                  ? `${stats.data.today.turns.toLocaleString()} turns`
-                  : undefined
-              }
-              loading={stats.state === "loading"}
-            />
-          </StatButton>
-          <StatButton
-            label="Open Analytics"
-            onClick={() => navigate({ view: "analytics" })}
-          >
-            <StatTile
-              label="Agent time"
-              value={
-                stats.state === "ready"
-                  ? fmtAgentTime(stats.data.completeWeek.durationMs)
-                  : stats.state === "failed"
-                    ? "–"
-                    : undefined
-              }
-              sub="Last 7 whole days"
-              loading={stats.state === "loading"}
-            />
-          </StatButton>
-          <StatButton
-            label="Open Pull requests"
-            onClick={() => navigate({ view: "prs" })}
-          >
-            <StatTile
-              label="Open pull requests"
-              value={
-                prs.state === "ready"
-                  ? String(prs.data.length)
-                  : prs.state === "failed"
-                    ? "–"
-                    : undefined
-              }
-              sub={
-                prs.state === "ready"
-                  ? `${prs.data.filter((pr) => pr.isDraft).length} drafts`
-                  : undefined
-              }
-              loading={prs.state === "loading"}
-            />
-          </StatButton>
-          <StatButton
-            label="Open Meetings"
-            onClick={() => navigate({ view: "meetings" })}
-          >
-            <StatTile
-              label="Meetings this week"
-              value={
-                weekNotes !== undefined
-                  ? String(weekNotes)
-                  : notes.state === "failed"
-                    ? "–"
-                    : undefined
-              }
-              sub="With notes"
-              loading={notes.state === "loading"}
-            />
-          </StatButton>
+        <div {...stylex.props(styles.figures)}>
+          <Figure
+            label="Sessions today"
+            loaded={stats}
+            value={(data) => data.today.sessions.toLocaleString()}
+            onOpen={() => navigate({ view: "analytics" })}
+          />
+          <Figure
+            label="Agent time this week"
+            loaded={stats}
+            value={(data) => fmtAgentTime(data.completeWeek.durationMs)}
+            onOpen={() => navigate({ view: "analytics" })}
+          />
+          <Figure
+            label="Open pull requests"
+            loaded={prs}
+            value={(list) => list.length.toLocaleString()}
+            onOpen={() => navigate({ view: "prs" })}
+          />
+          <Figure
+            label="Meetings this week"
+            loaded={notes}
+            value={(list) =>
+              String(
+                list.filter((note) => Date.now() - note.startedAt < WEEK_MS)
+                  .length,
+              )
+            }
+            onOpen={() => navigate({ view: "meetings" })}
+          />
         </div>
 
-        <div {...stylex.props(styles.cards)}>
-          <HomeCard
+        <div {...stylex.props(styles.sections)}>
+          <Section
             title="Meetings"
             onOpen={() => navigate({ view: "meetings" })}
           >
-            <CardRows
+            <SectionRows
               loaded={notes}
               empty="No meeting notes yet."
               render={(list) =>
                 list
                   .slice(0, 5)
                   .map((note) => (
-                    <MeetingRow
+                    <HomeRow
                       key={note.id}
-                      note={note}
-                      onOpen={() => navigate({ view: "meetings", id: note.id })}
+                      lead={<IconNote size={20} />}
+                      title={note.title}
+                      sub={note.place || note.gist}
+                      meta={shortWhen(new Date(note.startedAt))}
+                      onClick={() =>
+                        navigate({ view: "meetings", id: note.id })
+                      }
                     />
                   ))
               }
             />
-          </HomeCard>
+          </Section>
 
-          <HomeCard
+          <Section
             title="Pull requests"
             onOpen={() => navigate({ view: "prs" })}
           >
-            <CardRows
+            <SectionRows
               loaded={prs}
               empty="No open pull requests."
               render={(list) =>
@@ -248,10 +186,13 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
                   .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
                   .slice(0, 5)
                   .map((pr) => (
-                    <PrRow
+                    <HomeRow
                       key={`${pr.repo}#${pr.number}`}
-                      pr={pr}
-                      onOpen={() =>
+                      lead={<IconPullRequest size={20} />}
+                      title={pr.title}
+                      sub={`${repoLabel(pr.repo)} #${pr.number}`}
+                      meta={relativeTime(pr.updatedAt)}
+                      onClick={() =>
                         navigate({
                           view: "pr",
                           repo: pr.repo,
@@ -262,38 +203,44 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
                   ))
               }
             />
-          </HomeCard>
+          </Section>
 
-          <RevenueCard
-            revenue={revenue}
+          <Section
+            title="Revenue"
+            wide
             onOpen={() => navigate({ view: "chartmogul" })}
-          />
-
-          <HomeCard
-            title="Roadmap"
-            onOpen={() => navigate({ view: "roadmap" })}
           >
-            <CardRows
+            <Revenue
+              revenue={revenue}
+              onConnect={() => navigate({ view: "chartmogul" })}
+            />
+          </Section>
+
+          <Section title="Roadmap" onOpen={() => navigate({ view: "roadmap" })}>
+            <SectionRows
               loaded={roadmap}
               empty="Nothing on the roadmap yet."
               render={(map) =>
                 nowFirst(map.initiatives)
                   .slice(0, 5)
                   .map((initiative) => (
-                    <InitiativeRow
+                    <HomeRow
                       key={initiative.id}
-                      initiative={initiative}
-                      onOpen={() =>
+                      lead={<IconFlag size={20} />}
+                      title={initiative.title}
+                      sub={initiative.owner}
+                      meta={<Health initiative={initiative} />}
+                      onClick={() =>
                         navigate({ view: "roadmap", id: initiative.id })
                       }
                     />
                   ))
               }
             />
-          </HomeCard>
+          </Section>
 
-          <HomeCard title="Files" onOpen={() => navigate({ view: "reports" })}>
-            <CardRows
+          <Section title="Files" onOpen={() => navigate({ view: "reports" })}>
+            <SectionRows
               loaded={files}
               empty="No reports or databases yet."
               render={(list) =>
@@ -311,7 +258,7 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
                   ))
               }
             />
-          </HomeCard>
+          </Section>
         </div>
       </div>
     </Page>
@@ -378,35 +325,39 @@ function nowFirst(initiatives: Initiative[]): Initiative[] {
     .sort((a, b) => rank[a.horizon] - rank[b.horizon]);
 }
 
-/** A figure that opens the page it comes from. */
-function StatButton({
+/** A figure across the top: its name over its number, opening the page it
+ *  comes from. */
+function Figure<T>({
   label,
-  onClick,
-  children,
+  loaded,
+  value,
+  onOpen,
 }: {
   label: string;
-  onClick: () => void;
-  children: React.ReactNode;
+  loaded: Loaded<T>;
+  value: (data: T) => string;
+  onOpen: () => void;
 }) {
   return (
     <ListRow
       variant="bare"
-      aria-label={label}
-      onClick={onClick}
-      {...stylex.props(
-        styles.statButton,
-        focusStyles.ringInset,
-        statGroupMarker,
-      )}
+      onClick={onOpen}
+      {...stylex.props(styles.figure, focusStyles.ringInset)}
     >
-      {children}
+      <span {...stylex.props(styles.figureLabel)}>{label}</span>
+      {loaded.state === "loading" ? (
+        <SkeletonBar width="48%" line="figure" />
+      ) : (
+        <span {...stylex.props(styles.figureValue)}>
+          {loaded.state === "ready" ? value(loaded.data) : "–"}
+        </span>
+      )}
     </ListRow>
   );
 }
 
-/** A card on the home: its source's name, a way to the whole page, and its
- *  latest few rows. */
-function HomeCard({
+/** A source on the home: its name, which opens its page, over its rows. */
+function Section({
   title,
   onOpen,
   wide = false,
@@ -419,21 +370,25 @@ function HomeCard({
   children: React.ReactNode;
 }) {
   return (
-    <VizCard as="section" xstyle={[styles.card, wide && styles.wide]}>
-      <div {...stylex.props(styles.cardHead)}>
-        <h2 {...stylex.props(styles.cardTitle)}>{title}</h2>
-        <Button variant="ghost" size="sm" onClick={onOpen}>
-          See all
-        </Button>
-      </div>
+    <section {...stylex.props(styles.section, wide && styles.wide)}>
+      <h2 {...stylex.props(styles.sectionHead)}>
+        <ListRow
+          variant="bare"
+          onClick={onOpen}
+          {...stylex.props(styles.sectionLink, focusStyles.ringInset)}
+        >
+          {title}
+          <IconChevronRight size={20} {...stylex.props(styles.chevron)} />
+        </ListRow>
+      </h2>
       {children}
-    </VizCard>
+    </section>
   );
 }
 
-/** A card's rows once its source has answered: ghost rows while it loads,
- *  a sentence when it failed or has nothing. */
-function CardRows<T>({
+/** A section's rows once its source has answered: ghost rows while it
+ *  loads, a line when it failed or has nothing. */
+function SectionRows<T>({
   loaded,
   empty,
   render,
@@ -448,7 +403,6 @@ function CardRows<T>({
         {GHOST_WIDTHS.map((width) => (
           <div key={width} {...stylex.props(styles.ghostRow)}>
             <SkeletonBar width={width} />
-            <SkeletonBar width="38%" line="supporting" />
           </div>
         ))}
       </div>
@@ -460,9 +414,9 @@ function CardRows<T>({
   return <div {...stylex.props(styles.rows)}>{rows}</div>;
 }
 
-const GHOST_WIDTHS = ["62%", "48%", "71%"];
+const GHOST_WIDTHS = ["62%", "48%", "71%", "54%", "66%"];
 
-/** One row of a card: a glyph, a title over a quiet line, and a time. */
+/** One line: a glyph, the title, a quiet word on where it is from, and when. */
 function HomeRow({
   lead,
   title,
@@ -472,7 +426,7 @@ function HomeRow({
 }: {
   lead: React.ReactNode;
   title: string;
-  sub?: React.ReactNode;
+  sub?: string;
   meta?: React.ReactNode;
   onClick: () => void;
 }) {
@@ -488,101 +442,51 @@ function HomeRow({
   );
 }
 
-function MeetingRow({
-  note,
-  onOpen,
-}: {
-  note: MeetingNoteSummary;
-  onOpen: () => void;
-}) {
+/** An initiative's health in words, coloured only when it needs a look. */
+function Health({ initiative }: { initiative: Initiative }) {
+  const health = initiative.health;
+  if (!health) return <>{initiative.horizon === "now" ? "Now" : "Next"}</>;
   return (
-    <HomeRow
-      lead={<IconNote size={20} />}
-      title={note.title}
-      sub={note.place || note.gist}
-      meta={shortWhen(new Date(note.startedAt))}
-      onClick={onOpen}
-    />
-  );
-}
-
-function PrRow({ pr, onOpen }: { pr: OpenPr; onOpen: () => void }) {
-  return (
-    <HomeRow
-      lead={
-        <IconPullRequest
-          size={20}
-          {...stylex.props(pr.isDraft ? styles.draft : styles.open)}
-        />
-      }
-      title={pr.title}
-      sub={`${repoLabel(pr.repo)} · #${pr.number}`}
-      meta={relativeTime(pr.updatedAt)}
-      onClick={onOpen}
-    />
-  );
-}
-
-function InitiativeRow({
-  initiative,
-  onOpen,
-}: {
-  initiative: Initiative;
-  onOpen: () => void;
-}) {
-  return (
-    <HomeRow
-      lead={<IconFlag size={20} />}
-      title={initiative.title}
-      sub={initiative.owner}
-      meta={
-        initiative.health ? (
-          <Badge tone={HEALTH_TONE[initiative.health]}>
-            {HEALTH_LABELS[initiative.health]}
-          </Badge>
-        ) : (
-          <span {...stylex.props(styles.horizon)}>
-            {initiative.horizon === "now" ? "Now" : "Next"}
-          </span>
-        )
-      }
-      onClick={onOpen}
-    />
+    <span
+      {...stylex.props(
+        health === "at-risk" && styles.warn,
+        health === "off-track" && styles.bad,
+      )}
+    >
+      {HEALTH_LABELS[health]}
+    </span>
   );
 }
 
 /** ChartMogul's MRR: the figure, its change over the stretch, and the line.
  *  Without ChartMogul connected, the way to connect it. */
-function RevenueCard({
+function Revenue({
   revenue,
-  onOpen,
+  onConnect,
 }: {
   revenue: Loaded<ChartMogulSummary | null>;
-  onOpen: () => void;
+  onConnect: () => void;
 }) {
-  if (revenue.state !== "ready" || !revenue.data)
+  if (revenue.state === "loading")
     return (
-      <HomeCard title="Revenue" onOpen={onOpen} wide>
-        {revenue.state === "loading" ? (
-          <div {...stylex.props(styles.rows)}>
-            <SkeletonBar width="24%" line="figure" />
-            <SkeletonBar width="40%" line="supporting" />
-          </div>
-        ) : (
-          <div {...stylex.props(styles.connect)}>
-            <p {...stylex.props(styles.note)}>
-              {revenue.state === "failed"
-                ? "Couldn’t load ChartMogul."
-                : "Connect ChartMogul to see MRR, churn and customers here."}
-            </p>
-            {revenue.state === "ready" && (
-              <Button size="sm" variant="primary" onClick={onOpen}>
-                Connect ChartMogul
-              </Button>
-            )}
-          </div>
+      <div {...stylex.props(styles.ghostRow)}>
+        <SkeletonBar width="20%" line="figure" />
+      </div>
+    );
+  if (revenue.state === "failed" || !revenue.data)
+    return (
+      <div {...stylex.props(styles.connect)}>
+        <p {...stylex.props(styles.note)}>
+          {revenue.state === "failed"
+            ? "Couldn’t load ChartMogul."
+            : "Connect ChartMogul to see MRR, churn and customers here."}
+        </p>
+        {revenue.state === "ready" && (
+          <Button size="sm" variant="soft" onClick={onConnect}>
+            Connect ChartMogul
+          </Button>
         )}
-      </HomeCard>
+      </div>
     );
   const summary = revenue.data;
   const money = moneyFormat(summary.account.currency);
@@ -590,23 +494,20 @@ function RevenueCard({
   const last = points.at(-1);
   const delta = relativeDelta(points[0]?.mrr, last?.mrr);
   return (
-    <HomeCard title="Revenue" onOpen={onOpen} wide>
-      <div {...stylex.props(styles.figureLine)}>
-        <span {...stylex.props(styles.figure)}>
+    <div {...stylex.props(styles.revenue)}>
+      <div {...stylex.props(styles.revenueLine)}>
+        <span {...stylex.props(styles.figureValue)}>
           {last ? money.compact(last.mrr) : "–"}
         </span>
-        <span {...stylex.props(styles.figureSub)}>
+        <span {...stylex.props(styles.quiet)}>
           MRR
           {delta && (
             <>
-              {" · "}
+              {", "}
               <span
                 {...stylex.props(
-                  delta.good === true
-                    ? styles.good
-                    : delta.good === false
-                      ? styles.bad
-                      : null,
+                  delta.good === true && styles.good,
+                  delta.good === false && styles.bad,
                 )}
               >
                 {delta.label}
@@ -622,7 +523,7 @@ function RevenueCard({
         series={[{ label: "MRR", color: slot(1) }]}
         values={points.map((point) => [point.mrr])}
         area
-        height={160}
+        height={140}
         formatValue={money.full}
         formatTick={money.tick}
         formatLabel={(iso) =>
@@ -633,167 +534,183 @@ function RevenueCard({
           })
         }
       />
-    </HomeCard>
+    </div>
   );
 }
 
+// Every line of text on the home is `text.label`; the figures are the one
+// larger size. Rows and section names share one inset (`space.s8`), and the
+// lists outdent by it so their text sits on the page title's edge.
 const styles = stylex.create({
   root: {
     display: "flex",
     flexDirection: "column",
-    gap: space.s24,
-    marginInline: "auto",
+    gap: space.s40,
     width: "100%",
     maxWidth: libraryHomeScale.maxWidth,
+    // A full-width page's body owns its inset: the header's, so the rows'
+    // text sits under the title. A phone's page column already has one.
+    paddingInline: { default: space.s20, [media.phone]: space.s0 },
     paddingTop: space.s8,
     paddingBottom: space.s48,
   },
-  shortcuts: {
+  figures: {
     display: "grid",
     gridTemplateColumns: {
-      default: libraryHomeScale.shortcuts,
-      [media.phone]: libraryHomeScale.shortcutsPhone,
+      default: libraryHomeScale.figures,
+      [media.phone]: libraryHomeScale.figuresPhone,
     },
-    gap: space.s4,
+    gap: space.s8,
+    marginInline: `calc(-1 * ${space.s8})`,
   },
-  shortcut: { gap: space.s10, borderRadius: radius.control },
-  shortcutLabel: {
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    fontWeight: weight.medium,
-    color: color.fg,
-  },
-  stats: {
-    display: "grid",
-    gridTemplateColumns: {
-      default: libraryHomeScale.stats,
-      [media.phone]: libraryHomeScale.columns,
-    },
-    gap: space.s12,
-  },
-  statButton: {
+  figure: {
     display: "flex",
     flexDirection: "column",
+    alignItems: "flex-start",
+    gap: space.s4,
     minWidth: 0,
     borderWidth: 0,
-    borderRadius: radius.xl,
-    backgroundColor: color.transparent,
-    padding: 0,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: color.transparent, [media.hover]: color.hover },
+    },
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
     textAlign: "left",
     cursor: "pointer",
   },
-  cards: {
+  figureLabel: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  figureValue: {
+    fontSize: text.sectionTitle,
+    fontWeight: weight.medium,
+    fontVariantNumeric: "tabular-nums",
+    letterSpacing: tracking.tight,
+    lineHeight: leading.title,
+    color: color.fg,
+  },
+  sections: {
     display: "grid",
     gridTemplateColumns: {
       default: libraryHomeScale.columns,
       [media.phone]: libraryHomeScale.column,
     },
-    gap: space.s16,
+    columnGap: space.s40,
+    rowGap: space.s40,
   },
-  card: {
-    display: "flex",
-    flexDirection: "column",
-    paddingInline: space.s12,
-    paddingTop: space.s12,
-    paddingBottom: space.s12,
-  },
-  wide: { gridColumn: "1 / -1" },
-  cardHead: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.s12,
-    paddingInlineStart: space.s8,
-    marginBottom: space.s4,
-  },
-  cardTitle: {
-    margin: 0,
-    fontSize: text.itemTitle,
-    fontWeight: weight.strong,
-    letterSpacing: tracking.tight,
-    color: color.fg,
-  },
-  rows: { display: "flex", flexDirection: "column", gap: space.s2 },
-  ghostRow: {
+  section: {
     display: "flex",
     flexDirection: "column",
     gap: space.s4,
+    minWidth: 0,
+    marginInline: `calc(-1 * ${space.s8})`,
+  },
+  wide: { gridColumn: "1 / -1" },
+  sectionHead: { margin: 0, display: "flex" },
+  sectionLink: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s2,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    borderWidth: 0,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: color.transparent, [media.hover]: color.hover },
+    },
+    paddingInlineStart: space.s8,
+    paddingInlineEnd: space.s4,
+    paddingBlock: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+    cursor: "pointer",
+  },
+  chevron: { color: color.faint },
+  rows: { display: "flex", flexDirection: "column" },
+  ghostRow: {
+    display: "flex",
+    alignItems: "center",
+    minHeight: controlHeight.md,
     paddingInline: space.s8,
-    paddingBlock: space.s8,
   },
   row: { gap: space.s10 },
-  lead: { display: "flex", flexShrink: 0, color: color.dim },
+  lead: { display: "flex", flexShrink: 0, color: color.faint },
+  // One line: the title truncates only when it alone is too long, and the
+  // quiet word after it shows whole or wraps out of sight below the clip.
   rowText: {
     display: "flex",
-    flexDirection: "column",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: space.s8,
     minWidth: 0,
     flex: "1",
+    height: libraryHomeScale.line,
+    overflow: "hidden",
+    fontSize: text.label,
   },
   rowTitle: {
+    minWidth: 0,
+    maxWidth: "100%",
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
     fontSize: text.label,
-    fontWeight: weight.medium,
-    lineHeight: leading.title,
+    fontWeight: weight.regular,
     color: color.fg,
   },
   rowSub: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.meta,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  quiet: {
+    fontSize: text.label,
     fontWeight: weight.regular,
     color: color.faint,
   },
   rowMeta: {
     flexShrink: 0,
-    fontSize: text.meta,
+    fontSize: text.label,
     fontWeight: weight.regular,
     fontVariantNumeric: "tabular-nums",
     color: color.faint,
   },
-  horizon: { color: color.faint },
-  open: { color: color.green },
-  draft: { color: color.faint },
+  warn: { color: color.yellow },
+  good: { color: color.green },
+  bad: { color: color.red },
   note: {
     margin: 0,
     paddingInline: space.s8,
-    paddingBlock: space.s12,
+    paddingBlock: space.s6,
     fontSize: text.label,
     fontWeight: weight.regular,
-    color: color.dim,
+    color: color.faint,
   },
   connect: {
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
     columnGap: space.s12,
-    paddingInlineEnd: space.s8,
+    rowGap: space.s8,
   },
-  figureLine: {
+  revenue: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+    paddingInline: space.s8,
+  },
+  revenueLine: {
     display: "flex",
     alignItems: "baseline",
     flexWrap: "wrap",
     gap: space.s8,
-    paddingInline: space.s8,
-    marginBottom: space.s8,
   },
-  figure: {
-    fontSize: text.sectionTitle,
-    fontWeight: weight.title,
-    fontVariantNumeric: "tabular-nums",
-    letterSpacing: tracking.tight,
-    color: color.fg,
-  },
-  figureSub: {
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
-  good: { color: color.green },
-  bad: { color: color.red },
 });

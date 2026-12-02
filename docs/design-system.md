@@ -276,6 +276,12 @@ and keep the newest wording when a later ruling replaces an older one.
   More menu, a destructive one last and in red), what it is under that,
   then its views as `UnderlineTabs` on a hairline running the pane's full
   width, with the open view's controls at the line's far end. (2026-12-02)
+- A home that gathers other pages (Library's home, `LibraryHome.tsx`) is
+  calm: no cards, no tiles repeating the sidebar, and two sizes. Every line
+  is `text.label` (fg titles, faint qualifiers and times, one line a row);
+  figures are the one larger size. A section's name with a chevron opens its
+  page; its rows open the thing. A chart sits on the page under its section
+  name, not in a card. (2026-12-02)
 - On a phone the app bar's Back steps from an open item to its list
   (`useAppRoute` goBack); the page draws no back button of its own.
   (2026-12-02)
