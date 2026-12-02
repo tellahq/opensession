@@ -204,6 +204,18 @@ is no flag and no restart.
 - For a self-hosted PostHog, set `POSTHOG_API_HOST` yourself; connecting on
   the page keeps a host that is not PostHog Cloud's.
 - Summaries are cached for five minutes per range and tool, and shared.
+- Under the fixed cards, the dashboard carries charts anyone can add or
+  remove for everyone: four standard ones (sessions over time, clients,
+  slowest tools, errors by type) and charts teammates' sessions saved. The
+  Charts list under it holds the rest, each a click from the dashboard.
+  Saved charts live as one JSON file each in `mcp-analytics/charts/` under
+  the state directory, and the dashboard's order in
+  `mcp-analytics/dashboard.json`.
+- Interactive sessions get `opensession-mcp-analytics` once PostHog is
+  connected: `mcp_analytics_query` runs read-only HogQL, and
+  `mcp_analytics_save_chart` saves a line, bar or table chart to the page
+  after running it once. Chart queries bind `{event}`, `{since}` and
+  `{bucket}`, so they follow the page's range. Automations do not get it.
 
 ## WorkOS
 
