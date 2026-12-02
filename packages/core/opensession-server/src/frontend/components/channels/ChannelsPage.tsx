@@ -53,6 +53,7 @@ import {
   lastEditable,
   layoutMessages,
   newSince,
+  unreadBannerLabel,
   type ReactionLook,
   plusReaction,
   reactionLook,
@@ -86,6 +87,7 @@ import {
   media,
   motion,
   radius,
+  shadow,
   space,
   stroke,
   text,
@@ -110,6 +112,7 @@ import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import {
   IconArrowDown,
+  IconArrowUp,
   IconDotsVertical,
   IconHash,
   IconLink,
@@ -152,6 +155,7 @@ const NO_GRANT_HINT = "Connect Slack in Settings, Account to post";
 const MORE_GLYPH = <IconDotsVertical size={22} />;
 const PIN_GLYPH = <IconPin size={22} />;
 const DOWN_GLYPH = <IconArrowDown size={20} />;
+const UP_GLYPH = <IconArrowUp size={20} />;
 
 function MessageList({
   state,
@@ -315,6 +319,13 @@ function MessageList({
   const [away, setAway] = useState(false);
   const [seen, setSeen] = useState<string | undefined>(undefined);
   const [pinnedDay, setPinnedDay] = useState("");
+  // Scrolled past the "New" line: Slack's bar with how many are new since
+  // when, to go back to it or mark them read.
+  const [pastNew, setPastNew] = useState(false);
+  const unreadBar =
+    anchor === "bottom" && pastNew && state.unreadFrom
+      ? unreadBannerLabel(state.messages, state.unreadFrom)
+      : "";
   const fresh = away ? newSince(state.messages, seen) : 0;
   const readScroll = (el: HTMLDivElement) => {
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -346,7 +357,15 @@ function MessageList({
       else break;
     }
     if (day !== pinnedDay) setPinnedDay(day);
+    const line = el.querySelector<HTMLElement>("[data-new-line]");
+    const nextPast =
+      !!line && line.offsetTop + line.offsetHeight < el.scrollTop;
+    if (nextPast !== pastNew) setPastNew(nextPast);
   };
+  const toNew = () =>
+    scrollRef.current
+      ?.querySelector("[data-new-line]")
+      ?.scrollIntoView({ block: "start", behavior: "smooth" });
   const toLatest = () => {
     const el = scrollRef.current;
     if (!el) return;
@@ -436,10 +455,23 @@ function MessageList({
         anchor === "top" && styles.scrollTop,
       )}
     >
-      {pinnedDay && (
-        <div {...stylex.props(styles.floatRow, styles.pinnedDay)}>
-          <span {...stylex.props(styles.dayPill)}>{pinnedDay}</span>
+      {unreadBar ? (
+        <div {...stylex.props(styles.floatRow, styles.unreadRow)}>
+          <div {...stylex.props(styles.unreadBar)}>
+            <Button variant="ghost" size="md" icon={UP_GLYPH} onClick={toNew}>
+              {unreadBar}
+            </Button>
+            <Button variant="ghost" size="md" onClick={state.markAllRead}>
+              Mark as read
+            </Button>
+          </div>
         </div>
+      ) : (
+        pinnedDay && (
+          <div {...stylex.props(styles.floatRow, styles.pinnedDay)}>
+            <span {...stylex.props(styles.dayPill)}>{pinnedDay}</span>
+          </div>
+        )
       )}
       {away && (
         <div {...stylex.props(styles.floatRow, styles.jumpLatest)}>
@@ -1551,6 +1583,20 @@ const styles = stylex.create({
   },
   pinnedDay: { pointerEvents: "none", top: space.s8 },
   jumpLatest: { bottom: space.s12 },
+  unreadRow: { top: space.s8, paddingInline: space.s8 },
+  /** Floats over the messages like the hover bar: glass, not a see-through
+   *  control fill. */
+  unreadBar: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    borderRadius: radius.pill,
+    backgroundColor: color.popupGlass,
+    backdropFilter: "var(--popup-blur)",
+    "--smooth-ring-color": color.floatingRing,
+    boxShadow: shadow.ringSm,
+    padding: space.s4,
+  },
   loadMore: {
     marginBottom: space.s8,
     display: "flex",

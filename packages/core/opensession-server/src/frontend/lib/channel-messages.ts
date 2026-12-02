@@ -69,6 +69,24 @@ export function newSince(
   ).length;
 }
 
+/** Slack's bar over a conversation scrolled past its "New" line: "3 new
+ *  messages since 9:41 AM", or since a day before today. */
+export function unreadBannerLabel(
+  messages: readonly ChannelMessage[],
+  unreadFrom: string,
+  now = new Date(),
+): string {
+  const count = messages.filter(
+    (m) => Number(m.ts) >= Number(unreadFrom) && !m.mine && !m.pending,
+  ).length;
+  const date = tsDate(unreadFrom);
+  const since =
+    date.toDateString() === now.toDateString()
+      ? messageTime(unreadFrom)
+      : date.toLocaleDateString([], { month: "short", day: "numeric" });
+  return `${count} new ${count === 1 ? "message" : "messages"} since ${since}`;
+}
+
 /** The first message someone else sent after `lastRead`, where Slack draws
  *  its "New" line. */
 export function firstUnread(

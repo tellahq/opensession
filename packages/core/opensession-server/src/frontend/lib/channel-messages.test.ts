@@ -7,6 +7,7 @@ import {
   shortWhen,
   toggledReactions,
   tsBefore,
+  unreadBannerLabel,
 } from "./channel-messages";
 
 const at = (date: string, user = "UADA"): ChannelMessage => ({
@@ -149,4 +150,23 @@ test("+:emoji: reads as a reaction to the latest message", async () => {
   expect(plusReaction("+1")).toBeUndefined();
   expect(plusReaction("+🎉")).toBe("tada");
   expect(plusReaction("+🎉🎉")).toBeUndefined();
+});
+
+test("the unread bar counts others' messages from the New line", () => {
+  const now = new Date(2026, 11, 2, 12, 0);
+  const ts = (h: number, m: number) =>
+    String(new Date(2026, 11, 2, h, m).getTime() / 1000);
+  const messages = [
+    { ...at("2026-12-02T08:00:00"), ts: ts(8, 0) },
+    { ...at("2026-12-02T09:41:00"), ts: ts(9, 41) },
+    { ...at("2026-12-02T09:50:00"), ts: ts(9, 50), mine: true },
+    { ...at("2026-12-02T10:00:00"), ts: ts(10, 0) },
+  ];
+  const label = unreadBannerLabel(messages, ts(9, 41), now);
+  expect(label).toStartWith("2 new messages since ");
+  expect(label).toContain("41");
+  const yesterday = String(new Date(2026, 11, 1, 9, 0).getTime() / 1000);
+  expect(unreadBannerLabel(messages, yesterday, now)).toMatch(
+    /^3 new messages since \D*1\D*$/,
+  );
 });
