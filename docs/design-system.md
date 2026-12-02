@@ -352,8 +352,16 @@ and keep the newest wording when a later ruling replaces an older one.
 - A Library page that can have a place of its own heads itself with
   `PinToSidebarButton` (Add to sidebar), which pins it to the minibar on
   desktop and the tools list on a phone. (2026-12-01)
+- A summary figure is a `StatTile` wherever it shows, a list page's
+  overview strip as much as a dashboard, so every figure wears the same
+  card (the composer's material under Glass). A row of tiles that opens
+  its dashboard is one button marked `statGroupMarker`, and all its tiles
+  wash together under the pointer. A figure still loading keeps its label
+  and stands in with `SkeletonBar line="figure"`. (2026-12-02)
 - Guard: `chart-outside-kit` counts a Recharts import or the kit's scale
-  and bar helpers outside `components/viz/` and `lib/viz.ts`.
+  and bar helpers outside `components/viz/` and `lib/viz.ts`;
+  `stat-outside-kit` counts a figure set in the stat type (`text.stat`,
+  `text-stat`) outside the kit.
 
 ### Fitting in
 

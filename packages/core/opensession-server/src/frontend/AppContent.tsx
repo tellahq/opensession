@@ -10,6 +10,7 @@ import {
 import { HuddleDock } from "./components/huddle/HuddleDock";
 import { AppMobileHeader } from "./components/AppMobileHeader";
 import { AppSessionPane } from "./components/AppSessionPane";
+import { PanelTabDropPreview } from "./components/session/PanelTabDropPreview";
 import { AppShell } from "./components/AppShell";
 import { AppSidebar } from "./components/AppSidebar";
 import { PaneTopRow } from "./components/shell/PaneTopRow";
@@ -1475,6 +1476,7 @@ export function AppContent({
                       )}
                     </TopBar>
                   </PaneTopRow>
+                  <PanelTabDropPreview />
                   {splitDropSide && (
                     <div
                       {...stylex.props(

@@ -42,13 +42,6 @@ import {
 export const SettingsInSheet = React.createContext(false);
 
 /**
- * The section's coloured tile (components/GlyphTile), which the desktop
- * Settings window sets so a page's title leads with the same mark as its row
- * in the nav, the way a macOS settings pane names itself.
- */
-export const SettingsTitleMark = React.createContext<React.ReactNode>(null);
-
-/**
  * True where a Settings section is a page of the app rather than a pane of
  * the Settings window (Repositories, Skills and Memory in the new layout's
  * Library, components/LibrarySettingsPage.tsx). The panel then fills the
@@ -101,7 +94,6 @@ export function SettingsHeader({
   pageBack?: { label: string; onClick: () => void };
 }) {
   const inSheet = React.useContext(SettingsInSheet);
-  const mark = React.useContext(SettingsTitleMark);
   const asPage = React.useContext(SettingsAsPage);
   if (asPage)
     return (
@@ -129,14 +121,7 @@ export function SettingsHeader({
   return (
     <header {...props} {...sx(styles.header, className, style)}>
       <div {...stylex.props(styles.shrinkable)}>
-        {!inSheet && (
-          <h1
-            {...stylex.props(styles.pageTitle, mark != null && styles.marked)}
-          >
-            {mark}
-            {title}
-          </h1>
-        )}
+        {!inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>}
         {description && (
           <p
             {...sx(
@@ -621,7 +606,6 @@ const styles = stylex.create({
     letterSpacing: tracking.title,
     color: color.fg,
   },
-  marked: { display: "flex", alignItems: "center", gap: space.s12 },
   // 400, like every supporting line: base.css runs the app at 500.
   headerDescription: {
     margin: space.s0,

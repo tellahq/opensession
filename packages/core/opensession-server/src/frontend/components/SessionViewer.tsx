@@ -132,6 +132,7 @@ import { useSessionWorkspaceToolsController } from "../hooks/useSessionWorkspace
 import { useRefocusComposerOnWindowFocus } from "../hooks/useRefocusComposerOnWindowFocus";
 import { os1Shell } from "../lib/os1-shell";
 import { useSessionChromeController } from "../hooks/useSessionChromeController";
+import { firstPortalTarget } from "../lib/portals";
 import { useSimulatorPortalPlacement } from "../hooks/useSimulatorPortalPlacement";
 import {
   sessionConversationAvailability,
@@ -1307,6 +1308,7 @@ export function SessionViewer({
     hasWorkspace,
     navigation: reviewController.navigation,
     review: reviewRegion,
+    livePortal: firstPortalTarget(session.id, previewStatus?.services ?? []),
     preview: { staging, stagingUrl, shareLink, sessionId: session.id },
     panel: { ...viewState.panel, setPanelTerminalMounted, showStaging },
   });
@@ -1932,16 +1934,8 @@ export function SessionViewer({
           portals={{
             sessionId: session.id,
             status: previewStatus,
-            activePortal: portalTarget,
-            onBack: () => setActivePanelOpen(false),
-            onOpenPortal: openPortalInPreferredPlacement,
-            onPinPortal: isPhone
-              ? undefined
-              : (target) => {
-                  pinPortal(target);
-                  setActivePanelOpen(true);
-                  openSession?.(session.id);
-                },
+            portal: sidePanelTabs.portal,
+            onShowPortal: pinPortal,
             onStartPortal: startDeclaredPortal,
             onPortalAction: async (name, action) => {
               setPreviewStatus(await portalActionApi(session.id, name, action));
