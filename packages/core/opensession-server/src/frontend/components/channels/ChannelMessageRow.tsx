@@ -400,6 +400,7 @@ export function ChannelMessageRow({
   className?: string;
 }) {
   const replies = message.replyCount ?? 0;
+  const tone = useSkinTone();
   // A person (not an app) opens their profile card from their name or face.
   const person =
     !message.isBot && message.userId && /^[UW][A-Z0-9]+$/.test(message.userId)
@@ -766,20 +767,26 @@ export function ChannelMessageRow({
       <ContextMenu.Popup>
         {onReact && (
           <ContextMenu.Group className={classString(styles.quickReactions)}>
-            {QUICK_REACTIONS.map(([name, char]) => (
-              <ContextMenu.Item
-                key={name}
-                aria-label={`React with :${name}:`}
-                onClick={() => {
-                  onReact(name, { emoji: char });
-                  const entry = emojiByChar(char);
-                  if (entry) noteEmojiUse(entry);
-                }}
-                xstyle={styles.quickReaction}
-              >
-                {char}
-              </ContextMenu.Item>
-            ))}
+            {QUICK_REACTIONS.map(([base, plain]) => {
+              const { name, char } = withSkinTone(
+                { name: base, char: plain },
+                tone,
+              );
+              return (
+                <ContextMenu.Item
+                  key={base}
+                  aria-label={`React with :${name}:`}
+                  onClick={() => {
+                    onReact(name, { emoji: char });
+                    const entry = emojiByChar(plain);
+                    if (entry) noteEmojiUse(entry);
+                  }}
+                  xstyle={styles.quickReaction}
+                >
+                  {char}
+                </ContextMenu.Item>
+              );
+            })}
           </ContextMenu.Group>
         )}
         {onReact && <ContextMenu.Separator />}
