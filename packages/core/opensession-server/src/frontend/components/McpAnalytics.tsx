@@ -3,13 +3,17 @@ import { useEffect, useState } from "react";
 import { docTitle } from "../lib/brand";
 import {
   connectMcpAnalytics,
+  deleteMcpChart,
   disconnectMcpAnalytics,
+  fetchMcpCharts,
+  pinMcpChart,
   fetchMcpAnalyticsStatus,
   fetchMcpAnalyticsSummary,
   fetchModels,
   type McpAnalyticsRange,
   type McpAnalyticsStatus,
   type McpAnalyticsSummary,
+  type McpCharts,
   type ModelOption,
 } from "../lib/api";
 import {
@@ -69,6 +73,7 @@ import {
 } from "./icons";
 import { ChartCard, StatTile, VizCard, VizStyle } from "./viz/chart-kit";
 import { JourneyChart } from "./viz/journey-chart";
+import { McpChartCard } from "./viz/mcp-chart-card";
 import { LineChart } from "./viz/trend-charts";
 
 /**
@@ -201,6 +206,31 @@ const styles = stylex.create({
     color: color.dim,
   },
   more: { alignSelf: "flex-start", marginTop: space.s6 },
+  sectionHead: {
+    marginTop: space.s32,
+    marginBottom: space.s4,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  sectionNote: {
+    margin: 0,
+    marginBottom: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  galleryRow: {
+    display: "flex",
+    minHeight: controlHeight.touch,
+    alignItems: "center",
+    gap: space.s10,
+    paddingBlock: space.s8,
+    borderBottomStyle: "solid",
+    borderBottomWidth: { default: stroke.hairline, ":last-child": 0 },
+    borderBottomColor: color.line,
+  },
+  galleryCard: { paddingInline: space.s20, paddingBlock: space.s8 },
   source: {
     margin: 0,
     marginTop: space.s12,
@@ -584,10 +614,12 @@ function Dashboard({
   summary,
   focus,
   onFocus,
+  reload,
 }: {
   summary: McpAnalyticsSummary;
   focus: string | null;
   onFocus: (tool: string | null) => void;
+  reload: number;
 }) {
   const { totals } = summary;
   const insights = journeyInsights(summary.journeys, summary.tool);
@@ -681,6 +713,7 @@ function Dashboard({
         </ChartCard>
         <ToolsCard summary={summary} onFocus={onFocus} />
       </div>
+      <ChartsSection summary={summary} reload={reload} />
       <p {...stylex.props(styles.source)}>
         From PostHog · {summary.project.name} · updated{" "}
         {new Date(summary.fetchedAt).toLocaleTimeString([], {
@@ -688,6 +721,132 @@ function Dashboard({
           minute: "2-digit",
         })}
       </p>
+    </>
+  );
+}
+
+/**
+ * The dashboard's own charts, the standard ones and the team's, in the
+ * order people put them there, and under them every chart that is not on
+ * it: what sessions saved with opensession-mcp-analytics, a click from
+ * the dashboard.
+ */
+function ChartsSection({
+  summary,
+  reload,
+}: {
+  summary: McpAnalyticsSummary;
+  reload: number;
+}) {
+  const [charts, setCharts] = useState<McpCharts | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    fetchMcpCharts()
+      .then((next) => {
+        if (!alive) return;
+        setCharts(next);
+        setError("");
+      })
+      .catch(
+        (e) => alive && setError(errorMessage(e, "Failed to load charts")),
+      );
+    return () => {
+      alive = false;
+    };
+  }, [reload]);
+
+  if (error)
+    return (
+      <InlineAlert appearance="plain" xstyle={styles.blockTop}>
+        {error}
+      </InlineAlert>
+    );
+  if (!charts) return null;
+
+  const byId = new Map(charts.charts.map((chart) => [chart.id, chart]));
+  const onDashboard = charts.dashboard
+    .map((id) => byId.get(id))
+    .filter((chart) => !!chart);
+  const pinned = new Set(onDashboard.map((chart) => chart.id));
+  const rest = charts.charts.filter((chart) => !pinned.has(chart.id));
+
+  const pin = (id: string, on: boolean) => {
+    pinMcpChart(id, on)
+      .then(({ dashboard }) => {
+        setCharts({ ...charts, dashboard });
+        toast(on ? "Added to the dashboard" : "Removed from the dashboard");
+      })
+      .catch((e) => toast(errorMessage(e, "Could not change the dashboard")));
+  };
+  const remove = (id: string) => {
+    deleteMcpChart(id)
+      .then(({ dashboard }) => {
+        setCharts({
+          charts: charts.charts.filter((chart) => chart.id !== id),
+          dashboard,
+        });
+        toast("Chart deleted");
+      })
+      .catch((e) => toast(errorMessage(e, "Could not delete the chart")));
+  };
+
+  return (
+    <>
+      {onDashboard.length > 0 && (
+        <div {...stylex.props(styles.charts)}>
+          {onDashboard.map((chart) => (
+            <McpChartCard
+              key={chart.id}
+              chart={chart}
+              range={summary.range}
+              bucket={summary.bucket}
+              reload={reload}
+              onUnpin={() => pin(chart.id, false)}
+              onDelete={chart.standard ? undefined : () => remove(chart.id)}
+            />
+          ))}
+        </div>
+      )}
+      <h2 {...stylex.props(styles.sectionHead)}>Charts</h2>
+      <p {...stylex.props(styles.sectionNote)}>
+        Ask below for a chart, like "Chart sessions per client each day". The
+        ones sessions save land here, and anyone can add a good one to the
+        dashboard.
+      </p>
+      {rest.length > 0 && (
+        <VizCard xstyle={styles.galleryCard}>
+          <div {...stylex.props(styles.list)}>
+            {rest.map((chart) => (
+              <div key={chart.id} {...stylex.props(styles.galleryRow)}>
+                <div {...stylex.props(styles.grow)}>
+                  <div {...stylex.props(styles.toolName)}>{chart.title}</div>
+                  <div {...stylex.props(styles.toolMeta)}>
+                    {[
+                      chart.description,
+                      chart.standard
+                        ? "Standard"
+                        : chart.createdBy
+                          ? `by ${chart.createdBy}`
+                          : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                </div>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => pin(chart.id, true)}
+                >
+                  Add to dashboard
+                </Button>
+              </div>
+            ))}
+          </div>
+        </VizCard>
+      )}
     </>
   );
 }
@@ -991,7 +1150,12 @@ export function McpAnalytics({
             )}
             {live && summary && !empty && (
               <div {...stylex.props(styles.fade, loading && styles.loading)}>
-                <Dashboard summary={summary} focus={focus} onFocus={setFocus} />
+                <Dashboard
+                  summary={summary}
+                  focus={focus}
+                  onFocus={setFocus}
+                  reload={reload}
+                />
               </div>
             )}
           </div>

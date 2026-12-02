@@ -1,3 +1,5 @@
+import { BASE_PATH } from "./base";
+
 /**
  * Product + agent branding for the frontend — the single place the UI gets
  * its names from, so rebranding an instance is a one-line flip here.
@@ -26,6 +28,7 @@ type InstanceBrand = {
   publicBaseUrl?: string;
   webhookBaseUrl?: string;
   githubBotLogins?: string[];
+  agentIconRevision?: string;
   defaultRepoId?: string;
   plainWorkspaceId?: string;
   devMode?: boolean;
@@ -55,6 +58,13 @@ export const WEBHOOK_BASE_URL = INSTANCE.webhookBaseUrl || PUBLIC_BASE_URL;
 export const GITHUB_BOT_LOGINS = new Set(
   (INSTANCE.githubBotLogins || []).map((login) => login.toLowerCase()),
 );
+/** The agent's picture: the one set in Settings → General, else the
+ *  bundled app icon (server: GET /agent-icon.png). The revision busts the
+ *  cache when it changes. */
+export const DEFAULT_AGENT_ICON_URL = `${BASE_PATH}/agent-icon.png?v=default`;
+export const AGENT_ICON_URL = INSTANCE.agentIconRevision
+  ? `${BASE_PATH}/agent-icon.png?v=${INSTANCE.agentIconRevision}`
+  : DEFAULT_AGENT_ICON_URL;
 /** Primary GitHub bot login (first policy.githubBotLogins entry) for display
  *  fallbacks; empty string when the instance has no bot. */
 export const GITHUB_BOT_NAME = INSTANCE.githubBotLogins?.[0] || "";

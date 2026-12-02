@@ -109,6 +109,7 @@ import { mergedSessionTranscriptAsync } from "./sessions";
 import { rebuildIndex } from "./slack-links";
 import { handleSlashCommand } from "./slash-commands";
 import { type UnifiedSession } from "./types";
+import { askChildReadsParentCheckout } from "./ask-child-checkout";
 import {
   type Workspace,
   getWorkspace,
@@ -726,7 +727,7 @@ registerSessionControl({
       runner: runnerInput,
       automationDescendantPolicy,
       workspaceId,
-      isolatedWorktree,
+      isolatedWorktree: isolatedWorktreeInput,
       parentSessionId,
       spawnDepth,
       agentStarted,
@@ -838,6 +839,24 @@ registerSessionControl({
       : pstackModeInput === true;
     const images = await parseImageDataUrls(imageUrls);
     const parentSession = parentSessionId ? findSession(parentSessionId) : null;
+    // A session started by an Ask child that reads its parent's checkout (a
+    // request_review reviewer) never joins that checkout: it gets its own.
+    // Check the invoking session as well as the report-back parent, since a
+    // reviewer may name the author it reviews as the new session's parent.
+    const reviewerStarted = [
+      parentSession,
+      invokingSessionId ? findSession(invokingSessionId) : null,
+    ].some((session) =>
+      askChildReadsParentCheckout(
+        session,
+        session?.parentSessionId ? findSession(session.parentSessionId) : null,
+      ),
+    );
+    if (reviewerStarted && fork && fork.source.mode === "code")
+      throw new Error(
+        "A reviewer cannot fork a Code session: it would share the checkout under review",
+      );
+    const isolatedWorktree = isolatedWorktreeInput === true || reviewerStarted;
     // Pinned provider account: validated exactly like the web palette
     // (mismatched/unknown/foreign ids drop to the pool). A session created
     // from a fixed-subscription session (fork, child, or a standalone create
@@ -1090,6 +1109,10 @@ registerSessionControl({
         }
         const worktrees = await listWorktrees(repo.id);
         wtPath = worktrees.find((w) => w.branch === sessionBranch)?.path || "";
+        if (wtPath && reviewerStarted)
+          throw new Error(
+            `Branch ${sessionBranch} already has a checkout; a session a reviewer starts needs a new branch`,
+          );
         // `isolated` only says anything on a shared-checkout repo, where it
         // is the difference between this session getting a tree of its own
         // and joining every other session in the live main checkout.

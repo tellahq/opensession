@@ -56,6 +56,7 @@ import {
   isAdminOnlySection,
   pageOf,
   pageParts,
+  shownPage,
   scopeLabel,
   type SettingsSectionKey,
   type ToolSectionKey,
@@ -351,7 +352,7 @@ function SettingsPage({
   onOpenRepo: (id?: string) => void;
   children?: React.ReactNode;
 }) {
-  const page = pageOf(section);
+  const page = shownPage(section);
   const parts = pageParts(page);
   useEffect(() => {
     if (section === page) return;
@@ -602,7 +603,10 @@ export function Settings({
           {/* Tool sections fill the whole content area edge-to-edge (they
               carry their own layout and scrolling); settings panels keep the
               centered reading column, a card per group. */}
+          {/* Keyed by the page, so a new page opens at its top rather than
+              at the scroll the last one was left at. */}
           <div
+            key={shownPage(active)}
             data-settings-scroll
             className={cn(
               settingsContent(TOOL_SECTIONS.has(active)),
@@ -666,7 +670,7 @@ function MobileSettings({
   const shownSection = detail ?? lastSection;
   // The bar names the page; a part of it is a section title on the page.
   const shownLabel = SECTIONS.find(
-    (s) => shownSection && s.key === pageOf(shownSection),
+    (s) => shownSection && s.key === shownPage(shownSection),
   )?.label;
 
   return (

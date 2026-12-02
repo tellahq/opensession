@@ -151,12 +151,7 @@ export const appShellStyles = stylex.create({
     minHeight: 0,
     minWidth: 0,
     flex: 1,
-    overflow: {
-      default: "hidden",
-      // The lifted input slides out over the sidebar to sit under the
-      // viewer's middle (MediaLightboxGallery); the rest is under the scrim.
-      ":is(html[data-lightbox-composer] *)": "visible",
-    },
+    overflow: "hidden",
     borderLeftStyle: "solid",
     borderLeftColor: color.divider,
     borderLeftWidth: {
