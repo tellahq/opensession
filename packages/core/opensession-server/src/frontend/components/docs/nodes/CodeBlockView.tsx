@@ -10,11 +10,62 @@ import {
 } from "../../../lib/docs-editor/languages";
 import { renderDocsMermaid } from "../../../lib/docs-editor/mermaid";
 import { stringAttr } from "../../../lib/docs-editor/attrs";
-import { DOCS_CODE_BAR, DOCS_DIAGRAM } from "../../../lib/docs-classes";
+import * as stylex from "@stylexjs/stylex";
+import { docsScale, docsCodeMarker } from "../../../lib/docs.stylex";
 import { Button } from "../../../ui/button";
+import { sx } from "../../../ui/sx";
 import { Menu, MenuCheck } from "../../../ui/menu";
 import { toast } from "../../../ui/toast";
 import { IconCopy } from "../../icons";
+import {
+  color,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+} from "../../../ui/tokens.stylex";
+
+const styles = stylex.create({
+  block: { position: "relative" },
+  /** The language and copy controls over the code. */
+  bar: {
+    position: "absolute",
+    top: space.s6,
+    right: space.s6,
+    left: space.s6,
+    zIndex: 1,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s4,
+    // ui-audit-keep: the code's own chrome stays off the source until the block is hovered or focused, as in the chat's code blocks.
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", docsCodeMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+      ":focus-within": 1,
+    },
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  languageMenu: { maxHeight: docsScale.languageMenuMax },
+  /** A Mermaid diagram drawn under its source. */
+  diagram: {
+    marginTop: space.s8,
+    marginBottom: space.s20,
+    overflowX: "auto",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    padding: space.s16,
+  },
+  error: { fontSize: text.label, color: color.faint },
+});
 
 /**
  * A code block with its language picker and a copy button. A `mermaid`
@@ -50,8 +101,12 @@ export function CodeBlockView({
   }, [mermaid, source]);
 
   return (
-    <NodeViewWrapper className="docs-code-block group/code relative">
-      <div className={DOCS_CODE_BAR} contentEditable={false}>
+    <NodeViewWrapper
+      // `docs-code-block` is the hook styles/blocks/docs-editor.css styles
+      // the code well by.
+      {...sx([docsCodeMarker, styles.block], "docs-code-block")}
+    >
+      <div {...stylex.props(styles.bar)} contentEditable={false}>
         <Menu.Root>
           <Menu.Trigger
             render={
@@ -65,7 +120,7 @@ export function CodeBlockView({
               </Button>
             }
           />
-          <Menu.Popup align="start" className="max-h-80">
+          <Menu.Popup align="start" xstyle={styles.languageMenu}>
             {CODE_LANGUAGES.map((option) => (
               <Menu.Item
                 key={option.id ?? "plain"}
@@ -93,15 +148,16 @@ export function CodeBlockView({
         <NodeViewContent<"code"> as="code" />
       </pre>
       {mermaid && (svg || failed) && (
-        <div contentEditable={false} className={DOCS_DIAGRAM}>
+        <div contentEditable={false} {...stylex.props(styles.diagram)}>
           {svg ? (
             // Mermaid's own SVG output, rendered by lib/mermaid.ts.
+            // `md-mermaid` is the hook styles/base-markdown.css sizes it by.
             <div
               className="md-mermaid"
               dangerouslySetInnerHTML={{ __html: svg }}
             />
           ) : (
-            <p className="text-label text-faint">
+            <p {...stylex.props(styles.error)}>
               The diagram has an error. Check the source above.
             </p>
           )}

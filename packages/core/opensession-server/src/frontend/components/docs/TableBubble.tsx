@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { DOCS_TOOLBAR } from "../../lib/docs-classes";
+import * as stylex from "@stylexjs/stylex";
+import { docsStyles } from "../../lib/docs-styles";
 import { Button } from "../../ui/button";
 import { Menu, MENU_ICON } from "../../ui/menu";
 import { IconDotsHorizontal, IconPlus, IconTrash } from "../icons";
@@ -24,7 +25,7 @@ export function TableBubble({ editor }: { editor: Editor }) {
       shouldShow={({ editor: ed }) =>
         ed.isEditable && ed.isActive("table") && ed.state.selection.empty
       }
-      className={DOCS_TOOLBAR}
+      {...stylex.props(docsStyles.toolbar)}
     >
       <Button
         variant="ghost"

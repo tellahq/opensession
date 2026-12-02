@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useState, type DragEvent } from "react";
 import { z } from "zod";
 import {
@@ -22,18 +23,29 @@ import {
   type DocsTreeNode,
 } from "../../lib/docs-tree";
 import {
-  docsTreeRow,
-  DOCS_TREE_ACTION,
+  docsTreeRowStyles,
   DOCS_TREE_ADD,
   DOCS_TREE_CHEVRON,
+  DOCS_TREE_GLYPH_SWAPPED,
+  DOCS_TREE_OPTIONS,
 } from "../../lib/docs-tree-classes";
+import { docsScale, docsTreeRowMarker } from "../../lib/docs.stylex";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { useConfirm } from "../../ui/confirm";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { Menu, MENU_ICON } from "../../ui/menu";
 import { toast } from "../../ui/toast";
+import {
+  color,
+  corner,
+  leading,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import {
   IconArrowUpRight,
   IconChevronDown,
@@ -303,17 +315,18 @@ export function DocsTree({
       paddingLeft: `calc(var(--sidebar-icon-left, 12px) - var(--sidebar-nav-x, 0px) + ${depth * 16}px)`,
     };
     return (
-      <li key={entry.path} className="m-0 list-none p-0">
+      <li key={entry.path} {...stylex.props(styles.item)}>
         <div
-          className={cn(
-            "group/doc relative rounded-control",
-            dropTarget === entry.path && "bg-selected",
+          {...stylex.props(
+            styles.node,
+            dropTarget === entry.path && styles.dropTarget,
+            docsTreeRowMarker,
           )}
           {...dropProps(entry.path, node)}
         >
           {renaming === entry.path ? (
             <form
-              className="py-0.5"
+              {...stylex.props(styles.renameForm)}
               style={indent}
               onSubmit={(event) => {
                 event.preventDefault();
@@ -335,7 +348,7 @@ export function DocsTree({
           ) : (
             <ListRow
               variant="bare"
-              className={docsTreeRow(active)}
+              xstyle={docsTreeRowStyles(active)}
               style={indent}
               aria-current={active ? "page" : undefined}
               title={entry.title}
@@ -353,16 +366,16 @@ export function DocsTree({
                 else onOpen(space, entry.path);
               }}
             >
-              <span className="relative inline-flex size-5.5 shrink-0 items-center justify-center text-faint">
+              <span {...stylex.props(styles.glyphBox)}>
                 <span
-                  className={cn(
-                    "inline-flex",
+                  {...stylex.props(
+                    styles.glyph,
                     (hasChildren || entry.type === "folder") &&
-                      "group-hover/doc:invisible",
+                      DOCS_TREE_GLYPH_SWAPPED,
                   )}
                 >
                   {entry.icon ? (
-                    <span aria-hidden className="text-body leading-none">
+                    <span aria-hidden {...stylex.props(styles.emoji)}>
                       {entry.icon}
                     </span>
                   ) : entry.type === "folder" ? (
@@ -376,7 +389,7 @@ export function DocsTree({
                     role="button"
                     tabIndex={-1}
                     aria-label={isOpen ? "Collapse" : "Expand"}
-                    className={DOCS_TREE_CHEVRON}
+                    {...stylex.props(DOCS_TREE_CHEVRON)}
                     onClick={(event) => {
                       event.stopPropagation();
                       toggle(node.folder);
@@ -389,24 +402,25 @@ export function DocsTree({
                   </span>
                 )}
               </span>
-              <span className="min-w-0 flex-1 truncate">{entry.title}</span>
+              <span {...stylex.props(styles.title)}>{entry.title}</span>
             </ListRow>
           )}
           {renaming !== entry.path && (
-            <div className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center">
+            <div {...stylex.props(styles.actions)}>
               <Menu.Root>
-                <Menu.Trigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      icon={<IconDotsHorizontal size={20} />}
-                      aria-label={`${entry.title} options`}
-                      className={DOCS_TREE_ACTION}
-                    />
-                  }
-                />
-                <Menu.Popup align="start" className="min-w-menu-wide">
+                <span {...stylex.props(DOCS_TREE_OPTIONS)}>
+                  <Menu.Trigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        icon={<IconDotsHorizontal size={20} />}
+                        aria-label={`${entry.title} options`}
+                      />
+                    }
+                  />
+                </span>
+                <Menu.Popup align="start" xstyle={styles.menu}>
                   <Menu.Item onClick={() => void addInside(node)}>
                     <IconPlus size={20} className={MENU_ICON} />
                     {entry.type === "folder"
@@ -458,29 +472,30 @@ export function DocsTree({
                   </Menu.Item>
                 </Menu.Popup>
               </Menu.Root>
-              <Button
-                variant="ghost"
-                size="xs"
-                icon={<IconPlus size={20} />}
-                aria-label={
-                  entry.type === "folder"
-                    ? `New page in ${entry.title}`
-                    : `Add a page inside ${entry.title}`
-                }
-                className={DOCS_TREE_ADD}
-                onClick={() => void addInside(node)}
-              />
+              <span {...stylex.props(DOCS_TREE_ADD)}>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  icon={<IconPlus size={20} />}
+                  aria-label={
+                    entry.type === "folder"
+                      ? `New page in ${entry.title}`
+                      : `Add a page inside ${entry.title}`
+                  }
+                  onClick={() => void addInside(node)}
+                />
+              </span>
             </div>
           )}
         </div>
         {isOpen && hasChildren && (
-          <ul className="m-0 p-0">
+          <ul {...stylex.props(styles.list)}>
             {node.children.map((child) => renderNode(child, depth + 1))}
           </ul>
         )}
         {isOpen && !hasChildren && entry.type === "page" && (
           <div
-            className="py-1 text-meta text-faint"
+            {...stylex.props(styles.hint, styles.innerHint)}
             style={{
               paddingLeft: `calc(var(--sidebar-icon-left, 12px) - var(--sidebar-nav-x, 0px) + ${(depth + 1) * 16 + 30}px)`,
             }}
@@ -494,18 +509,15 @@ export function DocsTree({
 
   return (
     <div
-      className={cn(
-        "min-h-6 rounded-control",
-        dropTarget === "" && "bg-selected",
-      )}
+      {...stylex.props(styles.root, dropTarget === "" && styles.dropTarget)}
       {...dropProps("", null)}
     >
       {tree.length === 0 ? (
-        <div className="px-4 py-1.5 text-meta text-faint">
+        <div {...stylex.props(styles.hint, styles.emptyHint)}>
           {emptyHint ?? "No pages yet"}
         </div>
       ) : (
-        <ul className="m-0 flex flex-col gap-px p-0">
+        <ul {...stylex.props(styles.list, styles.rootList)}>
           {tree.map((node) => renderNode(node, 0))}
         </ul>
       )}
@@ -513,3 +525,60 @@ export function DocsTree({
     </div>
   );
 }
+
+const styles = stylex.create({
+  root: {
+    minHeight: space.s24,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+  },
+  list: { margin: 0, padding: 0 },
+  rootList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: stroke.hairline,
+  },
+  item: { margin: 0, padding: 0, listStyleType: "none" },
+  node: {
+    position: "relative",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+  },
+  dropTarget: { backgroundColor: color.selected },
+  renameForm: { paddingBlock: space.s2 },
+  glyphBox: {
+    position: "relative",
+    display: "inline-flex",
+    width: docsScale.glyph,
+    height: docsScale.glyph,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  glyph: { display: "inline-flex" },
+  emoji: { fontSize: text.body, lineHeight: leading.none },
+  title: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  actions: {
+    position: "absolute",
+    top: "50%",
+    right: space.s4,
+    display: "flex",
+    translate: "0 -50%",
+    alignItems: "center",
+  },
+  menu: { minWidth: docsScale.menuWide },
+  hint: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  innerHint: { paddingBlock: space.s4 },
+  emptyHint: { paddingInline: space.s16, paddingBlock: space.s6 },
+});

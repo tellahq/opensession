@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { color } from "../ui/tokens.stylex";
+import { classString } from "../ui/sx";
 import type { PrCheck } from "./types";
 
 export type CheckVisual =
@@ -42,15 +45,28 @@ export function checkStatusMeta(check: PrCheck): CheckStatusMeta {
   }
 }
 
-export function checkToneClass(kind: CheckVisual): string {
+const checkTone = stylex.create({
+  success: { color: color.green },
+  failure: { color: color.red },
+  pending: { color: color.yellow },
+  neutral: { color: color.dim },
+});
+
+/** A check's ink, for `stylex.props`. */
+export function checkToneStyle(kind: CheckVisual) {
   switch (kind) {
     case "success":
-      return "text-green";
+      return checkTone.success;
     case "failure":
-      return "text-red";
+      return checkTone.failure;
     case "pending":
-      return "text-yellow";
+      return checkTone.pending;
     default:
-      return "text-dim";
+      return checkTone.neutral;
   }
+}
+
+/** The same ink as a class string, for a caller that still composes them. */
+export function checkToneClass(kind: CheckVisual): string {
+  return classString(checkToneStyle(kind));
 }

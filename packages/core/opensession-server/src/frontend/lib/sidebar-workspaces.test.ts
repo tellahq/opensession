@@ -7,7 +7,6 @@ import {
   sessionSharesSelectedSidebarGroup,
   sidebarWorkspaceIdForSession,
   spawnedSessionBelongsInSidebar,
-  workerTreeOrder,
   workspaceMainSession,
   workspaceRowOwnsSelection,
   workspaceRowOwnsSession,
@@ -339,34 +338,6 @@ describe("subagentsForWorkspace", () => {
       "ws-1",
     );
     expect(rows.map(({ session }) => session.id)).toEqual(["child"]);
-  });
-});
-
-describe("workerTreeOrder", () => {
-  test("puts each worker's own workers right after it, siblings oldest first", () => {
-    const sessions = [
-      session("root", { workspaceId: "ws" }),
-      session("a", {
-        parentSessionId: "root",
-        createdAt: "2026-08-18T10:00:01Z",
-      }),
-      session("b", {
-        parentSessionId: "root",
-        createdAt: "2026-08-18T10:00:02Z",
-      }),
-      session("a1", {
-        parentSessionId: "a",
-        createdAt: "2026-08-18T10:00:03Z",
-      }),
-    ];
-    const ordered = workerTreeOrder(
-      subagentsByWorkspace(sessions).get("ws") ?? [],
-    );
-    expect(ordered.map(({ session, depth }) => [session.id, depth])).toEqual([
-      ["a", 1],
-      ["a1", 2],
-      ["b", 1],
-    ]);
   });
 });
 

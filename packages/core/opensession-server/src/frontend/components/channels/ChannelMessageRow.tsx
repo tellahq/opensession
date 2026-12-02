@@ -8,11 +8,40 @@ import type {
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
 import { openLightbox } from "../../lib/media-lightbox";
-import { messageTime, replySummary, timeAgo } from "../../lib/channel-messages";
+import {
+  fullDate,
+  messageTime,
+  reactionLook,
+  replySummary,
+  timeAgo,
+  type ReactionLook,
+} from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString, sx } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  layer,
+  shadow,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import {
+  channelMessageMarker,
+  channelScale,
+  repliesMarker,
+} from "../../lib/channels.stylex";
 import { ListRow } from "../../ui/list-row";
 import { ReactionChip } from "../../ui/reaction-chip";
 import { ContextMenu, MENU_ICON, Menu } from "../../ui/menu";
@@ -38,12 +67,21 @@ import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
 import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
+import { emojiByChar } from "../../lib/emoji";
+import {
+  noteEmojiUse,
+  useEmojiHistory,
+  useSkinTone,
+} from "../../lib/emoji-frequent-pref";
+import { withSkinTone } from "../../lib/emoji-skin";
+import { frequentEmoji, parseHistory } from "../../lib/emoji-frequent";
+import { useCustomEmoji } from "../../lib/custom-emoji";
+import type { EmojiEntry } from "../../lib/emoji";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
 
 const JUMP_GLYPH = <IconArrowRight size={22} />;
-const PINNED_GLYPH = <IconPin size={14} dense className="text-yellow" />;
 /** Slack's quick reactions, first in a message's long-press menu. */
 const QUICK_REACTIONS: ReadonlyArray<readonly [name: string, char: string]> = [
   ["+1", "\u{1F44D}"],
@@ -54,6 +92,38 @@ const QUICK_REACTIONS: ReadonlyArray<readonly [name: string, char: string]> = [
   ["white_check_mark", "\u2705"],
 ];
 
+/** Slack's hover bar: your three most used emoji, one click each. */
+function HoverReactions({
+  onReact,
+}: {
+  onReact: (name: string, look?: ReactionLook) => void;
+}) {
+  const history = useEmojiHistory();
+  const custom = useCustomEmoji();
+  const tone = useSkinTone();
+  const pick = (entry: EmojiEntry) => {
+    noteEmojiUse(entry);
+    const toned = withSkinTone(entry, tone);
+    onReact(toned.name, reactionLook(toned));
+  };
+  return frequentEmoji(parseHistory(history), 3, custom).map((entry) => (
+    <Tooltip key={entry.name} label={`:${withSkinTone(entry, tone).name}:`}>
+      <ListRow
+        variant="bare"
+        aria-label={`React with :${entry.name}:`}
+        xstyle={[styles.hoverReaction, focusStyles.ringInset]}
+        onClick={() => pick(entry)}
+      >
+        {entry.url ? (
+          <img src={entry.url} alt="" {...stylex.props(styles.customEmoji)} />
+        ) : (
+          withSkinTone(entry, tone).char
+        )}
+      </ListRow>
+    </Tooltip>
+  ));
+}
+
 function Reactions({
   reactions,
   onToggle,
@@ -61,10 +131,10 @@ function Reactions({
 }: {
   reactions: MessageReaction[];
   onToggle?: (reaction: MessageReaction) => void;
-  onAdd?: (name: string, emoji?: string) => void;
+  onAdd?: (name: string, look?: ReactionLook) => void;
 }) {
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-1">
+    <div {...stylex.props(styles.reactions)}>
       {reactions.map((r) => (
         <ReactionChip
           key={r.name}
@@ -76,7 +146,7 @@ function Reactions({
           count={r.count}
           glyph={
             r.url ? (
-              <img src={r.url} alt="" className="size-4" />
+              <img src={r.url} alt="" {...stylex.props(styles.customEmoji)} />
             ) : (
               r.emoji || `:${r.name}:`
             )
@@ -89,12 +159,12 @@ function Reactions({
         <EmojiPicker
           side="bottom"
           align="start"
-          onPick={(entry) => onAdd(entry.name, entry.char)}
+          onPick={(entry) => onAdd(entry.name, reactionLook(entry))}
           trigger={
             <ListRow
               aria-label="Add reaction"
-              // ui-audit-keep: Slack's add-reaction pill; always shown on touch.
-              className="inline-flex h-6 min-h-0 w-auto items-center rounded-full border border-transparent bg-hover px-2 py-0 text-dim phone:h-8 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:border-line-strong [@media(hover:none)]:opacity-100"
+              variant="bare"
+              xstyle={[styles.addReaction, focusStyles.ringInset]}
             >
               <IconReactionAdd size={20} />
             </ListRow>
@@ -121,8 +191,8 @@ function MessageVideo({
     file.width && file.height ? file.width / file.height : 16 / 9,
   );
   return (
-    <div className="flex flex-col gap-1">
-      <span className="truncate text-meta text-faint">{file.name}</span>
+    <div {...stylex.props(styles.file)}>
+      <span {...stylex.props(styles.fileName)}>{file.name}</span>
       <VideoPlayer
         src={fileSrc(video)}
         poster={file.thumb ? fileSrc(file.thumb) : undefined}
@@ -138,7 +208,14 @@ function MessageVideo({
   );
 }
 
-function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
+function Files({
+  files,
+  onOpenImage,
+}: {
+  files: NonNullable<ChannelMessage["files"]>;
+  /** Opens the image viewer at the nth image; else the app's lightbox. */
+  onOpenImage?: (index: number) => void;
+}) {
   // The message's images, browsed together in the app's lightbox.
   const images = files.flatMap((file) =>
     !file.video && file.thumb
@@ -157,30 +234,28 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
       return;
     event.preventDefault();
     const src = fileSrc(file.full ?? file.thumb ?? "");
-    openLightbox(
-      images,
-      Math.max(
-        0,
-        images.findIndex((image) => image.src === src),
-      ),
-      event.currentTarget.querySelector("img"),
+    const index = Math.max(
+      0,
+      images.findIndex((image) => image.src === src),
     );
+    if (onOpenImage) onOpenImage(index);
+    else openLightbox(images, index, event.currentTarget.querySelector("img"));
   };
   return (
-    <div className="mt-1 flex flex-col gap-1">
+    <div {...stylex.props(styles.files)}>
       {files.map((file, index) =>
         file.video ? (
           <MessageVideo key={index} file={file} video={file.video} />
         ) : file.thumb ? (
-          <div key={index} className="flex flex-col gap-1">
-            <span className="truncate text-meta text-faint">{file.name}</span>
+          <div key={index} {...stylex.props(styles.file)}>
+            <span {...stylex.props(styles.fileName)}>{file.name}</span>
             <a
               href={file.permalink}
               target="_blank"
               rel="noreferrer"
               aria-label={`Open ${file.name}`}
               onClick={(event) => openImage(event, file)}
-              className="block w-fit max-w-[min(100%,480px)] cursor-zoom-in overflow-hidden rounded-lg border border-line"
+              {...stylex.props(styles.picture)}
             >
               <img
                 src={fileSrc(file.thumb)}
@@ -188,7 +263,7 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
                 loading="lazy"
                 width={file.width}
                 height={file.height}
-                className="block h-auto max-h-90 w-auto max-w-full object-contain"
+                {...stylex.props(styles.pictureImage)}
               />
             </a>
           </div>
@@ -234,7 +309,7 @@ function MessageEditor({
   }, [source]);
   if (!initial) return null;
   return (
-    <div ref={box} className="mt-1 mb-1">
+    <div ref={box} {...stylex.props(styles.editor)}>
       <ChannelComposer
         placeholder="Edit message"
         disabled={false}
@@ -284,6 +359,7 @@ export function ChannelMessageRow({
   onPin,
   onRemind,
   onJump,
+  onOpenImage,
   inThread = false,
   highlight = false,
   className,
@@ -292,9 +368,11 @@ export function ChannelMessageRow({
   channelId: string;
   head: boolean;
   /** Absent without a Slack grant: reading only. */
-  onReact?: (name: string, emoji?: string) => void;
+  onReact?: (name: string, look?: ReactionLook) => void;
   /** Absent inside a thread. */
   onOpenThread?: () => void;
+  /** Opens one of its images in the image viewer. */
+  onOpenImage?: (index: number) => void;
   threadOpen?: boolean;
   /** The person's own message is open in the editor. */
   editing?: boolean;
@@ -322,6 +400,7 @@ export function ChannelMessageRow({
   className?: string;
 }) {
   const replies = message.replyCount ?? 0;
+  const tone = useSkinTone();
   // A person (not an app) opens their profile card from their name or face.
   const person =
     !message.isBot && message.userId && /^[UW][A-Z0-9]+$/.test(message.userId)
@@ -424,32 +503,50 @@ export function ChannelMessageRow({
             tabIndex={-1}
             data-ts={message.ts}
             aria-busy={message.pending || undefined}
-            className={cn(
-              "group relative flex gap-2 px-5 outline-none transition-colors duration-long [-webkit-touch-callout:none] hover:bg-hover focus-within:bg-hover [@media(hover:none)]:select-none",
-              head ? "mt-1 pt-2 pb-1" : "py-0.5",
-              (threadOpen || editing || highlight) &&
-                "bg-yellow-soft hover:bg-yellow-soft",
-              message.pending && "opacity-60",
+            // Option+click marks the conversation unread from here, as in
+            // Slack; a click on a link or control inside keeps its own job.
+            onClickCapture={(event) => {
+              if (!event.altKey || !onMarkUnread || message.pending) return;
+              if (
+                event.target instanceof Element &&
+                event.target.closest("a,button,[role=button],input,textarea")
+              )
+                return;
+              event.preventDefault();
+              event.stopPropagation();
+              onMarkUnread();
+            }}
+            {...sx(
+              [
+                styles.row,
+                channelMessageMarker,
+                head ? styles.rowHead : styles.rowFollow,
+                (threadOpen || editing || highlight) && styles.rowLit,
+                message.pending && styles.rowPending,
+              ],
               className,
             )}
           />
         }
       >
-        <div className="w-9 shrink-0">
+        <div {...stylex.props(styles.gutter)}>
           {head && person ? (
             <PersonPopover
               userId={person}
               name={message.userName}
               avatarUrl={message.avatarUrl}
               trigger={
-                <ListRow className="mt-0.5 min-h-0 w-auto rounded-md p-0 hover:opacity-90" />
+                <ListRow
+                  variant="bare"
+                  xstyle={[styles.avatarButton, focusStyles.ringInset]}
+                />
               }
             >
               <UserAvatar
                 name={message.userName}
                 image={message.avatarUrl}
                 size={36}
-                className="rounded-md"
+                style={{ borderRadius: radius.md }}
               />
             </PersonPopover>
           ) : head ? (
@@ -457,67 +554,78 @@ export function ChannelMessageRow({
               name={message.userName}
               image={message.avatarUrl}
               size={36}
-              className="mt-0.5 rounded-md"
+              xstyle={styles.avatar}
+              style={{ borderRadius: radius.md }}
             />
           ) : (
-            <span
-              // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
-              className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
-            >
-              {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
-            </span>
+            <Tooltip label={fullDate(message.ts)}>
+              <span {...stylex.props(styles.gutterTime)}>
+                {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
+              </span>
+            </Tooltip>
           )}
         </div>
-        <div className="min-w-0 flex-1">
+        <div {...stylex.props(styles.body)}>
           {head && (
-            <div className="flex items-baseline gap-2">
+            <div {...stylex.props(styles.head)}>
               {person ? (
                 <PersonPopover
                   userId={person}
                   name={message.userName}
                   avatarUrl={message.avatarUrl}
                   trigger={
-                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-semibold text-fg hover:underline" />
+                    <ListRow
+                      variant="bare"
+                      xstyle={[
+                        styles.inlineButton,
+                        styles.author,
+                        focusStyles.ringInset,
+                      ]}
+                    />
                   }
                 >
                   {message.userName}
                 </PersonPopover>
               ) : (
-                <span className="select-text text-body leading-body font-semibold text-fg">
+                <span {...stylex.props(styles.authorText)}>
                   {message.userName}
                 </span>
               )}
-              {message.isBot && (
-                <span className="rounded-sm bg-hover px-1 text-meta font-medium text-dim">
-                  App
-                </span>
-              )}
+              {message.isBot && <span {...stylex.props(styles.app)}>App</span>}
               {onJump ? (
                 // Slack opens a result from its time, as a link to it.
                 <ListRow
                   onClick={onJump}
-                  className="min-h-0 w-auto p-0 text-meta text-faint tabular-nums hover:text-link hover:underline"
+                  variant="bare"
+                  xstyle={[
+                    styles.inlineButton,
+                    styles.time,
+                    styles.jumpTime,
+                    focusStyles.ringInset,
+                  ]}
                 >
                   {messageTime(message.ts)}
                 </ListRow>
               ) : (
-                <span className="text-meta text-faint tabular-nums">
-                  {messageTime(message.ts)}
-                </span>
+                <Tooltip label={fullDate(message.ts)}>
+                  <span {...stylex.props(styles.time)}>
+                    {messageTime(message.ts)}
+                  </span>
+                </Tooltip>
               )}
             </div>
           )}
           {message.pinned && (
-            <div className="flex items-center gap-1 text-meta text-faint">
+            <div {...stylex.props(styles.pinned)}>
               {PINNED_GLYPH}
               Pinned
             </div>
           )}
           {inThread && (
-            <div className="text-meta text-faint">Replied in a thread</div>
+            <div {...stylex.props(styles.note)}>Replied in a thread</div>
           )}
           {message.broadcast && (
-            <div className="text-meta text-faint">Replied to a thread</div>
+            <div {...stylex.props(styles.note)}>Replied to a thread</div>
           )}
           {editing && onSaveEdit && onCancelEdit ? (
             <MessageEditor
@@ -531,64 +639,61 @@ export function ChannelMessageRow({
                 <SlackText text={message.text} rich={message.rich} />
               )}
               {message.edited && (
-                <span className="text-meta text-faint">(edited)</span>
+                <span {...stylex.props(styles.note)}>(edited)</span>
               )}
             </>
           )}
           {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
-          {!!message.files?.length && <Files files={message.files} />}
+          {!!message.files?.length && (
+            <Files files={message.files} onOpenImage={onOpenImage} />
+          )}
           {!!message.attachments?.length && (
             <RichAttachments attachments={message.attachments} />
           )}
           {!!message.reactions?.length && (
             <Reactions
               reactions={message.reactions}
-              onToggle={onReact && ((r) => onReact(r.name, r.emoji))}
+              onToggle={onReact && ((r) => onReact(r.name, r))}
               onAdd={onReact}
             />
           )}
           {onOpenThread && replies > 0 && (
             <ListRow
               onClick={onOpenThread}
-              className="group/replies mt-1 -ml-1 w-full max-w-150 items-center gap-2 border border-transparent px-1 py-1 text-label hover:border-line"
+              variant="bare"
+              xstyle={[styles.replies, repliesMarker, focusStyles.ringInset]}
             >
               {!!message.replyUsers?.length && (
-                <span className="flex gap-1" aria-hidden>
+                <span {...stylex.props(styles.replyFaces)} aria-hidden>
                   {message.replyUsers.map((user, index) => (
                     <UserAvatar
                       key={index}
                       name={user.name}
                       image={user.avatarUrl}
                       size={24}
-                      className="rounded-md"
+                      style={{ borderRadius: radius.md }}
                     />
                   ))}
                 </span>
               )}
-              <span className="font-bold text-link">
+              <span {...stylex.props(styles.replyCount)}>
                 {replySummary(message)}
               </span>
               {message.latestReply && (
-                <span className="truncate text-faint group-hover/replies:hidden">
+                <span {...stylex.props(styles.replyLast)}>
                   Last reply {timeAgo(message.latestReply)}
                 </span>
               )}
-              <span className="hidden truncate text-faint group-hover/replies:inline">
-                View thread
-              </span>
+              <span {...stylex.props(styles.replyView)}>View thread</span>
             </ListRow>
           )}
         </div>
         {!editing && !message.pending && (
           <div
-            className={cn(
-              // The floating popup's paper and ring, so a tinted theme tints
-              // it the way it tints menus.
-              "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg bg-popup-glass p-1 [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-sm",
-              // Hidden bars take no taps, or they would cover the text above.
-              // ui-audit-keep: Slack's message hover bar; touch opens the same actions with a long press.
-              "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100",
-            )}
+            // The floating popup's paper and ring, so a tinted theme tints it
+            // the way it tints menus. Hidden bars take no taps, or they would
+            // cover the text above.
+            {...stylex.props(styles.actionBar)}
           >
             {onJump && (
               <Tooltip
@@ -605,11 +710,12 @@ export function ChannelMessageRow({
                 />
               </Tooltip>
             )}
+            {onReact && <HoverReactions onReact={onReact} />}
             {onReact && (
               <EmojiPicker
                 side="bottom"
                 tooltip="Add reaction…"
-                onPick={(entry) => onReact(entry.name, entry.char)}
+                onPick={(entry) => onReact(entry.name, reactionLook(entry))}
                 trigger={
                   <Button
                     variant="ghost"
@@ -660,17 +766,27 @@ export function ChannelMessageRow({
       </ContextMenu.Trigger>
       <ContextMenu.Popup>
         {onReact && (
-          <ContextMenu.Group className="flex justify-between">
-            {QUICK_REACTIONS.map(([name, char]) => (
-              <ContextMenu.Item
-                key={name}
-                aria-label={`React with :${name}:`}
-                onClick={() => onReact(name, char)}
-                className="size-8 justify-center p-0 text-item-title phone:size-11 phone:text-section-title"
-              >
-                {char}
-              </ContextMenu.Item>
-            ))}
+          <ContextMenu.Group className={classString(styles.quickReactions)}>
+            {QUICK_REACTIONS.map(([base, plain]) => {
+              const { name, char } = withSkinTone(
+                { name: base, char: plain },
+                tone,
+              );
+              return (
+                <ContextMenu.Item
+                  key={base}
+                  aria-label={`React with :${name}:`}
+                  onClick={() => {
+                    onReact(name, { emoji: char });
+                    const entry = emojiByChar(plain);
+                    if (entry) noteEmojiUse(entry);
+                  }}
+                  xstyle={styles.quickReaction}
+                >
+                  {char}
+                </ContextMenu.Item>
+              );
+            })}
           </ContextMenu.Group>
         )}
         {onReact && <ContextMenu.Separator />}
@@ -685,3 +801,338 @@ export function ChannelMessageRow({
     </ContextMenu.Root>
   );
 }
+
+// The message row's hover and focus reveal its gutter time, the add-
+// reaction pill and the action bar (a touch screen shows the pill and uses a
+// long press for the rest), through `channelMessageMarker`.
+const styles = stylex.create({
+  pinned: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  pinnedGlyph: { color: color.yellow },
+  reactions: {
+    marginTop: space.s6,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  customEmoji: { width: space.s16, height: space.s16 },
+  /** Slack's trailing pill: one more reaction, as tall as the chips. */
+  addReaction: {
+    display: "inline-flex",
+    height: { default: space.s24, [media.phone]: controlHeight.md },
+    width: "auto",
+    alignItems: "center",
+    borderRadius: radius.pill,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: {
+      default: color.transparent,
+      ":hover": { default: color.transparent, [media.hover]: color.lineStrong },
+    },
+    backgroundColor: color.hover,
+    paddingInline: space.s8,
+    paddingBlock: 0,
+    color: color.dim,
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    // ui-audit-keep: Slack's add-reaction pill waits for the message hover; touch always shows it.
+    opacity: {
+      default: 0,
+      [media.touch]: 1,
+      [stylex.when.ancestor(":focus-within", channelMessageMarker)]: 1,
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+    },
+  },
+  file: { display: "flex", flexDirection: "column", gap: space.s4 },
+  fileName: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  files: {
+    marginTop: space.s4,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+  },
+  picture: {
+    display: "block",
+    cursor: "zoom-in",
+    width: "fit-content",
+    maxWidth: channelScale.pictureMaxWidth,
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+  },
+  pictureImage: {
+    display: "block",
+    height: "auto",
+    maxHeight: channelScale.pictureMaxHeight,
+    width: "auto",
+    maxWidth: "100%",
+    objectFit: "contain",
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  editor: { marginTop: space.s4, marginBottom: space.s4 },
+  row: {
+    position: "relative",
+    display: "flex",
+    gap: space.s8,
+    paddingInline: space.s20,
+    outline: "none",
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.long,
+    transitionTimingFunction: motion.ease,
+    WebkitTouchCallout: "none",
+    userSelect: { default: null, [media.touch]: "none" },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":focus-within": color.hover,
+    },
+  },
+  rowHead: {
+    marginTop: space.s4,
+    paddingTop: space.s8,
+    paddingBottom: space.s4,
+  },
+  rowFollow: { paddingBlock: space.s2 },
+  /** The message a thread, an edit or a jump is about. */
+  rowLit: {
+    backgroundColor: {
+      default: color.yellowSoft,
+      ":hover": { default: color.yellowSoft, [media.hover]: color.yellowSoft },
+      ":focus-within": color.hover,
+    },
+  },
+  rowPending: { opacity: channelScale.pendingOpacity },
+  gutter: { width: controlHeight.lg, flexShrink: 0 },
+  avatarButton: {
+    marginTop: space.s2,
+    display: "flex",
+    width: "auto",
+    minWidth: 0,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    padding: 0,
+    opacity: {
+      default: null,
+      ":hover": { default: null, [media.hover]: channelScale.avatarHover },
+    },
+  },
+  avatar: { marginTop: space.s2 },
+  /** Slack's gutter time, beside the hovered follow-up message. */
+  gutterTime: {
+    // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
+    visibility: {
+      default: "hidden",
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: "hidden",
+        [media.hover]: "visible",
+      },
+    },
+    display: "block",
+    textAlign: "right",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.box22,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  body: { minWidth: 0, flex: "1 1 0%" },
+  head: { display: "flex", alignItems: "baseline", gap: space.s8 },
+  /** A name or a time that is a control: the words alone. */
+  inlineButton: {
+    display: "flex",
+    width: "auto",
+    minWidth: 0,
+    alignItems: "flex-start",
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    padding: 0,
+    textDecoration: {
+      default: null,
+      ":hover": { default: null, [media.hover]: "underline" },
+    },
+  },
+  author: {
+    fontSize: text.body,
+    lineHeight: leading.body,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  authorText: {
+    userSelect: "text",
+    fontSize: text.body,
+    lineHeight: leading.body,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  app: {
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+    paddingInline: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  time: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  jumpTime: {
+    color: {
+      default: color.faint,
+      ":hover": { default: color.faint, [media.hover]: color.link },
+    },
+  },
+  note: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  /** "3 replies": faces, the count, then when; "View thread" under the
+   *  pointer. */
+  replies: {
+    marginTop: space.s4,
+    marginLeft: `calc(-1 * ${space.s4})`,
+    display: "flex",
+    width: "100%",
+    maxWidth: channelScale.repliesMaxWidth,
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: {
+      default: color.transparent,
+      ":hover": { default: color.transparent, [media.hover]: color.line },
+    },
+    padding: space.s4,
+    fontSize: text.label,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  replyFaces: { display: "flex", gap: space.s4 },
+  replyCount: { fontWeight: weight.bold, color: color.link },
+  replyLast: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.faint,
+    display: {
+      default: null,
+      [stylex.when.ancestor(":hover", repliesMarker)]: {
+        default: null,
+        [media.hover]: "none",
+      },
+    },
+  },
+  replyView: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.faint,
+    display: {
+      default: "none",
+      [stylex.when.ancestor(":hover", repliesMarker)]: {
+        default: "none",
+        [media.hover]: "inline",
+      },
+    },
+  },
+  /** Slack's action bar over the message's top right corner. */
+  actionBar: {
+    position: "absolute",
+    top: `calc(-1 * ${space.s20})`,
+    right: space.s20,
+    zIndex: layer.sticky,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popupGlass,
+    backdropFilter: "var(--popup-blur)",
+    "--smooth-ring-color": color.floatingRing,
+    boxShadow: shadow.ringSm,
+    padding: space.s4,
+    pointerEvents: {
+      default: "none",
+      ":has([data-popup-open])": "auto",
+      [stylex.when.ancestor(":focus-within", channelMessageMarker)]: "auto",
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: "none",
+        [media.hover]: "auto",
+      },
+    },
+    // ui-audit-keep: Slack's message action bar floats over the row on hover or focus.
+    opacity: {
+      default: 0,
+      ":has([data-popup-open])": 1,
+      [stylex.when.ancestor(":focus-within", channelMessageMarker)]: 1,
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+    },
+  },
+  quickReactions: { display: "flex", justifyContent: "space-between" },
+  /** An emoji in the hover bar, square like the buttons beside it. */
+  hoverReaction: {
+    display: "inline-flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    fontSize: text.itemTitle,
+  },
+  /** A quick reaction: a square glyph, larger on a phone. Passed as the
+   *  menu item's xstyle, so it wins over the row's own padding and type. */
+  quickReaction: {
+    width: { default: controlHeight.md, [media.phone]: controlHeight.touch },
+    height: { default: controlHeight.md, [media.phone]: controlHeight.touch },
+    justifyContent: "center",
+    paddingInline: 0,
+    paddingBlock: 0,
+    fontSize: { default: text.itemTitle, [media.phone]: text.sectionTitle },
+  },
+});
+
+const PINNED_GLYPH = (
+  <IconPin size={14} dense className={classString(styles.pinnedGlyph)} />
+);

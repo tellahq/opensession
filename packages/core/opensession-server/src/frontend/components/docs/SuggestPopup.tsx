@@ -7,7 +7,74 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { SuggestionStore } from "../../lib/docs-editor/suggestion";
-import { DOCS_SUGGEST_POPUP, docsSuggestRow } from "../../lib/docs-classes";
+import * as stylex from "@stylexjs/stylex";
+import { docsScale } from "../../lib/docs.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  layer,
+  media,
+  radius,
+  shadow,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+
+const styles = stylex.create({
+  popup: {
+    position: "fixed",
+    zIndex: layer.inlineFloat,
+    display: "flex",
+    width: docsScale.suggestWidth,
+    maxWidth: docsScale.suggestMaxWidth,
+    flexDirection: "column",
+    overflow: "hidden",
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popupGlass,
+    backdropFilter: "var(--popup-blur)",
+    "--smooth-ring-color": color.popupRing,
+    boxShadow: shadow.ringMd,
+  },
+  list: {
+    maxHeight: docsScale.suggestListMax,
+    overflowY: "auto",
+    padding: space.s4,
+  },
+  empty: {
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  // The first heading sits closer to the popup's top edge.
+  heading: {
+    paddingInline: space.s8,
+    paddingTop: { default: space.s8, ":first-child": space.s4 },
+    paddingBottom: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  row: {
+    display: "flex",
+    width: "100%",
+    minHeight: {
+      default: controlHeight.xl,
+      [media.phone]: controlHeight.touch,
+    },
+    alignItems: "center",
+    gap: space.s12,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    textAlign: "left",
+  },
+  rowActive: { backgroundColor: color.hover },
+});
 
 /**
  * The popup a suggestion (`/`, `[[`) shows under the caret. Rows come from
@@ -65,7 +132,7 @@ export function SuggestPopup<T>({
       ref={popup}
       role="listbox"
       aria-label={label}
-      className={DOCS_SUGGEST_POPUP}
+      {...stylex.props(styles.popup)}
       style={
         place
           ? { left: place.left, top: place.top }
@@ -73,9 +140,9 @@ export function SuggestPopup<T>({
       }
       onMouseDown={(event) => event.preventDefault()}
     >
-      <div className="max-h-[min(360px,50vh)] overflow-y-auto p-1">
+      <div {...stylex.props(styles.list)}>
         {state.items.length === 0 && (
-          <div className="px-3 py-2 text-label text-faint">{empty}</div>
+          <div {...stylex.props(styles.empty)}>{empty}</div>
         )}
         {state.items.map((item, index) => {
           const group = groupOf?.(item) ?? null;
@@ -85,15 +152,16 @@ export function SuggestPopup<T>({
           return (
             <div key={index}>
               {heading && (
-                <div className="px-2 pt-2 pb-1 text-meta font-medium text-faint first:pt-1">
-                  {heading}
-                </div>
+                <div {...stylex.props(styles.heading)}>{heading}</div>
               )}
               <div
                 role="option"
                 aria-selected={index === state.index}
                 data-index={index}
-                className={docsSuggestRow(index === state.index)}
+                {...stylex.props(
+                  styles.row,
+                  index === state.index && styles.rowActive,
+                )}
                 onMouseMove={() =>
                   index !== state.index && store.set({ index })
                 }

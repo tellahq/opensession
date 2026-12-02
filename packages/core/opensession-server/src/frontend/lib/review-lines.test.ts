@@ -50,9 +50,9 @@ test("a member's own verdict still shows beside the team", () => {
     ],
   };
   const lines = reviewLines(pr, null, ["ada", "grace"], [team]);
-  expect(lines.map((line) => line.state)).toEqual([
-    "Awaiting review",
-    "Approved",
+  expect(lines.map((line) => [line.state, line.tone])).toEqual([
+    ["Awaiting review", "dim"],
+    ["Approved", "green"],
   ]);
 });
 

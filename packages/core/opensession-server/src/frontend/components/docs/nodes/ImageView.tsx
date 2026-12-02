@@ -2,10 +2,69 @@ import { numberAttr, stringAttr } from "../../../lib/docs-editor/attrs";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { useRef, useState } from "react";
 import { docAssetUrl, useDocContext } from "../../../lib/docs-editor/context";
-import { DOCS_IMAGE, DOCS_IMAGE_HANDLE } from "../../../lib/docs-classes";
-import { cn } from "../../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { docsScale, docsImageMarker } from "../../../lib/docs.stylex";
+import { sx } from "../../../ui/sx";
+import {
+  color,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+} from "../../../ui/tokens.stylex";
 
 const MIN_WIDTH = 80;
+
+const styles = stylex.create({
+  /** The image's frame: centred, sized by its width attribute. */
+  frame: { position: "relative", marginInline: "auto", maxWidth: "100%" },
+  missing: {
+    display: "flex",
+    minHeight: docsScale.imageMissingMinHeight,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    paddingInline: space.s16,
+    paddingBlock: space.s24,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  image: {
+    display: "block",
+    height: "auto",
+    width: "100%",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+  },
+  /** The grab bars on the image's sides. */
+  handle: {
+    position: "absolute",
+    top: docsScale.imageHandleTop,
+    height: space.s48,
+    width: space.s6,
+    translate: docsScale.imageHandleCenter,
+    cursor: "ew-resize",
+    borderRadius: radius.pill,
+    backgroundColor: docsScale.imageHandleInk,
+    // ui-audit-keep: resize bars are a pointer affordance on top of the image; touch keeps the image's default width.
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", docsImageMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+    },
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  handleLeft: { left: space.s8 },
+  handleRight: { right: space.s8 },
+});
 
 /**
  * An image block: drawn from the page's folder, with handles on both sides
@@ -53,16 +112,19 @@ export function ImageView({
   };
 
   return (
+    // `docs-image-block` and `docs-node-selected` are hooks for
+    // styles/blocks/docs-editor.css (block spacing, the selection ring).
     <NodeViewWrapper className="docs-image-block" data-drag-handle="">
       <div
         ref={frame}
-        className={cn(DOCS_IMAGE, selected && "docs-node-selected")}
-        style={width ? { width: `${width}px` } : undefined}
+        {...sx(
+          [docsImageMarker, styles.frame],
+          selected ? "docs-node-selected" : undefined,
+          width ? { width: `${width}px` } : undefined,
+        )}
       >
         {failed ? (
-          <div className="flex min-h-24 items-center justify-center rounded-lg bg-panel px-4 py-6 text-label text-faint">
-            Image not found: {src}
-          </div>
+          <div {...stylex.props(styles.missing)}>Image not found: {src}</div>
         ) : (
           <img
             src={url}
@@ -70,19 +132,19 @@ export function ImageView({
             title={node.attrs.title ? String(node.attrs.title) : undefined}
             draggable={false}
             onError={() => setFailed(true)}
-            className="block h-auto w-full rounded-lg"
+            {...stylex.props(styles.image)}
           />
         )}
         {editor.isEditable && !failed && (
           <>
             <span
               aria-hidden
-              className={cn(DOCS_IMAGE_HANDLE, "left-2")}
+              {...stylex.props(styles.handle, styles.handleLeft)}
               onPointerDown={(event) => startResize(event, "left")}
             />
             <span
               aria-hidden
-              className={cn(DOCS_IMAGE_HANDLE, "right-2")}
+              {...stylex.props(styles.handle, styles.handleRight)}
               onPointerDown={(event) => startResize(event, "right")}
             />
           </>

@@ -1,4 +1,6 @@
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { prScale } from "../../lib/prs.stylex";
+import { color, geometry, space } from "../../ui/tokens.stylex";
 
 /**
  * The rail a stack is drawn on: a node per layer, threaded by a vertical line,
@@ -20,7 +22,11 @@ export function StackNode({
 }) {
   if (state === "MERGED")
     return (
-      <svg className="block size-4 text-purple" viewBox="0 0 16 16" aria-hidden>
+      <svg
+        {...stylex.props(styles.glyph, styles.purple)}
+        viewBox="0 0 16 16"
+        aria-hidden
+      >
         <circle cx="8" cy="8" r="7" fill="currentColor" />
         <path
           d="M4.6 8.2l2.2 2.2 4.6-4.6"
@@ -34,7 +40,11 @@ export function StackNode({
     );
   if (state === "CLOSED")
     return (
-      <svg className="block size-4 text-red" viewBox="0 0 16 16" aria-hidden>
+      <svg
+        {...stylex.props(styles.glyph, styles.red)}
+        viewBox="0 0 16 16"
+        aria-hidden
+      >
         <circle
           cx="8"
           cy="8"
@@ -55,7 +65,11 @@ export function StackNode({
   // which is a destination rather than a layer.
   if (isDraft || !state)
     return (
-      <svg className="block size-4 text-faint" viewBox="0 0 16 16" aria-hidden>
+      <svg
+        {...stylex.props(styles.glyph, styles.faint)}
+        viewBox="0 0 16 16"
+        aria-hidden
+      >
         <circle
           cx="8"
           cy="8"
@@ -67,7 +81,11 @@ export function StackNode({
       </svg>
     );
   return (
-    <svg className="block size-4 text-green" viewBox="0 0 16 16" aria-hidden>
+    <svg
+      {...stylex.props(styles.glyph, styles.green)}
+      viewBox="0 0 16 16"
+      aria-hidden
+    >
       <circle
         cx="8"
         cy="8"
@@ -107,10 +125,33 @@ export function StackRail({
   children: React.ReactNode;
 }) {
   return (
-    <span className="flex w-5.5 shrink-0 flex-col items-center self-stretch">
-      <span className={cn("w-px flex-1 bg-line", first && "invisible")} />
-      <span className="my-1 shrink-0">{children}</span>
-      <span className={cn("w-px flex-1 bg-line", last && "invisible")} />
+    <span {...stylex.props(styles.rail)}>
+      <span {...stylex.props(styles.line, first && styles.hidden)} />
+      <span {...stylex.props(styles.node)}>{children}</span>
+      <span {...stylex.props(styles.line, last && styles.hidden)} />
     </span>
   );
 }
+
+const styles = stylex.create({
+  glyph: { display: "block", width: space.s16, height: space.s16 },
+  purple: { color: color.purple },
+  red: { color: color.red },
+  faint: { color: color.faint },
+  green: { color: color.green },
+  rail: {
+    display: "flex",
+    width: prScale.stackRail,
+    flexShrink: 0,
+    flexDirection: "column",
+    alignItems: "center",
+    alignSelf: "stretch",
+  },
+  line: {
+    width: geometry.hairline,
+    flex: 1,
+    backgroundColor: color.line,
+  },
+  hidden: { visibility: "hidden" },
+  node: { marginBlock: space.s4, flexShrink: 0 },
+});

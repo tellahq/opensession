@@ -1,3 +1,9 @@
+import * as stylex from "@stylexjs/stylex";
+import { color, space, stroke, text, weight } from "../../ui/tokens.stylex";
+import {
+  CHANNEL_DIALOG_MODAL_TIGHT,
+  CHANNEL_DIALOG_SHEET_TIGHT,
+} from "../../lib/channel-dialog";
 import { useState } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import {
@@ -69,13 +75,11 @@ export function ForwardDialog({
       onClose={close}
       phone={phone}
       label="Forward message"
-      modalClassName="flex w-120 max-w-full flex-col gap-3 p-5"
-      sheetClassName="flex flex-col gap-3 px-5 pb-5"
+      modalXstyle={CHANNEL_DIALOG_MODAL_TIGHT}
+      sheetXstyle={CHANNEL_DIALOG_SHEET_TIGHT}
     >
-      <div className="flex items-center gap-2">
-        <h2 className="m-0 flex-1 text-dialog-title font-bold text-fg">
-          Forward message
-        </h2>
+      <div {...stylex.props(styles.head)}>
+        <h2 {...stylex.props(styles.title)}>Forward message</h2>
         <Button
           variant="ghost"
           size="md"
@@ -86,7 +90,6 @@ export function ForwardDialog({
       </div>
       <SearchSelect
         label="Forward to"
-        className="w-full"
         align="start"
         autoHighlight
         value={target ?? ""}
@@ -107,16 +110,14 @@ export function ForwardDialog({
         onChange={(event) => setComment(event.target.value)}
       />
       {message && (
-        <div className="flex min-w-0 flex-col gap-0.5 border-l-4 border-line-strong pl-3">
-          <span className="text-body font-bold text-fg">
-            {message.userName}
-          </span>
-          <span className="line-clamp-3 min-w-0 text-body text-dim [&_*]:text-dim">
-            <SlackText text={message.text} />
+        <div {...stylex.props(styles.quote)}>
+          <span {...stylex.props(styles.author)}>{message.userName}</span>
+          <span {...stylex.props(styles.excerpt)}>
+            <SlackText text={message.text} xstyle={styles.excerptText} muted />
           </span>
         </div>
       )}
-      <div className="flex justify-end gap-2">
+      <div {...stylex.props(styles.footer)}>
         <Button variant="ghost" onClick={close}>
           Cancel
         </Button>
@@ -131,3 +132,37 @@ export function ForwardDialog({
     </ResponsiveDialog>
   );
 }
+
+const styles = stylex.create({
+  head: { display: "flex", alignItems: "center", gap: space.s8 },
+  title: {
+    margin: 0,
+    flex: "1 1 0%",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  footer: { display: "flex", justifyContent: "flex-end", gap: space.s8 },
+  /** The message being forwarded, quoted under the note. */
+  quote: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s2,
+    borderLeftWidth: stroke.bar,
+    borderLeftStyle: "solid",
+    borderLeftColor: color.lineStrong,
+    paddingLeft: space.s12,
+  },
+  author: { fontSize: text.body, fontWeight: weight.bold, color: color.fg },
+  excerpt: {
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 3,
+    minWidth: 0,
+    fontSize: text.body,
+    color: color.dim,
+  },
+  excerptText: { color: color.dim },
+});

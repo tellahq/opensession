@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { z } from "zod";
 import type { DocsSpaceInfo } from "../../../shared/docs/types";
@@ -9,14 +10,14 @@ import {
 } from "../../lib/api/docs";
 import {
   SIDEBAR_BAND_TOGGLE,
-  SIDEBAR_INDEPENDENT_SECTION,
   sidebarBandAction,
   sidebarBandChevron,
   sidebarBandHeading,
+  sidebarStyles,
 } from "../../lib/sidebar-classes";
-import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
 import { toast } from "../../ui/toast";
+import { space } from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
 import { DocsTree } from "../docs/DocsTree";
 import { IconChevronDown, IconPlus } from "../icons";
@@ -64,7 +65,7 @@ function SpaceBand({
     }
   };
   return (
-    <div className={cn(SIDEBAR_INDEPENDENT_SECTION, "mt-2")}>
+    <div {...stylex.props(sidebarStyles.independentSection, styles.section)}>
       <div className={sidebarBandHeading()} data-sticky-head>
         <ListRow
           variant="bare"
@@ -73,7 +74,7 @@ function SpaceBand({
           title={open ? `Collapse ${space.label}` : `Expand ${space.label}`}
           aria-expanded={open}
         >
-          <span className="min-w-0 truncate">{space.label}</span>
+          <span {...stylex.props(styles.label)}>{space.label}</span>
           <IconChevronDown
             className={sidebarBandChevron({ collapsed: !open, brighten: true })}
             size={20}
@@ -84,7 +85,7 @@ function SpaceBand({
               role="button"
               tabIndex={0}
               aria-label={`New page in ${space.label}`}
-              className={cn(sidebarBandAction(false), "ml-auto")}
+              className={sidebarBandAction(false)}
               onClick={(event) => {
                 event.stopPropagation();
                 void add();
@@ -164,3 +165,13 @@ export function DocsBand({
     </>
   );
 }
+
+const styles = stylex.create({
+  section: { marginTop: space.s8 },
+  label: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});

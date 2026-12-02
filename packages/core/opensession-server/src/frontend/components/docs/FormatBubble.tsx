@@ -10,7 +10,10 @@ import {
   currentBlockId,
   type BlockActions,
 } from "../../lib/docs-editor/blocks";
-import { DOCS_TOOLBAR } from "../../lib/docs-classes";
+import * as stylex from "@stylexjs/stylex";
+import { docsStyles } from "../../lib/docs-styles";
+import { docsScale } from "../../lib/docs.stylex";
+import { color, geometry, space, text, weight } from "../../ui/tokens.stylex";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Menu, MenuCheck } from "../../ui/menu";
@@ -25,6 +28,35 @@ import {
   IconTrash,
 } from "../icons";
 import { BlockGlyph } from "./BlockGlyph";
+
+const styles = stylex.create({
+  group: { display: "flex", alignItems: "center", gap: space.s4 },
+  linkField: { width: docsScale.linkField },
+  href: {
+    maxWidth: docsScale.linkHrefMax,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    paddingInline: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  glyph: {
+    display: "inline-flex",
+    width: space.s20,
+    justifyContent: "center",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  label: { minWidth: 0, flex: 1 },
+  divider: {
+    marginInline: space.s2,
+    height: space.s20,
+    width: geometry.hairline,
+    backgroundColor: color.divider,
+  },
+});
 
 function isMac() {
   return (
@@ -140,11 +172,11 @@ export function FormatBubble({
         if (ed.state.selection instanceof NodeSelection) return false;
         return ed.state.doc.textBetween(from, to, " ").trim().length > 0;
       }}
-      className={DOCS_TOOLBAR}
+      {...stylex.props(docsStyles.toolbar)}
     >
       {linking ? (
         <form
-          className="flex items-center gap-1"
+          {...stylex.props(styles.group)}
           onSubmit={(event) => {
             event.preventDefault();
             applyLink();
@@ -163,17 +195,15 @@ export function FormatBubble({
                 editor.commands.focus();
               }
             }}
-            className="w-64"
+            xstyle={styles.linkField}
           />
           <Button type="submit" size="sm" variant="primary">
             Link
           </Button>
         </form>
       ) : state.empty && state.link ? (
-        <div className="flex items-center gap-1">
-          <span className="max-w-56 truncate px-2 text-label text-dim">
-            {state.href}
-          </span>
+        <div {...stylex.props(styles.group)}>
+          <span {...stylex.props(styles.href)}>{state.href}</span>
           <Tooltip label="Open link">
             <Button
               variant="ghost"
@@ -223,16 +253,16 @@ export function FormatBubble({
                   key={block.id}
                   onClick={() => applyBlock(editor, block.id, actions)}
                 >
-                  <span className="inline-flex w-5 justify-center text-label font-semibold text-dim">
+                  <span {...stylex.props(styles.glyph)}>
                     <BlockGlyph icon={block.icon} />
                   </span>
-                  <span className="min-w-0 flex-1">{block.label}</span>
+                  <span {...stylex.props(styles.label)}>{block.label}</span>
                   <MenuCheck on={block.id === state.block} />
                 </Menu.Item>
               ))}
             </Menu.Popup>
           </Menu.Root>
-          <span aria-hidden className="mx-0.5 h-5 w-px bg-divider" />
+          <span aria-hidden {...stylex.props(styles.divider)} />
           {mark("Bold", [mod, "B"], state.bold, <IconBold size={20} />, () =>
             editor.chain().focus().toggleBold().run(),
           )}

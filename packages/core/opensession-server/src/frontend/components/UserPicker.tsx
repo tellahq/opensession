@@ -1,14 +1,32 @@
 import React, { useState, useEffect } from "react";
 import { BrandMark } from "./BrandMark";
 import { UserAvatar } from "./UserAvatar";
-import { IconArrowUpRight } from "./icons";
+import { IconArrowUpRight, IconCopy } from "./icons";
 import { BASE_PATH } from "../lib/base";
 import { PRODUCT_NAME } from "../lib/brand";
 import { ensurePeople, getPeople, usePeople } from "../lib/people";
 import { effectiveTheme, onThemeChanged } from "../lib/theme";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
-import { DeviceCode } from "../ui/device-code";
+import * as stylex from "@stylexjs/stylex";
+import { auth as authGeometry, authCodeMarker } from "../lib/composer.stylex";
+import { CopyCheck, useCopy } from "../ui/copy";
+import { focusStyles } from "../ui/focus-styles";
+import { Tooltip } from "../ui/tooltip";
+import {
+  color,
+  corner,
+  geometry,
+  leading,
+  media,
+  motion,
+  opacity,
+  radius,
+  shadow,
+  space,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 import { ListRow } from "../ui/list-row";
 import { InlineAlert } from "../ui/state";
 import { PulseDot } from "../ui/status";
@@ -23,6 +41,205 @@ import { returnToPortalAfterSignIn } from "../lib/portal-return";
 export const TEAM: string[] = [];
 // Rename shim: read the new key first, fall back to the legacy one (existing
 // browsers + tooling that presets it stay signed in); writes go to the new key.
+const styles = stylex.create({
+  backdrop: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    userSelect: "none",
+    backgroundColor: color.page,
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+  },
+  /** Before sign-in there is no sidebar or header, so the desktop shell has
+   *  none of the rows it normally makes draggable. The backdrop is the
+   *  handle here; the card opts back out so its controls stay clickable.
+   *  `app-region` only means something inside a window-controls overlay or
+   *  the desktop shell, so it is set unconditionally. */
+  scene: {
+    position: "relative",
+    display: "flex",
+    height: authGeometry.screen,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    padding: space.s24,
+    WebkitAppRegion: "drag",
+    appRegion: "drag",
+  },
+  card: {
+    position: "relative",
+    width: authGeometry.cardWidth,
+    maxWidth: "100%",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popupGlass,
+    backdropFilter: authGeometry.blur,
+    padding: { default: space.s32, [media.phone]: space.s24 },
+    textAlign: "center",
+    boxShadow: authGeometry.edge,
+    WebkitAppRegion: "no-drag",
+    appRegion: "no-drag",
+  },
+  /** Medium, not semibold: at 19px on the card's own paper the heavier step
+   *  read as a slab rather than a heading. */
+  title: {
+    margin: 0,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  mark: {
+    display: "block",
+    marginInline: "auto",
+    marginBottom: space.s20,
+    width: authGeometry.mark,
+    height: authGeometry.mark,
+  },
+  /** An uploaded org icon is a full-bleed square, so it rounds the way it
+   *  does in the OrganizationSwitcher. */
+  markCustom: {
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    objectFit: "cover",
+  },
+  /** The margin is air before whatever follows; on the cards whose sentence
+   *  IS the card (the expired notice) there is nothing following, and it
+   *  would only land the card off-centre. */
+  copy: {
+    marginInline: "auto",
+    marginTop: space.s8,
+    marginBottom: { default: space.s24, ":last-child": 0 },
+    maxWidth: authGeometry.measure,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.body,
+    color: color.dim,
+  },
+  grid: { display: "grid", gap: space.s8 },
+  /** One tile has no column to pair with: a half-width button floating in a
+   *  card reads as a layout that lost its other half. */
+  gridPair: {
+    gridTemplateColumns: {
+      default: authGeometry.twoColumns,
+      [media.phone]: authGeometry.oneColumn,
+    },
+  },
+  gridOne: { gridTemplateColumns: authGeometry.oneColumn },
+  /** The raised-control optics of Button's `default` variant, at tile
+   *  proportions: a hairline is allowed here because the tile is a control,
+   *  not a card (see src/frontend/AGENTS.md). */
+  tile: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: geometry.hairline,
+    borderColor: {
+      default: color.line,
+      ":hover": { default: null, [media.hover]: color.lineStrong },
+    },
+    backgroundColor: color.button,
+    paddingInline: space.s12,
+    paddingBlock: space.s16,
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+    boxShadow: shadow.xs,
+    transitionProperty: "border-color, scale",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    scale: { default: null, ":active": motion.pressPlateScale },
+  },
+  full: { width: "100%" },
+  flow: { display: "flex", flexDirection: "column", alignItems: "center" },
+  strong: { fontWeight: weight.medium, color: color.fg },
+  open: { display: "block", marginTop: space.s20, width: "100%" },
+  waiting: {
+    marginTop: space.s14,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  alert: { marginTop: space.s20, textAlign: "left" },
+  /** The code is what this screen is for, so it gets a display step and a
+   *  translucent paper block rather than the copy chip's control chrome. */
+  code: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s6,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "none",
+    backgroundColor: {
+      default: tint.page85,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    paddingInline: space.s16,
+    paddingBlock: space.s10,
+    fontSize: text.pageTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+    cursor: "pointer",
+    transitionProperty: "background-color, scale",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    scale: { default: null, ":active": motion.pressPlateScale },
+  },
+  /** Cap-band centred against the copy glyph, as in ui/device-code. */
+  codeText: {
+    translate: geometry.opticalNudge,
+    letterSpacing: geometry.codeTracking,
+    marginRight: geometry.codeTrackingBack,
+    textBox: "trim-both cap alphabetic",
+  },
+  codeGlyph: {
+    transitionProperty: "opacity",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    opacity: {
+      default: opacity.glyphResting,
+      [stylex.when.ancestor(":hover", authCodeMarker)]: {
+        default: null,
+        [media.hover]: opacity.glyphOnTone,
+      },
+    },
+  },
+});
+
+/**
+ * The device code at display size: `DeviceCode`'s copy behaviour on the
+ * sign-in card's paper, in the app's sans at page-title size. A row button
+ * rather than `DeviceCode` itself, whose control chrome would have to be
+ * overridden property by property.
+ */
+function AuthCode({ code }: { code: string }) {
+  const { copied, copy } = useCopy();
+  const label = "Copy code";
+  return (
+    <Tooltip label={copied ? "Copied" : label}>
+      <ListRow
+        variant="bare"
+        aria-label={`${label} ${code}`}
+        onClick={() => copy(code, { toast: "Code copied" })}
+        xstyle={[styles.code, focusStyles.ring, authCodeMarker]}
+      >
+        <span {...stylex.props(styles.codeText)}>{code}</span>
+        <CopyCheck
+          copied={copied}
+          size={20}
+          idle={<IconCopy size={20} {...stylex.props(styles.codeGlyph)} />}
+        />
+      </ListRow>
+    </Tooltip>
+  );
+}
+
 const KEY = "opensession-user";
 const LEGACY_KEY = "backstage-user";
 const CHANGE_EVENT = "opensession-user-changed";
@@ -135,7 +352,7 @@ function AuthBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 select-none bg-surface bg-cover bg-center"
+      {...stylex.props(styles.backdrop)}
       style={{ backgroundImage: `url(${BASE_PATH}/${name}.webp)` }}
     />
   );
@@ -170,17 +387,11 @@ function AuthCard({
   children?: React.ReactNode;
 }) {
   return (
-    // Before sign-in there is no sidebar or header, so the desktop shell has
-    // none of the rows it normally makes draggable. The backdrop is the handle
-    // here; the card opts back out so its controls stay clickable. The durable
-    // shell capability keeps this working if WCO geometry disappears.
-    <div className="relative flex h-screen items-center justify-center overflow-hidden p-6 [html.wco_&]:[-webkit-app-region:drag] [html.wco_&]:[app-region:drag] [html.desktop-shell_&]:[-webkit-app-region:drag] [html.desktop-shell_&]:[app-region:drag]">
+    <div {...stylex.props(styles.scene)}>
       <AuthBackdrop />
-      <div className="relative w-100 max-w-full rounded-2xl bg-popup-glass p-8 text-center shadow-(--auth-card-edge) [backdrop-filter:var(--popup-blur)] phone:p-6 [html.wco_&]:[-webkit-app-region:no-drag] [html.wco_&]:[app-region:no-drag] [html.desktop-shell_&]:[-webkit-app-region:no-drag] [html.desktop-shell_&]:[app-region:no-drag]">
+      <div {...stylex.props(styles.card)}>
         <AuthMark />
-        {/* Medium, not semibold: at 19px on the card's own paper the heavier
-				    step read as a slab rather than a heading. */}
-        <h1 className="m-0 text-section-title font-title text-fg">{title}</h1>
+        <h1 {...stylex.props(styles.title)}>{title}</h1>
         {children}
       </div>
     </div>
@@ -205,10 +416,7 @@ function AuthMark() {
       // The bundled mark is drawn to the tile's edge; an uploaded org icon is
       // a full-bleed square (Settings → General crops it to one), so it rounds
       // like it does in the OrganizationSwitcher.
-      className={cn(
-        "mx-auto mb-5 block size-14",
-        custom ? "rounded-control object-cover" : "",
-      )}
+      {...stylex.props(styles.mark, custom && styles.markCustom)}
       onError={() => {
         if (custom) setFailedSrc(src);
       }}
@@ -218,14 +426,7 @@ function AuthMark() {
 
 /** The sentence under an AuthCard's title. */
 function AuthCopy({ children }: { children: React.ReactNode }) {
-  return (
-    // `last:mb-0` for the cards whose sentence IS the card (the expired
-    // notice): the margin is air before whatever follows, and with nothing
-    // following it just lands the card off-centre.
-    <p className="mx-auto mt-2 mb-6 max-w-[32ch] text-supporting leading-body text-dim last:mb-0">
-      {children}
-    </p>
-  );
+  return <p {...stylex.props(styles.copy)}>{children}</p>;
 }
 
 /**
@@ -314,7 +515,7 @@ export function UserGate({ children }: { children: React.ReactNode }) {
           <Button
             variant="primary"
             size="xl"
-            className="w-full"
+            xstyle={styles.full}
             onClick={loadAuth}
           >
             Try again
@@ -353,11 +554,9 @@ export function UserGate({ children }: { children: React.ReactNode }) {
         sessions.
       </AuthCopy>
       <div
-        className={cn(
-          "grid gap-2",
-          // One tile has no column to pair with: a half-width button floating
-          // in a card reads as a layout that lost its other half.
-          roster.length > 1 ? "grid-cols-2 phone:grid-cols-1" : "grid-cols-1",
+        {...stylex.props(
+          styles.grid,
+          roster.length > 1 ? styles.gridPair : styles.gridOne,
         )}
       >
         {(roster.length ? roster.map(({ name }) => name) : ["Local User"]).map(
@@ -365,10 +564,7 @@ export function UserGate({ children }: { children: React.ReactNode }) {
             <ListRow
               variant="bare"
               key={name}
-              // The raised-control optics of Button's `default` variant, at
-              // tile proportions: a hairline is allowed here because the tile
-              // is a control, not a card (see src/frontend/AGENTS.md).
-              className="flex flex-col items-center gap-2 rounded-lg border border-line bg-button px-3 py-4 text-item-title font-medium text-fg smooth-shadow-xs transition-[border-color,scale] hover:border-line-strong active:scale-press-plate focus-ring"
+              xstyle={[styles.tile, focusStyles.ring]}
               onClick={() => setStoredUser(name)}
             >
               <UserAvatar name={name} size={36} />
@@ -496,7 +692,7 @@ function GithubSignIn({
           <Button
             variant="primary"
             size="xl"
-            className="w-full"
+            xstyle={styles.full}
             icon={<BrandMark name="github" size={20} />}
             disabled={starting}
             onClick={() => void start()}
@@ -509,45 +705,40 @@ function GithubSignIn({
           </Button>
         </>
       ) : (
-        <div className="flex flex-col items-center">
+        <div {...stylex.props(styles.flow)}>
           <AuthCopy>
             GitHub will ask for it at{" "}
-            <span className="font-medium text-fg">
+            <span {...stylex.props(styles.strong)}>
               {flow.verificationUri.replace(/^https:\/\//, "")}
             </span>
             .
           </AuthCopy>
-          {/* The code is what this screen is for, so it gets a clear display
-              step and a translucent paper block rather than the shared input chrome. */}
-          <DeviceCode
-            code={flow.userCode}
-            className="border-0 bg-surface/85 px-4 py-2.5 font-sans text-page-title [box-shadow:none]!"
-          />
+          <AuthCode code={flow.userCode} />
           <a
             href={flow.verificationUri}
             target="_blank"
             rel="noreferrer"
-            className="mt-5 w-full"
+            {...stylex.props(styles.open)}
           >
             <Button
               variant="primary"
               size="xl"
-              className="w-full"
+              xstyle={styles.full}
               icon={<IconArrowUpRight size={20} />}
             >
               Open GitHub
             </Button>
           </a>
-          <span className="mt-3.5 flex items-center gap-2 text-label text-dim">
+          <span {...stylex.props(styles.waiting)}>
             <PulseDot size={7} />
             Waiting for GitHub…
           </span>
         </div>
       )}
       {error && (
-        <InlineAlert variant="error" className="mt-5 text-left">
-          {error}
-        </InlineAlert>
+        <div {...stylex.props(styles.alert)}>
+          <InlineAlert variant="error">{error}</InlineAlert>
+        </div>
       )}
     </AuthCard>
   );

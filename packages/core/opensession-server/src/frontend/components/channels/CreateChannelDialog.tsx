@@ -1,3 +1,16 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  controlHeight,
+  media,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import {
+  CHANNEL_DIALOG_MODAL,
+  CHANNEL_DIALOG_SHEET,
+} from "../../lib/channel-dialog";
 import { useState } from "react";
 import {
   channelNameProblem,
@@ -67,13 +80,11 @@ export function CreateChannelDialog({
       onClose={close}
       phone={phone}
       label="Create a channel"
-      modalClassName="flex w-120 max-w-full flex-col gap-4 p-5"
-      sheetClassName="flex flex-col gap-4 px-5 pb-5"
+      modalXstyle={CHANNEL_DIALOG_MODAL}
+      sheetXstyle={CHANNEL_DIALOG_SHEET}
     >
-      <div className="flex items-center gap-2">
-        <h2 className="m-0 flex-1 text-dialog-title font-bold text-fg">
-          Create a channel
-        </h2>
+      <div {...stylex.props(styles.head)}>
+        <h2 {...stylex.props(styles.title)}>Create a channel</h2>
         <Button
           variant="ghost"
           size="md"
@@ -82,7 +93,7 @@ export function CreateChannelDialog({
           onClick={close}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div {...stylex.props(styles.field)}>
         <Input
           aria-label="Name"
           placeholder="e.g. q4-launch"
@@ -96,29 +107,27 @@ export function CreateChannelDialog({
             void create();
           }}
         />
-        <span
-          className={problem ? "text-meta text-red" : "text-meta text-faint"}
-        >
+        <span {...stylex.props(styles.hint, problem != null && styles.problem)}>
           {problem ??
             (name && name !== draft
               ? `It will be #${name}`
               : "Lowercase, without spaces or periods.")}
         </span>
       </div>
-      <label className="flex min-h-8 cursor-pointer items-start gap-2 select-none phone:min-h-11">
+      <label {...stylex.props(styles.option)}>
         <Checkbox
           checked={isPrivate}
           onCheckedChange={(checked) => setPrivate(checked === true)}
-          className="mt-0.5"
+          xstyle={styles.check}
         />
-        <span className="flex flex-col">
-          <span className="text-body text-fg">Make private</span>
-          <span className="text-meta text-dim">
+        <span {...stylex.props(styles.optionText)}>
+          <span {...stylex.props(styles.optionLabel)}>Make private</span>
+          <span {...stylex.props(styles.optionHint)}>
             Only people you invite can find and join it.
           </span>
         </span>
       </label>
-      <div className="flex justify-end gap-2">
+      <div {...stylex.props(styles.footer)}>
         <Button variant="ghost" onClick={close}>
           Cancel
         </Button>
@@ -133,3 +142,37 @@ export function CreateChannelDialog({
     </ResponsiveDialog>
   );
 }
+
+const styles = stylex.create({
+  head: { display: "flex", alignItems: "center", gap: space.s8 },
+  title: {
+    margin: 0,
+    flex: "1 1 0%",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  footer: { display: "flex", justifyContent: "flex-end", gap: space.s8 },
+  field: { display: "flex", flexDirection: "column", gap: space.s6 },
+  hint: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  problem: { color: color.red },
+  option: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    cursor: "pointer",
+    alignItems: "flex-start",
+    gap: space.s8,
+    userSelect: "none",
+  },
+  check: { marginTop: space.s2 },
+  optionText: { display: "flex", flexDirection: "column" },
+  optionLabel: { fontSize: text.body, color: color.fg },
+  optionHint: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+});

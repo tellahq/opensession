@@ -1,13 +1,19 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useState } from "react";
 import { hasDraft, onDraftsChanged } from "../../lib/drafts";
 import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
-  SIDEBAR_WS_DRAFT,
+  sidebarStyles,
 } from "../../lib/sidebar-classes";
-import { cn } from "../../ui/cn";
+import { color, space } from "../../ui/tokens.stylex";
 import { IconPencil, IconPlus } from "../icons";
 import { SidebarRowButton } from "./SidebarRowButton";
+
+const styles = stylex.create({
+  glyph: { flexShrink: 0, color: color.faint },
+  draftGap: { marginLeft: space.s6 },
+});
 
 /**
  * The session that hasn't started yet.
@@ -48,12 +54,12 @@ export function DraftRow({
       aria-label="New session, not started yet"
     >
       <span className={SIDEBAR_RAIL}>
-        <IconPlus className="shrink-0 text-faint" size={20} />
+        <IconPlus {...stylex.props(styles.glyph)} size={20} />
       </span>
       <span className={SIDEBAR_ROW_TITLE}>New session</span>
       {draft && (
         <span
-          className={cn(SIDEBAR_WS_DRAFT, "ml-1.5")}
+          {...stylex.props(sidebarStyles.draft, styles.draftGap)}
           data-ws-draft=""
           aria-label="Unsent draft"
         >

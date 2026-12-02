@@ -1,4 +1,6 @@
 import type * as React from "react";
+import * as stylex from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import {
   SettingRow as SettingsRow,
   SettingRowControl,
@@ -23,12 +25,13 @@ export function SettingRow({
   title,
   desc,
   control,
-  controlClassName,
+  controlStyle,
 }: {
   title: React.ReactNode;
   desc?: React.ReactNode;
   control: React.ReactNode;
-  controlClassName?: string;
+  /** The control slot's own layout (its properties are not SettingRowControl's). */
+  controlStyle?: StyleXStyles;
 }) {
   return (
     <SettingsRow>
@@ -36,9 +39,7 @@ export function SettingRow({
         <SettingRowTitle>{title}</SettingRowTitle>
         {desc != null && <SettingRowDescription>{desc}</SettingRowDescription>}
       </SettingRowText>
-      <SettingRowControl className={controlClassName}>
-        {control}
-      </SettingRowControl>
+      <SettingRowControl xstyle={controlStyle}>{control}</SettingRowControl>
     </SettingsRow>
   );
 }

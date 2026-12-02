@@ -1,7 +1,19 @@
 import type { Editor } from "@tiptap/core";
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
-import { cn } from "../../ui/cn";
+import { docsOutlineMarker, docsScale } from "../../lib/docs.stylex";
 import { ListRow } from "../../ui/list-row";
+import {
+  color,
+  controlHeight,
+  corner,
+  motion,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+} from "../../ui/tokens.stylex";
 
 interface Heading {
   level: number;
@@ -81,16 +93,16 @@ export function DocOutline({ editor }: { editor: Editor }) {
   return (
     <nav
       aria-label="Outline"
-      className="group/outline absolute top-12 right-3 z-2 flex flex-col items-end"
+      {...stylex.props(styles.outline, docsOutlineMarker)}
     >
-      <div className="flex flex-col items-end gap-2 py-2 pr-1 group-hover/outline:invisible group-focus-within/outline:invisible">
+      <div {...stylex.props(styles.strip)}>
         {headings.map((heading, index) => (
           <span
             key={heading.pos}
             aria-hidden
-            className={cn(
-              "h-0.5 rounded-full transition-colors",
-              index === active ? "bg-fg" : "bg-line-strong",
+            {...stylex.props(
+              styles.line,
+              index === active && styles.lineActive,
             )}
             style={{
               width: `${Math.max(8, 20 - (heading.level - minLevel) * 5)}px`,
@@ -98,23 +110,94 @@ export function DocOutline({ editor }: { editor: Editor }) {
           />
         ))}
       </div>
-      {/* ui-audit-keep: the outline list is a reading aid that opens from the strip under the pointer or keyboard focus. */}
-      <div className="invisible absolute top-0 right-0 w-60 rounded-popup bg-popup-glass p-1 opacity-0 transition-opacity [backdrop-filter:var(--popup-blur)] smooth-shadow-ring-md [--smooth-ring-color:var(--popup-ring)] group-hover/outline:visible group-hover/outline:opacity-100 group-focus-within/outline:visible group-focus-within/outline:opacity-100">
+      <div {...stylex.props(styles.list)}>
         {headings.map((heading, index) => (
           <ListRow
             key={heading.pos}
             align="center"
             onClick={() => go(heading)}
-            className={cn(
-              "min-h-8 py-1",
-              index === active ? "text-fg" : "text-dim",
-            )}
+            xstyle={[styles.row, index === active && styles.rowActive]}
             style={{ paddingLeft: `${8 + (heading.level - minLevel) * 12}px` }}
           >
-            <span className="truncate text-label">{heading.text}</span>
+            <span {...stylex.props(styles.rowText)}>{heading.text}</span>
           </ListRow>
         ))}
       </div>
     </nav>
   );
 }
+
+const styles = stylex.create({
+  outline: {
+    position: "absolute",
+    top: space.s48,
+    right: space.s12,
+    zIndex: 2,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+  },
+  /** The strip steps aside while the list it stands for is open. */
+  strip: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: space.s8,
+    paddingBlock: space.s8,
+    paddingRight: space.s4,
+    visibility: {
+      default: null,
+      [stylex.when.ancestor(":hover", docsOutlineMarker)]: "hidden",
+      [stylex.when.ancestor(":focus-within", docsOutlineMarker)]: "hidden",
+    },
+  },
+  line: {
+    height: stroke.double,
+    borderRadius: radius.pill,
+    backgroundColor: color.lineStrong,
+    transitionProperty: "color, background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  lineActive: { backgroundColor: color.fg },
+  list: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: docsScale.outlineWidth,
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popupGlass,
+    padding: space.s4,
+    backdropFilter: "var(--popup-blur)",
+    "--smooth-ring-color": color.popupRing,
+    boxShadow: shadow.ringMd,
+    transitionProperty: "opacity",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    // ui-audit-keep: the outline list is a reading aid that opens from the strip under the pointer or keyboard focus.
+    visibility: {
+      default: "hidden",
+      [stylex.when.ancestor(":hover", docsOutlineMarker)]: "visible",
+      [stylex.when.ancestor(":focus-within", docsOutlineMarker)]: "visible",
+    },
+    // ui-audit-keep: the outline list is a reading aid that opens from the strip under the pointer or keyboard focus.
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", docsOutlineMarker)]: 1,
+      [stylex.when.ancestor(":focus-within", docsOutlineMarker)]: 1,
+    },
+  },
+  row: {
+    minHeight: controlHeight.md,
+    paddingBlock: space.s4,
+    color: color.dim,
+  },
+  rowActive: { color: color.fg },
+  rowText: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+  },
+});

@@ -11,7 +11,7 @@
  *   <source tree>        tracked files minus clients, docs, tests, website
  *   .frontend-dist/      the SPA compiled here (frontend-build.ts compileAssets)
  *                        plus its .bundle-meta.json; the box only stitches
- *                        index.html at boot and never bundles or runs Tailwind
+ *                        index.html at boot and never bundles
  *   node_modules/        `bun install --production --os --cpu` for the target,
  *                        pruned of foreign-platform and musl binaries, and of
  *                        the bundled Claude Code binaries (below)

@@ -31,7 +31,7 @@ enum SidebarTools {
     /// packages/core/opensession-server/src/frontend/lib/sidebar-tools.ts.
     static let allIds = [
         feed, prs, "docs", "issues", tasks, plain, catchUp, "supporttinder",
-        reports, "analytics", "chartmogul",
+        reports, "analytics", "chartmogul", "meetings",
     ]
     static let defaultVisible = [feed, prs, "docs", plain, catchUp]
     static var defaultHidden: [String] { allIds.filter { !defaultVisible.contains($0) } }

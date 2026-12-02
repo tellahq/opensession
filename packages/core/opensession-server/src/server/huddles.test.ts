@@ -14,14 +14,16 @@ function socket(user: string) {
 function setup() {
   const clients: Array<ReturnType<typeof socket>> = [];
   const summaries: Array<{ roomId: string; lines: number }> = [];
+  const attendeesOf: string[][] = [];
   const invites: Array<{ to: string; from: string; sessionId: string | null }> =
     [];
   const timers: Array<() => void> = [];
   let n = 0;
   const hub = createHuddles({
     clients: () => clients,
-    summarize: async (room, transcript) => {
+    summarize: async (room, transcript, attendees) => {
       summaries.push({ roomId: room.roomId, lines: transcript.length });
+      attendeesOf.push(attendees);
     },
     notifyInvite: (invite) => invites.push(invite),
     schedule: (fn) => timers.push(fn),
@@ -37,7 +39,7 @@ function setup() {
   const elapse = () => {
     for (const fn of timers.splice(0)) fn();
   };
-  return { hub, connect, summaries, invites, elapse };
+  return { hub, connect, summaries, attendeesOf, invites, elapse };
 }
 
 const join = (roomId = "session:bks-a") => ({
@@ -148,6 +150,22 @@ describe("huddles", () => {
     });
     elapse();
     expect(summaries).toHaveLength(1);
+  });
+
+  test("a channel call's summary names everyone who was in it", () => {
+    const { hub, connect, attendeesOf, elapse } = setup();
+    const ada = connect("Ada");
+    const grace = connect("Grace");
+    const room = { type: "huddle_join", roomId: "channel:C123", label: "#eng" };
+    hub.message(ada, room);
+    hub.message(ada, { type: "huddle_notes", on: true });
+    hub.message(grace, room);
+    hub.message(grace, { type: "huddle_leave" });
+    hub.message(ada, { type: "huddle_note", text: "ship it" });
+    hub.message(ada, { type: "huddle_leave" });
+    elapse();
+    // Grace said nothing and left early, but she was there.
+    expect(attendeesOf).toEqual([["Ada", "Grace"]]);
   });
 
   test("coming back before the summary continues the same call", () => {

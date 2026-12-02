@@ -19,6 +19,7 @@ const panes = () => import("./panes");
 
 export const Analytics = deferredExport(panes, "Analytics");
 export const ChartMogul = deferredExport(panes, "ChartMogul");
+export const Meetings = deferredExport(panes, "Meetings");
 export const Archived = deferredExport(panes, "Archived");
 export const Automations = deferredExport(panes, "Automations");
 export const CatchUpDeck = deferredExport(panes, "CatchUpDeck");

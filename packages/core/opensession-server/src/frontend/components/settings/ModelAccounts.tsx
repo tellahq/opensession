@@ -44,7 +44,6 @@ import {
   SettingsHint,
   RowMenuButton,
 } from "../../ui/settings";
-import { cn } from "../../ui/cn";
 import { toast } from "../../ui/toast";
 import { BrandMark, IconTile } from "../BrandTile";
 import {
@@ -59,6 +58,20 @@ import {
 import { ClaudeSignInForm } from "./ClaudeSignInForm";
 import { RenameDialog } from "../RenameDialog";
 import { clockOptions } from "../../lib/time";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  corner,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 // The Claude and Codex subscription accounts runs draw from, and how full each
 // one is. Rendered by Settings → Models; the account list and its meters live
@@ -299,7 +312,7 @@ function OwnerSelect({
  * column of colored tiles beside provider names that are already written out. */
 function AccountProviderMark({ name }: { name: "claude" | "codex" | "xai" }) {
   return (
-    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center text-faint">
+    <span {...stylex.props(styles.providerMark)}>
       <BrandMark name={name} size={18} />
     </span>
   );
@@ -312,15 +325,15 @@ function AccountProviderMark({ name }: { name: "claude" | "codex" | "xai" }) {
  * to look at. Colour here means "this one is running out" — so the two
  * accounts near a limit are the only things that catch the eye.
  */
-const usageToneClasses = {
-  unknown: "bg-line",
-  high: "bg-red",
-  warn: "bg-yellow",
-  normal: "bg-faint",
-} as const;
+const usageToneStyles = stylex.create({
+  unknown: { backgroundColor: color.line },
+  high: { backgroundColor: color.red },
+  warn: { backgroundColor: color.yellow },
+  normal: { backgroundColor: color.faint },
+});
 
 /** Utilization → tone. Shared so a meter and its neighbours can't drift. */
-function usageTone(pct: number | null): keyof typeof usageToneClasses {
+function usageTone(pct: number | null): keyof typeof usageToneStyles {
   return pct === null
     ? "unknown"
     : pct >= 90
@@ -347,9 +360,9 @@ function AccountStatus({
     );
   return (
     <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 text-meta font-medium",
-        tone === "red" ? "text-red" : "text-yellow",
+      {...stylex.props(
+        styles.status,
+        tone === "red" ? styles.statusRed : styles.statusYellow,
       )}
       {...props}
     >
@@ -402,11 +415,7 @@ function providerAmount(amount: string): string {
  * at that width.
  */
 function MeterGroup({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="mt-2 grid max-w-105 grid-cols-3 gap-3 text-meta phone:grid-cols-1 phone:gap-1.5">
-      {children}
-    </div>
-  );
+  return <div {...stylex.props(styles.usage)}>{children}</div>;
 }
 
 /** One compact limit: label and value, track, then its reset time. */
@@ -427,38 +436,27 @@ function Meter({
   noteTitle?: string;
 }) {
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 phone:grid-cols-[minmax(0,1fr)_72px_minmax(38px,auto)] phone:gap-x-2 phone:gap-y-0">
+    <div {...stylex.props(styles.meterRow)}>
       {/* `contents` gives the desktop label and reset time separate rows.
 			    On phones they become one cell beside the track and value. */}
-      <span className="min-w-0 phone:overflow-visible phone:whitespace-normal desktop:contents">
-        <span
-          className="overflow-hidden text-ellipsis whitespace-nowrap text-dim desktop:col-start-1 desktop:row-start-1"
-          title={labelTitle}
-        >
+      <span {...stylex.props(styles.meterLabel)}>
+        <span {...stylex.props(styles.meterName)} title={labelTitle}>
           {label}
         </span>
         {note ? (
-          <span
-            className="overflow-hidden text-ellipsis whitespace-nowrap text-faint desktop:col-span-2 desktop:row-start-3"
-            title={noteTitle}
-          >
-            <span className="phone:inline desktop:hidden"> · </span>
+          <span {...stylex.props(styles.meterReset)} title={noteTitle}>
+            <span {...stylex.props(styles.meterDot)}> · </span>
             {note}
           </span>
         ) : null}
       </span>
-      <div className="h-1 overflow-hidden rounded-full bg-active desktop:col-span-2 desktop:row-start-2 phone:col-start-2 phone:row-start-1">
+      <div {...stylex.props(styles.meterTrack)}>
         <div
-          className={cn(
-            "h-full rounded-full transition-[width] duration-long",
-            usageToneClasses[usageTone(pct)],
-          )}
+          {...stylex.props(styles.meterFill, usageToneStyles[usageTone(pct)])}
           style={{ width: `${Math.min(100, Math.max(0, pct ?? 0))}%` }}
         />
       </div>
-      <span className="text-right tabular-nums text-dim desktop:col-start-2 desktop:row-start-1 phone:col-start-3 phone:row-start-1">
-        {value}
-      </span>
+      <span {...stylex.props(styles.meterValue)}>{value}</span>
     </div>
   );
 }
@@ -757,17 +755,17 @@ function ClaudeAccountRows({ state }: { state: ClaudeAccountsState }) {
         )
         .map((account) => (
           <React.Fragment key={account.id}>
-            <SettingRow className="items-start gap-x-3 phone:px-4">
+            <SettingRow xstyle={styles.accountRow}>
               <AccountProviderMark name="claude" />
               <SettingRowText>
-                <div className="flex min-w-0 items-center gap-2">
-                  <SettingRowTitle className="truncate">
+                <div {...stylex.props(styles.accountTitle)}>
+                  <SettingRowTitle xstyle={styles.truncate}>
                     {providerAccountLabel(account)}
                   </SettingRowTitle>
                   <ClaudeAccountStatus a={account} />
                 </div>
                 <SettingRowDescription
-                  className="truncate text-meta"
+                  xstyle={styles.accountMeta}
                   title={[
                     "Anthropic",
                     account.plan?.replace("default_claude_", ""),
@@ -788,11 +786,11 @@ function ClaudeAccountRows({ state }: { state: ClaudeAccountsState }) {
                     : ""}
                 </SettingRowDescription>
                 {isClaudeApiAccount(account) ? (
-                  <div className="mt-1.5 text-meta leading-relaxed text-faint">
+                  <div {...stylex.props(styles.accountNote)}>
                     Serves Mythos runs, billed to the API organization.
                   </div>
                 ) : account.noUsageScope && !account.usage ? (
-                  <div className="mt-1.5 text-meta leading-relaxed text-faint">
+                  <div {...stylex.props(styles.accountNote)}>
                     Sign in with Claude from the account menu to show usage.
                   </div>
                 ) : (
@@ -802,30 +800,31 @@ function ClaudeAccountRows({ state }: { state: ClaudeAccountsState }) {
                       <ExtraUsageRow extra={account.usage?.extraUsage} />
                     </MeterGroup>
                     {account.usage?.source === "meridian" && (
-                      <div className="mt-1.5 text-meta text-faint">
+                      <div {...stylex.props(styles.accountHint)}>
                         Observed through Meridian from rate-limit events during
                         live runs. The token cannot read the usage endpoint
                         directly.
                       </div>
                     )}
                     {account.usage?.error && (
-                      <InlineAlert appearance="plain" className="mt-1.5">
+                      <InlineAlert
+                        appearance="plain"
+                        xstyle={styles.accountError}
+                      >
                         {account.usage.error}
                       </InlineAlert>
                     )}
                   </>
                 )}
               </SettingRowText>
-              <SettingRowControl className="flex items-center gap-1.5 phone:mt-1 phone:ml-0 phone:w-full phone:basis-full phone:gap-2.5 phone:pl-10">
-                <span className="hidden shrink-0 text-meta text-faint phone:inline">
-                  Used by
-                </span>
+              <SettingRowControl xstyle={styles.accountControl}>
+                <span {...stylex.props(styles.ownerLabel)}>Used by</span>
                 <OwnerSelect
                   value={account.owner || ""}
                   onChange={(owner) => state.setOwner(account, owner)}
                   label={`Owner of ${providerAccountLabel(account)}`}
                   quiet
-                  className="phone:ml-auto"
+                  {...stylex.props(styles.ownerSelect)}
                   title={accountOwnerDescription(account.owner)}
                 />
                 <Menu.Root>
@@ -839,13 +838,19 @@ function ClaudeAccountRows({ state }: { state: ClaudeAccountsState }) {
                         onClick={() => state.returnToPool(account)}
                         title="Use this after resetting its limit at Anthropic. A real limit benches it again on the next refused request."
                       >
-                        <IconHistory size={20} className="text-faint" />
+                        <IconHistory
+                          size={20}
+                          {...stylex.props(styles.menuGlyph)}
+                        />
                         Return to pool
                       </Menu.Item>
                     )}
                     {!isClaudeApiAccount(account) && (
                       <Menu.Item onClick={() => state.setSignIn(account)}>
-                        <IconPlug size={20} className="text-faint" />
+                        <IconPlug
+                          size={20}
+                          {...stylex.props(styles.menuGlyph)}
+                        />
                         Connect usage…
                       </Menu.Item>
                     )}
@@ -853,12 +858,18 @@ function ClaudeAccountRows({ state }: { state: ClaudeAccountsState }) {
                       <Menu.Item
                         onClick={() => state.setCredentialsPath(account)}
                       >
-                        <IconSliders size={20} className="text-faint" />
+                        <IconSliders
+                          size={20}
+                          {...stylex.props(styles.menuGlyph)}
+                        />
                         Usage credentials…
                       </Menu.Item>
                     )}
                     <Menu.Item onClick={() => state.rename.start(account)}>
-                      <IconPencil size={20} className="text-faint" />
+                      <IconPencil
+                        size={20}
+                        {...stylex.props(styles.menuGlyph)}
+                      />
                       Rename…
                     </Menu.Item>
                     <Menu.Item
@@ -938,7 +949,7 @@ export function ClaudeAccountsSection({
                   : `${available} available of ${state.accounts.length} connected`}
               </SettingRowDescription>
             </SettingRowText>
-            <span className="shrink-0 text-label text-dim">
+            <span {...stylex.props(styles.detailLabel)}>
               {available > 0
                 ? "Ready"
                 : state.accounts.length > 0
@@ -976,15 +987,15 @@ function CodexAccountStatus({ account }: { account: CodexAccountInfo }) {
 function CodexUsageMeters({ account }: { account: CodexAccountInfo }) {
   if (account.kind === "api_key")
     return (
-      <div className="mt-1.5 text-meta text-faint">
+      <div {...stylex.props(styles.accountHint)}>
         Platform usage is billed at the organization level, not per API key.
       </div>
     );
   if (!account.usage)
-    return <div className="mt-1.5 text-meta text-faint">Checking usage…</div>;
+    return <div {...stylex.props(styles.accountHint)}>Checking usage…</div>;
   if (account.usage.error)
     return (
-      <InlineAlert appearance="plain" className="mt-1.5">
+      <InlineAlert appearance="plain" xstyle={styles.accountError}>
         {account.usage.error}
       </InlineAlert>
     );
@@ -1081,9 +1092,7 @@ function CodexUsageMeters({ account }: { account: CodexAccountInfo }) {
         </MeterGroup>
       )}
       {balances.length > 0 && (
-        <div className="mt-1.5 text-meta text-faint">
-          {balances.join(" · ")}
-        </div>
+        <div {...stylex.props(styles.accountHint)}>{balances.join(" · ")}</div>
       )}
     </>
   );
@@ -1178,20 +1187,17 @@ function CodexAccountRows({ state }: { state: CodexAccountsState }) {
             ) || left.id.localeCompare(right.id),
         )
         .map((account) => (
-          <SettingRow
-            key={account.id}
-            className="items-start gap-x-3 phone:px-4"
-          >
+          <SettingRow key={account.id} xstyle={styles.accountRow}>
             <AccountProviderMark name="codex" />
             <SettingRowText>
-              <div className="flex min-w-0 items-center gap-2">
-                <SettingRowTitle className="truncate">
+              <div {...stylex.props(styles.accountTitle)}>
+                <SettingRowTitle xstyle={styles.truncate}>
                   {providerAccountLabel(account)}
                 </SettingRowTitle>
                 <CodexAccountStatus account={account} />
               </div>
               <SettingRowDescription
-                className="truncate text-meta"
+                xstyle={styles.accountMeta}
                 title={account.valueMasked}
               >
                 OpenAI ·{" "}
@@ -1204,16 +1210,14 @@ function CodexAccountRows({ state }: { state: CodexAccountsState }) {
               </SettingRowDescription>
               <CodexUsageMeters account={account} />
             </SettingRowText>
-            <SettingRowControl className="flex items-center gap-1.5 phone:mt-1 phone:ml-0 phone:w-full phone:basis-full phone:gap-2.5 phone:pl-10">
-              <span className="hidden shrink-0 text-meta text-faint phone:inline">
-                Used by
-              </span>
+            <SettingRowControl xstyle={styles.accountControl}>
+              <span {...stylex.props(styles.ownerLabel)}>Used by</span>
               <OwnerSelect
                 value={account.owner || ""}
                 onChange={(owner) => state.setOwner(account, owner)}
                 label={`Owner of ${providerAccountLabel(account)}`}
                 quiet
-                className="phone:ml-auto"
+                {...stylex.props(styles.ownerSelect)}
                 title={accountOwnerDescription(account.owner)}
               />
               <Menu.Root>
@@ -1223,7 +1227,7 @@ function CodexAccountRows({ state }: { state: CodexAccountsState }) {
                 />
                 <Menu.Popup align="end" sideOffset={4}>
                   <Menu.Item onClick={() => state.rename.start(account)}>
-                    <IconPencil size={20} className="text-faint" />
+                    <IconPencil size={20} {...stylex.props(styles.menuGlyph)} />
                     Rename…
                   </Menu.Item>
                   <Menu.Item
@@ -1291,7 +1295,7 @@ export function CodexAccountsSection({
                   : `${available} available of ${state.accounts.length} connected`}
               </SettingRowDescription>
             </SettingRowText>
-            <span className="shrink-0 text-label text-dim">
+            <span {...stylex.props(styles.detailLabel)}>
               {available > 0
                 ? "Ready"
                 : state.accounts.length > 0
@@ -1343,10 +1347,10 @@ function formatCents(cents: number): string {
 function XaiUsageMeters({ account }: { account: XaiAccountInfo }) {
   const usage = account.usage;
   if (!usage)
-    return <div className="mt-1.5 text-meta text-faint">Checking usage…</div>;
+    return <div {...stylex.props(styles.accountHint)}>Checking usage…</div>;
   if (usage.error)
     return (
-      <InlineAlert appearance="plain" className="mt-1.5">
+      <InlineAlert appearance="plain" xstyle={styles.accountError}>
         {usage.error}
       </InlineAlert>
     );
@@ -1487,19 +1491,16 @@ function XaiAccountRows({ state }: { state: XaiAccountsState }) {
             ) || left.id.localeCompare(right.id),
         )
         .map((account) => (
-          <SettingRow
-            key={account.id}
-            className="items-start gap-x-3 phone:px-4"
-          >
+          <SettingRow key={account.id} xstyle={styles.accountRow}>
             <AccountProviderMark name="xai" />
             <SettingRowText>
-              <div className="flex min-w-0 items-center gap-2">
-                <SettingRowTitle className="truncate">
+              <div {...stylex.props(styles.accountTitle)}>
+                <SettingRowTitle xstyle={styles.truncate}>
                   {providerAccountLabel(account)}
                 </SettingRowTitle>
                 <XaiAccountStatus account={account} />
               </div>
-              <SettingRowDescription className="truncate text-meta">
+              <SettingRowDescription xstyle={styles.accountMeta}>
                 xAI · SuperGrok login
                 {renamedEmail(account)}
                 {account.usage?.subscriptionTier
@@ -1508,16 +1509,14 @@ function XaiAccountRows({ state }: { state: XaiAccountsState }) {
               </SettingRowDescription>
               <XaiUsageMeters account={account} />
             </SettingRowText>
-            <SettingRowControl className="flex items-center gap-1.5 phone:mt-1 phone:ml-0 phone:w-full phone:basis-full phone:gap-2.5 phone:pl-10">
-              <span className="hidden shrink-0 text-meta text-faint phone:inline">
-                Used by
-              </span>
+            <SettingRowControl xstyle={styles.accountControl}>
+              <span {...stylex.props(styles.ownerLabel)}>Used by</span>
               <OwnerSelect
                 value={account.owner || ""}
                 onChange={(owner) => state.setOwner(account, owner)}
                 label={`Owner of ${providerAccountLabel(account)}`}
                 quiet
-                className="phone:ml-auto"
+                {...stylex.props(styles.ownerSelect)}
                 title={accountOwnerDescription(account.owner)}
               />
               <Menu.Root>
@@ -1527,7 +1526,7 @@ function XaiAccountRows({ state }: { state: XaiAccountsState }) {
                 />
                 <Menu.Popup align="end" sideOffset={4}>
                   <Menu.Item onClick={() => state.rename.start(account)}>
-                    <IconPencil size={20} className="text-faint" />
+                    <IconPencil size={20} {...stylex.props(styles.menuGlyph)} />
                     Rename…
                   </Menu.Item>
                   <Menu.Item
@@ -1582,7 +1581,7 @@ function ProviderSummaryRow({
               : `${total} account${total === 1 ? "" : "s"} · ${available} available`}
           </SettingRowDescription>
         </SettingRowText>
-        <SettingRowControl className="flex items-center gap-1.5">
+        <SettingRowControl xstyle={styles.keyControl}>
           {total > 0 && (
             <Button
               size="sm"
@@ -1641,10 +1640,7 @@ export function ProviderAccountsSection({
   return (
     <>
       <SettingsGroupLabel
-        className={cn(
-          "phone:[&>span]:w-full phone:[&>div]:w-full phone:[&>div]:flex-wrap",
-          onboarding && "px-6",
-        )}
+        xstyle={onboarding && styles.onboardingLabel}
         actions={
           <>
             {!onboarding && (
@@ -1694,17 +1690,26 @@ export function ProviderAccountsSection({
       </SettingsGroupLabel>
 
       {claude.error && (
-        <InlineAlert className="mb-2" onDismiss={() => claude.setError(null)}>
+        <InlineAlert
+          xstyle={styles.providerError}
+          onDismiss={() => claude.setError(null)}
+        >
           {claude.error}
         </InlineAlert>
       )}
       {codex.error && (
-        <InlineAlert className="mb-2" onDismiss={() => codex.setError(null)}>
+        <InlineAlert
+          xstyle={styles.providerError}
+          onDismiss={() => codex.setError(null)}
+        >
           {codex.error}
         </InlineAlert>
       )}
       {xai.error && (
-        <InlineAlert className="mb-2" onDismiss={() => xai.setError(null)}>
+        <InlineAlert
+          xstyle={styles.providerError}
+          onDismiss={() => xai.setError(null)}
+        >
           {xai.error}
         </InlineAlert>
       )}
@@ -1752,7 +1757,7 @@ export function ProviderAccountsSection({
         </Modal.Content>
       </Modal.Root>
 
-      <SettingCard className={onboarding ? "p-1" : undefined}>
+      <SettingCard xstyle={onboarding ? styles.onboardingCard : null}>
         {loading ? (
           <LoadingState placement="row">Loading accounts…</LoadingState>
         ) : empty ? (
@@ -1800,7 +1805,7 @@ export function ProviderAccountsSection({
           </>
         )}
       </SettingCard>
-      <SettingsHint className={onboarding ? "mt-4 px-6" : undefined}>
+      <SettingsHint xstyle={onboarding ? styles.onboardingHint : null}>
         Runs rotate through shared accounts. Personal accounts serve only their
         owner.
       </SettingsHint>
@@ -1973,13 +1978,13 @@ function AddClaudeApiAccountForm({
         description="A Claude API account serves Mythos, which Anthropic offers to verified API organizations. Its runs are billed to that organization."
       />
       <form
-        className="flex flex-col gap-5"
+        {...stylex.props(styles.form)}
         onSubmit={(event) => {
           event.preventDefault();
           if (ready && !saving) void handleAdd();
         }}
       >
-        <div className="flex flex-col gap-3">
+        <div {...stylex.props(styles.fields)}>
           <ClaudeKindField value={kind} onChange={onKindChange} />
           <Field label="Name">
             <Input
@@ -2002,14 +2007,14 @@ function AddClaudeApiAccountForm({
                   placeholder="sk-ant-api03-…"
                 />
               </Field>
-              <p className="m-0 text-meta leading-relaxed text-faint">
+              <p {...stylex.props(styles.formHint)}>
                 Create a key in the Claude Console. Workload identity avoids
                 storing a long-lived key and is required by some programs.
               </p>
             </>
           ) : (
             <>
-              <div className="flex flex-col gap-3 rounded-md bg-surface px-4 py-3">
+              <div {...stylex.props(styles.well)}>
                 <SettingRowDescription>
                   In the Claude Console, add an identity issuer and a federation
                   rule bound to a service account with these values. No secret
@@ -2028,7 +2033,7 @@ function AddClaudeApiAccountForm({
                     ) : (
                       <>
                         <ReadonlyValue label="Inline JWKS" value={setup.jwks} />
-                        <p className="m-0 text-meta leading-relaxed text-faint">
+                        <p {...stylex.props(styles.formHint)}>
                           Anthropic can't reach this server's address, so paste
                           the key set instead of a JWKS URL.
                         </p>
@@ -2222,7 +2227,7 @@ function AddClaudeSignInForm({
         description="Sign in with a Claude subscription. The sign-in lasts about one year."
       />
       <form
-        className="flex flex-col gap-5"
+        {...stylex.props(styles.form)}
         onSubmit={(event) => {
           event.preventDefault();
           if (busy) return;
@@ -2231,7 +2236,7 @@ function AddClaudeSignInForm({
           } else if (name.trim()) void handleStart();
         }}
       >
-        <div className="flex flex-col gap-3">
+        <div {...stylex.props(styles.fields)}>
           <ClaudeKindField
             value="sign-in"
             onChange={onKindChange}
@@ -2264,11 +2269,7 @@ function AddClaudeSignInForm({
         </div>
 
         {pending && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex flex-col gap-3 rounded-md bg-surface px-4 py-3"
-          >
+          <div role="status" aria-live="polite" {...stylex.props(styles.well)}>
             {login?.url ? (
               <>
                 <SettingRowDescription>
@@ -2279,7 +2280,7 @@ function AddClaudeSignInForm({
                 <Button
                   render={
                     <a
-                      className="self-start"
+                      {...stylex.props(styles.wellLink)}
                       href={login.url}
                       target="_blank"
                       rel="noreferrer"
@@ -2451,18 +2452,18 @@ function AddClaudeSubscriptionForm({
           description="The setup token is connected for model runs."
         />
         <form
-          className="flex flex-col gap-5"
+          {...stylex.props(styles.form)}
           onSubmit={(event) => {
             event.preventDefault();
             if (login && code.trim() && !saving) void handleConnectUsage();
           }}
         >
-          <div className="flex flex-col gap-3 rounded-md bg-surface px-4 py-3">
+          <div {...stylex.props(styles.well)}>
             {login ? (
               <Button
                 render={
                   <a
-                    className="self-start"
+                    {...stylex.props(styles.wellLink)}
                     href={login.url}
                     target="_blank"
                     rel="noreferrer"
@@ -2488,7 +2489,7 @@ function AddClaudeSubscriptionForm({
                 spellCheck={false}
               />
             </Field>
-            <p className="m-0 text-meta leading-relaxed text-faint">
+            <p {...stylex.props(styles.formHint)}>
               You can finish later. Runs can use this account without usage
               tracking.
             </p>
@@ -2526,13 +2527,13 @@ function AddClaudeSubscriptionForm({
         description="Claude uses a setup token for model runs and a separate sign-in for usage tracking."
       />
       <form
-        className="flex flex-col gap-5"
+        {...stylex.props(styles.form)}
         onSubmit={(event) => {
           event.preventDefault();
           if (ready && !saving) void handleAddToken();
         }}
       >
-        <div className="flex flex-col gap-3">
+        <div {...stylex.props(styles.fields)}>
           <ClaudeKindField value="setup-token" onChange={onKindChange} />
           <Field label="Email">
             <Input
@@ -2556,7 +2557,7 @@ function AddClaudeSubscriptionForm({
               placeholder="sk-ant-oat01-…"
             />
           </Field>
-          <p className="m-0 text-meta leading-relaxed text-faint">
+          <p {...stylex.props(styles.formHint)}>
             Run <code>claude setup-token</code> on any computer signed into this
             Claude account. The token powers model runs for about one year.
           </p>
@@ -2785,7 +2786,7 @@ function AddCodexAccountForm({ onAdded }: { onAdded: () => void }) {
       />
 
       <form
-        className="flex flex-col gap-5"
+        {...stylex.props(styles.form)}
         onSubmit={(event) => {
           event.preventDefault();
           if (saving) return;
@@ -2800,7 +2801,7 @@ function AddCodexAccountForm({ onAdded }: { onAdded: () => void }) {
             void handleAdd();
         }}
       >
-        <div className="flex flex-col gap-3">
+        <div {...stylex.props(styles.fields)}>
           {kind === "api_key" && (
             <Field label="Name">
               <Input
@@ -2870,13 +2871,9 @@ function AddCodexAccountForm({ onAdded }: { onAdded: () => void }) {
         {login && (
           // A well inside the dialog, so the live sign-in stands apart
           // from the fields without another border.
-          <div
-            role="status"
-            aria-live="polite"
-            className="rounded-md bg-surface px-4 py-3 text-supporting"
-          >
+          <div role="status" aria-live="polite" {...stylex.props(styles.login)}>
             {login.state === "starting" && (
-              <div className="text-dim">Starting sign-in…</div>
+              <div {...stylex.props(styles.loginStatus)}>Starting sign-in…</div>
             )}
             {login.state === "awaiting_code" && (
               <>
@@ -2886,24 +2883,24 @@ function AddCodexAccountForm({ onAdded }: { onAdded: () => void }) {
                     href={login.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-link underline"
+                    {...stylex.props(styles.loginLink)}
                   >
                     {login.url}
                   </a>{" "}
                   and sign in to the ChatGPT account.
                 </div>
-                <div className="mt-1.5">
+                <div {...stylex.props(styles.accountError)}>
                   2. Enter this one-time code (expires in 15 min):
                 </div>
                 {login.code && (
-                  <div className="my-2">
+                  <div {...stylex.props(styles.deviceCodeBox)}>
                     <DeviceCode
                       code={login.code}
-                      className="text-section-title"
+                      {...stylex.props(styles.deviceCode)}
                     />
                   </div>
                 )}
-                <div className="text-dim">
+                <div {...stylex.props(styles.loginStatus)}>
                   Waiting for the sign-in to complete… this panel updates by
                   itself.
                 </div>
@@ -2920,7 +2917,7 @@ function AddCodexAccountForm({ onAdded }: { onAdded: () => void }) {
             )}
             {login.state === "error" && (
               <InlineAlert
-                className="whitespace-pre-wrap"
+                xstyle={styles.loginError}
                 onRetry={() => setLogin(null)}
                 retryLabel="Try again"
               >
@@ -2931,26 +2928,26 @@ function AddCodexAccountForm({ onAdded }: { onAdded: () => void }) {
         )}
 
         {oauth && (
-          <div className="rounded-md bg-surface px-4 py-3 text-supporting">
+          <div {...stylex.props(styles.login)}>
             <div>
               1. Open{" "}
               <a
                 href={oauth.url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-link underline"
+                {...stylex.props(styles.loginLink)}
               >
                 the ChatGPT sign-in
               </a>{" "}
               and sign in to the account.
             </div>
-            <div className="mt-1.5">
+            <div {...stylex.props(styles.accountError)}>
               2. The browser lands on a <code>localhost</code> page that can't
               load. Copy its full address (starts with{" "}
               <code>http://localhost:1455/…</code>) and paste it:
             </div>
             <Input
-              className="mt-2"
+              {...stylex.props(styles.codeInput)}
               value={oauthCode}
               onChange={(e) => setOauthCode(e.target.value)}
               placeholder="http://localhost:1455/auth/callback?code=…"
@@ -3098,7 +3095,7 @@ function AddXaiAccountForm({ onAdded }: { onAdded: () => void }) {
       />
 
       <form
-        className="flex flex-col gap-5"
+        {...stylex.props(styles.form)}
         onSubmit={(event) => {
           event.preventDefault();
           if (saving) return;
@@ -3119,13 +3116,9 @@ function AddXaiAccountForm({ onAdded }: { onAdded: () => void }) {
         </Field>
 
         {login && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="rounded-md bg-surface px-4 py-3 text-supporting"
-          >
+          <div role="status" aria-live="polite" {...stylex.props(styles.login)}>
             {login.state === "starting" && (
-              <div className="text-dim">Starting sign-in…</div>
+              <div {...stylex.props(styles.loginStatus)}>Starting sign-in…</div>
             )}
             {login.state === "awaiting_code" && (
               <>
@@ -3135,24 +3128,24 @@ function AddXaiAccountForm({ onAdded }: { onAdded: () => void }) {
                     href={login.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-link underline"
+                    {...stylex.props(styles.loginLink)}
                   >
                     {login.url}
                   </a>{" "}
                   and sign in to the xAI account.
                 </div>
-                <div className="mt-1.5">
+                <div {...stylex.props(styles.accountError)}>
                   2. Confirm this one-time code if the page asks for it:
                 </div>
                 {login.code && (
-                  <div className="my-2">
+                  <div {...stylex.props(styles.deviceCodeBox)}>
                     <DeviceCode
                       code={login.code}
-                      className="text-section-title"
+                      {...stylex.props(styles.deviceCode)}
                     />
                   </div>
                 )}
-                <div className="text-dim">
+                <div {...stylex.props(styles.loginStatus)}>
                   Waiting for the sign-in to complete… this panel updates by
                   itself.
                 </div>
@@ -3169,7 +3162,7 @@ function AddXaiAccountForm({ onAdded }: { onAdded: () => void }) {
             )}
             {login.state === "error" && (
               <InlineAlert
-                className="whitespace-pre-wrap"
+                xstyle={styles.loginError}
                 onRetry={() => setLogin(null)}
                 retryLabel="Try again"
               >
@@ -3205,3 +3198,330 @@ function AddXaiAccountForm({ onAdded }: { onAdded: () => void }) {
     </>
   );
 }
+
+const styles = stylex.create({
+  providerMark: {
+    marginTop: space.s2,
+    display: "flex",
+    width: settingsSize.providerMark,
+    height: settingsSize.providerMark,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  status: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+  },
+  statusRed: {
+    color: color.red,
+  },
+  statusYellow: {
+    color: color.yellow,
+  },
+  usage: {
+    marginTop: space.s8,
+    display: "grid",
+    maxWidth: geometry.gridCellMax,
+    gridTemplateColumns: {
+      default: "repeat(3, minmax(0, 1fr))",
+      [media.phone]: "repeat(1, minmax(0, 1fr))",
+    },
+    gap: {
+      default: space.s12,
+      [media.phone]: space.s6,
+    },
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+  },
+  meterRow: {
+    display: "grid",
+    minWidth: 0,
+    gridTemplateColumns: {
+      default: "minmax(0,1fr) auto",
+      [media.phone]: `minmax(0, 1fr) ${settingsSize.usageMeter} minmax(${settingsSize.usageValue}, auto)`,
+    },
+    alignItems: "center",
+    columnGap: {
+      default: space.s8,
+      [media.phone]: space.s8,
+    },
+    rowGap: {
+      default: space.s4,
+      [media.phone]: 0,
+    },
+  },
+  meterLabel: {
+    minWidth: 0,
+    overflow: {
+      default: null,
+      [media.phone]: "visible",
+    },
+    whiteSpace: {
+      default: null,
+      [media.phone]: "normal",
+    },
+    display: {
+      default: null,
+      [media.desktop]: "contents",
+    },
+  },
+  meterName: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.dim,
+    gridColumnStart: {
+      default: null,
+      [media.desktop]: 1,
+    },
+    gridRowStart: {
+      default: null,
+      [media.desktop]: 1,
+    },
+  },
+  meterReset: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.faint,
+    gridColumn: {
+      default: null,
+      [media.desktop]: "span 2 / span 2",
+    },
+    gridRowStart: {
+      default: null,
+      [media.desktop]: 3,
+    },
+  },
+  meterDot: {
+    display: {
+      default: null,
+      [media.phone]: "inline",
+      [media.desktop]: "none",
+    },
+  },
+  meterTrack: {
+    height: space.s4,
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.active,
+    gridColumnStart: {
+      default: null,
+      [media.phone]: 2,
+    },
+    gridRowStart: {
+      default: null,
+      [media.phone]: 1,
+      [media.desktop]: 2,
+    },
+    gridColumn: {
+      default: null,
+      [media.desktop]: "span 2 / span 2",
+    },
+  },
+  meterFill: {
+    height: "100%",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    transitionProperty: "width",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.long,
+  },
+  meterValue: {
+    textAlign: "right",
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+    gridColumnStart: {
+      default: null,
+      [media.phone]: 3,
+      [media.desktop]: 2,
+    },
+    gridRowStart: {
+      default: null,
+      [media.phone]: 1,
+      [media.desktop]: 1,
+    },
+  },
+  accountRow: {
+    // Restated, not null: in xstyle a null unsets SettingRow's own padding.
+    paddingInline: {
+      default: space.s20,
+      [media.phone]: space.s16,
+    },
+    alignItems: "flex-start",
+    columnGap: space.s12,
+  },
+  accountTitle: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  accountMeta: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+  },
+  accountNote: {
+    marginTop: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.faint,
+  },
+  accountHint: {
+    marginTop: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  accountError: {
+    marginTop: space.s6,
+  },
+  accountControl: {
+    display: "flex",
+    alignItems: "center",
+    gap: {
+      default: space.s6,
+      [media.phone]: space.s10,
+    },
+    marginTop: {
+      default: null,
+      [media.phone]: space.s4,
+    },
+    marginLeft: {
+      default: null,
+      [media.phone]: 0,
+    },
+    width: {
+      default: null,
+      [media.phone]: "100%",
+    },
+    flexBasis: {
+      default: null,
+      [media.phone]: "100%",
+    },
+    paddingLeft: {
+      default: null,
+      [media.phone]: space.s40,
+    },
+  },
+  ownerLabel: {
+    display: {
+      default: "none",
+      [media.phone]: "inline",
+    },
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  ownerSelect: {
+    marginLeft: {
+      default: null,
+      [media.phone]: "auto",
+    },
+  },
+  menuGlyph: {
+    color: color.faint,
+  },
+  detailLabel: {
+    flexShrink: 0,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  keyControl: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  onboardingLabel: {
+    paddingInline: space.s24,
+  },
+  providerError: {
+    marginBottom: space.s8,
+  },
+  onboardingCard: {
+    padding: space.s4,
+  },
+  onboardingHint: {
+    marginTop: space.s16,
+    paddingInline: space.s24,
+  },
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s20,
+  },
+  fields: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+  },
+  formHint: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.faint,
+  },
+  well: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+    borderRadius: radius.md,
+    backgroundColor: color.page,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+    ["cornerShape"]: corner.squircle,
+  },
+  wellLink: {
+    alignSelf: "flex-start",
+  },
+  login: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    borderRadius: radius.md,
+    backgroundColor: color.page,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    ["cornerShape"]: corner.squircle,
+  },
+  loginStatus: {
+    color: color.dim,
+  },
+  loginLink: {
+    color: color.link,
+    textDecorationLine: "underline",
+  },
+  deviceCodeBox: {
+    marginBlock: space.s8,
+  },
+  deviceCode: {
+    lineHeight: leading.title,
+    // Over DeviceCode's own value (settingsMedia.over).
+    fontSize: { default: null, [settingsMedia.over]: text.sectionTitle },
+  },
+  loginError: {
+    whiteSpace: "pre-wrap",
+  },
+  codeInput: {
+    marginTop: space.s8,
+  },
+});

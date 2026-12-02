@@ -49,6 +49,8 @@ export interface NavigationActions {
   openAnalytics(): void;
   /** The company's subscription revenue (Library → ChartMogul). */
   openChartMogul(): void;
+  /** Notes from every call you can see (Library → Meetings), or one note. */
+  openMeetings(noteId?: string): void;
   openArchived(): void;
   openCatchUp(): void;
   /** The Channels place: a conversation id, `threads` or `drafts`, or

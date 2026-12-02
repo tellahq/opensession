@@ -1,3 +1,4 @@
+import { emojiByChar, type EmojiEntry } from "./emoji";
 // How the Channels place lays out a run of Slack messages: a day divider
 // where the date changes, and a message from the same person within a few
 // minutes of their last one tucked under it without a second name and photo.
@@ -42,6 +43,48 @@ export function messageTime(ts: string): string {
     minute: "2-digit",
     ...clockOptions(),
   });
+}
+
+/** Slack's timestamp tooltip: "Tuesday, December 1 at 3:05 PM". */
+export function fullDate(ts: string, now = new Date()): string {
+  const date = tsDate(ts);
+  const format: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  };
+  if (date.getFullYear() !== now.getFullYear()) format.year = "numeric";
+  return `${date.toLocaleDateString([], format)} at ${messageTime(ts)}`;
+}
+
+/** Messages from others that arrived after `seen`, the newest you had in
+ *  view: the count on "Jump to latest". */
+export function newSince(
+  messages: readonly ChannelMessage[],
+  seen: string | undefined,
+): number {
+  if (!seen) return 0;
+  return messages.filter(
+    (m) => Number(m.ts) > Number(seen) && !m.mine && !m.pending,
+  ).length;
+}
+
+/** Slack's bar over a conversation scrolled past its "New" line: "3 new
+ *  messages since 9:41 AM", or since a day before today. */
+export function unreadBannerLabel(
+  messages: readonly ChannelMessage[],
+  unreadFrom: string,
+  now = new Date(),
+): string {
+  const count = messages.filter(
+    (m) => Number(m.ts) >= Number(unreadFrom) && !m.mine && !m.pending,
+  ).length;
+  const date = tsDate(unreadFrom);
+  const since =
+    date.toDateString() === now.toDateString()
+      ? messageTime(unreadFrom)
+      : date.toLocaleDateString([], { month: "short", day: "numeric" });
+  return `${count} new ${count === 1 ? "message" : "messages"} since ${since}`;
 }
 
 /** The first message someone else sent after `lastRead`, where Slack draws
@@ -147,14 +190,31 @@ export function peopleLine(names: readonly string[]): string {
 }
 
 /** Reactions after the person toggled `name`. */
+/** How a reaction draws before Slack has it: a character, or a workspace
+ *  emoji's image. */
+export interface ReactionLook {
+  emoji?: string;
+  url?: string;
+}
+
+/** A picked emoji as a reaction: a workspace one by its image, since its
+ *  `char` is only its ":name:". */
+export function reactionLook(entry: EmojiEntry): ReactionLook {
+  return entry.url ? { url: entry.url } : { emoji: entry.char };
+}
+
 export function toggledReactions(
   message: ChannelMessage,
   name: string,
-  emoji?: string,
+  look?: ReactionLook,
 ): NonNullable<ChannelMessage["reactions"]> {
   const reactions = message.reactions ?? [];
   const existing = reactions.find((r) => r.name === name);
-  if (!existing) return [...reactions, { name, count: 1, emoji, mine: true }];
+  if (!existing)
+    return [
+      ...reactions,
+      { name, count: 1, emoji: look?.emoji, url: look?.url, mine: true },
+    ];
   if (existing.mine) {
     return existing.count <= 1
       ? reactions.filter((r) => r.name !== name)
@@ -183,4 +243,16 @@ export function lastEditable(
   messages: readonly ChannelMessage[],
 ): ChannelMessage | undefined {
   return messages.findLast((m) => m.mine && m.source !== undefined);
+}
+
+/** Slack's "+:emoji:" shortcut: a message that is only that reacts to the
+ *  latest message instead of being sent. The emoji's name, or undefined. */
+export function plusReaction(text: string): string | undefined {
+  const typed = text.trim();
+  const code = /^\+:([a-z0-9_+'-]+(?:::skin-tone-[2-6])?):$/i.exec(typed)?.[1];
+  // The composer turns a finished ":name:" into its character.
+  return (
+    code ??
+    (typed.startsWith("+") ? emojiByChar(typed.slice(1))?.name : undefined)
+  );
 }

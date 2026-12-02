@@ -224,36 +224,6 @@ export function subagentsByWorkspace(
   return groups;
 }
 
-/**
- * A workspace's workers in tree order: each worker followed by the workers it
- * delegated to, siblings oldest first, so the sidebar can nest them under the
- * selected workspace row by `depth`.
- */
-export function workerTreeOrder(
-  items: readonly WorkspaceSubagent[],
-): WorkspaceSubagent[] {
-  const ids = new Set(items.map(({ session }) => session.id));
-  const children = new Map<string | undefined, WorkspaceSubagent[]>();
-  for (const item of items) {
-    // A worker whose parent is not listed (the root session itself) starts
-    // a branch of its own.
-    const parent = item.session.parentSessionId;
-    const key = parent && ids.has(parent) ? parent : undefined;
-    const list = children.get(key) ?? [];
-    list.push(item);
-    children.set(key, list);
-  }
-  const ordered: WorkspaceSubagent[] = [];
-  const visit = (parent: string | undefined) => {
-    for (const item of children.get(parent) ?? []) {
-      ordered.push(item);
-      visit(item.session.id);
-    }
-  };
-  visit(undefined);
-  return ordered;
-}
-
 /** Unarchived children owned by one workspace row. */
 export function subagentsForWorkspace(
   sessions: readonly UnifiedSession[],

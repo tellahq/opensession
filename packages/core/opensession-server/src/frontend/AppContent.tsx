@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import {
   useCallback,
   useEffect,
@@ -9,6 +10,7 @@ import {
 import { HuddleDock } from "./components/huddle/HuddleDock";
 import { AppMobileHeader } from "./components/AppMobileHeader";
 import { AppSessionPane } from "./components/AppSessionPane";
+import { PanelTabDropPreview } from "./components/session/PanelTabDropPreview";
 import { AppShell } from "./components/AppShell";
 import { AppSidebar } from "./components/AppSidebar";
 import { PaneTopRow } from "./components/shell/PaneTopRow";
@@ -19,6 +21,7 @@ import {
   Analytics,
   Archived,
   ChartMogul,
+  Meetings,
   CatchUpDeck,
   Feed,
   FirstMile,
@@ -98,20 +101,14 @@ import {
 import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
 import { ensureDesk } from "./lib/desk";
 import {
-  DETAIL_TOPBAR,
-  DETAIL_TOPBAR_ACTIONS,
-  DETAIL_TOPBAR_TITLE,
-  DETAIL_TOPBAR_TITLE_TEXT,
-  LIST_COLUMN_VIEWS,
-  NEW_LAYOUT_SIDEBAR_REOPEN,
-  tabSplitDropPreviewClass,
-  TOPBAR_ACTION_VIEWS,
+  appContentStyles as styles,
+  appShellStyles as shell,
+  PAGE_VIEWS,
 } from "./lib/app-shell-classes";
-import { appTopbarTitle, TOOL_PAGE_TITLES } from "./lib/app-topbar-title";
+import { appTopbarTitle } from "./lib/app-topbar-title";
 import type { AppProps, PendingCreateDraft } from "./lib/app-types";
 import { dropStagingAttachments } from "./lib/attachments";
 import { NEW_SESSION_DRAFT_KEY, clearDraft, saveDraft } from "./lib/drafts";
-import { MOBILE_FAB } from "./lib/fab-classes";
 import { pickLandingSession } from "./lib/landing-session";
 import { receiveMention, receiveMentionsCleared } from "./lib/mentions";
 import { InboxPage } from "./components/notifications/InboxPage";
@@ -136,9 +133,6 @@ import {
   unpin,
 } from "./lib/pins";
 import { resyncUserMap, resyncUserMaps } from "./lib/user-map";
-import { ARCHIVED_PAGE_COLUMN } from "./lib/archived-classes";
-import { LIBRARY_BAR_COLUMN } from "./lib/library-classes";
-import { PR_PAGE_COLUMN } from "./lib/pr-list-classes";
 import { NO_REPO } from "./lib/session-repo";
 import type { NewTabMorphOrigin } from "./lib/session-tabs-types";
 import { useSidebarFilter } from "./lib/sidebar-filter";
@@ -160,7 +154,7 @@ import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
 import { Tooltip } from "./ui/tooltip";
-import { TopBar, TopBarActions, TopBarTitle } from "./ui/top-bar";
+import { TopBar, TopBarTitle } from "./ui/top-bar";
 import { ChannelsPage } from "./components/channels/ChannelsPage";
 import { channelsRoute } from "./lib/slack-conversations";
 import { useSupportTicketTitle } from "./lib/support-ticket-title";
@@ -269,12 +263,7 @@ export function AppContent({
       sidebarColRef,
       startSidebarResize,
     },
-    desktopTopbar: {
-      topbarEl,
-      setTopbarEl,
-      topbarActionsEl,
-      setTopbarActionsEl,
-    },
+    desktopTopbar: { topbarEl, setTopbarEl },
     mobileTopbar: {
       appHeaderEl,
       setAppHeaderEl,
@@ -526,7 +515,7 @@ export function AppContent({
     openDesk,
   });
 
-  const { listedSession, currentSession } = useActiveSession({
+  const { listedSession, currentSession, splashUp } = useActiveSession({
     route,
     sessions,
     optimisticSession,
@@ -961,14 +950,7 @@ export function AppContent({
     },
   } = sessionTabs;
 
-  // Automations, Goals and Security are pages of the app in the new layout
-  // (ToolPage), named in the bar at the top of the panel like the rest of
-  // Library. Inside Settings, Settings names them.
-  const toolPageView =
-    !settingsActive && isToolView(route.view) ? route.view : null;
-  const topbarTitle =
-    appTopbarTitle(route, routeWorkspace) ||
-    (toolPageView ? TOOL_PAGE_TITLES[toolPageView] : "");
+  const topbarTitle = appTopbarTitle(route, routeWorkspace);
   // Review owns the phone screen, like GitHub's app: its own header carries
   // the way back to the session, so the workspace tab strip steps aside.
   const focusedPhoneReview =
@@ -987,6 +969,8 @@ export function AppContent({
     // A workspace portals in the same header row a session does
     // (WorkspacePane) rather than taking the plain title.
     !(route.view === "workspace" && routeWorkspace) &&
+    // A page that heads itself (ui/page.tsx) needs no second row.
+    !PAGE_VIEWS.has(route.view) &&
     Boolean(topbarTitle);
 
   // Whether the bar is holding that name yet. It stays quiet while the page
@@ -1267,6 +1251,8 @@ export function AppContent({
     openDocs: (target) => navigate({ view: "docs", ...target }),
     openAnalytics: () => navigate({ view: "analytics" }),
     openChartMogul: () => navigate({ view: "chartmogul" }),
+    openMeetings: (id) =>
+      navigate(id ? { view: "meetings", id } : { view: "meetings" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openChannels: (id, thread) =>
@@ -1310,11 +1296,11 @@ export function AppContent({
       <RunningCloseDialog {...runningCloseDialog} />
       <div className="app">
         {!forceFirstMile && onboarding.state === "loading" ? (
-          <div className="flex h-[100dvh] items-center justify-center bg-bg">
+          <div {...stylex.props(styles.boot)}>
             <LoadingState>Preparing Open Session…</LoadingState>
           </div>
         ) : !forceFirstMile && onboarding.state === "failed" ? (
-          <div className="flex h-[100dvh] flex-col items-center justify-center gap-4 bg-bg px-6 text-center">
+          <div {...stylex.props(styles.boot, styles.bootFailed)}>
             <LoadingState>Couldn&rsquo;t check onboarding.</LoadingState>
             <Button onClick={() => void onboarding.refetch()}>Try again</Button>
           </div>
@@ -1436,15 +1422,23 @@ export function AppContent({
     							    anchor the open sidebar's brand row uses. */}
                       <span
                         className={cn(
-                          "sidebar-reopen absolute top-[calc((var(--desktop-header-h)-33px)/2)] left-2 z-float hidden",
-                          NEW_LAYOUT_SIDEBAR_REOPEN,
-                          sidebarCollapsed && "desktop:inline-flex",
+                          "sidebar-reopen",
+                          stylex.props(
+                            shell.reopen,
+                            sidebarCollapsed && shell.reopenShown,
+                          ).className,
                         )}
                       >
                         <Button
                           variant="ghost"
                           size="md"
-                          icon={panelIcon}
+                          className={stylex.props(shell.reopenButton).className}
+                          icon={
+                            <IconSidebarLeft
+                              size={24}
+                              {...stylex.props(shell.reopenGlyph)}
+                            />
+                          }
                           onClick={toggleSidebarCollapsed}
                           aria-label="Show sidebar"
                         />
@@ -1458,10 +1452,12 @@ export function AppContent({
                     sidebarCollapsed={sidebarCollapsed}
                   >
                     <TopBar
-                      className={cn(
-                        DETAIL_TOPBAR,
-                        focusedPhoneReview && "phone:hidden",
-                      )}
+                      className="detail-topbar"
+                      xstyle={[
+                        shell.scrollEdge,
+                        shell.topbar,
+                        focusedPhoneReview && shell.topbarPhoneHidden,
+                      ]}
                       ref={setTopbarEl}
                     >
                       {plainTitleRow && (
@@ -1470,39 +1466,28 @@ export function AppContent({
                         // that name up once it has scrolled out of sight, the way the
                         // chat header names the session. See hooks/useLargeTitle.ts.
                         <TopBarTitle
-                          className={cn(
-                            DETAIL_TOPBAR_TITLE,
-                            LIST_COLUMN_VIEWS.has(route.view) && PR_PAGE_COLUMN,
-                            route.view === "archived" && ARCHIVED_PAGE_COLUMN,
-                            // Over the page's column; an open item's drawer
-                            // puts the list in a rail at the left instead.
-                            toolPageView &&
-                              !("id" in route && route.id) &&
-                              LIBRARY_BAR_COLUMN,
-                          )}
+                          className="detail-topbar-title wco-chrome"
+                          xstyle={shell.title}
                         >
                           <span
-                            className={DETAIL_TOPBAR_TITLE_TEXT}
+                            {...stylex.props(shell.titleText)}
                             data-shown={titleHandedOver || undefined}
                           >
                             {topbarTitle}
                           </span>
-                          {/* Filled by the page, if it has controls to put here. */}
-                          <TopBarActions
-                            className={cn(
-                              DETAIL_TOPBAR_ACTIONS,
-                              TOPBAR_ACTION_VIEWS.has(route.view) &&
-                                "ml-4 flex-1 pl-0",
-                            )}
-                            ref={setTopbarActionsEl}
-                          />
                         </TopBarTitle>
                       )}
                     </TopBar>
                   </PaneTopRow>
+                  <PanelTabDropPreview />
                   {splitDropSide && (
                     <div
-                      className={tabSplitDropPreviewClass(splitDropSide)}
+                      {...stylex.props(
+                        shell.dropPreview,
+                        splitDropSide === "left"
+                          ? shell.dropPreviewLeft
+                          : shell.dropPreviewRight,
+                      )}
                       // Once there IS a split, the preview outlines the column the
                       // tab would join at its real width — the even halves it
                       // defaults to are only right for the drop that creates one.
@@ -1595,19 +1580,15 @@ export function AppContent({
                     <Analytics />
                   ) : route.view === "chartmogul" ? (
                     <ChartMogul connected={connected} onAsk={askFromPage} />
+                  ) : route.view === "meetings" ? (
+                    <Meetings noteId={route.id} navigate={navigate} />
                   ) : !settingsActive && isToolView(route.view) ? (
                     // The new layout: these are pages of the app, not Settings.
-                    <ToolPage
-                      route={route}
-                      navigate={navigate}
-                      pane
-                      topbarActionsEl={topbarActionsEl}
-                    />
+                    <ToolPage route={route} navigate={navigate} pane />
                   ) : route.view === "feed" ? (
                     <Feed
                       sessions={sessions}
                       teamViewing={teamViewing}
-                      headerActionsEl={topbarActionsEl}
                       onSelect={(id) => navigate({ view: "session", id })}
                     />
                   ) : route.view === "tasks" ? (
@@ -1638,7 +1619,6 @@ export function AppContent({
                     <Issues
                       sessions={sessions}
                       onOpenSession={(id) => navigate({ view: "session", id })}
-                      topbarActionsEl={topbarActionsEl}
                     />
                   ) : route.view === "reviews" ? (
                     <Reviews
@@ -1661,7 +1641,6 @@ export function AppContent({
                       loaded={archivedLoaded}
                       onSelect={(s) => navigate({ view: "session", id: s.id })}
                       onChanged={refresh}
-                      topbarActionsEl={topbarActionsEl}
                     />
                   ) : route.view === "supporttinder" ? (
                     <SupportTinder
@@ -1726,14 +1705,14 @@ export function AppContent({
                         )
                       )
                     ) : (
-                      <div className="flex min-h-0 flex-1 flex-col">
+                      <div {...stylex.props(styles.column)}>
                         {(() => {
                           const isLoading =
                             loading || route.id === pendingSessionId;
                           if (sessionsError && !isLoading) {
                             return (
                               <EmptyState
-                                className="flex-1"
+                                className={stylex.props(styles.fill).className}
                                 title="Couldn't load this session"
                                 action={
                                   <Button
@@ -1749,13 +1728,20 @@ export function AppContent({
                             );
                           }
                           // Opening an existing session is the common wait
-                          // and it is short: a bare accent arc says enough.
+                          // and it is short: a bare accent arc, centred in
+                          // the pane, says enough. While the launch logo is
+                          // still up it already says it, so nothing joins it.
                           if (isLoading && route.id !== pendingSessionId) {
+                            if (splashUp) return null;
                             return (
-                              <div role="status" aria-label="Loading session">
+                              <div
+                                role="status"
+                                aria-label="Loading session"
+                                {...stylex.props(styles.sessionLoading)}
+                              >
                                 <PageLoader
                                   weight={3}
-                                  className="size-8 text-accent"
+                                  xstyle={styles.sessionLoader}
                                 />
                               </div>
                             );
@@ -1766,7 +1752,9 @@ export function AppContent({
                               ? "Starting a new workspace…"
                               : "Starting a new session…";
                           return isLoading ? (
-                            <LoadingState className="flex-1">
+                            <LoadingState
+                              className={stylex.props(styles.fill).className}
+                            >
                               {title}
                             </LoadingState>
                           ) : (
@@ -1793,7 +1781,9 @@ export function AppContent({
                       Check the connection to this server.
                     </EmptyState>
                   ) : productEmpty && githubConnectionState === "loading" ? (
-                    <LoadingState className="min-h-0 flex-1">
+                    <LoadingState
+                      className={stylex.props(styles.fillShrink).className}
+                    >
                       Checking GitHub…
                     </LoadingState>
                   ) : productEmpty ? (
@@ -1807,8 +1797,8 @@ export function AppContent({
 							   sidebar +): one instance at a time, and since both persist
 							   the same "new-session" draft, whatever was typed here is
 							   already in the one that opens. */
-                    <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-5 py-8">
-                      <div className="flex w-full max-w-170 flex-col">
+                    <div {...stylex.props(styles.column, styles.inlinePalette)}>
+                      <div {...stylex.props(styles.inlinePaletteCard)}>
                         {!palette.open && (
                           <NewSession
                             inline
@@ -1862,7 +1852,6 @@ export function AppContent({
                           tab: "review",
                         });
                       }}
-                      topbarActionsEl={topbarActionsEl}
                     />
                   ) : null}
                 </AppShell>
@@ -1886,12 +1875,12 @@ export function AppContent({
             />
 
             {/* Mobile-only floating + on your root list page. */}
-            {!mobileDetail && !borrowedSidebar && (
+            {isPhone && !mobileDetail && !borrowedSidebar && (
               <Button
                 variant="primary"
                 size="fab"
                 icon={<IconPlus size={24} aria-hidden="true" />}
-                className={MOBILE_FAB}
+                className={stylex.props(styles.fab).className}
                 onClick={() => openPalette()}
                 aria-label="New session"
               />

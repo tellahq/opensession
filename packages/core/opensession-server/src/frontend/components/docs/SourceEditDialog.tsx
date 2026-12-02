@@ -1,7 +1,9 @@
+import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { Button } from "../../ui/button";
 import { Textarea } from "../../ui/input";
 import { Modal } from "../../ui/modal";
+import { font, space } from "../../ui/tokens.stylex";
 
 /**
  * Edit a block's source in a plain text field: a LaTeX equation, or Markdown
@@ -55,7 +57,7 @@ function SourceForm({
   const [value, setValue] = useState(initial);
   return (
     <form
-      className="flex flex-col gap-4"
+      {...stylex.props(styles.form)}
       onSubmit={(event) => {
         event.preventDefault();
         onSave(value);
@@ -74,7 +76,7 @@ function SourceForm({
             onSave(value);
           }
         }}
-        className="font-mono"
+        xstyle={styles.source}
       />
       <Modal.Footer>
         <Button variant="ghost" onClick={onClose}>
@@ -87,3 +89,8 @@ function SourceForm({
     </form>
   );
 }
+
+const styles = stylex.create({
+  form: { display: "flex", flexDirection: "column", gap: space.s16 },
+  source: { fontFamily: font.mono },
+});

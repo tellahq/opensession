@@ -39,8 +39,12 @@ test("full-width flaps stack as one panel", async () => {
   // Every flap below another one squares its top, so a stack reads as one
   // panel. The usage bar, when switched on, is the top flap of the same stack.
   expect(component).toContain(
-    '<div className="flex flex-col [&>*:not(:first-child)]:rounded-t-none">\n          {usageBar}\n          {attached}',
+    '<div {...stylex.props(styles.flaps)} data-composer-flaps="">\n          {usageBar}\n          {attached}',
   );
+  const css = await Bun.file(
+    new URL("../styles/base-global.css", import.meta.url),
+  ).text();
+  expect(css).toContain("[data-composer-flaps] > :not(:first-child) {");
 });
 
 test("a consumed draft clears persistence before clearing React state", async () => {

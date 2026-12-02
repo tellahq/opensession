@@ -13,6 +13,26 @@ import { Menu, MENU_ICON } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import { IconCopy, IconGripVertical, IconPlus, IconTrash } from "../icons";
 import { BlockGlyph } from "./BlockGlyph";
+import * as stylex from "@stylexjs/stylex";
+import { color, space, text, weight } from "../../ui/tokens.stylex";
+
+const styles = stylex.create({
+  bar: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    paddingRight: space.s4,
+  },
+  glyph: {
+    display: "inline-flex",
+    width: space.s20,
+    justifyContent: "center",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  label: { minWidth: 0, flex: 1 },
+});
 
 const TEXT_BLOCKS = new Set([
   "paragraph",
@@ -81,6 +101,7 @@ export function BlockHandle({
   return (
     <DragHandle
       editor={editor}
+      // Hook for styles/blocks/docs-editor.css, which places the handle.
       className="docs-block-handle"
       onNodeChange={({ node, pos }) => {
         if (menuOpen) return;
@@ -88,7 +109,7 @@ export function BlockHandle({
         setKind(node?.type.name ?? null);
       }}
     >
-      <div className="flex items-center gap-0.5 pr-1">
+      <div {...stylex.props(styles.bar)}>
         <Tooltip label="Add a block below">
           <Button
             variant="ghost"
@@ -122,7 +143,7 @@ export function BlockHandle({
             {kind && TEXT_BLOCKS.has(kind) && (
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger>
-                  <span className="min-w-0 flex-1">Turn into</span>
+                  <span {...stylex.props(styles.label)}>Turn into</span>
                   <Menu.SubmenuArrow />
                 </Menu.SubmenuTrigger>
                 <Menu.Popup>
@@ -140,7 +161,7 @@ export function BlockHandle({
                         applyBlock(editor, block.id, actions);
                       }}
                     >
-                      <span className="inline-flex w-5 justify-center text-label font-semibold text-dim">
+                      <span {...stylex.props(styles.glyph)}>
                         <BlockGlyph icon={block.icon} />
                       </span>
                       {block.label}

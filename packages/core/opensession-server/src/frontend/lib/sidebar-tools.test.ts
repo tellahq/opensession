@@ -140,6 +140,7 @@ describe("sidebar tool order", () => {
       "docs",
       "issues",
       "chartmogul",
+      "meetings",
     ]);
   });
 });

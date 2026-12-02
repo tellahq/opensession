@@ -68,11 +68,11 @@
     "motion": "^12.42.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "recharts": "^3.11.3",
     "scheduler": "0.27.0",
     "sharp": "0.35.5",
     "shiki": "3.23.0",
     "swr": "^2.3.6",
-    "tailwind-merge": "^3.6.0",
     "typescript": "^5.7.0",
     "vega": "^6.4.0",
     "vega-interpreter": "^2.3.2",
@@ -87,11 +87,9 @@
     "@babel/core": "^7.28.0",
     "@babel/plugin-syntax-typescript": "^7.27.0",
     "@stylexjs/babel-plugin": "0.19.2",
-    "@tailwindcss/cli": "^4.3.2",
     "@types/bun": "latest",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/web-push": "^3.6.4",
-    "tailwindcss": "^4.3.2"
+    "@types/web-push": "^3.6.4"
   }
 }

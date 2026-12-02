@@ -1,5 +1,18 @@
+import * as stylex from "@stylexjs/stylex";
+import { issuesScale } from "../lib/pages.stylex";
+import {
+  color,
+  controlHeight,
+  geometry,
+  leading,
+  media,
+  space,
+  stroke,
+  text,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
 import React, { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import type { UnifiedSession } from "../lib/types";
 import {
   fetchOpenIssues,
@@ -12,15 +25,13 @@ import { renderPrCommentMarkdown } from "../lib/markdown";
 import {
   PR_GROUP_LABEL,
   PR_LIST,
-  LIST_PAGE_SCROLL,
-  PR_PAGE_COLUMN,
-  PR_PAGE_PADDING,
   PR_ROW,
   PR_SECTION_LABEL,
 } from "../lib/pr-list-classes";
 import { Button } from "../ui/button";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { ResponsiveDialog } from "../ui/sheet";
+import { Page } from "../ui/page";
 import { toast } from "../ui/toast";
 import { Menu, MenuLabel } from "../ui/menu";
 import { Badge } from "../ui/badge";
@@ -37,8 +48,6 @@ import { IconIssue, IconRepo, IconX } from "./icons";
 interface Props {
   sessions: UnifiedSession[];
   onOpenSession: (id: string) => void;
-  /** The pane's top bar, where this page's controls go. */
-  topbarActionsEl?: HTMLElement | null;
 }
 
 const POLL_MS = 60_000;
@@ -48,15 +57,14 @@ function sessionState(
   issue: OpenIssue,
   session: UnifiedSession | undefined,
   starting: boolean,
-): { label: string; tone: string } | null {
-  if (session?.isRunning) return { label: "Running", tone: "text-accent" };
-  if (session) return { label: "Session", tone: "text-dim" };
-  if (starting || issue.assigned)
-    return { label: "Starting", tone: "text-dim" };
+): { label: string; tone: "accent" | "dim" } | null {
+  if (session?.isRunning) return { label: "Running", tone: "accent" };
+  if (session) return { label: "Session", tone: "dim" };
+  if (starting || issue.assigned) return { label: "Starting", tone: "dim" };
   return null;
 }
 
-export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
+export function Issues({ sessions, onOpenSession }: Props) {
   const currentUser = useCurrentUser();
   const isPhone = useIsPhone();
   const [issues, setIssues] = useState<OpenIssue[] | null>(null);
@@ -161,12 +169,12 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
       />
 
       {repoOptions.length > 1 && (
-        <div className="ml-auto flex min-w-0 items-center gap-2">
+        <div {...stylex.props(styles.issuesRow)}>
           <Menu.Root>
             <Menu.Trigger
               render={
                 <Button variant="ghost" icon={<IconRepo size={20} />} caret>
-                  <span className="max-w-38 truncate">
+                  <span {...stylex.props(styles.issuesText)}>
                     {repo === "all" ? "All repos" : repoLabel(repo)}
                   </span>
                 </Button>
@@ -178,7 +186,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                 onValueChange={(value) => setRepo(String(value))}
               >
                 <Menu.RadioItem value="all" closeOnClick>
-                  <span className="size-4.5 shrink-0" />
+                  <span {...stylex.props(styles.issuesIcon)} />
                   <MenuLabel>All repos</MenuLabel>
                   <Menu.Check on={repo === "all"} />
                 </Menu.RadioItem>
@@ -203,16 +211,8 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
   const previewStarting = preview ? started.has(preview.sessionId) : false;
 
   return (
-    <div data-page-scroll className={LIST_PAGE_SCROLL}>
-      {topbarActionsEl && !isPhone
-        ? createPortal(actions, topbarActionsEl)
-        : null}
-      <div className={cn(PR_PAGE_COLUMN, PR_PAGE_PADDING)}>
-        {/* The phone's bar has no actions slot, and a pane without a bar has
-            none either: the controls sit above the list instead. */}
-        {(!topbarActionsEl || isPhone) && (
-          <div className="mb-4 flex min-h-11 items-center gap-2">{actions}</div>
-        )}
+    <Page title="Issues" controls={actions}>
+      <div>
         {issues === null ? (
           error ? (
             <EmptyState
@@ -230,7 +230,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
           )
         ) : groups.length === 0 ? (
           <EmptyState
-            placement={query ? "block" : "page"}
+            placement={EMPTY_PLACEMENT[query ? "searched" : "all"]}
             icon={<IconIssue size={22} />}
             title={query ? "No matching issues" : "No open issues"}
           >
@@ -240,18 +240,20 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
           </EmptyState>
         ) : (
           <div className={PR_LIST}>
-            <section className="mb-8">
+            <section {...stylex.props(styles.issuesBox)}>
               <h2 className={PR_SECTION_LABEL}>
                 Open
-                <span className="text-label font-medium text-faint">
+                <span {...stylex.props(styles.issuesMuted)}>
                   {filtered.length}
                 </span>
               </h2>
               {groups.map(([label, rows]) => (
-                <div key={label} className="mb-5">
+                <div key={label} {...stylex.props(styles.issuesBox2)}>
                   <h3 className={PR_GROUP_LABEL}>
                     {label}
-                    <span className="font-medium">{rows.length}</span>
+                    <span {...stylex.props(styles.issuesText2)}>
+                      {rows.length}
+                    </span>
                   </h3>
                   <div>
                     {rows.map((issue) => {
@@ -262,12 +264,13 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                       );
                       return (
                         <ListRow
+                          variant="bare"
                           key={`${issue.repo}#${issue.number}`}
                           className={PR_ROW}
                           onClick={() => setPreview(issue)}
                           title={`${repoLabel(issue.repo)} · #${issue.number}`}
                         >
-                          <span className="flex items-center text-green">
+                          <span {...stylex.props(styles.issuesRow3)}>
                             <IconIssue size={20} />
                           </span>
                           {issue.person ? (
@@ -279,18 +282,18 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                           ) : (
                             <RepoTile name={issue.repo} size={20} />
                           )}
-                          <span className="flex min-w-0 items-baseline gap-2">
-                            <span className="truncate text-item-title font-medium leading-tight text-fg">
+                          <span {...stylex.props(styles.issuesRow4)}>
+                            <span {...stylex.props(styles.issuesTitle)}>
                               {issue.title}
                             </span>
-                            <span className="shrink-0 text-meta tabular-nums text-faint">
+                            <span {...stylex.props(styles.issuesMeta)}>
                               #{issue.number}
                             </span>
                           </span>
                           <span
-                            className={cn(
-                              "justify-self-end text-meta phone:hidden",
-                              state ? state.tone : "text-faint",
+                            {...stylex.props(
+                              styles.rowState,
+                              state ? toneStyles[state.tone] : styles.faint,
                             )}
                           >
                             {state
@@ -299,7 +302,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                                 ? `${issue.comments} ${issue.comments === 1 ? "comment" : "comments"}`
                                 : ""}
                           </span>
-                          <span className="justify-self-end text-meta tabular-nums text-faint">
+                          <span {...stylex.props(styles.issuesMeta2)}>
                             {compactAge(issue.updatedAt)}
                           </span>
                         </ListRow>
@@ -319,23 +322,28 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
         phone={isPhone}
         label={preview ? `Issue: ${preview.title}` : "Issue"}
         showPhoneGrabber={false}
-        modalClassName="h-[min(760px,85vh)] w-[min(880px,92vw)] max-w-none bg-surface"
-        sheetClassName="top-0 h-[100dvh] max-h-none bg-surface [border-radius:0]! [box-shadow:none]!"
+        modalXstyle={styles.previewModal}
+        sheetXstyle={styles.previewSheet}
       >
         {preview && (
           <>
-            <div className="flex min-h-13 shrink-0 items-center gap-2 border-b border-line bg-panel px-3 phone:min-h-14">
-              <div className="flex min-w-0 flex-1 items-center gap-2 px-1 text-item-title font-medium text-fg">
-                <IconIssue size={20} className="shrink-0 text-dim" />
-                <span className="truncate">{repoLabel(preview.repo)}</span>
-                <span className="shrink-0 font-normal tabular-nums text-faint">
+            <div {...stylex.props(styles.issuesRow5)}>
+              <div {...stylex.props(styles.issuesRow6)}>
+                <IconIssue
+                  size={20}
+                  className={stylex.props(styles.previewGlyph).className}
+                />
+                <span {...stylex.props(styles.issuesText3)}>
+                  {repoLabel(preview.repo)}
+                </span>
+                <span {...stylex.props(styles.issuesMuted2)}>
                   #{preview.number}
                 </span>
               </div>
               <Button
                 size="lg"
                 variant="ghost"
-                className="shrink-0"
+                xstyle={styles.noShrink}
                 render={
                   <a href={preview.url} target="_blank" rel="noreferrer" />
                 }
@@ -346,7 +354,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                 <Button
                   size="lg"
                   variant="primary"
-                  className="shrink-0"
+                  xstyle={styles.noShrink}
                   onClick={() => {
                     onOpenSession(previewSession.id);
                     setPreview(null);
@@ -358,7 +366,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                 <Button
                   size="lg"
                   variant="primary"
-                  className="shrink-0"
+                  xstyle={styles.noShrink}
                   disabled={starting || previewStarting || preview.assigned}
                   onClick={() => void start(preview)}
                 >
@@ -370,25 +378,23 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
               <Button
                 size="lg"
                 variant="ghost"
-                className="shrink-0"
+                xstyle={styles.noShrink}
                 icon={<IconX size={20} />}
                 aria-label="Close issue"
                 onClick={() => setPreview(null)}
               />
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 phone:px-4">
-              <h2 className="m-0 text-section-title font-title tracking-tight text-fg">
-                {preview.title}
-              </h2>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-meta text-dim">
-                <span className="inline-flex items-center gap-1.5">
+            <div {...stylex.props(styles.issuesBox3)}>
+              <h2 {...stylex.props(styles.issuesHeading)}>{preview.title}</h2>
+              <div {...stylex.props(styles.issuesRow7)}>
+                <span {...stylex.props(styles.issuesRow8)}>
                   {preview.person && (
                     <UserAvatar name={personLabel(preview.person)} size={16} />
                   )}
                   {preview.author}
                 </span>
                 <span
-                  className="text-faint"
+                  {...stylex.props(styles.issuesMuted3)}
                   title={new Date(preview.createdAt).toLocaleString()}
                 >
                   opened {relativeTime(preview.createdAt)}
@@ -399,11 +405,15 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
               </div>
               {preview.body ? (
                 <MarkdownBody
-                  className="markdown mt-5"
+                  // `markdown`: base-markdown.css styles the body by it.
+                  className={cn(
+                    "markdown",
+                    stylex.props(styles.body).className,
+                  )}
                   html={renderPrCommentMarkdown(preview.body)}
                 />
               ) : (
-                <div className="mt-5 text-supporting text-faint">
+                <div {...stylex.props(styles.issuesMuted4)}>
                   No description.
                 </div>
               )}
@@ -411,6 +421,194 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
           </>
         )}
       </ResponsiveDialog>
-    </div>
+    </Page>
   );
 }
+
+/** No match for a search is an answer in the page; no issues is the page. */
+const EMPTY_PLACEMENT = { searched: "block", all: "page" } as const;
+
+const toneStyles = stylex.create({
+  accent: { color: color.accentInk },
+  dim: { color: color.dim },
+});
+
+const styles = stylex.create({
+  rowState: {
+    justifySelf: "end",
+    display: { default: null, [media.phone]: "none" },
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+  },
+  faint: { color: color.faint },
+  // A full page on a phone: square, flat, the whole screen.
+  previewSheet: {
+    top: 0,
+    height: geometry.fullHeight,
+    maxHeight: "none",
+    borderRadius: 0,
+    backgroundColor: color.page,
+    boxShadow: "none",
+  },
+  previewModal: {
+    height: issuesScale.previewHeight,
+    width: issuesScale.previewWidth,
+    maxWidth: "none",
+    backgroundColor: color.page,
+  },
+  previewGlyph: { flexShrink: 0, color: color.dim },
+  noShrink: { flexShrink: 0 },
+  body: { marginTop: space.s20 },
+  issuesRow: {
+    marginLeft: "auto",
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  issuesText: {
+    maxWidth: issuesScale.repoMax,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  issuesIcon: {
+    width: geometry.countBadgePhone,
+    height: geometry.countBadgePhone,
+    flexShrink: 0,
+  },
+  issuesRow2: {
+    marginBottom: space.s16,
+    display: "flex",
+    minHeight: controlHeight.touch,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  issuesBox: {
+    marginBottom: space.s32,
+  },
+  issuesMuted: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  issuesBox2: {
+    marginBottom: space.s20,
+  },
+  issuesText2: {
+    fontWeight: weight.medium,
+  },
+  issuesRow3: {
+    display: "flex",
+    alignItems: "center",
+    color: color.green,
+  },
+  issuesRow4: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  issuesTitle: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    lineHeight: leading.tight,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  issuesMeta: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  issuesMeta2: {
+    justifySelf: "flex-end",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  issuesRow5: {
+    display: "flex",
+    minHeight: {
+      default: geometry.headerSegmentWidth,
+      [media.phone]: controlHeight.fab,
+    },
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: color.panel,
+    paddingInline: space.s12,
+  },
+  issuesRow6: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s4,
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  issuesText3: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  issuesMuted2: {
+    flexShrink: 0,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  issuesBox3: {
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+    paddingInline: {
+      default: space.s24,
+      [media.phone]: space.s16,
+    },
+    paddingBlock: space.s20,
+  },
+  issuesHeading: {
+    margin: 0,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.title,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+  },
+  issuesRow7: {
+    marginTop: space.s8,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s12,
+    rowGap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  issuesRow8: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  issuesMuted3: {
+    color: color.faint,
+  },
+  issuesMuted4: {
+    marginTop: space.s20,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});

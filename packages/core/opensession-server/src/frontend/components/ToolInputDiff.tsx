@@ -1,7 +1,10 @@
 import { parsePatchFiles } from "@pierre/diffs";
 import { FileDiff } from "@pierre/diffs/react";
+import * as stylex from "@stylexjs/stylex";
 import { useResolvedTheme } from "./CodeHighlight";
 import { ensureDiffLanguages } from "../lib/diff-languages";
+import { reviewColor, reviewSize } from "../lib/review.stylex";
+import { corner, radius, text } from "../ui/tokens.stylex";
 
 /**
  * A compact, read-only version of the Files changed renderer for one tool
@@ -21,7 +24,7 @@ export function ToolInputDiff({ patch }: { patch: string }) {
 
   if (!file) return null;
   return (
-    <div className="max-h-80 overflow-auto rounded-md bg-code-well text-label">
+    <div {...stylex.props(styles.well)}>
       <FileDiff
         key={theme}
         fileDiff={file}
@@ -38,3 +41,14 @@ export function ToolInputDiff({ patch }: { patch: string }) {
     </div>
   );
 }
+
+const styles = stylex.create({
+  well: {
+    maxHeight: reviewSize.toolDiffMax,
+    overflow: "auto",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: reviewColor.codeWell,
+    fontSize: text.label,
+  },
+});

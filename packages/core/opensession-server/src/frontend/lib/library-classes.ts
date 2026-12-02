@@ -27,19 +27,29 @@ const styles = stylex.create({
       [media.phone]: space.s48,
     },
   },
-  // Under a top bar that names the page, the list pages' air (Pull
-  // requests, Issues: PR_PAGE_PADDING), not the settings page's.
-  underBar: { paddingTop: space.s32 },
+  pageScroll: {
+    minHeight: 0,
+    minWidth: 0,
+    flex: "1 1 0%",
+    overflowY: "auto",
+    scrollbarGutter: "stable both-edges",
+  },
+  pagePanel: {
+    marginInline: "auto",
+    maxWidth: geometry.pageWide,
+    paddingInline: space.s24,
+    paddingTop: space.s8,
+    paddingBottom: space.s48,
+  },
 });
 
 export const LIBRARY_PAGE = classString(styles.page);
 
-/** The same page in the new layout's Library, where the top bar at the top
- *  of the panel holds the page's name and its button (SettingsHeader
- *  `barEl`), the way it does on Pull requests, Issues and Analytics. */
-export const LIBRARY_PAGE_UNDER_BAR = classString(styles.page, styles.underBar);
+/** The same pages as pages of the app (the new layout's Library), under a
+ *  `Page` header (ui/page.tsx): the list scrolls in the column every list
+ *  page reads in, so the title above lines up with the cards below. */
+export const LIBRARY_PAGE_SCROLL = classString(styles.pageScroll);
 
-/** That bar's title and button, over the page's reading column, the title
- *  on the same left edge as the header's sentence below it. */
-export const LIBRARY_BAR_COLUMN =
-  "mx-auto w-full max-w-[calc(var(--container-settings)+4rem)] px-12";
+/** The settings column inside it, widened to the list pages' column, for
+ *  SettingsPanel's `xstyle`. */
+export const libraryPanel = styles.pagePanel;

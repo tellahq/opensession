@@ -17,6 +17,8 @@ import {
 import { InlineAlert } from "../../ui/state";
 import { Switch } from "../../ui/switch";
 import { Select, SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import { space } from "../../ui/tokens.stylex";
 
 // ── Warm previews (per-repo prebuilt template worktrees) ────────────────────
 
@@ -121,7 +123,7 @@ export function DependencyCacheSection({ repoId }: { repoId?: string } = {}) {
                 title={repoId ? "Keep dependencies ready" : entry.repoId}
                 desc={status}
                 control={
-                  <div className="flex items-center gap-2">
+                  <div {...stylex.props(styles.actions)}>
                     {entry.enabled && (
                       <>
                         <Button
@@ -169,3 +171,11 @@ export function DependencyCacheSection({ repoId }: { repoId?: string } = {}) {
     </>
   );
 }
+
+const styles = stylex.create({
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+});

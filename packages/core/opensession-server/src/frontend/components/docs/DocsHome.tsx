@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useRef, useState } from "react";
 import useSWR from "swr";
 import type { DocsSpaceInfo } from "../../../shared/docs/types";
@@ -12,14 +13,25 @@ import {
   useDocsTree,
 } from "../../lib/api/docs";
 import { formatRelative } from "../../lib/docs-time";
+import { docsScale } from "../../lib/docs.stylex";
 import { Button } from "../../ui/button";
 import { useConfirm } from "../../ui/confirm";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
-import { EmptyState, LoadingState } from "../../ui/state";
+import { Page } from "../../ui/page";
+import { EmptyState, ListSkeleton, LoadingState } from "../../ui/state";
 import { UnderlineTabs } from "../../ui/tabs";
 import { toast } from "../../ui/toast";
+import {
+  color,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { IconFileText2, IconPlus, IconSearch } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { DocsTree } from "./DocsTree";
@@ -28,9 +40,9 @@ type Tab = "recent" | "pages" | "trash";
 
 function PageGlyph({ icon }: { icon: string | null }) {
   return (
-    <span className="inline-flex size-5.5 shrink-0 items-center justify-center text-faint">
+    <span {...stylex.props(styles.glyph)}>
       {icon ? (
-        <span className="text-body leading-none">{icon}</span>
+        <span {...stylex.props(styles.emoji)}>{icon}</span>
       ) : (
         <IconFileText2 size={20} />
       )}
@@ -46,7 +58,7 @@ function SpaceTag({
   spaces: DocsSpaceInfo[];
 }) {
   return (
-    <span className="shrink-0 text-meta text-faint">
+    <span {...stylex.props(styles.meta, styles.noShrink)}>
       {spaces.find((s) => s.id === space)?.label ?? space}
     </span>
   );
@@ -60,7 +72,8 @@ function Recent({
   onOpen: (space: string, path: string) => void;
 }) {
   const activity = useDocsActivity();
-  if (activity.isLoading) return <LoadingState>Loading pages</LoadingState>;
+  if (activity.isLoading)
+    return <ListSkeleton variant="bare" rows={6} label="Loading pages" />;
   const items = activity.data ?? [];
   if (!items.length)
     return (
@@ -69,16 +82,16 @@ function Recent({
       </EmptyState>
     );
   return (
-    <ul className="-mx-3 m-0 flex list-none flex-col p-0">
+    <ul {...stylex.props(styles.list)}>
       {items.map((item) => (
-        <li key={`${item.space}:${item.path}`} className="m-0 p-0">
+        <li key={`${item.space}:${item.path}`} {...stylex.props(styles.item)}>
           <ListRow align="center" onClick={() => onOpen(item.space, item.path)}>
             <PageGlyph icon={item.icon} />
-            <span className="min-w-0 flex-1 truncate text-label text-fg">
+            <span {...stylex.props(styles.title, styles.label)}>
               {item.title}
             </span>
             <SpaceTag space={item.space} spaces={spaces} />
-            <span className="flex shrink-0 items-center gap-1.5 text-meta text-faint phone:hidden">
+            <span {...stylex.props(styles.meta, styles.author)}>
               <UserAvatar name={item.author.name} size={18} />
               {formatRelative(item.at)}
             </span>
@@ -97,7 +110,7 @@ function AllPages({
   onOpen: (space: string, path: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div {...stylex.props(styles.sections)}>
       {spaces.map((space) => (
         <SpacePages
           key={space.id}
@@ -122,8 +135,8 @@ function SpacePages({
   const tree = useDocsTree(space.id);
   return (
     <section>
-      <h2 className="mb-1 text-label font-medium text-faint">{space.label}</h2>
-      <div className="-mx-3">
+      <h2 {...stylex.props(styles.heading)}>{space.label}</h2>
+      <div {...stylex.props(styles.outdent)}>
         <DocsTree
           space={space.id}
           spaces={spaces}
@@ -138,7 +151,7 @@ function SpacePages({
 
 function Trash({ spaces }: { spaces: DocsSpaceInfo[] }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div {...stylex.props(styles.sections)}>
       {spaces.map((space) => (
         <SpaceTrash key={space.id} space={space} />
       ))}
@@ -164,23 +177,20 @@ function SpaceTrash({ space }: { space: DocsSpaceInfo }) {
   };
   return (
     <section>
-      <h2 className="mb-1 text-label font-medium text-faint">{space.label}</h2>
+      <h2 {...stylex.props(styles.heading)}>{space.label}</h2>
       {!items.length ? (
-        <div className="py-1.5 text-meta text-faint">
+        <div {...stylex.props(styles.meta, styles.trashHint)}>
           {trash.isLoading ? "Loading" : "Nothing in the trash"}
         </div>
       ) : (
-        <ul className="-mx-3 m-0 flex list-none flex-col p-0">
+        <ul {...stylex.props(styles.list)}>
           {items.map((item) => (
-            <li
-              key={item.path}
-              className="flex items-center gap-2 rounded-control px-3 py-1.5"
-            >
+            <li key={item.path} {...stylex.props(styles.trashRow)}>
               <PageGlyph icon={null} />
-              <span className="min-w-0 flex-1 truncate text-label text-dim">
+              <span {...stylex.props(styles.title, styles.trashTitle)}>
                 {item.title}
               </span>
-              <span className="shrink-0 text-meta text-faint phone:hidden">
+              <span {...stylex.props(styles.meta, styles.deleted)}>
                 Deleted {formatRelative(item.deletedAt).toLowerCase()}
               </span>
               <Button
@@ -245,15 +255,17 @@ function SearchResults({
       </EmptyState>
     );
   return (
-    <ul className="-mx-3 m-0 flex list-none flex-col p-0">
+    <ul {...stylex.props(styles.list)}>
       {hits.data.map((hit) => (
-        <li key={`${hit.space}:${hit.path}`} className="m-0 p-0">
+        <li key={`${hit.space}:${hit.path}`} {...stylex.props(styles.item)}>
           <ListRow onClick={() => onOpen(hit.space, hit.path)}>
             <PageGlyph icon={hit.icon} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-label text-fg">{hit.title}</span>
+            <span {...stylex.props(styles.hitLines)}>
+              <span {...stylex.props(styles.truncate, styles.label)}>
+                {hit.title}
+              </span>
               {hit.snippet && (
-                <span className="line-clamp-2 text-meta text-faint">
+                <span {...stylex.props(styles.meta, styles.clamp2)}>
                   {hit.snippet}
                 </span>
               )}
@@ -301,11 +313,25 @@ export function DocsHome({
   };
 
   return (
-    <PageLayout
+    <Page
       title="Docs"
-      description="Pages for you and your team, stored as Markdown in git."
-      actions={
-        <div className="flex items-center gap-2">
+      controls={
+        <div {...stylex.props(styles.search)}>
+          <IconSearch size={20} {...stylex.props(styles.searchGlyph)} />
+          <Input
+            value={query}
+            onChange={(event) => changeQuery(event.target.value)}
+            placeholder="Search pages"
+            aria-label="Search pages"
+            xstyle={styles.searchInput}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") changeQuery("");
+            }}
+          />
+        </div>
+      }
+      action={
+        <div {...stylex.props(styles.actions)}>
           {privateSpace && (
             <Button variant="soft" onClick={() => void create(privateSpace)}>
               Private page
@@ -320,47 +346,27 @@ export function DocsHome({
           </Button>
         </div>
       }
-      filters={
-        <div className="flex w-full flex-col gap-3">
-          <div className="relative w-full">
-            <IconSearch
-              size={20}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint"
-            />
-            <Input
-              value={query}
-              onChange={(event) => changeQuery(event.target.value)}
-              placeholder="Search pages"
-              aria-label="Search pages"
-              className="w-full pl-10"
-              onKeyDown={(event) => {
-                if (event.key === "Escape") changeQuery("");
-              }}
-            />
-          </div>
-          {!query.trim() && (
-            <UnderlineTabs.Root
-              value={tab}
-              onValueChange={(value) =>
-                setTab(
-                  value === "pages"
-                    ? "pages"
-                    : value === "trash"
-                      ? "trash"
-                      : "recent",
-                )
-              }
-              label="Docs"
-            >
-              <UnderlineTabs.Tab value="recent">Recent</UnderlineTabs.Tab>
-              <UnderlineTabs.Tab value="pages">All pages</UnderlineTabs.Tab>
-              <UnderlineTabs.Tab value="trash">Trash</UnderlineTabs.Tab>
-            </UnderlineTabs.Root>
-          )}
-        </div>
-      }
     >
-      <div className="pb-12">
+      <div {...stylex.props(styles.body)}>
+        {!query.trim() && (
+          <UnderlineTabs.Root
+            value={tab}
+            onValueChange={(value) =>
+              setTab(
+                value === "pages"
+                  ? "pages"
+                  : value === "trash"
+                    ? "trash"
+                    : "recent",
+              )
+            }
+            label="Docs"
+          >
+            <UnderlineTabs.Tab value="recent">Recent</UnderlineTabs.Tab>
+            <UnderlineTabs.Tab value="pages">All pages</UnderlineTabs.Tab>
+            <UnderlineTabs.Tab value="trash">Trash</UnderlineTabs.Tab>
+          </UnderlineTabs.Root>
+        )}
         {query.trim() ? (
           <SearchResults query={search} spaces={spaces} onOpen={onOpen} />
         ) : tab === "recent" ? (
@@ -371,6 +377,104 @@ export function DocsHome({
           <Trash spaces={spaces} />
         )}
       </div>
-    </PageLayout>
+    </Page>
   );
 }
+
+const styles = stylex.create({
+  glyph: {
+    display: "inline-flex",
+    width: docsScale.glyph,
+    height: docsScale.glyph,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  emoji: { fontSize: text.body, lineHeight: leading.none },
+  noShrink: { flexShrink: 0 },
+  meta: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  label: { fontSize: text.label, color: color.fg },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  title: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  /** Rows outdent past the column so their content lines up with the
+   *  headings above them. */
+  list: {
+    display: "flex",
+    flexDirection: "column",
+    marginBlock: 0,
+    marginInline: `calc(-1 * ${space.s12})`,
+    padding: 0,
+    listStyleType: "none",
+  },
+  item: { margin: 0, padding: 0 },
+  outdent: { marginInline: `calc(-1 * ${space.s12})` },
+  author: {
+    display: { default: "flex", [media.phone]: "none" },
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s6,
+  },
+  sections: { display: "flex", flexDirection: "column", gap: space.s24 },
+  heading: {
+    marginBottom: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  trashHint: { paddingBlock: space.s6 },
+  trashRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s12,
+    paddingBlock: space.s6,
+  },
+  trashTitle: { fontSize: text.label, color: color.dim },
+  deleted: { flexShrink: 0, display: { default: null, [media.phone]: "none" } },
+  hitLines: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  clamp2: {
+    display: "-webkit-box",
+    overflow: "hidden",
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: "vertical",
+  },
+  search: {
+    position: "relative",
+    width: "100%",
+    maxWidth: docsScale.searchMax,
+  },
+  searchGlyph: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: "50%",
+    left: space.s12,
+    translate: "0 -50%",
+    color: color.faint,
+  },
+  searchInput: { width: "100%", paddingLeft: space.s40 },
+  actions: { display: "flex", alignItems: "center", gap: space.s8 },
+  body: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s16,
+    paddingBottom: space.s48,
+  },
+});

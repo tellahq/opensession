@@ -2,7 +2,8 @@
  * ChartMogul routes: the ChartMogul page in Library (src/server/chartmogul.ts).
  *
  *   GET  /api/chartmogul/status      connected, and the account's name
- *   GET  /api/chartmogul/summary     the page's numbers (?range=30d|90d|12m|24m)
+ *   GET  /api/chartmogul/summary     the page's numbers
+ *                                    (?from=YYYY-MM-DD&to=YYYY-MM-DD&interval=day|week|month|quarter)
  *   POST /api/chartmogul/connect     check a pasted key, then keep it
  *   POST /api/chartmogul/disconnect  forget the key
  *
@@ -18,7 +19,8 @@ import {
   ChartMogulError,
   chartmogulApiKey,
   getChartMogulSummary,
-  isChartMogulRange,
+  defaultChartMogulView,
+  parseChartMogulView,
   resetChartMogulCaches,
   verifyChartMogulKey,
 } from "../chartmogul";
@@ -45,7 +47,7 @@ export async function handleChartMogulRoutes(
     const key = await chartmogulApiKey();
     if (!key) return Response.json({ connected: false });
     try {
-      const summary = await getChartMogulSummary("12m");
+      const summary = await getChartMogulSummary(defaultChartMogulView());
       return Response.json({ connected: true, account: summary.account });
     } catch (error) {
       if (error instanceof ChartMogulError && error.status === 401)
@@ -55,12 +57,14 @@ export async function handleChartMogulRoutes(
   }
 
   if (path === "/api/chartmogul/summary" && req.method === "GET") {
-    const range = url.searchParams.get("range") || "12m";
-    if (!isChartMogulRange(range))
-      return Response.json({ error: "Unknown range" }, { status: 400 });
+    const params = new URLSearchParams(url.searchParams);
+    if (!params.get("from") && !params.get("range")) params.set("range", "12m");
+    const view = parseChartMogulView(params);
+    if ("error" in view)
+      return Response.json({ error: view.error }, { status: 400 });
     try {
       return Response.json(
-        await getChartMogulSummary(range, {
+        await getChartMogulSummary(view, {
           force: url.searchParams.get("refresh") === "1",
         }),
       );

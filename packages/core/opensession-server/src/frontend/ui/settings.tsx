@@ -1,5 +1,4 @@
 import * as React from "react";
-import { createPortal } from "react-dom";
 import * as stylex from "@stylexjs/stylex";
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
@@ -36,13 +35,6 @@ import {
  */
 export const SettingsInSheet = React.createContext(false);
 
-/**
- * The section's coloured tile (components/GlyphTile), which the desktop
- * Settings window sets so a page's title leads with the same mark as its row
- * in the nav, the way a macOS settings pane names itself.
- */
-export const SettingsTitleMark = React.createContext<React.ReactNode>(null);
-
 export function SettingsPanel({
   className,
   xstyle,
@@ -57,16 +49,11 @@ export function SettingsPanel({
  * optional actions on the right. Every panel opens with one, so pages share a
  * top rhythm no matter who wrote them. The h1 hides inside the phone sheet,
  * which already names the section in its own nav bar.
- *
- * `barEl` is the slot of a top bar that already names the page (a Library
- * page in the new layout): the h1 is left out and the actions move up into
- * that bar, so what stays here is the sentence of context, if any.
  */
 export function SettingsHeader({
   title,
   description,
   actions,
-  barEl,
   className,
   style,
   ...props
@@ -74,35 +61,14 @@ export function SettingsHeader({
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
-  barEl?: HTMLElement | null;
 }) {
   const inSheet = React.useContext(SettingsInSheet);
-  const mark = React.useContext(SettingsTitleMark);
-  if (barEl) {
-    const portaled = actions ? createPortal(actions, barEl) : null;
-    if (!description) return portaled;
-    return (
-      <>
-        {portaled}
-        <header {...props} {...sx(styles.header, className, style)}>
-          <p {...sx(styles.headerDescription, SELECTABLE)}>{description}</p>
-        </header>
-      </>
-    );
-  }
   // In the sheet a header with only its title would be an empty gap.
   if (inSheet && !description && !actions) return null;
   return (
     <header {...props} {...sx(styles.header, className, style)}>
       <div {...stylex.props(styles.shrinkable)}>
-        {!inSheet && (
-          <h1
-            {...stylex.props(styles.pageTitle, mark != null && styles.marked)}
-          >
-            {mark}
-            {title}
-          </h1>
-        )}
+        {!inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>}
         {description && (
           <p
             {...sx(
@@ -581,11 +547,11 @@ const styles = stylex.create({
   pageTitle: {
     margin: space.s0,
     fontSize: text.pageTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.title,
     letterSpacing: tracking.title,
     color: color.fg,
   },
-  marked: { display: "flex", alignItems: "center", gap: space.s12 },
   // 400, like every supporting line: base.css runs the app at 500.
   headerDescription: {
     margin: space.s0,
@@ -654,6 +620,7 @@ const styles = stylex.create({
   },
   rowTitle: {
     fontSize: text.itemTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.medium,
     color: color.fg,
   },
@@ -664,6 +631,8 @@ const styles = stylex.create({
     color: color.dim,
   },
   linkRow: {
+    // The <button>'s own line, which Settings retunes to body leading.
+    lineHeight: leading.normal,
     display: "flex",
     width: "100%",
     alignItems: "center",
@@ -728,6 +697,7 @@ const styles = stylex.create({
   formTitle: {
     marginBottom: space.s16,
     fontSize: text.itemTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.strong,
     color: color.fg,
   },

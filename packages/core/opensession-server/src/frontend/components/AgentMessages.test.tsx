@@ -253,7 +253,7 @@ test("agent correspondence uses a single-line summary but normal replies do not"
       sessionId="os-self"
     />,
   );
-  expect(html).not.toContain("max-h-[3lh]");
+  expect(html).not.toContain("MessageBubble__styles.truncate");
 });
 
 test("wire-clamped agent messages keep one accessible expansion control", () => {

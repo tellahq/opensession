@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -31,16 +32,29 @@ import {
   DocsCollabProvider,
   type CollabStatus,
 } from "../../lib/docs-collab";
-import { DOCS_COLUMN } from "../../lib/docs-classes";
+import { docsScale } from "../../lib/docs.stylex";
+import { docsStyles } from "../../lib/docs-styles";
 import { childEntries, docsBreadcrumb } from "../../lib/docs-tree";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { useConfirm } from "../../ui/confirm";
 import { Menu, MENU_ICON } from "../../ui/menu";
 import { ListRow } from "../../ui/list-row";
 import { EmptyState } from "../../ui/state";
+import { sx } from "../../ui/sx";
 import { toast } from "../../ui/toast";
+import {
+  color,
+  controlHeight,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
 import { EmojiPicker } from "../channels/EmojiPicker";
 import {
@@ -356,7 +370,7 @@ export function DocPage({
 
   if (gone)
     return (
-      <div className="flex h-full items-center justify-center">
+      <div {...stylex.props(styles.gone)}>
         <EmptyState
           title="This page is not available"
           action={
@@ -371,14 +385,14 @@ export function DocPage({
     );
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col bg-bg">
+    <div {...stylex.props(styles.root)}>
       {isPhone ? (
         phoneActionsEl &&
         createPortal(
-          <div className="flex items-center gap-1">
+          <div {...stylex.props(styles.phoneActions)}>
             {viewers.length > 0 && (
               <div
-                className="flex shrink-0 -space-x-1.5"
+                {...stylex.props(styles.viewers)}
                 aria-label={`${viewers.length} others on this page`}
               >
                 {viewers.slice(0, 4).map((viewer) => (
@@ -387,7 +401,7 @@ export function DocPage({
                     label={`${viewer.name} is here`}
                   >
                     <span
-                      className="rounded-full p-px"
+                      {...stylex.props(styles.viewer)}
                       style={{ boxShadow: `0 0 0 1.5px ${viewer.color}` }}
                     >
                       <UserAvatar name={viewer.name} size={22} edge={false} />
@@ -407,7 +421,7 @@ export function DocPage({
                   />
                 }
               />
-              <Menu.Popup align="end" className="min-w-menu-wide">
+              <Menu.Popup align="end" xstyle={styles.menuWide}>
                 <Menu.Item onClick={askAgent}>
                   <IconSparkle size={20} className={MENU_ICON} />
                   Ask an agent
@@ -456,23 +470,17 @@ export function DocPage({
           phoneActionsEl,
         )
       ) : (
-        <header className="flex h-10 shrink-0 items-center gap-2 px-3">
-          <nav
-            aria-label="Page location"
-            className="flex min-w-0 flex-1 items-center gap-0.5 text-label text-dim"
-          >
+        <header {...stylex.props(styles.header)}>
+          <nav aria-label="Page location" {...stylex.props(styles.crumbs)}>
             <Button variant="ghost" size="sm" onClick={onOpenHome}>
               {spaceInfo?.label ?? (space === TEAM_SPACE ? "Team" : "Private")}
             </Button>
             {crumbs.map((crumb) => (
-              <span
-                key={crumb.path}
-                className="flex min-w-0 items-center gap-0.5"
-              >
+              <span key={crumb.path} {...stylex.props(styles.crumb)}>
                 <IconChevronRight
                   size={16}
                   dense
-                  className="shrink-0 text-faint"
+                  {...stylex.props(styles.crumbChevron)}
                 />
                 <Button
                   variant="ghost"
@@ -480,29 +488,31 @@ export function DocPage({
                   disabled={crumb.type === "folder"}
                   onClick={() => onOpenPage(space, crumb.path)}
                 >
-                  <span className="truncate">
+                  <span {...stylex.props(styles.truncate)}>
                     {crumb.icon ? `${crumb.icon} ${crumb.title}` : crumb.title}
                   </span>
                 </Button>
               </span>
             ))}
-            <IconChevronRight size={16} dense className="shrink-0 text-faint" />
-            <span className="truncate px-1 text-fg">
+            <IconChevronRight
+              size={16}
+              dense
+              {...stylex.props(styles.crumbChevron)}
+            />
+            <span {...stylex.props(styles.crumbCurrent)}>
               {icon ? `${icon} ${title}` : title}
             </span>
           </nav>
-          {state && (
-            <span className="shrink-0 text-meta text-faint">{state}</span>
-          )}
+          {state && <span {...stylex.props(styles.state)}>{state}</span>}
           {viewers.length > 0 && (
             <div
-              className="flex shrink-0 -space-x-1.5"
+              {...stylex.props(styles.viewers)}
               aria-label={`${viewers.length} others on this page`}
             >
               {viewers.slice(0, 4).map((viewer) => (
                 <Tooltip key={viewer.clientId} label={`${viewer.name} is here`}>
                   <span
-                    className="rounded-full p-px"
+                    {...stylex.props(styles.viewer)}
                     style={{ boxShadow: `0 0 0 1.5px ${viewer.color}` }}
                   >
                     <UserAvatar name={viewer.name} size={22} edge={false} />
@@ -531,7 +541,7 @@ export function DocPage({
                 />
               }
             />
-            <Menu.Popup align="end" className="min-w-menu-wide">
+            <Menu.Popup align="end" xstyle={styles.menuWide}>
               <Menu.Item onClick={askAgent}>
                 <IconSparkle size={20} className={MENU_ICON} />
                 Ask an agent
@@ -579,11 +589,12 @@ export function DocPage({
         </header>
       )}
       <div
+        // The outline finds the page's scroller by `data-page-scroll`.
         data-page-scroll
-        className="docs-scroll relative min-h-0 flex-1 overflow-y-auto"
+        {...stylex.props(styles.scroll)}
       >
-        <div className={cn(DOCS_COLUMN, "pt-12 pb-[40vh] phone:pt-6")}>
-          <div className="-ml-2 mb-2 flex items-end gap-2">
+        <div {...stylex.props(docsStyles.column, styles.column)}>
+          <div {...stylex.props(styles.iconRow)}>
             {icon ? (
               <EmojiPicker
                 side="bottom"
@@ -592,7 +603,7 @@ export function DocPage({
                 onPick={(entry) => setIcon(entry.char)}
                 trigger={
                   <Button variant="ghost" size="xl" aria-label="Change icon">
-                    <span className="text-page-title leading-none">{icon}</span>
+                    <span {...stylex.props(styles.icon)}>{icon}</span>
                   </Button>
                 }
               />
@@ -621,7 +632,9 @@ export function DocPage({
             aria-label="Page title"
             spellCheck={false}
             data-placeholder="Untitled"
-            className="docs-title m-0 mb-6 text-page-title leading-tight font-title text-fg outline-none"
+            // `docs-title` is the hook for the empty title's placeholder
+            // (styles/blocks/docs-editor.css).
+            {...sx(styles.title, "docs-title")}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
@@ -650,10 +663,7 @@ export function DocPage({
           </h1>
           {provider && (
             <div
-              className={cn(
-                "transition-opacity duration-standard",
-                synced ? "opacity-100" : "opacity-0",
-              )}
+              {...stylex.props(styles.editor, !synced && styles.editorHidden)}
             >
               <DocEditor
                 key={`${provider.space}:${generation}`}
@@ -667,22 +677,20 @@ export function DocPage({
             </div>
           )}
           {children.length > 0 && (
-            <section className="mt-12">
-              <h2 className="mb-2 text-label font-medium text-faint">
-                Pages inside
-              </h2>
-              <ul className="-mx-3 m-0 flex list-none flex-col p-0">
+            <section {...stylex.props(styles.inside)}>
+              <h2 {...stylex.props(styles.sectionLabel)}>Pages inside</h2>
+              <ul {...stylex.props(styles.list)}>
                 {children.map((child) => (
-                  <li key={child.path} className="m-0 p-0">
+                  <li key={child.path} {...stylex.props(styles.item)}>
                     <ListRow
                       align="center"
                       disabled={child.type !== "page"}
                       onClick={() => onOpenPage(space, child.path)}
                     >
-                      <span className="inline-flex w-5 justify-center text-faint">
+                      <span {...stylex.props(styles.childGlyph)}>
                         {child.icon ?? <IconFileText2 size={20} />}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-label text-fg">
+                      <span {...stylex.props(styles.childTitle)}>
                         {child.title}
                       </span>
                     </ListRow>
@@ -692,20 +700,18 @@ export function DocPage({
             </section>
           )}
           {!!backlinks.data?.length && (
-            <section className="mt-10">
-              <h2 className="mb-2 text-label font-medium text-faint">
-                Linked from
-              </h2>
-              <ul className="-mx-3 m-0 flex list-none flex-col p-0">
+            <section {...stylex.props(styles.linked)}>
+              <h2 {...stylex.props(styles.sectionLabel)}>Linked from</h2>
+              <ul {...stylex.props(styles.list)}>
                 {backlinks.data.map((hit) => (
-                  <li key={hit.path} className="m-0 p-0">
+                  <li key={hit.path} {...stylex.props(styles.item)}>
                     <ListRow onClick={() => onOpenPage(space, hit.path)}>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-label text-fg">
+                      <span {...stylex.props(styles.hit)}>
+                        <span {...stylex.props(styles.hitTitle)}>
                           {hit.icon ? `${hit.icon} ${hit.title}` : hit.title}
                         </span>
                         {hit.snippet && (
-                          <span className="line-clamp-2 text-meta text-faint">
+                          <span {...stylex.props(styles.hitSnippet)}>
                             {hit.snippet}
                           </span>
                         )}
@@ -729,3 +735,137 @@ export function DocPage({
     </div>
   );
 }
+
+const truncate = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
+const styles = stylex.create({
+  gone: {
+    display: "flex",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  root: {
+    position: "relative",
+    display: "flex",
+    height: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+    backgroundColor: color.page,
+  },
+  phoneActions: { display: "flex", alignItems: "center", gap: space.s4 },
+  viewers: { display: "flex", flexShrink: 0 },
+  /** Each face overlaps the one before it; its ring colour is the viewer's
+   *  own, set inline. */
+  viewer: {
+    borderRadius: radius.pill,
+    padding: geometry.hairline,
+    marginLeft: {
+      default: null,
+      ":not(:first-child)": `calc(-1 * ${space.s6})`,
+    },
+  },
+  menuWide: { minWidth: docsScale.menuWide },
+  header: {
+    display: "flex",
+    height: controlHeight.xl,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s12,
+  },
+  crumbs: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    gap: space.s2,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  crumb: { display: "flex", minWidth: 0, alignItems: "center", gap: space.s2 },
+  crumbChevron: { flexShrink: 0, color: color.faint },
+  truncate,
+  crumbCurrent: { ...truncate, paddingInline: space.s4, color: color.fg },
+  state: { flexShrink: 0, fontSize: text.meta, color: color.faint },
+  scroll: {
+    position: "relative",
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+  },
+  column: {
+    paddingTop: { default: space.s48, [media.phone]: space.s24 },
+    paddingBottom: docsScale.pageFoot,
+  },
+  iconRow: {
+    marginLeft: `calc(-1 * ${space.s8})`,
+    marginBottom: space.s8,
+    display: "flex",
+    alignItems: "flex-end",
+    gap: space.s8,
+  },
+  icon: { fontSize: text.pageTitle, lineHeight: leading.none },
+  title: {
+    margin: 0,
+    marginBottom: space.s24,
+    fontSize: text.pageTitle,
+    lineHeight: leading.tight,
+    fontWeight: weight.title,
+    color: color.fg,
+    outline: "none",
+  },
+  editor: {
+    opacity: 1,
+    transitionProperty: "opacity",
+    transitionDuration: motion.standard,
+    transitionTimingFunction: motion.ease,
+  },
+  editorHidden: { opacity: 0 },
+  inside: { marginTop: space.s48 },
+  linked: { marginTop: space.s40 },
+  sectionLabel: {
+    margin: 0,
+    marginBottom: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  /** Outdented so the rows' content lines up with the heading above. */
+  list: {
+    margin: 0,
+    marginInline: `calc(-1 * ${space.s12})`,
+    display: "flex",
+    listStyle: "none",
+    flexDirection: "column",
+    padding: 0,
+  },
+  item: { margin: 0, padding: 0 },
+  childGlyph: {
+    display: "inline-flex",
+    width: space.s20,
+    justifyContent: "center",
+    color: color.faint,
+  },
+  childTitle: {
+    ...truncate,
+    minWidth: 0,
+    flex: 1,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  hit: { display: "flex", minWidth: 0, flex: 1, flexDirection: "column" },
+  hitTitle: { fontSize: text.label, color: color.fg },
+  hitSnippet: {
+    display: "-webkit-box",
+    overflow: "hidden",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    fontSize: text.meta,
+    color: color.faint,
+  },
+});

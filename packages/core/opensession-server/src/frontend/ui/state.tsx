@@ -12,7 +12,7 @@ import { focusStyles } from "./focus-styles";
 import { emptyArtMarker } from "./markers.stylex";
 import { PageLoader } from "./page-loader";
 import { Spinner } from "./spinner";
-import { sx } from "./sx";
+import { sx, type LayoutStyles, type Styles } from "./sx";
 import {
   color,
   corner,
@@ -391,6 +391,12 @@ const styles = stylex.create({
     backgroundColor: color.hover,
   },
   barSupporting: { marginTop: space.s8, height: space.s10 },
+  /** A stat tile's figure: the stat type's cap height, under its label. */
+  barFigure: {
+    marginTop: space.s8,
+    height: space.s24,
+    borderRadius: radius.md,
+  },
   barWidth: (width: string) => ({ width }),
 
   column: { display: "flex", flexDirection: "column" },
@@ -672,6 +678,7 @@ export function EmptyState({
   placement = "block",
   art = "sheets",
   className,
+  xstyle,
   style,
   children,
   ...props
@@ -692,12 +699,19 @@ export function EmptyState({
    *  `conversation` draws two message bubbles, for a page a conversation
    *  fills (Support). Page and popup placement only. */
   art?: EmptyArtKind;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   if (placement === "page" || placement === "popup")
     return (
       <div
         {...props}
-        {...sx([placements[placement], emptyArtMarker], className, style)}
+        {...sx(
+          [placements[placement], emptyArtMarker, xstyle],
+          className,
+          style,
+        )}
       >
         {art === "chart" ? (
           <ChartArt />
@@ -713,7 +727,7 @@ export function EmptyState({
     );
   const block = placement === "block";
   return (
-    <div {...props} {...sx(placements[placement], className, style)}>
+    <div {...props} {...sx([placements[placement], xstyle], className, style)}>
       {block && icon && <span {...stylex.props(styles.emptyIcon)}>{icon}</span>}
       {title && <div {...stylex.props(styles.emptyTitle)}>{title}</div>}
       {children && (
@@ -736,12 +750,16 @@ export function LoadingState({
   placement = "block",
   spinner = true,
   className,
+  xstyle,
   style,
   children,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & {
   placement?: StatePlacement;
   spinner?: boolean;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   // The mark follows the placement, because the placement is already the
   // answer to "how much is waiting". A `block` stands in for a whole region,
@@ -756,7 +774,7 @@ export function LoadingState({
       role="status"
       aria-live="polite"
       {...props}
-      {...sx(placements[placement], className, style)}
+      {...sx([placements[placement], xstyle], className, style)}
     >
       {block && spinner && (
         <PageLoader className={stylex.props(styles.dim).className} />
@@ -817,12 +835,16 @@ export function SkeletonBar({
   width,
   line = "title",
   className,
+  xstyle,
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & {
   /** How much of the row the line it stands in for takes, e.g. `"62%"`. */
   width?: string;
-  line?: "title" | "supporting";
+  /** `figure` stands in for a stat tile's large number. */
+  line?: "title" | "supporting" | "figure";
+  /** Placement only, merged last in the primitive's own stylex.props call. */
+  xstyle?: LayoutStyles;
 }) {
   return (
     <div
@@ -831,7 +853,9 @@ export function SkeletonBar({
         [
           styles.bar,
           line === "supporting" && styles.barSupporting,
+          line === "figure" && styles.barFigure,
           width !== undefined && styles.barWidth(width),
+          xstyle,
         ],
         className,
         style,
@@ -1028,6 +1052,7 @@ export function InlineAlert({
   onRetry,
   retryLabel = "Try again",
   className,
+  xstyle,
   style,
   children,
   onClick,
@@ -1042,6 +1067,9 @@ export function InlineAlert({
   onDismiss?: () => void;
   onRetry?: () => void;
   retryLabel?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   if (appearance === "plain") {
     const Glyph = alertGlyphs[variant];
@@ -1050,7 +1078,7 @@ export function InlineAlert({
         role="alert"
         onClick={onClick}
         {...props}
-        {...sx(styles.plain, cn(SELECTABLE, className), style)}
+        {...sx([styles.plain, xstyle], cn(SELECTABLE, className), style)}
       >
         <Glyph
           aria-hidden
@@ -1097,7 +1125,12 @@ export function InlineAlert({
       }}
       {...props}
       {...sx(
-        [styles.box, alertVariants[variant], onDismiss && styles.pressable],
+        [
+          styles.box,
+          alertVariants[variant],
+          onDismiss && styles.pressable,
+          xstyle,
+        ],
         className,
         style,
       )}

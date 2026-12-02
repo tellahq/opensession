@@ -7,10 +7,20 @@ test("the phone palette rests on top of the keyboard instead of behind it", asyn
 
   // The sheet is bottom-anchored in a fixed viewport, so the keyboard's own
   // height is the only thing that keeps the composer on screen.
-  expect(sheet).toContain("phone:pb-[var(--kb-inset,0px)]");
-  expect(sheet).not.toContain("phone:pb-0 phone:pt-3");
+  const classes = await Bun.file(
+    new URL("./new-session-classes.ts", import.meta.url),
+  ).text();
+  const geometry = await Bun.file(
+    new URL("./composer.stylex.ts", import.meta.url),
+  ).text();
+  expect(sheet).toContain("viewportXstyle={ns.viewport}");
+  expect(classes.replace(/\s+/g, " ")).toContain(
+    "paddingBottom: { default: space.s16, [media.phone]: newSession.keyboardInset, }",
+  );
+  expect(geometry).toContain('keyboardInset: "var(--kb-inset, 0px)"');
   // And it may never grow past the strip the keyboard leaves.
-  expect(sheet).toContain("phone:[body.kb-open_&]:max-h-[min(43dvh,100%)]");
+  expect(sheet).toContain("keyboardOpen && ns.paletteKeyboard");
+  expect(geometry).toContain('sheetMaxHeightKeyboard: "min(43dvh, 100%)"');
 });
 
 test("the same focus that flags the keyboard measures it, for every surface", async () => {

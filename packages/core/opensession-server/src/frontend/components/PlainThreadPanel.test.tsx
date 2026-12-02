@@ -90,7 +90,7 @@ test("an email's hard line breaks survive without doubling them", () => {
   // `breaks: true` on the shared renderer turns the newline into a <br>, so
   // the body must not ALSO be whitespace-pre-wrap or every break lands twice.
   expect(html).toContain("<br>");
-  expect(html).not.toContain("whitespace-pre-wrap");
+  expect(html).not.toContain("pre-wrap");
 });
 
 test("HTML a customer pastes stays literal text", () => {
@@ -139,7 +139,7 @@ test("image attachments carry the classes the shared lightbox watches for", () =
   expect(html).toContain('alt="broken.png"');
   // The wrapper already draws the surface; the transcript image's own border
   // and margin would double it.
-  expect(html).toContain("border-0");
+  expect(html).toContain("styles.attachmentImage");
 });
 
 test("a non-image attachment stays a download chip", () => {

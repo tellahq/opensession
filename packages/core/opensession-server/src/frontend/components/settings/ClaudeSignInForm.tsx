@@ -8,6 +8,8 @@ import { SettingRowDescription } from "../../ui/settings";
 import { InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconPlug } from "../icons";
+import * as stylex from "@stylexjs/stylex";
+import { color, media, space } from "../../ui/tokens.stylex";
 
 /** Connect PKCE usage credentials without replacing a setup token. */
 export function ClaudeSignInForm({
@@ -83,7 +85,7 @@ export function ClaudeSignInForm({
   }
 
   return (
-    <div className="flex flex-col gap-3.5 bg-panel px-5 py-3.5">
+    <div {...stylex.props(styles.form)}>
       <SettingRowDescription>
         {account.authKind === "oauth"
           ? "Reconnect this account for model runs and usage tracking. "
@@ -98,16 +100,16 @@ export function ClaudeSignInForm({
       </SettingRowDescription>
 
       {login ? (
-        <div className="flex items-end gap-3.5 phone:flex-col phone:items-stretch">
+        <div {...stylex.props(styles.codeRow)}>
           <a
-            className="shrink-0"
+            {...stylex.props(styles.authorizeLink)}
             href={login.url}
             target="_blank"
             rel="noreferrer"
           >
             <Button icon={<IconPlug size={20} />}>Open Claude sign-in</Button>
           </a>
-          <Field className="flex-1" label="Code">
+          <Field {...stylex.props(styles.codeField)} label="Code">
             <Input
               value={code}
               onChange={(e) => setCode(e.target.value)}
@@ -123,7 +125,7 @@ export function ClaudeSignInForm({
 
       {error && <InlineAlert>{error}</InlineAlert>}
 
-      <div className="flex justify-end gap-2.5">
+      <div {...stylex.props(styles.actions)}>
         <Button variant="ghost" onClick={handleClose} disabled={busy}>
           Cancel
         </Button>
@@ -138,3 +140,37 @@ export function ClaudeSignInForm({
     </div>
   );
 }
+
+const styles = stylex.create({
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s14,
+    backgroundColor: color.panel,
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+  },
+  codeRow: {
+    display: "flex",
+    alignItems: {
+      default: "flex-end",
+      [media.phone]: "stretch",
+    },
+    gap: space.s14,
+    flexDirection: {
+      default: null,
+      [media.phone]: "column",
+    },
+  },
+  authorizeLink: {
+    flexShrink: 0,
+  },
+  codeField: {
+    flex: 1,
+  },
+  actions: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: space.s10,
+  },
+});

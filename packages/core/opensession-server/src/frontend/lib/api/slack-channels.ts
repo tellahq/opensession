@@ -172,6 +172,23 @@ export function fetchMessages(
   });
 }
 
+/** A thread's first message, which a thread's own page leaves out. */
+export async function fetchThreadParent(
+  id: string,
+  thread: string,
+): Promise<ChannelMessage | null> {
+  const params = new URLSearchParams({
+    thread_ts: thread,
+    parent: "1",
+    limit: "1",
+  });
+  const page: MessagesPage = await request(
+    `${channelPath(id)}/messages?${params}`,
+    { label: "Couldn't load the thread" },
+  );
+  return page.messages.find((message) => message.ts === thread) ?? null;
+}
+
 /** A file uploaded to Slack, waiting for the message that shares it. */
 export interface UploadedFile {
   id: string;
@@ -319,6 +336,13 @@ export function fetchPermalink(
 ): Promise<{ url: string }> {
   return request(`${channelPath(id)}/permalink?ts=${encodeURIComponent(ts)}`, {
     label: "Couldn't get the message link",
+  });
+}
+
+/** A conversation's own Slack link. */
+export function fetchConversationLink(id: string): Promise<{ url: string }> {
+  return request(`${channelPath(id)}/permalink`, {
+    label: "Couldn't get the conversation link",
   });
 }
 
@@ -548,6 +572,20 @@ export function remindMessage(
     body: { ts, at },
     label: "Couldn't set the reminder",
   });
+}
+
+const customEmojiSchema = z.object({
+  emoji: z.array(z.object({ name: z.string(), url: z.string() })),
+});
+
+/** The workspace's own emoji, by name and image. */
+export async function fetchCustomEmoji(): Promise<
+  z.infer<typeof customEmojiSchema>["emoji"]
+> {
+  const reply = await request<unknown>("/slack/emoji", {
+    label: "Couldn't load your workspace's emoji",
+  });
+  return customEmojiSchema.parse(reply).emoji;
 }
 
 /** You: your card, status, and whether you set yourself away. */

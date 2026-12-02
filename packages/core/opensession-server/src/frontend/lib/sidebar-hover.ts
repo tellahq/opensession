@@ -1,8 +1,11 @@
+import * as stylex from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import type { WorkspaceOverview } from "./api";
 import { runNeedsAttention } from "./sidebar-lanes";
 import type { MineStatus } from "./sidebar-types";
 import type { UnifiedSession, Workspace } from "./types";
 import type { StatusDotState } from "../ui/status";
+import { color } from "../ui/tokens.stylex";
 import {
   useSessionOverviewResource,
   useWorkspaceOverviewResource,
@@ -57,10 +60,22 @@ export function hoverState(s: UnifiedSession): HoverState {
   return { label: "Idle", tone: "dim", dot: null };
 }
 
-export function prTone(s: UnifiedSession): string {
-  if (s.prState === "MERGED") return "text-purple";
-  if (s.prState === "CLOSED") return "text-red";
-  return "text-green";
+const toneStyles = stylex.create({
+  // Accent as text is the readable ink (Tailwind's `text-accent`).
+  accent: { color: color.accentInk },
+  blue: { color: color.blue },
+  green: { color: color.green },
+  purple: { color: color.purple },
+  yellow: { color: color.yellow },
+  red: { color: color.red },
+  faint: { color: color.faint },
+});
+
+/** A PR's ink by its state, as a StyleX style. */
+export function prTone(s: UnifiedSession): StyleXStyles {
+  if (s.prState === "MERGED") return toneStyles.purple;
+  if (s.prState === "CLOSED") return toneStyles.red;
+  return toneStyles.green;
 }
 
 /** Status-line colour per hoverState tone. A lookup rather than
@@ -74,13 +89,13 @@ export type HoverTone =
   | "yellow"
   | "dim";
 
-export const TONE_TEXT: Record<HoverTone, string> = {
-  accent: "text-accent",
-  blue: "text-blue",
-  green: "text-green",
-  purple: "text-purple",
-  yellow: "text-yellow",
-  dim: "text-faint",
+export const TONE_TEXT: Record<HoverTone, StyleXStyles> = {
+  accent: toneStyles.accent,
+  blue: toneStyles.blue,
+  green: toneStyles.green,
+  purple: toneStyles.purple,
+  yellow: toneStyles.yellow,
+  dim: toneStyles.faint,
 };
 export function prettyReview(d: string): string {
   if (d === "APPROVED") return "approved";

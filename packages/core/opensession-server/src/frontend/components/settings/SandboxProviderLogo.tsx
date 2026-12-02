@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import type { SandboxConnectionInfo } from "../../lib/api";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { color, controlHeight, corner, radius } from "../../ui/tokens.stylex";
+import { settingsSize } from "../../lib/settings.stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 
 type SandboxProvider = SandboxConnectionInfo["provider"];
 
@@ -15,22 +18,17 @@ const tileStyle = {
 };
 
 function SandboxProviderTile({
-  className,
+  xstyle,
   children,
 }: {
-  className?: string;
+  xstyle?: StyleXStyles;
   children: ReactNode;
 }) {
   return (
-    <span
-      className={cn(
-        "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg",
-        className,
-      )}
-    >
+    <span {...stylex.props(styles.tile, xstyle)}>
       {children}
       <span
-        className="pointer-events-none absolute inset-0 rounded-lg"
+        {...stylex.props(styles.tileEdge)}
         style={tileStyle}
         aria-hidden="true"
       />
@@ -46,10 +44,10 @@ export function SandboxProviderLogo({
   if (provider === "modal") {
     // Modal: two interlocking slanted bars, drawn in the current color.
     return (
-      <SandboxProviderTile className="bg-surface text-fg">
+      <SandboxProviderTile xstyle={styles.tileDark}>
         <svg
           viewBox="0 0 32 32"
-          className="size-7"
+          {...stylex.props(styles.glyph)}
           fill="none"
           stroke="currentColor"
           strokeWidth="2.2"
@@ -66,10 +64,10 @@ export function SandboxProviderLogo({
   if (provider === "usecomputer") {
     // use.computer: a display with a pointer over it, the computer-use mark.
     return (
-      <SandboxProviderTile className="bg-surface text-fg">
+      <SandboxProviderTile xstyle={styles.tileDark}>
         <svg
           viewBox="0 0 32 32"
-          className="size-7"
+          {...stylex.props(styles.glyph)}
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
@@ -88,10 +86,10 @@ export function SandboxProviderLogo({
   if (provider === "tart") {
     // A Mac VM: a rounded display with a smaller window inside it.
     return (
-      <SandboxProviderTile className="bg-surface text-fg">
+      <SandboxProviderTile xstyle={styles.tileDark}>
         <svg
           viewBox="0 0 32 32"
-          className="size-7"
+          {...stylex.props(styles.glyph)}
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
@@ -109,10 +107,10 @@ export function SandboxProviderLogo({
 
   if (provider === "box") {
     return (
-      <SandboxProviderTile className="bg-white text-black">
+      <SandboxProviderTile xstyle={styles.tileWhite}>
         <svg
           viewBox="-4.6 0 35.5 35.5"
-          className="h-8 w-7"
+          {...stylex.props(styles.glyphTall)}
           fill="currentColor"
           aria-hidden="true"
         >
@@ -123,9 +121,9 @@ export function SandboxProviderLogo({
   }
 
   return (
-    <SandboxProviderTile className="bg-white">
+    <SandboxProviderTile xstyle={styles.tilePlain}>
       <img
-        className="size-10"
+        {...stylex.props(styles.image)}
         src={DAYTONA_FAVICON}
         alt=""
         aria-hidden="true"
@@ -133,3 +131,48 @@ export function SandboxProviderLogo({
     </SandboxProviderTile>
   );
 }
+
+const styles = stylex.create({
+  tile: {
+    position: "relative",
+    display: "flex",
+    width: controlHeight.xl,
+    height: controlHeight.xl,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+  },
+  tileEdge: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+  },
+  tileDark: {
+    backgroundColor: color.page,
+    color: color.fg,
+  },
+  glyph: {
+    width: settingsSize.providerGlyph,
+    height: settingsSize.providerGlyph,
+  },
+  tileWhite: {
+    backgroundColor: color.onScrim,
+    color: color.mask,
+  },
+  glyphTall: {
+    height: controlHeight.md,
+    width: settingsSize.providerGlyph,
+  },
+  tilePlain: {
+    backgroundColor: color.onScrim,
+  },
+  image: {
+    width: controlHeight.xl,
+    height: controlHeight.xl,
+  },
+});

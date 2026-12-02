@@ -37,6 +37,7 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   docs: "library",
   analytics: "library",
   chartmogul: "library",
+  meetings: "library",
   automations: "library",
   goals: "library",
   security: "library",
@@ -90,6 +91,34 @@ export function isConversationRoute(route: Route): boolean {
 }
 
 type SessionState = { id: string; archived?: boolean };
+
+type ListedSession = SessionState & {
+  lastActivity: string;
+  parentSessionId?: string;
+};
+
+/**
+ * The session the Sessions button opens when it has no conversation of its
+ * own to return to (a tab that has not opened one yet, or one since gone):
+ * the most recent of `recents` (ids you opened, newest first) still live in
+ * the list, else the list's most recently active top-level session. Null on
+ * an empty list.
+ */
+export function sessionToOpen(
+  sessions: readonly ListedSession[],
+  recents: readonly string[],
+): Route | null {
+  const live = sessions.filter((session) => !session.archived);
+  const byId = new Map(live.map((session) => [session.id, session]));
+  const recent = recents.find((id) => byId.has(id));
+  if (recent) return { view: "session", id: recent };
+  let latest: ListedSession | undefined;
+  for (const session of live) {
+    if (session.parentSessionId) continue;
+    if (!latest || session.lastActivity > latest.lastActivity) latest = session;
+  }
+  return latest ? { view: "session", id: latest.id } : null;
+}
 
 type WorkspaceState = {
   exists: boolean;

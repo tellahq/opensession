@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import useSWR from "swr";
 import { splitFrontmatter } from "../../../shared/docs/markdown";
@@ -9,13 +10,27 @@ import {
 } from "../../lib/api/docs";
 import { renderMarkdown } from "../../lib/markdown";
 import { formatRelative } from "../../lib/docs-time";
+import { docsScale } from "../../lib/docs.stylex";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
 import { Modal } from "../../ui/modal";
-import { EmptyState, LoadingState } from "../../ui/state";
+import {
+  EmptyState,
+  ListSkeleton,
+  Skeleton,
+  SkeletonBar,
+} from "../../ui/state";
 import { toast } from "../../ui/toast";
+import {
+  color,
+  corner,
+  geometry,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { MarkdownBody } from "../MarkdownBody";
 import { UserAvatar } from "../UserAvatar";
 
@@ -36,7 +51,7 @@ export function DocHistoryDialog({
 }) {
   return (
     <Modal.Root open={open} onOpenChange={(next) => !next && onClose()}>
-      <Modal.Content width="3xl" className="max-h-[85dvh]">
+      <Modal.Content width="3xl" xstyle={styles.dialog}>
         <Modal.Header title="Version history" />
         <HistoryBody space={space} path={path} onClose={onClose} />
       </Modal.Content>
@@ -92,22 +107,27 @@ function HistoryBody({
   return (
     <>
       {history.isLoading ? (
-        <LoadingState>Loading history</LoadingState>
+        <ListSkeleton
+          variant="bare"
+          rows={5}
+          lines={2}
+          label="Loading history"
+        />
       ) : !entries.length ? (
         <EmptyState title="No versions yet">
           Changes show up here once they are saved.
         </EmptyState>
       ) : (
         <div
-          className={cn(
-            "flex min-h-0 gap-4",
-            isPhone ? "flex-col" : "h-[60dvh]",
+          {...stylex.props(
+            styles.split,
+            isPhone ? styles.splitPhone : styles.splitDesktop,
           )}
         >
           <div
-            className={cn(
-              "flex shrink-0 flex-col overflow-y-auto",
-              isPhone ? "max-h-56" : "w-60",
+            {...stylex.props(
+              styles.list,
+              isPhone ? styles.listPhone : styles.listDesktop,
             )}
           >
             {entries.map((entry, index) => (
@@ -118,22 +138,30 @@ function HistoryBody({
                 onClick={() => setSelected(entry.sha)}
               >
                 <UserAvatar name={entry.author.name} size={22} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-label text-fg">
+                <span {...stylex.props(styles.lines)}>
+                  <span {...stylex.props(styles.truncate, styles.label)}>
                     {index === 0 ? "Current version" : formatRelative(entry.at)}
                   </span>
-                  <span className="truncate text-meta text-faint">
+                  <span {...stylex.props(styles.truncate, styles.meta)}>
                     {entry.author.name} · {entry.message.split("\n")[0]}
                   </span>
                 </span>
               </ListRow>
             ))}
           </div>
-          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto rounded-xl bg-panel px-6 py-5">
+          <div {...stylex.props(styles.preview)}>
             {body === null ? (
-              <LoadingState>Loading version</LoadingState>
+              <Skeleton label="Loading version">
+                <div {...stylex.props(styles.ghostLines)}>
+                  <SkeletonBar width="42%" line="figure" />
+                  {PROSE_WIDTHS.map((width) => (
+                    <SkeletonBar key={width} width={width} line="supporting" />
+                  ))}
+                </div>
+              </Skeleton>
             ) : (
               <MarkdownBody
+                // The document prose hooks (styles/markdown-doc.css).
                 className="markdown markdown-doc"
                 html={renderMarkdown(body)}
               />
@@ -156,3 +184,47 @@ function HistoryBody({
     </>
   );
 }
+
+const PROSE_WIDTHS = ["88%", "94%", "71%", "83%", "56%"];
+
+const styles = stylex.create({
+  /** Keeps the desktop cap on a phone too, where the sheet would run to
+   *  its own taller cap. */
+  dialog: { maxHeight: geometry.dialogMaxHeight },
+  split: { display: "flex", minHeight: 0, gap: space.s16 },
+  splitPhone: { flexDirection: "column" },
+  splitDesktop: { height: docsScale.historyHeight },
+  list: {
+    display: "flex",
+    flexShrink: 0,
+    flexDirection: "column",
+    overflowY: "auto",
+  },
+  listPhone: { maxHeight: docsScale.historyListPhone },
+  listDesktop: { width: docsScale.historyList },
+  lines: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  label: { fontSize: text.label, color: color.fg },
+  meta: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  preview: {
+    minHeight: 0,
+    minWidth: 0,
+    flex: 1,
+    overflowY: "auto",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    paddingInline: space.s24,
+    paddingBlock: space.s20,
+  },
+  ghostLines: { display: "flex", flexDirection: "column", gap: space.s8 },
+});

@@ -1,10 +1,48 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import useSWR from "swr";
 import { useDocContext } from "../../../lib/docs-editor/context";
-import { DOCS_PAGE_CHIP } from "../../../lib/docs-classes";
+import * as stylex from "@stylexjs/stylex";
+import { docsScale } from "../../../lib/docs.stylex";
 import { pageTitle } from "../../../../shared/docs/paths";
-import { cn } from "../../../ui/cn";
+import { sx } from "../../../ui/sx";
+import {
+  color,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  weight,
+} from "../../../ui/tokens.stylex";
 import { IconFileText2 } from "../../icons";
+
+const styles = stylex.create({
+  /** An inline link to another page. */
+  chip: {
+    cursor: "pointer",
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    fontWeight: weight.medium,
+    color: color.fg,
+    textDecorationLine: "underline",
+    textDecorationColor: {
+      default: color.lineStrong,
+      [media.hover]: { default: color.lineStrong, ":hover": color.fg },
+    },
+    textUnderlineOffset: docsScale.chipUnderlineOffset,
+    backgroundColor: {
+      default: null,
+      [media.hover]: { default: null, ":hover": color.hover },
+    },
+  },
+  missing: { color: color.faint },
+  icon: {
+    marginRight: space.s4,
+    display: "inline-flex",
+    verticalAlign: docsScale.chipIconDrop,
+  },
+  emoji: { lineHeight: leading.none },
+});
 
 /**
  * `[[Page]]`: a link to another page, drawn with its icon and title. A link
@@ -31,10 +69,11 @@ export function WikiLinkView({ node, selected }: ReactNodeViewProps) {
   return (
     <NodeViewWrapper
       as="span"
-      className={cn(
-        DOCS_PAGE_CHIP,
-        resolved === null && "text-faint",
-        selected && "docs-node-selected",
+      // `docs-node-selected` is the hook styles/blocks/docs-editor.css draws
+      // the selection ring by.
+      {...sx(
+        [styles.chip, resolved === null && styles.missing],
+        selected ? "docs-node-selected" : undefined,
       )}
       onClick={(event: React.MouseEvent) => {
         if (!resolved) return;
@@ -47,9 +86,9 @@ export function WikiLinkView({ node, selected }: ReactNodeViewProps) {
           : "This page does not exist yet"
       }
     >
-      <span aria-hidden className="mr-1 inline-flex align-[-3px]">
+      <span aria-hidden {...stylex.props(styles.icon)}>
         {entry?.icon ? (
-          <span className="leading-none">{entry.icon}</span>
+          <span {...stylex.props(styles.emoji)}>{entry.icon}</span>
         ) : (
           <IconFileText2 size={16} dense />
         )}

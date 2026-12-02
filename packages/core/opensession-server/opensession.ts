@@ -473,6 +473,8 @@ const server: import("bun").Server<WSClientData> = hotServe({
       "/issues",
       "/analytics",
       "/chartmogul",
+      "/meetings",
+      "/meetings/*",
       "/reports",
       "/reports/*",
       "/databases",

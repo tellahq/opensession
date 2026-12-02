@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { color, layer, media, space } from "../ui/tokens.stylex";
+import { workspaceMedia } from "../lib/workspace.stylex";
 import {
   useEffect,
   useLayoutEffect,
@@ -19,17 +22,12 @@ import {
   type KeptFrame,
 } from "../lib/kept-frames";
 import { addressHost } from "../lib/preview-url";
-import {
-  WS_SUMMARY_FRAME_DEPLOYING,
-  WS_SUMMARY_FRAME_EDGE,
-  WS_SUMMARY_FRAME_HOST,
-  WS_SUMMARY_FRAME_SPINNER,
-} from "../lib/workspace-summary-classes";
+import { wsSummary } from "../lib/workspace-summary-classes";
 import { useFrameFocus } from "../hooks/useFrameFocus";
 import { useFrameLocation } from "../hooks/useFrameLocation";
 import { duration, ease } from "../ui/motion";
 import { Spinner } from "../ui/spinner";
-import { BROWSER_FRAME, BrowserLoading } from "./BrowserPane";
+import { browserStyles, BrowserLoading } from "./BrowserPane";
 
 /**
  * Where kept Browser and Portal frames live (see lib/kept-frames.ts). Mounted
@@ -53,11 +51,7 @@ export function KeptFrameLayer({ panel = false }: { panel?: boolean }) {
   return (
     <div
       ref={hostRef}
-      className={
-        panel
-          ? "pointer-events-none absolute inset-0 overflow-hidden phone:hidden"
-          : "pointer-events-none absolute inset-0 overflow-hidden"
-      }
+      {...stylex.props(styles.layer, panel && styles.panelLayer)}
     >
       {/* Keyed and never reordered: moving an iframe reloads it. */}
       {frames
@@ -147,28 +141,20 @@ function KeptFrameBox({
   return (
     <div
       ref={boxRef}
-      className={
-        thumb
-          ? // Above the card it sits in (its popup's z), and out of the
-            // pointer's way so a click lands on the tile under it. An open
-            // media viewer drops the shell's stacking context to lift the
-            // composer, so the thumbnail steps just under the viewer (z
-            // 11000) or it would paint over the open image.
-            "pointer-events-none absolute z-frame-hole hidden bg-white " +
-            "[html[data-lightbox-composer]_&]:z-lightbox-under"
-          : panel
-            ? "pointer-events-auto absolute hidden bg-white max-[920px]:z-shell-overlay"
-            : "pointer-events-auto absolute hidden bg-white"
-      }
+      // Hidden until the layout effect places it (it sets `display`).
+      {...stylex.props(
+        styles.box,
+        thumb ? styles.thumbBox : panel ? styles.panelBox : styles.paneBox,
+      )}
       data-kept-frame={frame.key}
     >
       {frame.loading && !thumb ? <BrowserLoading name={frame.name} /> : null}
       {/* Scaled down as a thumbnail; the box and its address stay full size. */}
-      <div ref={pageRef} className="h-full w-full">
+      <div ref={pageRef} {...stylex.props(styles.page)}>
         <iframe
           key={`${frame.address}#${frame.nonce}`}
           ref={frameRef}
-          className={BROWSER_FRAME}
+          {...stylex.props(browserStyles.frame)}
           src={frame.address}
           title={frame.title}
           onLoad={() => keptFrameLoaded(key, window.history.length)}
@@ -176,15 +162,15 @@ function KeptFrameBox({
           sandbox={frame.sandbox}
         />
       </div>
-      {thumb ? <span className={WS_SUMMARY_FRAME_EDGE} /> : null}
+      {thumb ? <span {...stylex.props(wsSummary.frameEdge)} /> : null}
       {thumb ? (
-        <span className={WS_SUMMARY_FRAME_HOST}>
+        <span {...stylex.props(wsSummary.frameHost)}>
           {addressHost(frame.location ?? frame.address)}
         </span>
       ) : null}
       {thumb && deploying ? (
-        <span className={WS_SUMMARY_FRAME_DEPLOYING}>
-          <Spinner className={WS_SUMMARY_FRAME_SPINNER} />
+        <span {...stylex.props(wsSummary.frameDeploying)}>
+          <Spinner {...stylex.props(wsSummary.frameSpinner)} />
           Deploying
         </span>
       ) : null}
@@ -563,3 +549,39 @@ function glide(
     ended(shown);
   };
 }
+
+const styles = stylex.create({
+  layer: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: space.s0,
+    overflow: "hidden",
+  },
+  panelLayer: { display: { default: null, [media.phone]: "none" } },
+  box: {
+    position: "absolute",
+    display: "none",
+    backgroundColor: color.onScrim,
+  },
+  // Above the card it sits in (its popup's z), and out of the pointer's way
+  // so a click lands on the tile under it. An open media viewer drops the
+  // shell's stacking context to lift the composer, so the thumbnail steps
+  // just under the viewer or it would paint over the open image.
+  thumbBox: {
+    pointerEvents: "none",
+    zIndex: {
+      default: layer.frameHole,
+      ":is(html[data-lightbox-composer] *)": layer.lightboxUnder,
+    },
+  },
+  // In the side panel, over the shell overlays where the panel floats.
+  panelBox: {
+    pointerEvents: "auto",
+    zIndex: { default: null, [workspaceMedia.paneNarrow]: layer.shellOverlay },
+  },
+  paneBox: { pointerEvents: "auto" },
+  page: {
+    height: "100%",
+    width: "100%",
+  },
+});

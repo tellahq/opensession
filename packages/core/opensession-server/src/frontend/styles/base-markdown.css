@@ -1694,14 +1694,8 @@ html[data-theme="light"] span.commit-ref:hover {
    the two 1s values have to agree or the indicator changes rate for anyone
    with the preference set.
 
-   The caret animates `msg-caret-pulse`, not the bare `pulse` the legacy rule
-   used. `pulse` was never ours: tailwind.css emits its own
-   `@keyframes pulse { 50% { opacity: .5 } }` unlayered and last, which had been
-   quietly beating legacy.css's `0%,100% { 1 } 50% { 0.35 }` — so 0.5 is what
-   shipped, and it is what this restates, the same call ui/status.tsx and
-   lib/session-tab-classes made when they hit this. Those two keep spelling it
-   `animate-[pulse_…]`, which is the only reason the utility sheet emits those
-   keyframes at all; a rule here should not be resting on that. */
+   The caret animates its own `msg-caret-pulse` (a 0.5 opacity dip, the
+   same as ui/status.tsx's pulse) rather than a shared bare `pulse`. */
 .msg-streaming .msg-body-assistant::after {
   content: "";
   display: inline-block;

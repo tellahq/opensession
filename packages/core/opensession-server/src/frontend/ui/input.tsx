@@ -70,8 +70,7 @@ type Size = "sm" | "md" | "lg" | "inline";
 /**
  * The field's classes as one string, for the few natively-styled controls
  * that cannot be one of the components below (a `<select>` needing its own
- * appearance reset, a contenteditable). The caller's classes land last and
- * win a tie, as they did under tailwind-merge.
+ * appearance reset, a contenteditable). The caller's hook classes land last.
  */
 export function fieldClasses(size: Size = "md", className?: string) {
   return sx([field.base, field[size]], className).className;

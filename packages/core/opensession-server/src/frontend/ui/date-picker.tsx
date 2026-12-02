@@ -1,6 +1,7 @@
 import * as React from "react";
 import {
   IconCalendar,
+  IconCheck,
   IconChevronLeft,
   IconChevronRight,
 } from "../components/icons";
@@ -30,8 +31,9 @@ import { Button } from "./button";
 import { cn } from "./cn";
 import { focusStyles } from "./focus-styles";
 import { Popover } from "./popover";
+import { popup } from "./popup-styles";
 import { Segmented, SegmentedKnob, SegmentedOption } from "./segmented";
-import { sx } from "./sx";
+import { sx, type LayoutStyles } from "./sx";
 import {
   color,
   controlHeight,
@@ -69,10 +71,13 @@ import {
  */
 
 export type DateRangePreset = {
-  /** What the option says: "7d", "90d". */
+  /** What the option says: "7d", "90d", "This quarter". Also its key. */
   label: string;
   /** How many days it spans, counting back from today inclusive. */
-  days: number;
+  days?: number;
+  /** Or the span itself, worked out from today: "this quarter", "the last
+   *  twelve whole months". Wins over `days`. */
+  range?: (today: IsoDay) => [IsoDay, IsoDay];
 };
 
 export function DateRangeField({
@@ -80,10 +85,12 @@ export function DateRangeField({
   to,
   onRangeChange,
   presets = [],
+  shortcuts = [],
   min,
   max,
   label,
   className,
+  xstyle,
 }: {
   /** The range in effect, `YYYY-MM-DD` at both ends, inclusive. */
   from: IsoDay;
@@ -91,12 +98,18 @@ export function DateRangeField({
   onRangeChange: (from: IsoDay, to: IsoDay) => void;
   /** Common spans, shown in full beside the range. Ordered short to long. */
   presets?: DateRangePreset[];
+  /** Named spans ("This month", "Year to date") listed beside the calendar
+   *  in the popup: one press each, for the ranges a calendar makes you
+   *  count out. */
+  shortcuts?: DateRangePreset[];
   /** Inclusive bounds on what can be picked. */
   min?: IsoDay;
   max?: IsoDay;
   /** Accessible name for the control: "Date range". */
   label: string;
   className?: string;
+  /** Placement only, merged last in the primitive's own stylex.props call. */
+  xstyle?: LayoutStyles;
 }) {
   const [open, setOpen] = React.useState(false);
   // One id for the whole control: the knob is shared between the preset group
@@ -104,17 +117,22 @@ export function DateRangeField({
   const knobId = React.useId();
   const isPhone = useIsPhone();
   const today = todayIsoDay();
-  const presetRange = (days: number): [IsoDay, IsoDay] => [
-    clampDay(addDays(today, -(days - 1)), min, max),
-    clampDay(today, min, max),
-  ];
-  // A preset means "the last N days, ending today", so a range only names one
-  // while it still ends today.
-  const activePreset =
-    presets.find((p) => {
-      const [start, end] = presetRange(p.days);
-      return from === start && to === end;
-    })?.days ?? null;
+  const presetRange = (preset: DateRangePreset): [IsoDay, IsoDay] => {
+    const [start, end] = preset.range
+      ? preset.range(today)
+      : [addDays(today, -((preset.days ?? 1) - 1)), today];
+    return [clampDay(start, min, max), clampDay(end, min, max)];
+  };
+  // A preset is worked out from today, so a range only names one while it
+  // still matches what the preset gives today.
+  const matches = (preset: DateRangePreset) => {
+    const [start, end] = presetRange(preset);
+    return from === start && to === end;
+  };
+  const activePreset = presets.find(matches)?.label ?? null;
+  const activeShortcut = shortcuts.find(matches)?.label ?? null;
+  const byLabel = (list: DateRangePreset[], key: string) =>
+    list.find((p) => p.label === key);
   const rangeLabel = formatDayRange(from, to);
   // A phone bar has room for one of the two halves, and the range is the half
   // that has to be readable at a glance. The presets move into the popup,
@@ -129,20 +147,27 @@ export function DateRangeField({
     // The track is the control's, not the toggle group's: everything on it is
     // one exclusive choice. Concentric corners, as in ui/segmented — the
     // options' `rounded-control` (12) plus this 2px padding is `rounded-lg`.
-    <div role="group" aria-label={label} {...sx(styles.track, className)}>
+    <div
+      role="group"
+      aria-label={label}
+      {...sx([styles.track, xstyle], className)}
+    >
       {presetsOnTrack && (
         <>
           <Segmented
             label="Preset ranges"
             knobId={knobId}
-            value={activePreset === null ? null : String(activePreset)}
-            onValueChange={(v) => onRangeChange(...presetRange(Number(v)))}
+            value={activePreset}
+            onValueChange={(v) => {
+              const preset = byLabel(presets, String(v));
+              if (preset) onRangeChange(...presetRange(preset));
+            }}
             // The group contributes its options only; the well around them
             // belongs to the whole control.
             bare
           >
             {presets.map((p) => (
-              <SegmentedOption key={p.label} value={String(p.days)}>
+              <SegmentedOption key={p.label} value={p.label}>
                 {p.label}
               </SegmentedOption>
             ))}
@@ -192,7 +217,13 @@ export function DateRangeField({
             label={label}
             presets={presetsOnTrack ? [] : presets}
             activePreset={activePreset}
-            onPreset={(days) => onRangeChange(...presetRange(days))}
+            shortcuts={shortcuts}
+            activeShortcut={activeShortcut}
+            onPreset={(preset) => onRangeChange(...presetRange(preset))}
+            onShortcut={(shortcut) => {
+              onRangeChange(...presetRange(shortcut));
+              setOpen(false);
+            }}
             onCommit={(start, end) => {
               onRangeChange(start, end);
               setOpen(false);
@@ -230,7 +261,10 @@ function RangeCalendar({
   label,
   presets,
   activePreset,
+  shortcuts,
+  activeShortcut,
   onPreset,
+  onShortcut,
   onCommit,
 }: {
   from: IsoDay;
@@ -240,8 +274,12 @@ function RangeCalendar({
   label: string;
   /** Presets to show above the grid — the ones the track had no room for. */
   presets: DateRangePreset[];
-  activePreset: number | null;
-  onPreset: (days: number) => void;
+  activePreset: string | null;
+  /** Named spans, listed beside the grid. */
+  shortcuts: DateRangePreset[];
+  activeShortcut: string | null;
+  onPreset: (preset: DateRangePreset) => void;
+  onShortcut: (shortcut: DateRangePreset) => void;
   onCommit: (from: IsoDay, to: IsoDay) => void;
 }) {
   const isPhone = useIsPhone();
@@ -401,141 +439,199 @@ function RangeCalendar({
   const canGoForward = !max || max >= addMonths(months[months.length - 1], 1);
 
   return (
-    <div {...stylex.props(styles.calendar)} role="group" aria-label={label}>
-      {presets.length > 0 && (
-        <Segmented
-          label="Preset ranges"
-          size="md"
-          value={activePreset === null ? null : String(activePreset)}
-          onValueChange={(v) => onPreset(Number(v))}
-          // Full width, so the options divide the popup rather than huddling
-          // in one corner of it.
-          fill
-          xstyle={styles.presetRow}
-        >
-          {presets.map((p) => (
-            <SegmentedOption key={p.label} value={String(p.days)}>
-              <span {...stylex.props(styles.presetLabel)}>{p.label}</span>
-            </SegmentedOption>
-          ))}
-        </Segmented>
+    <div
+      {...stylex.props(
+        styles.calendar,
+        shortcuts.length > 0 && styles.withShortcuts,
       )}
-      <div ref={gridRef} onKeyDown={onKeyDown} {...stylex.props(styles.months)}>
-        {months.map((month, index) => {
-          const title = monthTitle(month);
-          const first = index === 0;
-          const last = index === months.length - 1;
-          return (
-            // Wider on a phone, where a day is a thumb target rather than a
-            // click: 308px puts the columns on 44px and still clears the
-            // 390px viewport.
-            <div key={month} {...stylex.props(styles.month)}>
-              {/* The title is centred between the chevrons rather than sitting
+      role="group"
+      aria-label={label}
+    >
+      {shortcuts.length > 0 && (
+        // A menu's rows, since that is what they are: one press each, and
+        // the one in effect checked.
+        <div
+          role="group"
+          aria-label="Ranges"
+          {...stylex.props(styles.shortcuts)}
+        >
+          {shortcuts.map((shortcut) => {
+            const on = shortcut.label === activeShortcut;
+            return (
+              <button
+                key={shortcut.label}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onShortcut(shortcut)}
+                {...stylex.props(popup.item, styles.shortcut, focusStyles.ring)}
+              >
+                <span {...stylex.props(styles.shortcutLabel)}>
+                  {shortcut.label}
+                </span>
+                {on && (
+                  <IconCheck
+                    size={20}
+                    className={stylex.props(styles.shortcutCheck).className}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div {...stylex.props(styles.calendarBody)}>
+        {presets.length > 0 && (
+          <Segmented
+            label="Preset ranges"
+            size="md"
+            value={activePreset}
+            onValueChange={(v) => {
+              const preset = presets.find((p) => p.label === String(v));
+              if (preset) onPreset(preset);
+            }}
+            // Full width, so the options divide the popup rather than huddling
+            // in one corner of it.
+            fill
+            xstyle={styles.presetRow}
+          >
+            {presets.map((p) => (
+              <SegmentedOption key={p.label} value={p.label}>
+                <span {...stylex.props(styles.presetLabel)}>{p.label}</span>
+              </SegmentedOption>
+            ))}
+          </Segmented>
+        )}
+        <div
+          ref={gridRef}
+          onKeyDown={onKeyDown}
+          {...stylex.props(styles.months)}
+        >
+          {months.map((month, index) => {
+            const title = monthTitle(month);
+            const first = index === 0;
+            const last = index === months.length - 1;
+            return (
+              // Wider on a phone, where a day is a thumb target rather than a
+              // click: 308px puts the columns on 44px and still clears the
+              // 390px viewport.
+              <div key={month} {...stylex.props(styles.month)}>
+                {/* The title is centred between the chevrons rather than sitting
 							    on the grid's left edge: with two grids side by side, a
 							    left-aligned title and one pair of chevrons can't say which
 							    month a step is about. Each grid keeps the step that leaves
 							    the pair, on its own outer edge. */}
-              <div {...stylex.props(styles.monthHeader)}>
-                {first ? (
-                  <MonthStep
-                    label="Previous month"
-                    enabled={canGoBack}
-                    onStep={() => pageMonth(-1)}
-                    icon={<IconChevronLeft size={20} />}
-                  />
-                ) : (
-                  <span aria-hidden {...stylex.props(styles.stepSpacer)} />
-                )}
-                {/* Live, because a chevron turns the month without moving
+                <div {...stylex.props(styles.monthHeader)}>
+                  {first ? (
+                    <MonthStep
+                      label="Previous month"
+                      enabled={canGoBack}
+                      onStep={() => pageMonth(-1)}
+                      icon={<IconChevronLeft size={20} />}
+                    />
+                  ) : (
+                    <span aria-hidden {...stylex.props(styles.stepSpacer)} />
+                  )}
+                  {/* Live, because a chevron turns the month without moving
 								    focus. */}
-                <div aria-live="polite" {...stylex.props(styles.monthTitle)}>
-                  {title}
+                  <div aria-live="polite" {...stylex.props(styles.monthTitle)}>
+                    {title}
+                  </div>
+                  {last ? (
+                    <MonthStep
+                      label="Next month"
+                      enabled={canGoForward}
+                      onStep={() => pageMonth(1)}
+                      icon={<IconChevronRight size={20} />}
+                    />
+                  ) : (
+                    <span aria-hidden {...stylex.props(styles.stepSpacer)} />
+                  )}
                 </div>
-                {last ? (
-                  <MonthStep
-                    label="Next month"
-                    enabled={canGoForward}
-                    onStep={() => pageMonth(1)}
-                    icon={<IconChevronRight size={20} />}
-                  />
-                ) : (
-                  <span aria-hidden {...stylex.props(styles.stepSpacer)} />
-                )}
-              </div>
 
-              {/* Gapless columns: the range band has to run unbroken across a
+                {/* Gapless columns: the range band has to run unbroken across a
 							    week, so the air between days lives inside each cell, around
 							    the chip. Each row is its own 7-column grid rather than one
 							    42-cell grid, because `role="grid"` wants real rows between
 							    it and its cells. */}
-              <div role="grid" aria-label={title}>
-                <div role="row" {...stylex.props(styles.week)}>
-                  {headings.map((h) => (
-                    <span
-                      key={h.long}
-                      role="columnheader"
-                      aria-label={h.long}
-                      {...stylex.props(styles.weekday)}
-                    >
-                      {/* The initial is decoration: every cell below announces
+                <div role="grid" aria-label={title}>
+                  <div role="row" {...stylex.props(styles.week)}>
+                    {headings.map((h) => (
+                      <span
+                        key={h.long}
+                        role="columnheader"
+                        aria-label={h.long}
+                        {...stylex.props(styles.weekday)}
+                      >
+                        {/* The initial is decoration: every cell below announces
 											    its own weekday, and a `title` here would raise the
 											    browser's own tooltip over our popup. */}
-                      <span aria-hidden>{h.short}</span>
-                    </span>
-                  ))}
-                </div>
-                {monthGrid(month, weekStart).map((week) => (
-                  <div key={week[0]} role="row" {...stylex.props(styles.week)}>
-                    {week.map((day, i) => {
-                      // A day from a neighbouring month is blank: with two
-                      // grids on screen it would otherwise print the same date
-                      // twice, once in each, and a range band would be painted
-                      // across both copies.
-                      if (!isSameMonth(day, month)) {
+                        <span aria-hidden>{h.short}</span>
+                      </span>
+                    ))}
+                  </div>
+                  {monthGrid(month, weekStart).map((week) => (
+                    <div
+                      key={week[0]}
+                      role="row"
+                      {...stylex.props(styles.week)}
+                    >
+                      {week.map((day, i) => {
+                        // A day from a neighbouring month is blank: with two
+                        // grids on screen it would otherwise print the same date
+                        // twice, once in each, and a range band would be painted
+                        // across both copies.
+                        if (!isSameMonth(day, month)) {
+                          return (
+                            <div
+                              key={day}
+                              role="gridcell"
+                              {...stylex.props(styles.cell)}
+                            />
+                          );
+                        }
+                        const span = rangeSpanAt(
+                          day,
+                          week,
+                          i,
+                          bandFrom,
+                          bandTo,
+                        );
                         return (
-                          <div
+                          <Day
                             key={day}
-                            role="gridcell"
-                            {...stylex.props(styles.cell)}
+                            day={day}
+                            // The ends of the span carry the fill; everything
+                            // between them is band.
+                            selected={day === bandFrom || day === bandTo}
+                            today={day === today}
+                            disabled={!isWithin(day, min, max)}
+                            tabbable={day === focused}
+                            // The band stops at the edge of its month with a
+                            // rounded end rather than running into the blanks:
+                            // the grid beside this one picks it up.
+                            span={
+                              span && {
+                                open:
+                                  span.open ||
+                                  !isSameMonth(week[i - 1] ?? "", month),
+                                close:
+                                  span.close ||
+                                  !isSameMonth(week[i + 1] ?? "", month),
+                              }
+                            }
+                            onPick={pick}
+                            onPreview={() => pending && setPreview(day)}
+                            onFocus={() => setFocused(day)}
                           />
                         );
-                      }
-                      const span = rangeSpanAt(day, week, i, bandFrom, bandTo);
-                      return (
-                        <Day
-                          key={day}
-                          day={day}
-                          // The ends of the span carry the fill; everything
-                          // between them is band.
-                          selected={day === bandFrom || day === bandTo}
-                          today={day === today}
-                          disabled={!isWithin(day, min, max)}
-                          tabbable={day === focused}
-                          // The band stops at the edge of its month with a
-                          // rounded end rather than running into the blanks:
-                          // the grid beside this one picks it up.
-                          span={
-                            span && {
-                              open:
-                                span.open ||
-                                !isSameMonth(week[i - 1] ?? "", month),
-                              close:
-                                span.close ||
-                                !isSameMonth(week[i + 1] ?? "", month),
-                            }
-                          }
-                          onPick={pick}
-                          onPreview={() => pending && setPreview(day)}
-                          onFocus={() => setFocused(day)}
-                        />
-                      );
-                    })}
-                  </div>
-                ))}
+                      })}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -661,6 +757,10 @@ const styles = stylex.create({
   trigger: {
     position: "relative",
     display: "inline-flex",
+    // A track stretched to its row (a phone bar) is filled by the range,
+    // not left with an empty tail beside it.
+    flexGrow: 1,
+    justifyContent: "center",
     cursor: "pointer",
     userSelect: "none",
     alignItems: "center",
@@ -700,6 +800,39 @@ const styles = stylex.create({
   triggerGlyph: { flexShrink: 0, opacity: opacity.glyphMuted },
   capTrim: { textBox: "trim-both cap alphabetic" },
   calendar: { padding: space.s10 },
+  // Named ranges in a column beside the months on a desktop, above them on
+  // a phone, where the popup is one month wide.
+  withShortcuts: {
+    display: "flex",
+    flexDirection: { default: "row", [media.phone]: "column" },
+    gap: space.s10,
+  },
+  shortcuts: {
+    display: { default: "flex", [media.phone]: "grid" },
+    flexDirection: "column",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gap: space.s2,
+    minWidth: geometry.rangeShortcuts,
+    paddingInlineEnd: { default: space.s10, [media.phone]: space.s0 },
+    paddingBottom: { default: space.s0, [media.phone]: space.s10 },
+    // One hairline on the side that faces the months, none on the others.
+    borderTopWidth: 0,
+    borderInlineStartWidth: 0,
+    borderInlineEndWidth: { default: geometry.hairline, [media.phone]: 0 },
+    borderBottomWidth: { default: 0, [media.phone]: geometry.hairline },
+    borderStyle: "solid",
+    borderColor: color.line,
+  },
+  shortcut: {
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":focus-visible": color.hover,
+    },
+  },
+  shortcutLabel: { flex: 1, whiteSpace: "nowrap" },
+  shortcutCheck: { flexShrink: 0, color: color.accent },
+  calendarBody: { minWidth: 0 },
   presetRow: { marginBottom: space.s8 },
   presetLabel: { width: "100%", textAlign: "center" },
   months: { display: "flex", gap: space.s16 },

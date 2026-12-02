@@ -1,18 +1,13 @@
 /* ─────────────────────────────────────────────────────────────
    base.css — the foundation. This file is NOT going away.
 
-   Tailwind v4 keeps tokens, base rules and keyframes in CSS; only
-   component styling becomes utilities. So the migration's target was
-   "legacy.css reaches zero lines", not "no CSS at all" — legacy.css is
-   there now, and this file is the CSS that was never going anywhere.
-   What lives here stays here:
+   Component styling is StyleX (ui/*.tsx and each feature's
+   stylex.create). This file is the CSS that was never going anywhere:
 
      · the token substrate (:root + html[data-theme="light"]) that
-       styles/tailwind.css aliases into Tailwind's namespace via
-       @theme inline — delete these and every utility resolves to
-       nothing;
-     · the hand-rolled preflight. Tailwind's own preflight is
-       deliberately NOT imported: this stylesheet is written against
+       ui/tokens.stylex.ts reads through var() — delete these and
+       every StyleX token resolves to nothing;
+     · the hand-rolled reset: this stylesheet is written against
        browser defaults, so the UA button/form neutralisation below is
        the app's reset;
      · the scroll model, overscroll containment, and the
@@ -22,14 +17,13 @@
      · global policies: reduced motion, reduced transparency, and the
        @supports progressive enhancement.
 
-   Concatenated ahead of legacy.css by src/server/frontend-build.ts.
+   Concatenated ahead of the StyleX rules by src/server/frontend-build.ts.
    ───────────────────────────────────────────────────────────── */
 
 @import "./base-theme.css";
 @import "./base-global.css";
 @import "./base-platform.css";
 @import "./base-material.css";
-@import "./base-bubbly.css";
 @import "./base-markdown.css";
 @import "./markdown-doc.css";
 @import "./blocks/callout.css";

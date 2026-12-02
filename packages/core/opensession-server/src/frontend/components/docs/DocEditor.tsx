@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import type { DocsTreeEntry } from "../../../shared/docs/types";
@@ -30,7 +31,15 @@ import { FormatBubble } from "./FormatBubble";
 import { SourceEditDialog } from "./SourceEditDialog";
 import { SuggestPopup } from "./SuggestPopup";
 import { TableBubble } from "./TableBubble";
-import { DOCS_SUGGEST_TILE } from "../../lib/docs-classes";
+import {
+  color,
+  corner,
+  font,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 
 type SourceEdit =
   | { kind: "math"; pos: number; initial: string }
@@ -333,6 +342,7 @@ export function DocEditor({
 
   return (
     <DocContext.Provider value={context}>
+      {/* `docs-editor-root` is the hook styles/blocks/docs-editor.css positions. */}
       <EditorContent editor={editor} className="docs-editor-root" />
       {editor && (
         <>
@@ -352,21 +362,15 @@ export function DocEditor({
         empty="No blocks match"
         renderItem={(block) => (
           <>
-            <span className={DOCS_SUGGEST_TILE}>
+            <span {...stylex.props(styles.tile)}>
               <BlockGlyph icon={block.icon} />
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-label text-fg">
-                {block.label}
-              </span>
-              <span className="block truncate text-meta text-faint">
-                {block.hint}
-              </span>
+            <span {...stylex.props(styles.itemText)}>
+              <span {...stylex.props(styles.itemLabel)}>{block.label}</span>
+              <span {...stylex.props(styles.itemHint)}>{block.hint}</span>
             </span>
             {block.shortcut && (
-              <span className="shrink-0 font-mono text-meta text-faint">
-                {block.shortcut}
-              </span>
+              <span {...stylex.props(styles.shortcut)}>{block.shortcut}</span>
             )}
           </>
         )}
@@ -377,7 +381,7 @@ export function DocEditor({
         empty="Type to find a page"
         renderItem={(item) => (
           <>
-            <span className={DOCS_SUGGEST_TILE}>
+            <span {...stylex.props(styles.tile)}>
               {item.kind === "create" ? (
                 <IconPlus size={20} />
               ) : item.icon ? (
@@ -386,14 +390,14 @@ export function DocEditor({
                 <IconFileText2 size={20} />
               )}
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-label text-fg">
+            <span {...stylex.props(styles.itemText)}>
+              <span {...stylex.props(styles.itemLabel)}>
                 {item.kind === "create"
                   ? `New page “${item.title}”`
                   : item.title}
               </span>
               {item.path && item.path.includes("/") && (
-                <span className="block truncate text-meta text-faint">
+                <span {...stylex.props(styles.itemHint)}>
                   {item.path.replace(/\.md$/i, "")}
                 </span>
               )}
@@ -430,3 +434,37 @@ export function DocEditor({
     </DocContext.Provider>
   );
 }
+
+const truncate = {
+  display: "block",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
+const styles = stylex.create({
+  /** The glyph tile at the start of a suggestion row. */
+  tile: {
+    display: "flex",
+    width: space.s32,
+    height: space.s32,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  itemText: { minWidth: 0, flex: 1 },
+  itemLabel: { ...truncate, fontSize: text.label, color: color.fg },
+  itemHint: { ...truncate, fontSize: text.meta, color: color.faint },
+  shortcut: {
+    flexShrink: 0,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    color: color.faint,
+  },
+});

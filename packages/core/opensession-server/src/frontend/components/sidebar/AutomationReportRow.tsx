@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 /**
  * An automation's latest report, as the first row under its heading.
  *
@@ -16,14 +17,31 @@ import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
   sidebarRowTime,
+  sidebarStyles,
 } from "../../lib/sidebar-classes";
 import { reportUrgencyDot } from "../../lib/report-urgency";
 import { shortTime } from "../../lib/time";
 import { Popover } from "../../ui/popover";
+import { color, leading, space, text, weight } from "../../ui/tokens.stylex";
 import { CardFooter, RowCardPopup, useRowHoverCard } from "../SidebarRowCards";
 import { SidebarRowButton } from "./SidebarRowButton";
 
 type Report = NonNullable<AutomationOverview["latestReport"]>;
+
+const styles = stylex.create({
+  title: {
+    fontSize: text.label,
+    lineHeight: leading.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  summary: {
+    marginTop: space.s6,
+    fontSize: text.label,
+    lineHeight: leading.body,
+    color: color.dim,
+  },
+});
 
 export function AutomationReportRow({
   report,
@@ -49,7 +67,7 @@ export function AutomationReportRow({
       >
         <span className={SIDEBAR_RAIL}>
           <span
-            className="size-dot-inline rounded-full"
+            {...stylex.props(sidebarStyles.inlineDot)}
             style={{ backgroundColor: reportUrgencyDot(report.urgency) }}
           />
         </span>
@@ -64,11 +82,9 @@ export function AutomationReportRow({
         )}
       </Popover.Trigger>
       <RowCardPopup>
-        <div className="text-sm font-medium text-fg">{report.title}</div>
+        <div {...stylex.props(styles.title)}>{report.title}</div>
         {report.summary && (
-          <p className="mt-1.5 text-xs leading-body text-dim">
-            {report.summary}
-          </p>
+          <p {...stylex.props(styles.summary)}>{report.summary}</p>
         )}
         <CardFooter
           time={shortTime(report.createdAt)}
