@@ -272,6 +272,7 @@ function PageRows({
         const active = page.id === activeId;
         return (
           <ListRow
+            align="center"
             key={page.id}
             className={cn(
               sidebarToolRowClass(active),
@@ -361,6 +362,7 @@ function ConversationRow({
       <ContextMenu.Trigger
         render={
           <ListRow
+            align="center"
             aria-current={active ? "page" : undefined}
             onClick={() => onOpen(conversation.id)}
             // Loaded on the way to the click, so it opens at once.
@@ -756,6 +758,7 @@ function Group({
             group.key === "channels" && (
               // Slack's "Add channels" under its channels: browse and join.
               <ListRow
+                align="center"
                 onClick={() => onOpen("browse")}
                 aria-current={activeId === "browse" ? "page" : undefined}
                 className={cn(
@@ -774,6 +777,7 @@ function Group({
             group.key === "direct" && (
               // Slack's "New message": a direct or group message with anyone.
               <ListRow
+                align="center"
                 onClick={onNewMessage}
                 className={cn(
                   sidebarToolRowClass(false),
@@ -993,6 +997,7 @@ export function ConversationList({
               </p>
               {personMatches.map((person, index) => (
                 <ListRow
+                  align="center"
                   key={person.id}
                   onClick={() => void openPerson(person)}
                   data-jump-picked={
