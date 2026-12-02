@@ -25,6 +25,7 @@ import {
   Roadmap,
   CatchUpDeck,
   NeedsYouPage,
+  BoardPage,
   Databases,
   Feed,
   FirstMile,
@@ -1688,6 +1689,15 @@ export function AppContent({
                       send={send}
                       connected={connected}
                       onOpenSession={(id) => navigate({ view: "session", id })}
+                      onOpenBoard={() => navigate({ view: "board" })}
+                    />
+                  ) : route.view === "board" ? (
+                    <BoardPage
+                      sessions={sessions}
+                      send={send}
+                      connected={connected}
+                      onOpenSession={(id) => navigate({ view: "session", id })}
+                      onNewSession={() => openPalette()}
                     />
                   ) : route.view === "catchup" ? (
                     <CatchUpDeck

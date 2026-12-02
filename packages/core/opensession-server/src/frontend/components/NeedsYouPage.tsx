@@ -28,7 +28,7 @@ import { Page } from "../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { StatusDot } from "../ui/status";
 import { color, controlHeight, space, text, weight } from "../ui/tokens.stylex";
-import { IconInbox } from "./icons";
+import { IconInbox, IconViewGrid } from "./icons";
 import { shortModelLabel } from "./ModelEffortSelect";
 import { SessionReplyComposer } from "./SessionReplyComposer";
 import { SessionThread } from "./SessionThread";
@@ -53,11 +53,14 @@ export function NeedsYouPage({
   send,
   connected,
   onOpenSession,
+  onOpenBoard,
 }: {
   sessions: UnifiedSession[];
   send: (msg: WSClientMessage) => void;
   connected: boolean;
   onOpenSession: (id: string) => void;
+  /** The same work, with what still runs, as tiles. */
+  onOpenBoard?: () => void;
 }) {
   const items = useNeedsYou();
   const [error, setError] = useState<string | null>(null);
@@ -196,7 +199,21 @@ export function NeedsYouPage({
   }, []);
 
   return (
-    <Page title="Needs you" count={ids.length || null}>
+    <Page
+      title="Needs you"
+      count={ids.length || null}
+      action={
+        onOpenBoard && (
+          <Button
+            variant="ghost"
+            icon={<IconViewGrid size={20} />}
+            onClick={onOpenBoard}
+          >
+            Board
+          </Button>
+        )
+      }
+    >
       {items === null && !error ? (
         <LoadingState xstyle={channelState.pad48} />
       ) : error && items === null ? (

@@ -22,6 +22,7 @@ import {
   IconFile,
   IconGear,
   IconInbox,
+  IconViewGrid,
   IconListCircles,
   IconMail,
   IconMoon,
@@ -244,6 +245,15 @@ export function buildAppCommandActions({
       shortcut: shortcutPrimaryKeys("desk") ?? undefined,
       icon: <IconInbox size={20} />,
       run: openNeedsYou,
+    },
+    {
+      id: "board",
+      label: "Board",
+      description: "Your sessions as tiles: questions, running work, results",
+      category: "Navigate",
+      keywords: ["tiles", "board", "agents", "overview", "dashboard"],
+      icon: <IconViewGrid size={20} />,
+      run: () => navigate({ view: "board" }),
     },
     {
       id: "tasks",

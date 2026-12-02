@@ -490,6 +490,7 @@ const server: import("bun").Server<WSClientData> = hotServe({
       "/inbox",
       "/catchup",
       "/needs-you",
+      "/board",
       "/channels",
       "/channels/*",
       "/reviews",
