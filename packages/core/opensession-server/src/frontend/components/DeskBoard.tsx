@@ -25,7 +25,6 @@ const POLL_MS = 15_000;
 const ROWS = 4;
 
 const styles = stylex.create({
-  board: { display: "flex", flexDirection: "column", gap: space.s16 },
   // Holds the board's place while the first load is out, so the exchange
   // under it does not jump down when it lands.
   pending: { minHeight: controlHeight.touch },
@@ -94,21 +93,11 @@ const styles = stylex.create({
   },
 });
 
-const SECTIONS = [
-  { key: "waiting", label: "Needs you", dot: "waiting" },
-  { key: "review", label: "To review", dot: "idle" },
-  { key: "running", label: "Running", dot: "running" },
-] as const satisfies ReadonlyArray<{
-  key: "waiting" | "review" | "running";
-  label: string;
-  dot: StatusDotState;
-}>;
-
 /**
- * The top of the Desk: your other sessions by what they need from you, each
- * one a row that opens it. This is what the Desk coordinates, so it stands
- * where a normal session shows its history. It refreshes on its own, when the
- * window comes back, and whenever a Desk turn finishes (`refreshKey`).
+ * The top of the Hub (the Desk in code): the sessions waiting on you, each
+ * one a row that opens it, so you can act on them from the chat below. It
+ * refreshes on its own, when the window comes back, and whenever a Hub turn
+ * finishes (`refreshKey`).
  */
 export function DeskBoard({ refreshKey }: { refreshKey: unknown }) {
   const navigation = useNavigation();
@@ -148,37 +137,34 @@ export function DeskBoard({ refreshKey }: { refreshKey: unknown }) {
       return <div {...stylex.props(styles.pending)} aria-busy="true" />;
     return <p {...stylex.props(styles.note)}>Couldn't load your sessions</p>;
   }
-  const total = (key: (typeof SECTIONS)[number]["key"]) =>
-    state[key].length + state.more[key];
-  const sections = SECTIONS.filter(({ key }) => state[key].length > 0);
-  if (sections.length === 0)
-    return (
-      <p {...stylex.props(styles.note)}>
-        Nothing needs you, and nothing is running.
-      </p>
-    );
+  // One group, as in the sidebar's Needs you: questions first, then
+  // finished work you have not checked. What is running lives in the
+  // sidebar's In progress, so it is not repeated here.
+  const items: Array<{ item: DeskBoardItem; dot: StatusDotState }> = [
+    ...state.waiting.map((item) => ({ item, dot: "waiting" as const })),
+    ...state.review.map((item) => ({ item, dot: "idle" as const })),
+  ];
+  const total = items.length + state.more.waiting + state.more.review;
+  if (total === 0)
+    return <p {...stylex.props(styles.note)}>Nothing needs you right now.</p>;
   return (
-    <div {...stylex.props(styles.board)}>
-      {sections.map(({ key, label, dot }) => (
-        <section key={key} {...stylex.props(styles.section)}>
-          <h2 {...stylex.props(styles.label)}>
-            {label}
-            <span {...stylex.props(styles.count)}>{total(key)}</span>
-          </h2>
-          {state[key].slice(0, ROWS).map((item) => (
-            <DeskBoardRow
-              key={item.sessionId}
-              item={item}
-              dot={dot}
-              onOpen={() => navigation.openSession(item.sessionId)}
-            />
-          ))}
-          {total(key) > ROWS && (
-            <p {...stylex.props(styles.more)}>{total(key) - ROWS} more</p>
-          )}
-        </section>
+    <section {...stylex.props(styles.section)}>
+      <h2 {...stylex.props(styles.label)}>
+        Needs you
+        <span {...stylex.props(styles.count)}>{total}</span>
+      </h2>
+      {items.slice(0, ROWS).map(({ item, dot }) => (
+        <DeskBoardRow
+          key={item.sessionId}
+          item={item}
+          dot={dot}
+          onOpen={() => navigation.openSession(item.sessionId)}
+        />
       ))}
-    </div>
+      {total > ROWS && (
+        <p {...stylex.props(styles.more)}>{total - ROWS} more</p>
+      )}
+    </section>
   );
 }
 

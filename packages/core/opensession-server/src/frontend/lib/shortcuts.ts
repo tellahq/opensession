@@ -112,8 +112,8 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
   },
   {
     id: "desk",
-    title: "Desk",
-    description: "Open your Desk",
+    title: "Hub",
+    description: "Open your Hub",
     group: "Navigation",
     defaults: ["mod+j"],
   },
