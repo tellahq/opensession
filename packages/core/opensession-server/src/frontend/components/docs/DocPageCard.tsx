@@ -6,7 +6,7 @@ import { pageTitle, TEAM_SPACE } from "../../../shared/docs/paths";
 import type { DocsPagePin } from "../../../shared/docs/types";
 import { locateDocsPage, useDocsTree } from "../../lib/api/docs";
 import { caretColor, type CollabStatus } from "../../lib/docs-collab";
-import { docsPageSession } from "../../lib/docs-page-session";
+import { docsPageSession, handOffPin } from "../../lib/docs-page-session";
 import { docsScale } from "../../lib/docs.stylex";
 import { useNavigation } from "../../hooks/useNavigation";
 import { Button } from "../../ui/button";
@@ -143,7 +143,16 @@ function LivePageCard({
       title={title}
       where={state ? `${where} · ${state}` : where}
       icon={icon}
-      onOpen={gone ? null : () => open(current)}
+      onOpen={
+        gone
+          ? null
+          : () => {
+              // Docs opens this page by its pin too, so a page that took
+              // its path since is never the one it opens.
+              if (pin) handOffPin(space, current, pin);
+              open(current);
+            }
+      }
     >
       {gone ? (
         <p {...stylex.props(styles.gone)}>{gone}</p>

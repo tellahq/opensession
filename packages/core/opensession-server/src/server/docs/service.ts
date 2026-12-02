@@ -1175,7 +1175,8 @@ export class DocsService {
     // The first-parent chain is this checkout's own line: merges of
     // commits pushed straight to the shared repository show as their diff
     // against it, so their renames count too. Each commit starts with a
-    // \x01 field; its changes follow as NUL-separated status and paths.
+    // \x01 field with its hash; its changes follow as NUL-separated
+    // status and paths.
     const { stdout } = await git(
       [
         "log",
@@ -1186,21 +1187,23 @@ export class DocsService {
         "-C",
         "--name-status",
         "-z",
-        "--format=%x01",
+        "--format=%x01%H",
         `${version}..HEAD`,
       ],
       { cwd },
     );
-    const commits: string[][] = [];
+    const commits: { sha: string; fields: string[] }[] = [];
     for (const field of stdout.split("\0")) {
-      if (field === "\x01") commits.push([]);
-      else if (field) commits.at(-1)?.push(field);
+      if (field.startsWith("\x01"))
+        commits.push({ sha: field.slice(1).trim(), fields: [] });
+      else if (field) commits.at(-1)?.fields.push(field);
     }
-    for (const fields of commits) {
+    for (const { sha, fields } of commits) {
       let renamed: string | null = null;
       let deleted = false;
       let changed = false;
       let copied = false;
+      const added: string[] = [];
       for (let i = 0; i < fields.length;) {
         const status = fields[i++].trim();
         if (status.startsWith("R") || status.startsWith("C")) {
@@ -1209,18 +1212,33 @@ export class DocsService {
           if (from !== current) continue;
           if (status.startsWith("R")) renamed = to;
           else copied = true;
-        } else if (fields[i++] === current) {
+        } else {
+          const file = fields[i++];
+          if (status === "A" && isPagePath(file)) added.push(file);
+          if (file !== current) continue;
           if (status === "D") deleted = true;
           else changed = true;
         }
       }
       if (renamed) current = renamed;
       else if (deleted) return null;
-      // Git saw the page copied and its path changed in one commit, which
-      // is what a move with a new page put at the old path looks like
-      // when the page is too small to read as rewritten. Either file may
-      // be the page now, so it is neither.
-      else if (copied && changed) return null;
+      else if (changed && (copied || added.length)) {
+        // The page's path changed while another page appeared beside it.
+        // Moving a page and putting a new one at its old path looks just
+        // like this to git when the page is too small to read as moved,
+        // so the page stays only when the file at its path still reads as
+        // it did and no new page reads as close. Otherwise either file may
+        // be the page, and it is neither.
+        if (copied) return null;
+        const show = async (rev: string) =>
+          (await git(["show", rev], { cwd, check: false })).stdout;
+        const before = await show(`${sha}^1:${current}`);
+        const kept = lineSimilarity(before, await show(`${sha}:${current}`));
+        if (kept < SAME_PAGE_SIMILARITY) return null;
+        for (const file of added)
+          if (lineSimilarity(before, await show(`${sha}:${file}`)) >= kept)
+            return null;
+      }
     }
     if (current === TRASH_DIR || current.startsWith(`${TRASH_DIR}/`))
       return null;
@@ -2026,6 +2044,32 @@ export class DocsService {
       state.commitTimer = null;
     }
   }
+}
+
+/** How much of a page's text must stay for an edit to read as the same
+ *  page (DocsService.locate). */
+const SAME_PAGE_SIMILARITY = 0.5;
+
+/** The share of two texts' non-empty lines they have in common, 0 to 1. */
+export function lineSimilarity(a: string, b: string): number {
+  const lines = (text: string) =>
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+  const left = lines(a);
+  const right = lines(b);
+  if (!left.length && !right.length) return 1;
+  const counts = new Map<string, number>();
+  for (const line of left) counts.set(line, (counts.get(line) ?? 0) + 1);
+  let common = 0;
+  for (const line of right) {
+    const n = counts.get(line) ?? 0;
+    if (!n) continue;
+    counts.set(line, n - 1);
+    common++;
+  }
+  return common / Math.max(left.length, right.length);
 }
 
 /**

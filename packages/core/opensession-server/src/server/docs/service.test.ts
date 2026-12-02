@@ -7,7 +7,7 @@ import * as encoding from "lib0/encoding";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 import { DocsCollab } from "./collab";
-import { DocsService } from "./service";
+import { DocsService, lineSimilarity } from "./service";
 import { applyDocToYDoc, loadMarkdown } from "./model";
 import { normalizeDocPath } from "../../shared/docs/paths";
 import { COLLAB_CONTROL, COLLAB_SYNC } from "../../shared/docs/types";
@@ -1003,15 +1003,54 @@ describe("docs service", () => {
     expect(await service.locate("team", "Plan.md", version!)).toBeNull();
   }, 30_000);
 
+  test("a push that moves a page, rewrites it and reuses its path opens neither", async () => {
+    const { service, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown:
+        "# Plan\n\nShip the sync design in March.\n\nThen the server.\n",
+    });
+    const clone = join(base, "clone");
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    // The moved page shares nothing with what it was, so git sees an edit
+    // of Plan.md and a new Q1 Plan.md, not a move or a copy.
+    await git(["mv", "Plan.md", "Q1 Plan.md"], { cwd: clone });
+    await writeFile(join(clone, "Q1 Plan.md"), "Rewritten from scratch.\n");
+    await writeFile(join(clone, "Plan.md"), "A different page.\n");
+    await git(["add", "-A"], { cwd: clone });
+    await git(["commit", "-qm", "Move, rewrite and replace"], {
+      cwd: clone,
+      env: {
+        GIT_AUTHOR_NAME: "S",
+        GIT_AUTHOR_EMAIL: "s@example.test",
+        GIT_COMMITTER_NAME: "S",
+        GIT_COMMITTER_EMAIL: "s@example.test",
+      },
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    await service.syncFromBare("team");
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+  }, 30_000);
+
+  test("lineSimilarity counts the lines two texts share", () => {
+    expect(lineSimilarity("a\nb\n", "a\nb\n")).toBe(1);
+    expect(lineSimilarity("a\nb\n", "a\nc\n")).toBe(0.5);
+    expect(lineSimilarity("a\n\nb\n", "x\n")).toBe(0);
+    expect(lineSimilarity("", "")).toBe(1);
+  });
+
   test("a push that edits a page and adds another still finds it", async () => {
     const { service, base } = await setup();
     const { version } = await service.createPage("team", {
       title: "Plan",
-      markdown: "# Plan\n\nShip it.\n",
+      markdown: "# Plan\n\nShip it.\n\n- Server\n- Client\n",
     });
     const clone = join(base, "clone");
     await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
-    await writeFile(join(clone, "Plan.md"), "# Plan\n\nShip it in March.\n");
+    await writeFile(
+      join(clone, "Plan.md"),
+      "# Plan\n\nShip it in March.\n\n- Server\n- Client\n",
+    );
     await writeFile(join(clone, "Notes.md"), "Unrelated notes.\n");
     await git(["add", "-A"], { cwd: clone });
     await git(["commit", "-qm", "Edit and add"], {
