@@ -41,11 +41,14 @@ function release(animations: Animation[], done?: () => void): void {
  */
 export const TAB_SLIDE_LAYOUT = { layout: { duration: 0 } } as const;
 
-const MOVERS = "[data-tab-key], [data-tab-new]";
+const MOVERS = "[data-tab-key], [data-tab-new], [data-tab-history]";
 
 /** What moves, keyed so it is found again after React's commit. */
 function moverKey(element: HTMLElement): string {
-  return element.dataset.tabKey ?? "+";
+  return (
+    element.dataset.tabKey ??
+    (element.dataset.tabNew === undefined ? "history" : "+")
+  );
 }
 
 let pendingSlide: {
@@ -82,10 +85,25 @@ export function settleTabSlide(): void {
     return;
   }
   const moves: [HTMLElement, number][] = [];
+  // The history control appears with the first close, where the + is
+  // sliding past.
+  const arrivals: HTMLElement[] = [];
+  // How far the last tab moved, if it was there before. The + and history
+  // after it keep to its end: a lone tab is wider, so the tab left alone by
+  // a close travels further than the +, which would otherwise run over it.
+  let lastTab = 0;
+  // Tabs first, then the controls after them: document order.
   for (const element of pending.strip.querySelectorAll<HTMLElement>(MOVERS)) {
+    const isTab = element.dataset.tabKey !== undefined;
     const left = pending.lefts.get(moverKey(element));
-    if (left === undefined) continue;
-    const delta = left - element.getBoundingClientRect().left;
+    if (left === undefined) {
+      if (isTab) lastTab = 0;
+      else if (element.dataset.tabHistory !== undefined) arrivals.push(element);
+      continue;
+    }
+    let delta = left - element.getBoundingClientRect().left;
+    if (isTab) lastTab = delta;
+    else if (Math.abs(delta) >= 1 && Math.abs(lastTab) >= 1) delta = lastTab;
     if (Math.abs(delta) >= 1) moves.push([element, delta]);
   }
   // Nothing has moved yet: the tab has not reached the strip.
@@ -93,15 +111,26 @@ export function settleTabSlide(): void {
   pendingSlide = null;
   const unclip = unclipTabScroll(pending.strip);
   release(
-    moves.map(([element, delta]) =>
-      element.animate(
-        [
-          { transform: `translateX(${delta}px)` },
-          { transform: "translateX(0px)" },
-        ],
-        { duration: SLIDE_MS, easing: EASING, fill: "both" },
+    [
+      ...moves.map(([element, delta]) =>
+        element.animate(
+          [
+            { transform: `translateX(${delta}px)` },
+            { transform: "translateX(0px)" },
+          ],
+          { duration: SLIDE_MS, easing: EASING, fill: "both" },
+        ),
       ),
-    ),
+      // In once the + has cleared its spot.
+      ...arrivals.map((element) =>
+        element.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: FADE_MS,
+          delay: SLIDE_MS * 0.3,
+          easing: EASING,
+          fill: "both",
+        }),
+      ),
+    ],
     unclip,
   );
 }
@@ -155,14 +184,20 @@ export function prepareEmptyTabOpen(control: HTMLElement): void {
   holdTabSlide(control.closest<HTMLElement>("[data-tab-strip]"));
 }
 
+const opened = new WeakSet<HTMLElement>();
+
 /**
  * The new tab, mounted at its full size where the + was: it fades in and
  * settles from a touch smaller while the + slides out of its way. It waits a
  * moment first, so the + has cleared most of it before it shows.
+ *
+ * Once per tab: the strip calls this from a ref, which runs again on every
+ * render while the tab still counts as opening, and a second fade after the
+ * first one ended would blink it.
  */
 export function animateEmptyTabOpen(tab: HTMLElement): void {
-  if (tab.dataset.emptyTabMorph === "opening") return;
-  tab.dataset.emptyTabMorph = "opening";
+  if (opened.has(tab)) return;
+  opened.add(tab);
   // The tab's slot carries the new layout's flares, which fade with it.
   const slot = tab.closest<HTMLElement>("[data-tab-key]") ?? tab;
   const timing: KeyframeAnimationOptions = {
@@ -171,16 +206,13 @@ export function animateEmptyTabOpen(tab: HTMLElement): void {
     easing: EASING,
     fill: "both",
   };
-  release(
-    [
-      slot.animate([{ opacity: 0 }, { opacity: 1 }], timing),
-      tab.animate(
-        [{ transform: `scale(${TAB_SCALE})` }, { transform: "scale(1)" }],
-        timing,
-      ),
-    ],
-    () => delete tab.dataset.emptyTabMorph,
-  );
+  release([
+    slot.animate([{ opacity: 0 }, { opacity: 1 }], timing),
+    tab.animate(
+      [{ transform: `scale(${TAB_SCALE})` }, { transform: "scale(1)" }],
+      timing,
+    ),
+  ]);
 }
 
 // ── Closing ───────────────────────────────────────────────────────────────
@@ -219,7 +251,8 @@ export function animateEmptyTabClose(button: HTMLButtonElement): void {
   // Over the strip rather than in the tabs' scroll, which hugs the tabs left
   // in it: it no longer reaches the spot and would clip the copy away. The
   // strip is positioned. The copy takes the scroll's layer, which lifts the
-  // new layout's tabs over the sheet's outline.
+  // new layout's tabs over the sheet's outline, and goes just before it, so
+  // the tab that takes over or slides into the spot covers it as it fades.
   const at = slot.getBoundingClientRect();
   const origin = strip.getBoundingClientRect();
   Object.assign(ghost.style, {
@@ -234,7 +267,7 @@ export function animateEmptyTabClose(button: HTMLButtonElement): void {
     transition: "none",
   });
   ghostTab.style.transition = "none";
-  strip.append(ghost);
+  scroll.before(ghost);
 
   const timing: KeyframeAnimationOptions = {
     duration: FADE_MS * 0.75,

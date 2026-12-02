@@ -568,7 +568,8 @@ export function SessionTabs({
   // the ⟲ restores it into the strip for good.
   const historyMenu = hasHistory && (
     <Menu.Root>
-      <span {...stylex.props(t.historySlot)}>
+      {/* `data-tab-history`: it moves with the + (empty-tab-morph). */}
+      <span data-tab-history="" {...stylex.props(t.historySlot)}>
         <Menu.Trigger
           render={
             <Button
