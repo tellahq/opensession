@@ -895,7 +895,7 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: {
       default: color.transparent,
-      ":hover": { default: null, [media.hover]: color.hover },
+      ":hover": { default: null, [media.hover]: color.rowHover },
     },
     color: color.fg,
     textAlign: "left",

@@ -294,7 +294,7 @@ const styles = stylex.create({
       default: null,
       ":hover": {
         default: null,
-        [media.hover]: color.hover,
+        [media.hover]: color.rowHover,
       },
     },
   },

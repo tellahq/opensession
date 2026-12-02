@@ -353,6 +353,9 @@ and keep the newest wording when a later ruling replaces an older one.
   flickers or clips the content next to it.
 - A row's own action is always shown; hover does not reveal it
   (`hover-reveal`).
+- A full-width row inside a settings card hovers with `color.rowHover`,
+  half the standard wash; the full `color.hover` across a card reads as a
+  grey band.
 - Something still going in a session (builds, scripts, workers, a
   repeating loop) is one line on the flap behind the composer
   (`composerFlap`), not a banner under the header: glyph, title, short
