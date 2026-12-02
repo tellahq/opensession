@@ -631,7 +631,15 @@ export function ChannelMessageRow({
           {message.broadcast && (
             <div {...stylex.props(styles.note)}>Replied to a thread</div>
           )}
-          {message.joined ? (
+          {message.event ? (
+            <span {...stylex.props(styles.joined)}>
+              <span {...stylex.props(styles.joinedName)}>
+                {message.userName}
+              </span>{" "}
+              {message.event}
+              {/[.!?]$/.test(message.event) ? "" : "."}
+            </span>
+          ) : message.joined ? (
             <span {...stylex.props(styles.joined)}>
               <span {...stylex.props(styles.joinedName)}>
                 {message.userName}

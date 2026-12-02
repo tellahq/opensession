@@ -219,3 +219,21 @@ test("the folded joins read like Slack's", () => {
     "Also, Grace, Sam and 3 others joined.",
   );
 });
+
+test("a channel event is one line that never heads a group", () => {
+  const heads = layoutMessages(
+    [
+      { ts: "100.000100", userName: "Ada", text: "hi", isBot: false },
+      {
+        ts: "110.000100",
+        userName: "Ada",
+        text: "",
+        isBot: false,
+        event: "renamed the channel",
+      },
+      { ts: "120.000100", userName: "Ada", text: "again", isBot: false },
+    ],
+    new Date(200_000),
+  ).flatMap((item) => (item.kind === "message" ? [item.head] : []));
+  expect(heads).toEqual([true, false, true]);
+});

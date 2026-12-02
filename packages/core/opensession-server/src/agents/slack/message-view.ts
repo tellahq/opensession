@@ -14,6 +14,7 @@ import {
 } from "./rich-text";
 import { resolveSlackUser } from "./slack-api";
 import { huddleRoomOf } from "../../shared/slack-huddle";
+import { channelEventText } from "../../shared/slack-channel-event";
 
 /** Message subtypes a channel shows besides plain messages. Joins, topic
  *  changes and the like stay out. */
@@ -300,7 +301,9 @@ export async function messageConverter(
 
   return async (m, opts = {}) => {
     if (m?.type !== "message") return null;
-    if (m.subtype && !SHOWN_SUBTYPES.has(m.subtype)) return null;
+    // A rename, topic, description or archive: one dim line.
+    const event = channelEventText(m);
+    if (m.subtype && !SHOWN_SUBTYPES.has(m.subtype) && !event) return null;
     // Someone joined: one dim line, as Slack draws it.
     const joined = m.subtype === "channel_join";
     const files = messageFiles(m.files);
@@ -348,11 +351,12 @@ export async function messageConverter(
       !blocks.length &&
       !attachments.length &&
       !huddle &&
-      !joined
+      !joined &&
+      !event
     )
       return null;
     const text =
-      m.text && !blocks.length && !joined
+      m.text && !blocks.length && !joined && !event
         ? await renderSlackText(m.text, emojify, groups)
         : "";
     const thread =
@@ -387,6 +391,7 @@ export async function messageConverter(
       ...(m.subtype === "thread_broadcast" ? { broadcast: true } : {}),
       ...(huddle ? { huddle } : {}),
       ...(joined ? { joined: true } : {}),
+      ...(event ? { event } : {}),
     };
     // User-first: app-relayed posts carry BOTH user and bot_id (a person's
     // own message via an app); the person wins, or their posts render as
@@ -395,7 +400,7 @@ export async function messageConverter(
       const u = await resolveSlackUser(m.user);
       // The reader's own message: they may edit or delete it.
       const own =
-        selfId && m.user === selfId && !joined
+        selfId && m.user === selfId && !joined && !event
           ? { mine: true, source: editableSource(String(m.text || "")) }
           : {};
       return {

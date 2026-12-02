@@ -153,8 +153,10 @@ export function layoutMessages(
     }
     const head =
       !message.joined &&
+      !message.event &&
       (!previous ||
         !!previous.joined ||
+        !!previous.event ||
         author(previous) !== author(message) ||
         Number(message.ts) - Number(previous.ts) > GROUP_WINDOW_S ||
         (previous.replyCount ?? 0) > 0);

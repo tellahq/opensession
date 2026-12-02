@@ -2591,6 +2591,17 @@ function demoHistory(channelId: string): any[] {
               people: [{ name: "Grace Hopper" }, { name: "Alan Turing" }],
             },
     });
+  // #design was renamed a while back, shown as Slack's dim line.
+  if (channelId === "CDEMO0001")
+    history.unshift({
+      ts: `${now - 86400 - 7200}.000100`,
+      text: "",
+      userName: "Ada Lovelace",
+      userId: "UDEMOADA",
+      isBot: false,
+      reactions: [],
+      event: "renamed the channel from #design-team to #design",
+    });
   // Four people joined #general today, folded into one dim line.
   if (channelId === "CDEMO0003")
     history.push(
