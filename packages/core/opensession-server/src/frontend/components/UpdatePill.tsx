@@ -22,8 +22,7 @@ import { SELECTABLE } from "../ui/dialog-styles";
 import { sx } from "../ui/sx";
 import { updateToastScale } from "../lib/sidebar.stylex";
 
-/** The update control slides up into place as it appears (the same motion
- *  as base-keyframes.css's `update-toast-in`). */
+/** The update control slides up into place as it appears. */
 const toastIn = stylex.keyframes({
   from: { opacity: 0, transform: updateToastScale.from },
   to: { opacity: 1, transform: updateToastScale.to },

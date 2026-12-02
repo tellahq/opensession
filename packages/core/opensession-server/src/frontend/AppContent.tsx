@@ -1299,7 +1299,9 @@ export function AppContent({
         container={settingsActive || settingsModal ? null : detailPaneEl}
       />
       <RunningCloseDialog {...runningCloseDialog} />
-      <div className="app">
+      {/* `app` is a hook: useAncestorFlag and palette-repaint find the
+          root by it. */}
+      <div className={`app ${stylex.props(styles.app).className ?? ""}`}>
         {!forceFirstMile && onboarding.state === "loading" ? (
           <div {...stylex.props(styles.boot)}>
             <LoadingState>Preparing Open Session…</LoadingState>
@@ -1440,7 +1442,7 @@ export function AppContent({
                         // that name up once it has scrolled out of sight, the way the
                         // chat header names the session. See hooks/useLargeTitle.ts.
                         <TopBarTitle
-                          className="detail-topbar-title wco-chrome"
+                          className="wco-chrome"
                           xstyle={shell.title}
                         >
                           <span

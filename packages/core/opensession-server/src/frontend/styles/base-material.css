@@ -16,8 +16,11 @@
        Dia.
 
    The primitives read these through `material.*` in ui/tokens.stylex.ts,
-   whose fallbacks are the flat look. The hooks this file reaches through
-   are named where they are used.
+   whose fallbacks are the flat look, and every surface the look repaints
+   does so in its own StyleX under `:is(html[data-material=glass] *)`. What
+   is left here is the token layer (custom properties on <html> and on the
+   workspace panel), plus the few rules whose element is not StyleX's to
+   style, each saying why.
 
    Mixed from --accent, so every accent re-tints it. Custom properties
    resolve their var()s where they are declared, which is <html> here, the
@@ -239,22 +242,12 @@ html[data-material="glass"][data-calm][data-theme="light"] {
   );
 }
 
-/* The chrome: the body behind the minibar and sidebar (`.app-body`,
-   lib/app-shell-classes) and the window row (`[data-pane-top-row]`,
-   PaneTopRow, unless it is a page's own title row inside the panel), the
-   two that paint the chrome colour. The sidebar column is
-   see-through over the body, so it takes nothing, or the colour doubles
-   there. Fixed to the window, so the pieces read as one sheet. */
-html[data-material="glass"]
-  :is(.app-body, [data-pane-top-row]:not([data-in-panel])) {
-  background-image: var(--glass-grain), var(--glass-chrome);
-  background-attachment: fixed;
-}
-
 /* The workspace panel in the new layout (`[data-workspace-shell]` after the
    minibar, lib/app-shell-classes), after Dia: a card that takes a breath of
    the chrome's hue, rounded with continuous corners and set on the chrome
-   with a soft shadow. Desktop only; a phone has no panel. */
+   with a soft shadow (the app body's anchored `::after`). Desktop only; a
+   phone has no panel. Tokens: the panel re-points the page's colours, so
+   every surface inside it follows. */
 @media (min-width: 721px) {
   /* The page colour inside the panel is the tinted one, so every surface
      in it that paints the page (the transcript, the composer's dock, the
@@ -262,7 +255,6 @@ html[data-material="glass"]
      the composer's paper, stay as they are. */
   html[data-material="glass"] [data-minibar] ~ [data-workspace-shell] {
     --bg: var(--glass-panel);
-    anchor-name: --glass-pane;
   }
 
   /* The side panel (`.viewer-panel`, lib/session-panel-classes) is the
@@ -342,115 +334,12 @@ html[data-material="glass"]
     }
   }
 
-  html[data-material="glass"]
-    [data-minibar]
-    ~ [data-workspace-shell]
-    .viewer-panel {
-    border-left-color: transparent;
-    background:
-      linear-gradient(var(--divider), var(--divider)) left 0 top
-        var(--desktop-header-h) / 1px 100% no-repeat border-box,
-      linear-gradient(
-          transparent calc(var(--desktop-header-h) - 1px),
-          var(--panel-surface) 0
-        )
-        border-box;
-  }
-
-  html[data-material="glass"]
-    [data-minibar]
-    ~ [data-workspace-shell]
-    .viewer-panel
-    > [data-panel-tabs] {
-    /* Over the column's (transparent) left border too, or the card shows
-       through as a sliver in the row. */
-    margin-left: -1px;
-    border-bottom-color: transparent;
-    background-image: var(--glass-grain), var(--glass-chrome);
-    background-attachment: fixed;
-  }
-
-  html.material-backdrop[data-material="glass"]
-    .viewer-panel
-    > [data-panel-tabs] {
-    background-image: none;
-  }
-
-  /* The window row is what the panel hangs from: the shadow starts at its
-     foot. */
-  html[data-material="glass"] [data-pane-top-row]:not([data-in-panel]) {
-    anchor-name: --glass-row;
-  }
-
-  /* The shadow. The panel clips what is inside it and carries the window
-     row above its top edge, so it cannot cast its own; a layer anchored to
-     it, just under it, does. It covers the panel from the row's foot (or
-     its own top, on a page with no row) and paints only outside itself.
-     Without anchor positioning it has no box and draws nothing. */
-  html[data-material="glass"] .app-body:has(> [data-minibar])::after {
-    content: "";
-    position: fixed;
-    z-index: calc(var(--layer-shell-pane) - 1);
-    pointer-events: none;
-    top: anchor(--glass-row bottom, anchor(--glass-pane top));
-    right: anchor(--glass-pane right);
-    bottom: anchor(--glass-pane bottom);
-    left: anchor(--glass-pane left);
-    border-radius: var(--pane-r);
-    corner-shape: var(--cs);
-    box-shadow: var(--glass-pane-shadow);
-  }
-
   /* In the desktop shell the window behind is the macOS material, so the
-     chrome lets it through: the gradient thins and the solid grey under
-     it goes most of the way, and the window row paints nothing of its
-     own, or it would double over the body behind it. */
+     chrome lets it through: the gradient thins (and the solid grey under
+     it goes most of the way, lib/app-shell-classes.ts). */
   html.material-backdrop[data-material="glass"] {
     --glass-chrome-alpha: 0.55;
   }
-
-  html.material-backdrop.app-ready[data-material="glass"] .app-body {
-    background-color: color-mix(in srgb, var(--sidebar-bg) 35%, transparent);
-  }
-
-  html.material-backdrop[data-material="glass"] [data-pane-top-row] {
-    background-image: none;
-  }
-}
-
-/* The composer box (`.composer`, lib/composer-classes): the session input,
-   the Plain reply box and the new-session card. Glass in its rim, sheen and
-   the light under its floor, but opaque: a backdrop-filter here would make
-   the box a backdrop root, and the "+" and send-later menus that open inside
-   it would lose their own blur and show the transcript through. The box's
-   hairline steps aside for the edge in the shadow stack. */
-html[data-material="glass"] .composer {
-  /* In dark a little of the panel's tint comes through, so the box sits in
-     the card rather than on it; light is opaque. No backdrop-filter. */
-  background-color: color-mix(
-    in srgb,
-    var(--composer-surface) var(--glass-composer-alpha),
-    transparent
-  );
-  background-image: var(--glass-composer-sheen);
-  border-color: transparent;
-  box-shadow: var(--glass-composer-shadow);
-}
-
-/* Dashboard cards (`[data-viz-card]`, VizCard in components/viz/chart-kit:
-   ChartMogul and Analytics): the composer's material rather than a flat
-   tone of the panel, so the charts and the input that asks about them are
-   one glass. Translucent, so the window's light comes through; the dots on
-   a chart ring in the same paper (`--viz-card-fill`). */
-html[data-material="glass"] [data-viz-card] {
-  --viz-card-fill: var(--composer-surface);
-  background-color: color-mix(
-    in srgb,
-    var(--composer-surface) var(--glass-card-alpha),
-    transparent
-  );
-  background-image: var(--glass-composer-sheen);
-  box-shadow: var(--glass-card-shadow);
 }
 
 /* The plate under the place you are in: a sidebar row (`[data-sidebar-row]`,
@@ -466,8 +355,9 @@ html[data-material="glass"] {
   --sidebar-row-selected-hover: var(--glass-row-plate);
 }
 
-html[data-material="glass"] button[data-sidebar-row][data-selected],
-html[data-material="glass"] .sidebar-tool-row[aria-current="page"],
+/* A minibar tile is a Button, which takes no look from outside (its xstyle
+   is placement only), so its plate stays here. The sidebar's rows plate
+   themselves (lib/sidebar-classes.ts). */
 html[data-material="glass"] [data-minibar] [aria-current="page"] {
   background-color: var(--glass-row-plate);
   background-image: var(--glass-control-gloss);
@@ -504,7 +394,8 @@ html[data-material="glass"] [data-minibar] [aria-current="page"] {
 }
 
 /* Quick replies (`.md-choice`, styles/blocks/choices.css): little raised
-   bubbles rather than outlined pills. */
+   bubbles rather than outlined pills. Global while the markdown blocks are
+   global CSS: they move with the block's own rules. */
 html[data-material="glass"] .md-choice {
   background-color: var(--glass-control-fill);
   background-image: var(--glass-control-gloss);
@@ -521,7 +412,8 @@ html[data-material="glass"] .md-choice:active {
 /* Blocks in the conversation: a file tree (`.md-tree`, blocks/tree.css) and
    a folded detail (`.md-details`, base-markdown.css) sit on a tone of the
    panel instead of inside a hairline. The code well keeps its dark fill,
-   which already sets it apart, and drops its edge. */
+   which already sets it apart, and drops its edge. Global while the
+   markdown blocks are global CSS: they move with the block's own rules. */
 html[data-material="glass"] :is(.md-tree, .markdown .md-details) {
   border-color: transparent;
   background: var(--glass-block);

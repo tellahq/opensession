@@ -51,6 +51,7 @@ import {
   text,
   weight,
 } from "../ui/tokens.stylex";
+import { platform } from "./shell.stylex";
 import { appShellStyles } from "./app-shell-classes";
 import { settingsColor, settingsSize } from "./settings.stylex";
 import { sidebarStyles } from "./sidebar-classes";
@@ -88,6 +89,13 @@ const styles = stylex.create({
     justifyContent: "center",
     paddingInline: { default: space.s16, [media.desktop]: space.s48 },
     paddingBlock: { default: space.s16, [media.desktop]: space.s40 },
+    // In the desktop shell it keeps clear of the titlebar row, where the
+    // traffic lights and the window's drag region stay usable while it is
+    // open.
+    paddingTop: {
+      default: null,
+      ":is(html:is(.wco, .desktop-shell) *)": platform.headerHeight,
+    },
   },
   scrim: {
     position: "absolute",
@@ -450,7 +458,8 @@ const styles = stylex.create({
 export const SETTINGS_PAGE = sx(styles.page);
 
 /** The desktop modal's frame, its scrim, the panel and the tab header.
- *  `settings-modal` is a hook: base-platform.css clears the Mac titlebar. */
+ *  `settings-modal` is a hook: base-platform.css hands the minibar's drag
+ *  region back to the page while it is open. */
 export const SETTINGS_MODAL = cn("settings-modal", sx(styles.modal));
 export const SETTINGS_SCRIM = sx(styles.scrim);
 export const SETTINGS_SCRIM_CLOSING = sx(styles.scrim, styles.closing);

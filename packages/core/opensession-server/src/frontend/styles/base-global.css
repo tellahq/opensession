@@ -301,10 +301,9 @@ button {
     --pane-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M1 1L1 0L.999 .256L.996 .361L.99 .442L.983 .509L.973 .567L.961 .619L.947 .665L.931 .707L.912 .745L.891 .78L.867 .812L.841 .841L.812 .867L.78 .891L.745 .912L.707 .931L.665 .947L.619 .961L.567 .973L.509 .983L.442 .99L.361 .996L.256 .999L0 1Z'/%3E%3C/svg%3E");
   }
 
-  /* Hook classes whose radius comes from this sheet rather than StyleX (a
-	   StyleX corner sets its own `cornerShape`). */
-  .session-link,
-  .sidebar-reopen {
+  /* A session link in markdown (lib/markdown.ts), whose radius comes from
+	   base-markdown.css rather than StyleX. Global with that rule. */
+  .session-link {
     corner-shape: squircle;
   }
 }
@@ -319,10 +318,11 @@ a {
   color: var(--link);
 }
 
-/* ── Primitives that style their caller's children ───────────────────────
-   StyleX styles only the elements a component renders. These primitives
-   lay a rule over children the caller passes in, so the rule is keyed on a
-   data attribute the primitive sets, and lives here. */
+/* ── Rules over children their owner does not render ─────────────────────
+   StyleX styles only an element that carries its class. Every rule below
+   reaches children a primitive or a host does not draw itself: the caller's
+   JSX, another component's markup, an icon's paths, a third-party SVG. Each
+   is keyed on a data attribute (or hook) the owner sets, and lives here. */
 
 /* `CardList` (ui/card.tsx): a hairline between rows. */
 [data-card-list] > * + * {
@@ -343,7 +343,9 @@ a {
    FirstMile (components/FirstMile.tsx) hosts settings sections that other
    components render, and restyles them for the larger onboarding step. It
    marks its content box `data-first-mile-content="<step>"`; these rules reach
-   the hooks the settings primitives set (ui/settings.tsx). */
+   the hooks the settings primitives set (ui/settings.tsx). Global: a host
+   restyling primitives and fields it does not render; as StyleX it would be
+   an onboarding variant inside each primitive. */
 
 /* Row titles step up one heading size (back to body on a phone), group
    labels read as body text, hints settle to faint, captions open up. */
@@ -431,7 +433,8 @@ a {
 /* The session viewer's reaches into children it does not draw
    (lib/session-viewer-classes.ts). StyleX styles an element only from itself,
    and these children are other components' markup: the transcript's rows, the
-   composer, the header's buttons, the info page's sections.
+   composer, the header's buttons (Buttons take no size from outside), the
+   info page's sections.
 
    The transcript's rows take the column's full width: auto side margins centre
    them, and in a flex column auto cross-axis margins disable stretching. */
@@ -545,20 +548,12 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
   border-top-right-radius: 0;
 }
 
-/* `IconArrowDown arrowDrop` (UpdatePill): the arrow drops out of its box
-   and lands again while the button holding it is hovered. The arrow is
-   the icon's own markup; the hover is the button's. */
-@media (prefers-reduced-motion: no-preference) {
-  button:hover:not(:disabled) [data-arrow-drop] {
-    animation: update-arrow-drop 0.6s;
-  }
-}
-
 /* A minibar tile holding a bubble (components/shell/BubbleGlyph.tsx): the
    bubble is its own plate, so the tile's square wash (and Glass's raised
    plate, base-material.css) would put a box behind a ball. Drop it; the
    open bubble rings itself in a halo of its own colour instead, and hover
-   gives way to the bubble's own scale. */
+   gives way to the bubble's own scale. Global: the tile is a Button, which
+   takes no look from outside. */
 html
   [data-minibar]
   [data-bubble-host]:is([aria-current="page"], :hover):not(:focus-visible) {

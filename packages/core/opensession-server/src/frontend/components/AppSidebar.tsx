@@ -79,10 +79,13 @@ const styles = stylex.create({
     paddingTop: space.s0,
     paddingBottom: space.s0,
     paddingRight: space.s12,
-    paddingLeft: sidebarColumn.brandPad,
+    paddingLeft: {
+      default: sidebarColumn.brandPad,
+      ":is(html.wco *)": sidebarColumn.brandPadLights,
+    },
   },
-  // `html.wco .sidebar-brand` (base-platform.css) clears all of the lights;
-  // this selector is as specific and comes later, so it wins.
+  // Beside the minibar: in the desktop shell it clears what the minibar
+  // leaves of the traffic lights.
   brandNewLayout: {
     paddingLeft: {
       default: sidebarColumn.brandPad,
@@ -140,9 +143,9 @@ const styles = stylex.create({
 });
 
 /** On desktop this column is part of the grey chrome the minibar and
- *  the window row are, so it paints nothing of its own. Inline, because the
- *  desktop shell's vibrancy rules paint `.sidebar-container` by name at a
- *  higher specificity than any class. */
+ *  the window row are, so it paints nothing of its own: the app body
+ *  behind it owns the material, and painting it again here would double
+ *  the wash. */
 const NO_FILL = { background: "none" } as const;
 
 interface AppSidebarProps {
@@ -299,9 +302,8 @@ export function AppSidebar({
           accessory={<UpdatePill addHandler={addHandler} variant="icon" />}
         />
       )}
-      {/* `sidebar-container` stays on the markup as a hook: base.css's
-					    platform chrome (html.material-backdrop, the reduced-transparency
-					    fallback) paints this surface by name. */}
+      {/* `sidebar-container` is a hook: the website's product demo
+          (packages/clients/website/product-demo.css) reaches into it. */}
       <div
         ref={sidebarColRef}
         className={cn(
@@ -321,10 +323,9 @@ export function AppSidebar({
 						    back/forward + search at the right edge. Organization identity
 						    now leads the sidebar itself, above Feed. Hidden on mobile,
 						    where navigation uses the floating top bar instead. */}
-        {/* `sidebar-brand` / `sidebar-brand-actions` stay as hooks: base.css
-						    drives the WCO/desktop-shell chrome off them (traffic-light
-						    inset). `wco-chrome` is what makes the row a window drag
-						    region there.
+        {/* `wco-chrome` is what makes the row a window drag region in the
+						    desktop shell (base-platform.css). `sidebar-brand` is a hook the
+						    website's product demo draws its traffic lights on.
 						    The brand trigger carries its own 8px of left padding, so the
 						    row pulls its own in to keep the logo on the list icons'
 						    --sidebar-icon-left column. */}
@@ -347,12 +348,7 @@ export function AppSidebar({
             // only the workspace list scrolls, so nothing passes under it.
           )}
         >
-          <div
-            className={cn(
-              "sidebar-brand-actions",
-              stylex.props(styles.brandActions).className,
-            )}
-          >
+          <div {...stylex.props(styles.brandActions)}>
             {!sidebarStaysOpen(route, desktop) && (
               <Tooltip
                 label="Hide sidebar"

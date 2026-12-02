@@ -44,6 +44,7 @@ import { Button } from "../../ui/button";
 import { SendButton } from "../../ui/send-button";
 import { Checkbox } from "../../ui/checkbox";
 import * as stylex from "@stylexjs/stylex";
+import { composerBox as composerGlass } from "../../lib/composer.stylex";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
 import {
@@ -1040,17 +1041,41 @@ const styles = stylex.create({
     objectFit: "contain",
   },
   emojiName: { color: color.dim },
-  /** `composer` stays on the box as a hook: base.css keys phone keyboard
-   *  behaviour off the class name. */
+  /** `composer` stays on the box as a hook: other surfaces find the input by
+   *  it. Like every composer box, Glass repaints it, a phone rounds its ends
+   *  and the installed phone app thins its resting edge. */
   box: {
     display: "flex",
     flexDirection: "column",
     borderRadius: radius.lg,
-    ["cornerShape"]: corner.squircle,
+    ["cornerShape"]: {
+      default: corner.squircle,
+      [media.phone]: { default: corner.squircle, ":is(.app *)": "round" },
+    },
     borderWidth: stroke.hairline,
     borderStyle: "solid",
-    borderColor: { default: color.line, ":focus-within": color.lineStrong },
-    backgroundColor: color.page,
+    borderColor: {
+      default: color.line,
+      [media.standalonePhone]: {
+        default: color.line,
+        ":is(.app *):not(:focus-within):not(:is(html[data-material=glass] *))":
+          color.composerLine,
+      },
+      ":focus-within": color.lineStrong,
+      ":is(html[data-material=glass] *)": color.transparent,
+    },
+    backgroundColor: {
+      default: color.page,
+      ":is(html[data-material=glass] *)": composerGlass.glassFill,
+    },
+    backgroundImage: {
+      default: null,
+      ":is(html[data-material=glass] *)": composerGlass.glassSheen,
+    },
+    boxShadow: {
+      default: null,
+      ":is(html[data-material=glass] *)": composerGlass.glassShadow,
+    },
     transitionProperty: COLORS,
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,

@@ -6,7 +6,7 @@ import { cn } from "./cn";
 import { PageTitle } from "./page-header";
 import { sx } from "./sx";
 import { appBodyMarker } from "./markers.stylex";
-import { paneScale } from "../lib/shell.stylex";
+import { paneScale, platform } from "../lib/shell.stylex";
 import {
   color,
   geometry,
@@ -64,6 +64,12 @@ const styles = stylex.create({
       default: null,
       [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
         paneScale.collapsedNav,
+      // In the desktop shell the pane starts under the traffic lights, so
+      // it clears them too (what the minibar leaves of them).
+      ":is(html.wco .app-body.sidebar-collapsed *):not(:is([data-minibar] ~ * *))":
+        platform.collapsedInset,
+      ":is(html.wco .app-body.sidebar-collapsed [data-minibar] ~ * *)":
+        platform.collapsedInsetMinibar,
     },
     // The hairline that only shows once something is under it.
     "::after": {
@@ -210,10 +216,10 @@ const styles = stylex.create({
   },
 });
 
-/** The header row's hooks: the desktop shell's drag region (`wco-chrome`)
- *  and the window-controls inset (`page-header`, base-platform.css). The
- *  hairline answers `data-scrolled`, set by useScrollEdge. */
-const HEADER_HOOKS = "page-header wco-chrome";
+/** The header row's hook: the desktop shell's drag region (`wco-chrome`,
+ *  base-platform.css). The hairline answers `data-scrolled`, set by
+ *  useScrollEdge. */
+const HEADER_HOOKS = "wco-chrome";
 
 export interface PageProps {
   /** Left out by a page whose content names itself: a Settings panel shown

@@ -15,6 +15,7 @@ import {
 } from "../ui/tokens.stylex";
 import { appBodyMarker } from "../ui/markers.stylex";
 import { sidePanel, workspaceMedia } from "./workspace.stylex";
+import { chromeMaterial } from "./shell.stylex";
 import { focusStyles } from "../ui/focus-styles";
 import { classString } from "../ui/sx";
 
@@ -44,6 +45,17 @@ const RESIZING = ":is(body.resizing-panel *)";
 const RESTING_TAB = ":not(.panel-tab-active)";
 /** The desktop shell paints its own see-through material behind the app. */
 const MATERIAL = ":is(html.material-backdrop *)";
+/** The Glass look's workspace panel (desktop, beside the minibar): the side
+ *  panel is the same card as the conversation beside it. */
+const GLASS_PANEL =
+  ":is(html[data-material=glass] [data-minibar] ~ [data-workspace-shell] *)";
+const GLASS_PANEL_BACKDROP =
+  ":is(html.material-backdrop[data-material=glass] [data-minibar] ~ [data-workspace-shell] *)";
+const GLASS_PANEL_FLAT =
+  ":is(html[data-material=glass]:not(.material-backdrop) [data-minibar] ~ [data-workspace-shell] *)";
+/** Its tab strip, a direct child of the panel. */
+const GLASS_PANEL_TABS =
+  ":is(html[data-material=glass] [data-minibar] ~ [data-workspace-shell] .viewer-panel > *)";
 
 const growIn = stylex.keyframes({
   from: { width: 0, minWidth: 0, opacity: 0 },
@@ -53,7 +65,7 @@ export const sessionPanel = stylex.create({
   /**
    * The panel shell itself. `viewer-panel` stays on the markup as a hook:
    * lib/pr-tone-classes.ts reaches into it to size the PR strip inside the
-   * panel, and the Glass material (base-material.css) repaints it.
+   * panel, and its Glass tab strip below reads it.
    *
    * A width change the person did not drag (opening Review or Browser, which
    * take half the window, or going back to a tool tab) glides rather than
@@ -92,6 +104,12 @@ export const sessionPanel = stylex.create({
       },
     },
     borderColor: color.divider,
+    // Glass: its tab strip is chrome, carrying the window row across, and
+    // the seam to the conversation starts under it.
+    borderLeftColor: {
+      default: null,
+      [media.desktop]: { default: null, [GLASS_PANEL]: color.transparent },
+    },
     // Over the desktop shell's see-through material the strip paints
     // nothing, so the panel's own fill starts on the row's bottom line (the
     // workspace outline) rather than behind the strip, where it read as a
@@ -106,7 +124,12 @@ export const sessionPanel = stylex.create({
             color.transparent,
         },
       },
+      [media.desktop]: {
+        default: color.panelSurface,
+        [GLASS_PANEL]: color.transparent,
+      },
     },
+    // Glass draws the seam and the tinted surface below the row itself.
     backgroundImage: {
       default: null,
       [workspaceMedia.paneWide]: {
@@ -116,6 +139,49 @@ export const sessionPanel = stylex.create({
           [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
             sidePanel.fillBelowStrip,
         },
+      },
+      [media.desktop]: {
+        default: null,
+        [GLASS_PANEL_FLAT]: chromeMaterial.panelImages,
+        [GLASS_PANEL_BACKDROP]: {
+          default: chromeMaterial.panelImages,
+          [workspaceMedia.paneWide]: sidePanel.fillBelowStrip,
+        },
+      },
+    },
+    backgroundPosition: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        [GLASS_PANEL]: chromeMaterial.panelPosition,
+      },
+    },
+    backgroundSize: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        [GLASS_PANEL]: chromeMaterial.panelSize,
+      },
+    },
+    backgroundRepeat: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        [GLASS_PANEL]: chromeMaterial.panelRepeat,
+      },
+    },
+    backgroundOrigin: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        [GLASS_PANEL]: chromeMaterial.panelBox,
+      },
+    },
+    backgroundClip: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        [GLASS_PANEL]: chromeMaterial.panelBox,
       },
     },
     "--bg-panel": "var(--panel-plate)",
@@ -223,6 +289,18 @@ export const sessionPanel = stylex.create({
       },
     },
     borderColor: color.divider,
+    // Glass: the window row's chrome, over the panel's own left border.
+    borderBottomColor: {
+      default: null,
+      [media.desktop]: { default: null, [GLASS_PANEL_TABS]: color.transparent },
+    },
+    marginLeft: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        [GLASS_PANEL_TABS]: chromeMaterial.panelTabsBleed,
+      },
+    },
     backgroundColor: {
       default: null,
       [workspaceMedia.paneWide]: {
@@ -235,6 +313,17 @@ export const sessionPanel = stylex.create({
             color.transparent,
         },
       },
+    },
+    backgroundImage: {
+      default: null,
+      [media.desktop]: {
+        default: null,
+        [GLASS_PANEL_TABS]: chromeMaterial.glassChrome,
+      },
+    },
+    backgroundAttachment: {
+      default: null,
+      [media.desktop]: { default: null, [GLASS_PANEL_TABS]: "fixed" },
     },
     paddingInline: space.s8,
   },

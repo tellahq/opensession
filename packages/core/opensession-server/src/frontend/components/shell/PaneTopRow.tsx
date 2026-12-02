@@ -8,6 +8,7 @@ import {
 import { os1Shell } from "../../lib/os1-shell";
 import { cn } from "../../ui/cn";
 import { geometry } from "../../ui/tokens.stylex";
+import { platform } from "../../lib/shell.stylex";
 
 const styles = stylex.create({
   /**
@@ -21,6 +22,7 @@ const styles = stylex.create({
    */
   fill: {
     height: geometry.desktopHeaderHeight,
+    paddingTop: platform.rowDrop,
     minWidth: 0,
     flex: 1,
     display: {

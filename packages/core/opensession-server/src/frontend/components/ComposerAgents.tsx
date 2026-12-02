@@ -62,6 +62,14 @@ const OPEN_KEY = "opensession-composer-status-open";
 
 /** Section captions inside the expanded card (the workflow's name,
  *  "Plan · 2/5") are the app's one section label, kept to a line. */
+/** The live breath the run-status flap, the plan checklist and the workers
+ *  flap share. */
+const agentsPulse = stylex.keyframes({
+  "0%": { opacity: 1 },
+  "50%": { opacity: 0.35 },
+  "100%": { opacity: 1 },
+});
+
 const styles = stylex.create({
   truncate: {
     overflow: "hidden",
@@ -123,7 +131,12 @@ const styles = stylex.create({
   caretUp: { transform: agentsGeometry.flip },
   /** The live dot breathes on the plan checklist's own rhythm, and the
    *  reduced-motion blanket in base.css deliberately stops it. */
-  live: { animation: agentsGeometry.pulse },
+  live: {
+    animationName: agentsPulse,
+    animationDuration: motion.pulse,
+    animationTimingFunction: "ease-in-out",
+    animationIterationCount: "infinite",
+  },
   stack: { display: "flex", flexDirection: "column", gap: space.s10 },
   /** Its own scroller so a long plan doesn't push the composer down. */
   plan: {

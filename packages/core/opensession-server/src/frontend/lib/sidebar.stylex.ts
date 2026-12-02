@@ -195,6 +195,9 @@ export const sidebarColumn = stylex.defineConsts({
   brandPad: "calc(var(--sidebar-icon-left) - 8px)",
   /** In the new layout under window controls, the minibar already covers
    *  56px of the traffic lights, so the row clears only what is left. */
+  /** The row clears the traffic lights in the desktop shell. */
+  brandPadLights:
+    "max(env(titlebar-area-x, 78px), calc(var(--sidebar-icon-left) - 8px))",
   brandPadWco:
     "max(calc(env(titlebar-area-x, 78px) - 56px), calc(var(--sidebar-icon-left) - 8px))",
   /** The resize edge: an 8px grab strip straddling the column's edge,

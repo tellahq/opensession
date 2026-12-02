@@ -1738,9 +1738,8 @@ export function PrStatusBar({
     <div
       {...sx(
         [prBarStyles.bar, PR_BAR_BG[headlineTone]],
-        // `pr-bar` is a hook (base-platform.css names the row, StagingLink's
-        // globe sits flush through it); `wco-chrome` makes the row draggable
-        // in the desktop shell.
+        // `pr-bar` is a hook (StagingLink's globe sits flush through it);
+        // `wco-chrome` makes the row draggable in the desktop shell.
         "pr-bar wco-chrome",
       )}
     >

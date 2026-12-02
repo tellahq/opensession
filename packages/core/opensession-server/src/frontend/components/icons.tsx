@@ -1,4 +1,6 @@
 import React from "react";
+import * as stylex from "@stylexjs/stylex";
+import { media } from "../ui/tokens.stylex";
 
 /**
  * Icon set lifted from an `iconic-pro` library
@@ -98,16 +100,53 @@ export function IconArrowUpToLine(p: IconProps) {
   );
 }
 
+/** The arrow drops out through the bottom of its clip box and falls back in
+ *  from the top, like a download landing. It accelerates out and decelerates
+ *  in, so the timing lives in the keyframes. */
+const arrowDropKeyframes = stylex.keyframes({
+  "0%": {
+    transform: "translateY(0)",
+    opacity: 1,
+    animationTimingFunction: "cubic-bezier(0.55, 0, 1, 0.45)",
+  },
+  "40%": { transform: "translateY(80%)", opacity: 0 },
+  "40.01%": {
+    transform: "translateY(-80%)",
+    opacity: 0,
+    animationTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
+  },
+  "100%": { transform: "translateY(0)", opacity: 1 },
+});
+
+const arrowStyles = stylex.create({
+  // The hover is the button's, wherever the icon sits inside it.
+  drop: {
+    animationName: {
+      default: null,
+      ":is(button:hover:not(:disabled) *)": {
+        default: null,
+        [media.motionOk]: arrowDropKeyframes,
+      },
+    },
+    animationDuration: {
+      default: null,
+      ":is(button:hover:not(:disabled) *)": {
+        default: null,
+        [media.motionOk]: "0.6s",
+      },
+    },
+  },
+});
+
 /** `arrowDrop` makes the arrow drop out of the icon's box and land again
- *  while the button holding it is hovered (base-global.css,
- *  `data-arrow-drop`); the svg's own box clips it. */
+ *  while the button holding it is hovered; the svg's own box clips it. */
 export function IconArrowDown({
   arrowDrop = false,
   ...p
 }: IconProps & { arrowDrop?: boolean }) {
   return (
     <Svg {...p} overflow="hidden">
-      <g data-arrow-drop={arrowDrop ? "" : undefined}>
+      <g {...(arrowDrop ? stylex.props(arrowStyles.drop) : {})}>
         {ARROW_DOWN_PATHS.map((d) => (
           <path key={d} {...stroke} d={d} />
         ))}

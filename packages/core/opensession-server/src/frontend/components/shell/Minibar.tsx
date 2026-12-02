@@ -41,6 +41,7 @@ import {
   stroke,
 } from "../../ui/tokens.stylex";
 import { bubbleHostMarker, minibarScale } from "../../lib/shell.stylex";
+import { updateToastScale } from "../../lib/sidebar.stylex";
 import {
   ContextMenu,
   Menu,
@@ -66,6 +67,12 @@ import { UsageLimitsTile } from "./UsageLimits";
 
 /** Inside the desktop shell, whose traffic lights reach past the rail. */
 const SHELL = ":is(html.wco *)";
+
+/** The status glyph slides up into place, as the update control does. */
+const statusIn = stylex.keyframes({
+  from: { opacity: 0, transform: updateToastScale.from },
+  to: { opacity: 1, transform: updateToastScale.to },
+});
 
 const styles = stylex.create({
   glyph: { position: "relative", display: "inline-flex" },
@@ -131,7 +138,7 @@ const styles = stylex.create({
     placeItems: "center",
     color: color.accentInk,
     animationName: {
-      default: "update-toast-in",
+      default: statusIn,
       [media.reducedMotion]: "none",
     },
     animationDuration: motion.long,

@@ -79,6 +79,14 @@ function PlanMark({
   );
 }
 
+/** The live breath the run-status flap, the plan checklist and the workers
+ *  flap share. */
+const agentsPulse = stylex.keyframes({
+  "0%": { opacity: 1 },
+  "50%": { opacity: 0.35 },
+  "100%": { opacity: 1 },
+});
+
 const styles = stylex.create({
   list: {
     margin: 0,
@@ -103,10 +111,9 @@ const styles = stylex.create({
   more: { paddingLeft: space.s16, color: color.faint },
   /** Placement only: the Dot draws its own size and tone. */
   mark: { marginTop: space.s4 },
-  /** The step a live run is on breathes, as the composer's agent pill does
-   *  (keyframes in base-keyframes.css). */
+  /** The step a live run is on breathes, as the composer's agent pill does. */
   markLive: {
-    animationName: "composer-agents-pulse",
+    animationName: agentsPulse,
     animationDuration: motion.pulse,
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",
