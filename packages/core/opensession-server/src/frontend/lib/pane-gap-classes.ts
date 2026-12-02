@@ -141,7 +141,10 @@ export const paneGapStyles = stylex.create({
       left: panelGapScale.handleLineCenter,
       width: panelGapScale.handleLine,
       backgroundColor: lit(color.transparent, color.accent),
-      transitionProperty: "background-color",
+      // Lights at once and fades out. Where the gap is cut out, the cut
+      // opens for the line in the same frame, and a fade in showed the
+      // gap's own fill there first: a white flash before the accent.
+      transitionProperty: lit("background-color", "none"),
       transitionDuration: motion.micro,
       transitionTimingFunction: motion.ease,
     },
