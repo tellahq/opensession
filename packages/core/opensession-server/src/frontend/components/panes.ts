@@ -12,6 +12,7 @@ export { Databases } from "./Databases";
 export { Feed } from "./Feed";
 export { Goals } from "./Goals";
 export { Issues } from "./Issues";
+export { LibraryHome } from "./LibraryHome";
 export { LibrarySettingsPage } from "./LibrarySettingsPage";
 export { Meetings } from "./Meetings";
 export { Prs } from "./Prs";

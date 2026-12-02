@@ -170,3 +170,28 @@ export function splitSearchQuery(query: string): SearchFieldParts {
 export function joinSearchQuery(text: string, filters: readonly string[]) {
   return [...tokens(text), ...filters].join(" ");
 }
+
+/** A past search as the Recent list reads it: its words, then the person
+ *  and channel filters by name ("launch in #design from Ada"). An id with
+ *  no name yet reads as "someone" or "a channel". */
+export function searchLabel(
+  query: string,
+  channelName: (id: string) => string | undefined,
+  personName: (id: string) => string | undefined,
+): string {
+  const parts = splitSearchQuery(query);
+  const words = parts.text ? [parts.text] : [];
+  for (const filter of parts.filters) {
+    const person = FROM_PERSON.exec(filter)?.[1];
+    if (person) {
+      words.push(`from ${personName(person.toUpperCase()) ?? "someone"}`);
+      continue;
+    }
+    const channel = IN_CHANNEL.exec(filter)?.[1];
+    if (channel) {
+      const name = channelName(channel.toUpperCase());
+      words.push(name ? `in #${name}` : "in a channel");
+    }
+  }
+  return words.join(" ");
+}

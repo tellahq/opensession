@@ -41,6 +41,7 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   mcpanalytics: "library",
   meetings: "library",
   roadmap: "library",
+  library: "library",
   automations: "library",
   goals: "library",
   security: "library",

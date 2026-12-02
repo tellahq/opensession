@@ -5,6 +5,7 @@ import { SECTIONS, type SettingsSectionKey } from "../../lib/settings-sections";
 import type { SidebarToolId } from "../../lib/sidebar-tools";
 import type { SidebarToolsNavItem } from "../sidebar/SidebarToolsNav";
 import type { PlaceNavItem } from "./PlaceNav";
+import { IconHome } from "../icons";
 
 // Which of today's pages each place lists, in runs. A tool is a page of the
 // app. A settings section is one Settings defines, and it opens as a page of
@@ -12,6 +13,7 @@ import type { PlaceNavItem } from "./PlaceNav";
 // or the row would open the Settings window instead of a page
 // (place-nav-model.test.ts holds that).
 type Entry =
+  | { home: true }
   | { tool: SidebarToolId }
   | { settings: SettingsSectionKey; label?: string };
 
@@ -20,6 +22,8 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
   team: [[{ tool: "feed" }]],
   library: [
     [
+      // Library's home (components/LibraryHome.tsx), which Library opens on.
+      { home: true },
       { tool: "roadmap" },
       { tool: "prs" },
       { tool: "issues" },
@@ -50,13 +54,24 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
 export function placeNavGroups(
   place: Place,
   tools: SidebarToolsNavItem[],
-  navigation: Pick<NavigationActions, "openSettings">,
+  navigation: Pick<NavigationActions, "openSettings" | "openLibrary">,
   openPage?: SettingsSectionKey,
+  homeActive = false,
 ): PlaceNavItem[][] | null {
   const pages = PLACE_PAGES[place];
   if (!pages) return null;
   return pages.map((run) =>
     run.flatMap((entry): PlaceNavItem[] => {
+      if ("home" in entry)
+        return [
+          {
+            id: "library:home",
+            label: "Home",
+            icon: <IconHome size={22} />,
+            active: homeActive,
+            onClick: () => navigation.openLibrary(),
+          },
+        ];
       if ("tool" in entry) {
         const tool = tools.find((candidate) => candidate.id === entry.tool);
         return tool ? [tool] : [];
@@ -76,4 +91,19 @@ export function placeNavGroups(
       ];
     }),
   );
+}
+
+/** Every page Library lists, home aside, as `tool:<id>` or
+ *  `settings:<section>`: Library's home offers a way to each of them
+ *  (place-nav-model.test.tsx holds the two lists together). */
+export function libraryPageKeys(): string[] {
+  return (PLACE_PAGES.library ?? [])
+    .flat()
+    .flatMap((entry) =>
+      "tool" in entry
+        ? [`tool:${entry.tool}`]
+        : "settings" in entry
+          ? [`settings:${entry.settings}`]
+          : [],
+    );
 }

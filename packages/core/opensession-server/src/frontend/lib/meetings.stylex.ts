@@ -10,4 +10,6 @@ export const meetingsGeometry = stylex.defineConsts({
   noteEndPad: "max(24px, env(safe-area-inset-bottom))",
   /** The empty state's sentence, kept to a readable measure. */
   emptyWidth: "384px",
+  /** How far each face in a note's pile tucks under the one before. */
+  faceTuck: "-6px",
 });
