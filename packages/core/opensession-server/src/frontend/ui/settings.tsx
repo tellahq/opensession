@@ -49,15 +49,8 @@ export const SettingsInSheet = React.createContext(false);
  */
 export const SettingsPart = React.createContext(false);
 
-/**
- * True where a Settings section is a page of the app rather than a pane of
- * the Settings window (Repositories, Skills and Memory in the new layout's
- * Library, components/LibrarySettingsPage.tsx). The panel then fills the
- * page's column, and its header is the page's header row (ui/page.tsx
- * `PageHeaderRow`): the same title size as every other page, its actions at
- * the right, no sentence under it.
- */
-export const SettingsAsPage = React.createContext(false);
+export { SettingsAsPage } from "./settings-as-page";
+import { SettingsAsPage } from "./settings-as-page";
 
 export function SettingsPanel({
   className,
@@ -88,6 +81,8 @@ export function SettingsHeader({
   title,
   description,
   actions,
+  count,
+  controls,
   pageBack,
   className,
   style,
@@ -100,6 +95,10 @@ export function SettingsHeader({
    *  (`SettingsAsPage`) it leads the header row as a chevron, where the
    *  Settings window draws a Back row of its own instead. */
   pageBack?: { label: string; onClick: () => void };
+  /** As a page, the faint count after the title ("Repositories 3"). */
+  count?: number | null;
+  /** As a page, the controls after the title (a search field). */
+  controls?: React.ReactNode;
 }) {
   const inSheet = React.useContext(SettingsInSheet);
   const asPage = React.useContext(SettingsAsPage);
@@ -121,6 +120,8 @@ export function SettingsHeader({
             </Tooltip>
           )
         }
+        count={count}
+        controls={controls}
         action={actions}
         sticky
       />
@@ -162,6 +163,7 @@ export function SettingsHeader({
  */
 export function SettingsGroupLabel({
   actions,
+  count,
   className,
   xstyle,
   style,
@@ -169,14 +171,31 @@ export function SettingsGroupLabel({
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & {
   actions?: React.ReactNode;
+  /** How many rows the group holds, faint after its name ("Today 3"). */
+  count?: number;
 } & XstyleProp) {
+  const asPage = React.useContext(SettingsAsPage);
   return (
     <div
       data-settings-group-label=""
       {...props}
-      {...sx([section.label, styles.groupLabel, xstyle], className, style)}
+      {...sx(
+        [
+          section.label,
+          styles.groupLabel,
+          asPage && styles.groupLabelPage,
+          xstyle,
+        ],
+        className,
+        style,
+      )}
     >
-      <span {...stylex.props(styles.shrinkable)}>{children}</span>
+      <span {...stylex.props(styles.shrinkable)}>
+        {children}
+        {count !== undefined && (
+          <span {...stylex.props(styles.groupCount)}>{count}</span>
+        )}
+      </span>
       {actions && <div {...stylex.props(styles.groupActions)}>{actions}</div>}
     </div>
   );
@@ -250,12 +269,17 @@ export function SettingCard({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  const asPage = React.useContext(SettingsAsPage);
   return (
     <div
       {...SURFACE}
       data-setting-card=""
       {...props}
-      {...sx([styles.surface, styles.clip, xstyle], className, style)}
+      {...sx(
+        [styles.surface, styles.clip, asPage && styles.surfacePage, xstyle],
+        className,
+        style,
+      )}
     />
   );
 }
@@ -372,6 +396,7 @@ export function SettingsSection({
      *  edge, the panel fill, a tighter 16px pad. */
     appearance?: "plate" | "flat";
   }) {
+  const asPage = React.useContext(SettingsAsPage);
   return (
     <div
       {...SURFACE}
@@ -381,6 +406,7 @@ export function SettingsSection({
           styles.surface,
           styles.sectionPad,
           appearance === "flat" && styles.sectionFlat,
+          asPage && styles.surfacePage,
           xstyle,
         ],
         className,
@@ -534,11 +560,16 @@ export function SettingsHint({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  const asPage = React.useContext(SettingsAsPage);
   return (
     <div
       data-settings-hint=""
       {...props}
-      {...sx([styles.hint, xstyle], cn(SELECTABLE, className), style)}
+      {...sx(
+        [styles.hint, asPage && styles.hintPage, xstyle],
+        cn(SELECTABLE, className),
+        style,
+      )}
     />
   );
 }
@@ -653,6 +684,20 @@ const styles = stylex.create({
     rowGap: space.s6,
     paddingInline: space.s20,
   },
+  // As a Library page: the quiet group label every list there uses
+  // (lib/pr-list-classes.ts `groupLabel`), on the page title's edge.
+  groupLabelPage: {
+    paddingInline: space.s0,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  groupCount: {
+    marginInlineStart: space.s8,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
   groupActions: {
     display: "flex",
     flexShrink: 0,
@@ -668,6 +713,16 @@ const styles = stylex.create({
     backgroundColor: color.settingsPlate,
   },
   clip: { overflow: "hidden" },
+  // As a Library page the plate goes: its rows sit on the page like every
+  // other list there (Pull requests, Issues), divided by the same inset
+  // rules, and the block outdents by the rows' own padding so their text
+  // lines up with the page title.
+  surfacePage: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: color.transparent,
+    marginInline: `calc(-1 * ${space.s20})`,
+  },
   sectionPad: { padding: space.s20 },
   sectionFlat: {
     borderWidth: 0,
@@ -758,6 +813,7 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
+  hintPage: { paddingInline: space.s0 },
   form: {
     marginBottom: space.s12,
     display: "flex",

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useSetupStatus } from "../../hooks/useSetupStatus";
 import { errorMessage } from "../../lib/error-message";
 import {
   SettingCard,
   SettingCardSkeleton,
   SettingsGroupLabel,
+  SettingsAsPage,
   SettingsHeader,
   SettingsHint,
   SettingsPanel,
@@ -205,9 +206,12 @@ export function ReposPanel({
   onOpenRepo?: (id: string) => void;
 }) {
   const { status, failed, refetch, applyRepo } = useSetupStatus();
+  const asPage = useContext(SettingsAsPage);
   return (
     <SettingsPanel>
-      <SettingsHeader title="Repositories" />
+      {/* As a Library page the list heads itself, with the count and Add
+          repository in the header row. */}
+      {!(asPage && status) && <SettingsHeader title="Repositories" />}
       {!status ? (
         // A failure is an alert, not a quiet label under a spinner: it used
         // to render in the loading register, so the sentence saying the
@@ -234,6 +238,17 @@ export function ReposPanel({
             onChanged={refetch}
             onRepoUpdated={applyRepo}
             onOpenRepo={onOpenRepo}
+            head={
+              asPage
+                ? (count, add) => (
+                    <SettingsHeader
+                      title="Repositories"
+                      count={count}
+                      actions={add}
+                    />
+                  )
+                : undefined
+            }
           />
         </>
       )}
