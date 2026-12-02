@@ -202,6 +202,14 @@ Sessions can spawn other sessions. An orchestrator delegates focused work to wor
 (their own context, possibly a different model), reads their reports and keeps
 the final call. Spawn depth is capped so this cannot run away.
 
+A code session can also ask for a review of its own change before it ships
+(`request_review`). The reviewer is the same one that reviews pull requests:
+its prompt, the calibration it learned in the repository, and a model from
+another family than the author's. It reads the branch's commits and the edits
+not committed yet in the session's checkout, and reports a verdict and findings
+by severity back to the session that asked. It runs read-only, so it cannot
+change the checkout it is reviewing.
+
 ## Where a session runs
 
 **Worktrees** are the default for new code workspaces. Code sessions added to a
