@@ -525,9 +525,9 @@ export function Settings({
       />
     );
 
-  // A bare /settings lands on Account, the first personal section, on desktop.
+  // A bare /settings lands on Preferences, the first personal section, on desktop.
   // Keep the section out of the URL so phones can stay at the nav root.
-  const active = section ?? "myAccounts";
+  const active = section ?? "preferences";
   const activePage = pageOf(active);
   // One sidebar: Personal, Organization, Server. Repositories is one row; each
   // repository's own page opens from its list.
