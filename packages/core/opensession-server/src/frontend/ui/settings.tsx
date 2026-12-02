@@ -35,13 +35,6 @@ import {
  */
 export const SettingsInSheet = React.createContext(false);
 
-/**
- * The section's coloured tile (components/GlyphTile), which the desktop
- * Settings window sets so a page's title leads with the same mark as its row
- * in the nav, the way a macOS settings pane names itself.
- */
-export const SettingsTitleMark = React.createContext<React.ReactNode>(null);
-
 export function SettingsPanel({
   className,
   xstyle,
@@ -70,20 +63,12 @@ export function SettingsHeader({
   actions?: React.ReactNode;
 }) {
   const inSheet = React.useContext(SettingsInSheet);
-  const mark = React.useContext(SettingsTitleMark);
   // In the sheet a header with only its title would be an empty gap.
   if (inSheet && !description && !actions) return null;
   return (
     <header {...props} {...sx(styles.header, className, style)}>
       <div {...stylex.props(styles.shrinkable)}>
-        {!inSheet && (
-          <h1
-            {...stylex.props(styles.pageTitle, mark != null && styles.marked)}
-          >
-            {mark}
-            {title}
-          </h1>
-        )}
+        {!inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>}
         {description && (
           <p
             {...sx(
@@ -567,7 +552,6 @@ const styles = stylex.create({
     letterSpacing: tracking.title,
     color: color.fg,
   },
-  marked: { display: "flex", alignItems: "center", gap: space.s12 },
   // 400, like every supporting line: base.css runs the app at 500.
   headerDescription: {
     margin: space.s0,
