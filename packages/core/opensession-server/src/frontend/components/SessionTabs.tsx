@@ -39,6 +39,7 @@ import {
 } from "./icons";
 import { ArchivedSessionItems } from "./ArchivedSessionItems";
 import { DeleteSessionDialog } from "./DeleteSessionDialog";
+import { useAncestorFlag } from "../hooks/useAncestorFlag";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { UserAvatar } from "./UserAvatar";
 import {
@@ -452,10 +453,19 @@ export function SessionTabs({
   // One tab of either kind → no strip. The pane header already names a lone
   // Chat, Review or other view, and carries the + that the hidden strip would
   // have owned. A session plus Review remains a real two-way choice.
-  if (
-    !shouldShowTabStrip(tabs.length + viewTabs.length, inSplit, false, attached)
-  )
-    return null;
+  const [stripEl, setStripEl] = useState<HTMLDivElement | null>(null);
+  const shown = shouldShowTabStrip(
+    tabs.length + viewTabs.length,
+    inSplit,
+    false,
+    attached,
+  );
+  // The strip under the top bar flags the app and its pane, so the top bar's
+  // divider and the phone header's scroll edge can stand down for it.
+  const docked = shown && !attached;
+  useAncestorFlag(stripEl, ".app", "data-session-tabs", docked);
+  useAncestorFlag(stripEl, ".detail-pane", "data-session-tabs", docked);
+  if (!shown) return null;
 
   function closeEmptySession(
     button: HTMLButtonElement,
@@ -594,14 +604,11 @@ export function SessionTabs({
 
   return (
     <div
-      // `session-tabs`: the top bar and the phone header stand down for the
-      // strip under them. The attached strip is beside the bar, not under it.
-      className={`${attached ? "" : "session-tabs "}${
-        stylex.props(
-          tabStripMarker,
-          attached ? t.stripAttached : [t.strip, !inSplit && t.stripClimb],
-        ).className ?? ""
-      }`}
+      ref={setStripEl}
+      {...stylex.props(
+        tabStripMarker,
+        attached ? t.stripAttached : [t.strip, !inSplit && t.stripClimb],
+      )}
       role="tablist"
       // What the drag hit tests look for (TAB_STRIP_SELECTOR).
       data-tab-strip=""
