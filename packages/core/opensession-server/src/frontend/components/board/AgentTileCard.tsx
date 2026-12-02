@@ -222,7 +222,7 @@ function MediaStrip({
     <div
       {...stylex.props(
         styles.strip,
-        single ? styles.strip1 : stripColumns[items.length as 2 | 3 | 4],
+        single ? styles.strip1 : stripColumns[stripKey(items.length)],
       )}
     >
       {items.map((item, i) => (
@@ -294,6 +294,11 @@ function PrLine({ pr }: { pr: TilePr }) {
       {status && <span {...stylex.props(status.tone)}>{status.label}</span>}
     </p>
   );
+}
+
+/** Columns for a strip of two or more; tileMedia caps it at four. */
+function stripKey(count: number): 2 | 3 | 4 {
+  return count <= 2 ? 2 : count === 3 ? 3 : 4;
 }
 
 const stripColumns = stylex.create({

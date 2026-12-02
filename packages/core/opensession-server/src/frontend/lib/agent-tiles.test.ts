@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { z } from "zod";
 import {
   agentTile,
   byUrgency,
+  type AgentTile,
   clip,
   columnCount,
   dealColumns,
@@ -38,8 +40,17 @@ const item: DeskBoardItem = {
   lastActivity: "2026-12-02T08:00:00Z",
 };
 
-const summarize = (e: TranscriptEntry) =>
-  `Ran ${(e.toolInput as { command?: string })?.command ?? e.toolName}`;
+const commandInput = z.object({ command: z.string() });
+const summarize = (e: TranscriptEntry) => {
+  const input = commandInput.safeParse(e.toolInput);
+  return `Ran ${input.success ? input.data.command : e.toolName}`;
+};
+
+/** A session with only the fields a test sets. */
+function sessionWith(fields: Partial<UnifiedSession>): UnifiedSession {
+  // SAFETY: agentTile reads only the optional fields each test sets.
+  return fields as UnifiedSession;
+}
 
 describe("outcomeLines", () => {
   test("the first sentence is the headline, the next one the detail", () => {
@@ -119,8 +130,9 @@ describe("stepLabel", () => {
 
 describe("byUrgency", () => {
   test("questions lead, the rest keep their order", () => {
-    const t = (kind: string, id: string) => ({
-      tile: { kind, id } as never,
+    const t = (kind: AgentTile["kind"], id: string) => ({
+      // SAFETY: byUrgency reads only the tile's kind.
+      tile: { kind, id } as AgentTile,
       id,
     });
     expect(
@@ -211,7 +223,7 @@ describe("agentTile", () => {
     const tile = agentTile({
       item,
       bucket: "running",
-      session: { runStartedAt: "2026-12-02T07:58:00Z" } as UnifiedSession,
+      session: sessionWith({ runStartedAt: "2026-12-02T07:58:00Z" }),
       thread: {
         first: entry("user", "Map the Alps"),
         hidden: 0,
@@ -240,7 +252,7 @@ describe("agentTile", () => {
     const tile = agentTile({
       item: { ...item, pr: { number: 12, state: "OPEN" } },
       bucket: "review",
-      session: { prAdditions: 40, prDeletions: 2 } as UnifiedSession,
+      session: sessionWith({ prAdditions: 40, prDeletions: 2 }),
       thread: {
         first: entry("user", "Index them"),
         hidden: 0,
@@ -285,9 +297,9 @@ describe("agentTile", () => {
     const tile = agentTile({
       item,
       bucket: "review",
-      session: {
+      session: sessionWith({
         lastRunError: { message: "Usage limit reached", at: "" },
-      } as UnifiedSession,
+      }),
       summarize,
     });
     expect(tile).toMatchObject({

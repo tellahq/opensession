@@ -167,22 +167,27 @@ function sentences(paragraph: string): string[] {
  * first sentence of its last message, then the next one. Replies here lead
  * with the outcome, so the first sentence is the result, not a preamble.
  */
-export function outcomeLines(markdown: string): {
+export interface OutcomeLines {
   headline: string;
   detail?: string;
-} {
+}
+
+export function outcomeLines(markdown: string): OutcomeLines {
   const paragraphs = plainProse(markdown);
   const first = paragraphs[0];
-  if (!first) return { headline: "" };
+  if (!first) return { headline: "" } satisfies OutcomeLines;
   const [lead = first, next] = sentences(first);
   const detail = next ?? paragraphs[1];
   const headline = clip(
     lead.replace(/^[^\p{L}\p{N}"'(]+/u, "").replace(/:$/, "."),
     HEADLINE_MAX,
   );
-  return detail
-    ? { headline, detail: clip(sentences(detail)[0] ?? detail, DETAIL_MAX) }
-    : { headline };
+  return {
+    headline,
+    detail: detail
+      ? clip(sentences(detail)[0] ?? detail, DETAIL_MAX)
+      : undefined,
+  };
 }
 
 /**
@@ -313,10 +318,9 @@ function prOf(
     number,
     url: item.pr?.url ?? session?.prUrl,
     state: item.pr?.state ?? session?.prState,
-    ...(session?.prAdditions !== undefined
-      ? { additions: session.prAdditions, deletions: session.prDeletions }
-      : {}),
-    ...(item.pr?.checks ? { checks: item.pr.checks } : {}),
+    additions: session?.prAdditions,
+    deletions: session?.prDeletions,
+    checks: item.pr?.checks,
   };
 }
 
@@ -342,9 +346,9 @@ export function agentTile({
   const base: TileBase = {
     id: item.sessionId,
     title: item.title,
-    ...(item.repo ? { repo: item.repo } : {}),
+    repo: item.repo,
     at: item.lastActivity,
-    ...(lastAsk ? { ask: oneLine(lastAsk.content) } : {}),
+    ask: lastAsk ? oneLine(lastAsk.content) : undefined,
   };
   const answer = lastOf(entries, "assistant");
 
@@ -360,7 +364,7 @@ export function agentTile({
           question.kind !== "human" &&
           !!question.questionId &&
           (question.options?.length ?? 0) > 0,
-        ...(question.questionId ? { questionId: question.questionId } : {}),
+        questionId: question.questionId,
       };
     // Blocked with no card: the agent's last words are the question.
     return {
@@ -380,10 +384,10 @@ export function agentTile({
     return {
       ...base,
       kind: "working",
-      ...(thread?.plan?.length ? { plan: thread.plan } : {}),
-      ...(now ? { now } : {}),
-      ...(work ? { work } : {}),
-      ...(session?.runStartedAt ? { since: session.runStartedAt } : {}),
+      plan: thread?.plan?.length ? thread.plan : undefined,
+      now,
+      work: work || undefined,
+      since: session?.runStartedAt,
     };
   }
 
@@ -397,9 +401,8 @@ export function agentTile({
       ...base,
       kind: "ask",
       question: asked,
-      ...(lines.headline && lines.headline !== asked
-        ? { context: lines.headline }
-        : {}),
+      context:
+        lines.headline && lines.headline !== asked ? lines.headline : undefined,
       options: [],
       answerable: false,
       prose: true,
@@ -409,9 +412,9 @@ export function agentTile({
     ...base,
     kind: "result",
     headline: lines.headline || item.title,
-    ...(lines.detail ? { detail: lines.detail } : {}),
+    detail: lines.detail,
     media: tileMedia(session, thread?.shown ?? answer),
-    ...(pr ? { pr } : {}),
+    pr,
   };
 }
 
