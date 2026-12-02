@@ -40,7 +40,7 @@ touches an in-process tool:
 
 | Server | Tools | Runs | Condition |
 | --- | --- | --- | --- |
-| [`opensession-sessions`](#opensession-sessions) | 25 | interactive, Slack loop, automation | Automation runs get it ONLY with the human-set `selfImprove` flag, and then in the `automationSelf` build below. A person's own turn in an automation-owned session gets the full build (`isAdmin` + `humanResume`). |
+| [`opensession-sessions`](#opensession-sessions) | 26 | interactive, Slack loop, automation | Automation runs get it ONLY with the human-set `selfImprove` flag, and then in the `automationSelf` build below. A person's own turn in an automation-owned session gets the full build (`isAdmin` + `humanResume`). |
 | [`opensession-admin`](#opensession-admin) | 15 | interactive, Slack loop | – |
 | [`opensession-runners`](#opensession-runners) | 5 | interactive | Only on an Owner's or Admin's turn (roles.ts): a Runner is a trusted machine. |
 | [`opensession-goals`](#opensession-goals) | 8 | interactive | – |
@@ -52,17 +52,17 @@ touches an in-process tool:
 | [`opensession-repos`](#opensession-repos) | 7 | interactive | Needs a session id. |
 | [`opensession-memory`](#opensession-memory) | 6 | interactive, automation | Needs a session id. |
 | [`opensession-web`](#opensession-web) | 4 | interactive, goal wake, automation | Needs a session id. Automations get it only when their MCP allowlist names it. |
-| [`opensession-portals`](#opensession-portals) | 9 | interactive | Needs a session id. |
+| [`opensession-portals`](#opensession-portals) | 9 | interactive | Needs a session id. Not in an Ask session: it runs commands in the checkout. |
 | [`opensession-desktop`](#opensession-desktop) | 8 | interactive | Needs a sandboxed session. |
 | [`opensession-walkthrough`](#opensession-walkthrough) | 2 | interactive | Needs a session id. |
 | [`opensession-slack`](#opensession-slack) | 1 | interactive | Needs a session id. |
-| [`opensession-scripts`](#opensession-scripts) | 3 | interactive | Needs a session id. |
+| [`opensession-scripts`](#opensession-scripts) | 3 | interactive | Needs a session id. Not in an Ask session: it runs commands in the checkout. |
 | [`opensession-gpu`](#opensession-gpu) | 4 | interactive | Needs a session id. |
 | [`opensession-local-files`](#opensession-local-files) | 1 | interactive | Needs a session id. |
 | [`opensession-local-folders`](#opensession-local-folders) | 10 | interactive | Needs a session id. |
 | [`opensession-plain-discussion`](#opensession-plain-discussion) | 3 | interactive | Only a session that answers a Plain discussion (plainDiscussionId): an Ask Sidekick session carries this server alone instead of the interactive set; an auto-triage session that reports into a discussion carries it beside the automation-bar set on its later turns. |
 | [`opensession-ask`](#opensession-ask) | 1 | interactive, Slack loop | Needs a session id. |
-| [`opensession-workflows`](#opensession-workflows) | 8 | interactive, automation | Automation runs get it ONLY with the human-set `workflows` flag. |
+| [`opensession-workflows`](#opensession-workflows) | 8 | interactive, automation | Automation runs get it ONLY with the human-set `workflows` flag. Not in an interactive Ask session: merge() lands write agents on its checkout. |
 | [`opensession-assets`](#opensession-assets) | 4 | interactive | Needs a session id. Works in read-only Ask mode — assets land outside the checkout. |
 | [`opensession-charts`](#opensession-charts) | 1 | interactive, automation | Needs a session id. Held to the automation bar: its only write is offloaded chart data into the calling session's own assets. |
 | [`opensession-html`](#opensession-html) | 2 | interactive | Needs a session id and Chrome on the host for previews and measuring. Interactive-only: its browser loads remote resources, through a proxy that reaches only public addresses. |
@@ -82,7 +82,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-41 servers, 208 tools.
+41 servers, 209 tools.
 
 ## opensession-sessions
 
@@ -178,6 +178,12 @@ Migrate an existing session onto the Pi engine by flipping its model to a pi/* i
 
 Delegate a self-contained task to a child session and return IMMEDIATELY with {taskId, url} — the lightweight alternative to create_session + send_to_session choreography when you just want work done and a handle to poll. The child is created through the same code path as create_session (it shares this session's worktree in code mode when repos match, inherits your user, is linked as a child, and is told to report back here); poll it with task_status and stop it with cancel_task. Mode defaults to 'code' (pass a branch, or isolatedWorktree true for a generated one, unless the child can share this session's code worktree); use 'ask' for read-only investigation. Loop guard: spawned children may delegate one further level, then spawn_task refuses (depth ≥ 2). This tool ALWAYS creates a child of this session, so it is not the tool for a person's "start a new session" request; that means a top-level session, which is create_session with standalone true wherever create_session is offered. Not available from automation sessions.
 
+### `request_review`
+
+`mcp__opensession-sessions__request_review` · input: `focus` (string), `base` (string), `repo` (string)
+
+Have the team's code reviewer review this session's own change before it ships: the commits on this branch plus edits not committed yet. It is the same reviewer that reviews pull requests (its prompt, the calibration it learned in this repo, and a model from another family than this session's), run as a read-only child on this checkout that reports back here with a verdict and findings by severity. Code sessions only. Use it instead of writing your own review brief for spawn_task. Returns {taskId, url} at once; wait with wait_for kind=session_turn, then address the findings.
+
 ### `task_status`
 
 `mcp__opensession-sessions__task_status` · input: `taskId` (string, required), `transcript_lines` (number)
@@ -246,11 +252,11 @@ Archive or unarchive every session of a workspace (ws-…), including automation
 
 ### Variant · selfImprove automation (isAdmin: false, automationSelf: true)
 
-Built for: automation. 16 tools, without `answer_session_question`, `send_to_session`, `send_file_to_session`, `cancel_session`, `reparent_session`, `create_session`, `migrate_session_engine`, `archive_session`, `archive_workspace`.
+Built for: automation. 17 tools, without `answer_session_question`, `send_to_session`, `send_file_to_session`, `cancel_session`, `reparent_session`, `create_session`, `migrate_session_engine`, `archive_session`, `archive_workspace`.
 
 ### Variant · wake of a person's wait in an automation-owned session (isAdmin: false, waitContinuation: true)
 
-Built for: automation. 7 tools, without `answer_session_question`, `send_to_session`, `send_file_to_session`, `cancel_session`, `reparent_session`, `create_session`, `migrate_session_engine`, `spawn_task`, `cancel_task`, `get_session_reviewer`, `set_session_reviewer`, `remove_session_reviewer`, `accept_session_review`, `list_collaborators`, `add_collaborator`, `remove_collaborator`, `archive_session`, `archive_workspace`.
+Built for: automation. 7 tools, without `answer_session_question`, `send_to_session`, `send_file_to_session`, `cancel_session`, `reparent_session`, `create_session`, `migrate_session_engine`, `spawn_task`, `request_review`, `cancel_task`, `get_session_reviewer`, `set_session_reviewer`, `remove_session_reviewer`, `accept_session_review`, `list_collaborators`, `add_collaborator`, `remove_collaborator`, `archive_session`, `archive_workspace`.
 
 ## opensession-admin
 
@@ -779,7 +785,7 @@ Supervised HTTP/WebSocket services for this session's workspace.
 - **Source** `packages/core/opensession-server/src/server/portals-mcp.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
-- **Condition** Needs a session id.
+- **Condition** Needs a session id. Not in an Ask session: it runs commands in the checkout.
 
 ### `start_simulator_portal`
 
@@ -935,7 +941,7 @@ Supervised script runs (migrations, backfills, long jobs) that survive restarts 
 - **Source** `packages/core/opensession-server/src/server/scripts-mcp.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
-- **Condition** Needs a session id.
+- **Condition** Needs a session id. Not in an Ask session: it runs commands in the checkout.
 
 ### `start_script`
 
@@ -1121,7 +1127,7 @@ Deterministic agent fan-out from a model-authored script.
 - **Source** `packages/core/opensession-server/src/agents/slack/workflow-tools.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`, `packages/core/opensession-server/src/server/automations.ts`
 - **Runs** interactive, automation
-- **Condition** Automation runs get it ONLY with the human-set `workflows` flag.
+- **Condition** Automation runs get it ONLY with the human-set `workflows` flag. Not in an interactive Ask session: merge() lands write agents on its checkout.
 - **Note** An automation's build passes its own mcpAllowlist + AUTOMATION_DENIED_TOOLS, so a script's mcp.* calls cannot widen the run's least-privilege surface. Same tools either way.
 
 ### `workflow_capabilities`

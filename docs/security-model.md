@@ -453,6 +453,22 @@ files are written `0600` in a `0700` directory under the state dir. Anyone who
 can view the session can read the run's output tail and stop it; automation
 identities cannot stop runs over HTTP.
 
+## Ask sessions
+
+Ask mode is read-only. The runner gives an Ask session the read tools and a
+bash screened through the read-only allowlist (`ASK_BASH_PERMISSIONS`), with
+no edit or write tool. In-process MCP servers do not pass through the
+session's `mcpServers` allowlist, so `interactiveMcpServers` also leaves out
+the three that would change the checkout anyway (`ASK_WITHHELD_SERVERS`):
+`opensession-scripts` and `opensession-portals`, which run commands in it, and
+`opensession-workflows`, whose `merge()` lands write agents' branches on it.
+This matters most for an Ask child of a Code session, which shares the
+parent's checkout so it can review uncommitted work (`request_review`).
+An Ask session can still delegate: a Code session it starts with
+`create_session` in a workspace that has a checkout works in that checkout,
+like any session in the workspace (`spawn_task` gives it a checkout of its
+own). That is a visible new session, not a write by the Ask session itself.
+
 ## Local file requests
 
 The interactive-only `opensession-local-files` server lets an agent ask the

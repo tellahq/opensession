@@ -198,6 +198,67 @@ Your checkout is pinned to the PR's HEAD and both refs are fetched. Run
 }
 
 /**
+ * The PR reviewer, pointed at a session's own change instead of a pull
+ * request: same owner-editable base prompt, author sweep and learned
+ * calibration, so one reviewer improves for both. The reviewer shares the
+ * requesting session's checkout, which may keep changing while it reads, and
+ * reports back to that session in a fixed shape.
+ */
+export function buildChangeReviewPrompt(opts: {
+  base: string;
+  /** Ref the change is measured from, e.g. `origin/main`. */
+  baseRef: string;
+  /** What the requesting session wants looked at especially. */
+  focus?: string;
+  /** The checkout under review: the reviewer stops if it stands elsewhere. */
+  checkoutDir?: string;
+  /** In a checkout other sessions share, the files this change touched. */
+  paths?: string[];
+  authorFamily?: string | null;
+  learnedRules?: string;
+}): string {
+  const focus = (opts.focus || "").trim();
+  const paths = opts.paths?.length
+    ? ` -- ${opts.paths.map((p) => `'${p.replaceAll("'", "'\\''")}'`).join(" ")}`
+    : "";
+  const localBase = opts.baseRef.startsWith("origin/")
+    ? opts.baseRef.slice("origin/".length)
+    : "";
+  return [
+    opts.base.trim(),
+    PLAIN_REVIEW_INSTRUCTION,
+    `## On-request review
+
+The session working in this checkout asked for a review of its change before it ships. Where the instructions above mention a pull request, read them as this change.
+
+This checkout belongs to that session, and it may keep working while you read. Read only: do not edit, stage, commit, push, stash, reset or check out anything. \`git diff\`, \`git show\`, \`git log\` and \`git status\` are fine.${opts.checkoutDir ? `\n\nThe change is in \`${opts.checkoutDir}\`. If your working directory is anywhere else, review nothing and report that you could not reach the checkout.` : ""}`,
+    focus
+      ? `The requesting session asked you to look especially at:\n"""\n${focus.slice(0, 2000)}\n"""\nCover that within the same bar; it does not narrow the rest of the review.`
+      : "",
+    authorChecklist(opts.authorFamily),
+    opts.learnedRules || "",
+    `## The change
+
+Review these together as one change:
+- \`git diff --find-renames ${opts.baseRef}...HEAD${paths}\`: commits on this branch.
+- \`git diff HEAD${paths}\`: edits not committed yet.
+- \`git status --short${paths}\`: new files, which you read in full.
+${localBase ? `\nIf \`${opts.baseRef}\` is not a known ref (a repository without a remote), use \`${localBase}\` instead.\n` : ""}${paths ? "\nOther sessions edit this checkout too. The change under review is only the files listed in those commands, which this session wrote; leave everything else out of the verdict.\n" : ""}
+If all three are empty, say there is nothing to review and stop.`,
+    `## Your report
+
+Where the instructions above say the system posts your review, you deliver it yourself: your report back to the session that asked is the review, in this shape and nothing else.
+
+**Verdict:** approve, comment, or request changes · quality N/5
+
+One line on whether it is safe to ship. Then each finding, most severe first, as a bullet that starts with its severity and location, like \`- **P1** src/upload.ts:42 Title.\`, followed by the failure scenario, its consequence, and the smallest fix.
+Severity is P0 (blocker, data loss, broken build), P1 (important bug), P2 (should fix) or P3 (minor). Quality scores the change as written, 5 meaning nothing to fix. With no findings, say so in one line.`,
+  ]
+    .filter((s) => s !== "")
+    .join("\n\n");
+}
+
+/**
  * Who may direct a fixing agent. The listed feedback is pre-filtered to
  * trusted authors, but the agent may still read the PR itself, and on a public
  * repository anyone can comment there.

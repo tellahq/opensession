@@ -41,6 +41,7 @@ import {
   IconMessage,
   IconHeadphones,
   IconPeople,
+  IconRobot,
   IconUndo,
 } from "../icons";
 import { ListRow } from "../../ui/list-row";
@@ -93,6 +94,12 @@ const lead = stylex.create({
     borderRadius: radius.avatar,
     ["cornerShape"]: corner.squircle,
   },
+  // A bot (the agent's GitHub App) wears the app's robot in a neutral tile
+  // in a face's place, not the app's logo, which reads as a stranger.
+  bot: {
+    backgroundColor: color.rowChip,
+    color: color.dim,
+  },
 });
 
 const badgeTone = stylex.create({
@@ -120,13 +127,19 @@ function RowLead({ thread }: { thread: NotificationThread }) {
     <span className={INBOX_LEAD} aria-hidden="true">
       {person ? (
         <>
-          <UserAvatar
-            name={person.name}
-            login={person.login}
-            size={32}
-            edge={false}
-            xstyle={inboxAvatarCut}
-          />
+          {person.bot ? (
+            <span {...stylex.props(lead.tile, lead.bot, inboxAvatarCut)}>
+              <IconRobot size={20} />
+            </span>
+          ) : (
+            <UserAvatar
+              name={person.name}
+              login={person.login}
+              size={32}
+              edge={false}
+              xstyle={inboxAvatarCut}
+            />
+          )}
           <span {...stylex.props(lead.badge, badgeTone[tone])}>
             <Icon size={12} dense />
           </span>

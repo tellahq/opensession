@@ -66,6 +66,7 @@ import { absoluteLink, copyToClipboard } from "../lib/share-link";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
 import { MediaButton } from "../ui/media-button";
+import { StageVideo } from "./media/StageVideo";
 import { Menu, MENU_ICON } from "../ui/menu";
 import { ResponsiveDialog } from "../ui/sheet";
 import { Dot } from "../ui/status";
@@ -750,7 +751,16 @@ export function AssetPreview({
           </MediaButton>
         </div>
       ) : kind === "video" ? (
-        <video src={rawUrl} controls {...stylex.props(styles.k761)} />
+        // The player takes its own clicks; only the stage around it is
+        // backdrop.
+        <div
+          {...stylex.props(styles.imageStage)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onBackdropClick?.();
+          }}
+        >
+          <StageVideo key={rawUrl} src={rawUrl} name={file.path} corners="lg" />
+        </div>
       ) : kind === "audio" ? (
         <div {...stylex.props(styles.k763)}>
           <audio src={rawUrl} controls {...stylex.props(styles.k764)} />
@@ -1259,11 +1269,6 @@ const styles = stylex.create({
     maxHeight: assetView.imageMaxHeight,
     maxWidth: assetView.imageMaxWidth,
     objectFit: "contain",
-  },
-  k761: {
-    display: "block",
-    height: "100%",
-    width: "100%",
   },
   k763: {
     padding: space.s16,

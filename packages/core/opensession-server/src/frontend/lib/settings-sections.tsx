@@ -41,7 +41,9 @@ export type ToolSectionKey = "automations" | "goals" | "security";
 /** Listed in nav order (SECTIONS below). */
 export type SettingsSectionKey =
   | "myAccounts"
+  | "accounts"
   | "keychain"
+  | "workspaceConnections"
   | "preferences"
   | "appearance"
   | "notifications"
@@ -116,22 +118,22 @@ interface SettingsSection {
 
 export const SECTIONS: SettingsSection[] = [
   {
+    key: "preferences",
+    label: "Preferences",
+    scope: "personal",
+    icon: <IconSliders />,
+    tone: "indigo",
+  },
+  {
     key: "myAccounts",
     label: "Account",
     scope: "personal",
     icon: <IconUser />,
     tone: "sky",
   },
-  {
-    key: "keychain",
-    label: "Keychain",
-    scope: "personal",
-    page: "myAccounts",
-    icon: <IconKey />,
-    tone: "orange",
-  },
-  // Yours first (the accounts sessions use as you), then the workspace's
-  // apps and servers: one page for every sign-in (YourAccounts.tsx).
+  // Connections: every way a session reaches something outside, in three
+  // parts. Yours first (the accounts sessions use as you, then the logins
+  // and keys they may borrow from you), then what the whole workspace shares.
   {
     key: "connections",
     label: "Connections",
@@ -140,11 +142,29 @@ export const SECTIONS: SettingsSection[] = [
     tone: "teal",
   },
   {
-    key: "preferences",
-    label: "Preferences",
+    key: "accounts",
+    label: "Your accounts",
     scope: "personal",
-    icon: <IconSliders />,
-    tone: "indigo",
+    page: "connections",
+    icon: <IconUser />,
+    tone: "sky",
+  },
+  {
+    key: "keychain",
+    label: "Keychain",
+    scope: "personal",
+    page: "connections",
+    icon: <IconKey />,
+    tone: "orange",
+  },
+  {
+    key: "workspaceConnections",
+    label: "Workspace apps and servers",
+    scope: "personal",
+    page: "connections",
+    adminOnly: true,
+    icon: <IconHome />,
+    tone: "gray",
   },
   {
     key: "appearance",
@@ -196,7 +216,6 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     icon: <IconProviders />,
     tone: "pink",
-    adminOnly: true,
   },
   {
     key: "library",
@@ -318,7 +337,11 @@ export const SECTIONS: SettingsSection[] = [
 ];
 
 /** Pages that only hold parts, with no panel of their own. */
-const PART_ONLY_PAGES = new Set<SettingsSectionKey>(["machines", "server"]);
+const PART_ONLY_PAGES = new Set<SettingsSectionKey>([
+  "machines",
+  "server",
+  "connections",
+]);
 
 /** The page a section shows on: its own, or the one it is a part of. */
 export function pageOf(key: SettingsSectionKey): SettingsSectionKey {

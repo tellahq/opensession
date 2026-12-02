@@ -318,7 +318,8 @@ function SectionPanel({
       {section === "providers" && <ProvidersPanel />}
       {section === "sandboxes" && <SandboxesPanel />}
       {section === "runners" && <RunnersPanel />}
-      {section === "connections" && <Connections yours={<YourAccounts />} />}
+      {section === "accounts" && <YourAccounts />}
+      {section === "workspaceConnections" && <Connections />}
       {section === "myAccounts" && <MyAccountsPanel />}
       {section === "keychain" && <KeychainPanel />}
       {section === "memory" && <MemoryPanel />}
@@ -442,7 +443,9 @@ export function Settings({
       (manages || !entry.adminOnly),
   ).map((entry) => ({
     ...entry,
-    parts: SECTIONS.filter((part) => part.page === entry.key),
+    parts: SECTIONS.filter(
+      (part) => part.page === entry.key && (manages || !part.adminOnly),
+    ),
   }));
 
   const [query, setQuery] = useState("");
@@ -521,9 +524,9 @@ export function Settings({
       />
     );
 
-  // A bare /settings lands on Account, the first personal section, on desktop.
+  // A bare /settings lands on Preferences, the first personal section, on desktop.
   // Keep the section out of the URL so phones can stay at the nav root.
-  const active = section ?? "myAccounts";
+  const active = section ?? "preferences";
   const activePage = pageOf(active);
   // One sidebar: Personal, Organization, Server. Repositories is one row; each
   // repository's own page opens from its list.
@@ -861,7 +864,15 @@ const styles = stylex.create({
   clear: { position: "absolute", top: "50%", translate: "0 -50%" },
   clearSheet: { right: space.s0 },
   clearGlass: { right: space.s4 },
-  navLabel: { minWidth: 0, flex: "1 1 0%", lineHeight: leading.body },
+  // Caps centred on the tile whatever the font's own ascent (it differs
+  // between Mac and other systems). No optical lift: half a pixel up already
+  // read high beside the tile on a Mac.
+  navLabel: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    lineHeight: leading.body,
+    textBox: "trim-both cap alphabetic",
+  },
   navHint: {
     display: "block",
     overflow: "hidden",

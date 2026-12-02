@@ -263,6 +263,7 @@ export function sendSessionMessage(
       transcriptAfterEntryId,
       transcriptAfterSeq,
       images: images.length ? images : undefined,
+      files: files.length ? filePayload : undefined,
       pastedTexts: pastedTexts.length ? pastedTexts : undefined,
       ...(steerNow
         ? { busyMode: "steer" }

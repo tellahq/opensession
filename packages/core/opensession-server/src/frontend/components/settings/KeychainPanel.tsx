@@ -35,18 +35,10 @@ import {
 import { IconTile } from "../BrandTile";
 import { IconKey, IconPeople, IconPlus, IconTrash, IconUser } from "../icons";
 import { UserAvatar } from "../UserAvatar";
-import { InlineAlert } from "../../ui/state";
+import { EmptyState, InlineAlert } from "../../ui/state";
 import { SettingRow } from "./shared";
 import * as stylex from "@stylexjs/stylex";
-import {
-  color,
-  corner,
-  leading,
-  radius,
-  space,
-  text,
-  weight,
-} from "../../ui/tokens.stylex";
+import { color, leading, space, text, weight } from "../../ui/tokens.stylex";
 import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 // ── Keychain: per-person credentials sessions can BORROW with your approval
@@ -368,23 +360,12 @@ export function KeychainPanel() {
       )}
 
       {data.credentials.length === 0 ? (
-        <div {...stylex.props(styles.empty)}>
-          <span {...stylex.props(styles.emptyGlyph)}>
-            <IconKey size={24} />
-          </span>
-          <div {...stylex.props(styles.emptyTitle)}>No credentials yet</div>
-          <p {...stylex.props(styles.emptyCopy)}>
-            Add a test login or an API key that sessions can borrow.
-          </p>
-          <div {...stylex.props(styles.emptyActions)}>
-            <Button size="sm" onClick={() => setAdding("login")}>
-              Add login
-            </Button>
-            <Button size="sm" onClick={() => setAdding("api")}>
-              Add API key
-            </Button>
-          </div>
-        </div>
+        // A card like the other empty lists on Connections, not a hero: the
+        // header's Add already offers both kinds.
+        <EmptyState placement="card">
+          No credentials yet. Add a test login or an API key that sessions can
+          borrow.
+        </EmptyState>
       ) : (
         <>
           {mine.length > 0 && (
@@ -834,50 +815,6 @@ const styles = stylex.create({
     fontSize: text.meta,
     fontWeight: weight.regular,
     color: color.faint,
-  },
-  empty: {
-    marginTop: space.s32,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: space.s12,
-    borderRadius: radius.xxl,
-    paddingInline: space.s24,
-    paddingBlock: space.s48,
-    textAlign: "center",
-    ["cornerShape"]: corner.squircle,
-  },
-  emptyGlyph: {
-    display: "flex",
-    width: space.s48,
-    height: space.s48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.xl,
-    backgroundColor: color.raised,
-    color: color.dim,
-    ["cornerShape"]: corner.squircle,
-  },
-  emptyTitle: {
-    lineHeight: leading.title,
-    fontSize: text.itemTitle,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  emptyCopy: {
-    // Supporting copy: selectable, as base.css makes .text-supporting.
-    WebkitUserSelect: "text",
-    userSelect: "text",
-    margin: 0,
-    maxWidth: settingsSize.emptyMeasure,
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
-  emptyActions: {
-    marginTop: space.s8,
-    display: "flex",
-    gap: space.s8,
   },
   truncateBlock: {
     display: "block",

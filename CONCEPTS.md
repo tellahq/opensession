@@ -172,8 +172,8 @@ A session's mode decides what it can touch:
 
 - **`ask`** — read-only. No worktree of its own; it shares a per-repo checkout
   pinned to the default branch. A shared-checkout repository may use its main
-  clone instead. Cannot write files. Use it for questions, investigation and
-  code reading.
+  clone instead. Cannot write files, start script runs or Portals, or run
+  workflows. Use it for questions, investigation and code reading.
 - **`code`** — write tools in a branch checkout. A new code workspace normally
   gets an isolated worktree; later sessions share it by default, while stacked
   sessions request another. Ordinary sessions use the main clone when the
@@ -201,6 +201,14 @@ until answered, which is what puts it in the "needs input" lane.
 Sessions can spawn other sessions. An orchestrator delegates focused work to workers
 (their own context, possibly a different model), reads their reports and keeps
 the final call. Spawn depth is capped so this cannot run away.
+
+A code session can also ask for a review of its own change before it ships
+(`request_review`). The reviewer is the same one that reviews pull requests:
+its prompt, the calibration it learned in the repository, and a model from
+another family than the author's. It reads the branch's commits and the edits
+not committed yet in the session's checkout, and reports a verdict and findings
+by severity back to the session that asked. It runs read-only, so it cannot
+change the checkout it is reviewing.
 
 ## Where a session runs
 

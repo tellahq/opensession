@@ -102,6 +102,11 @@ const styles = stylex.create({
     "--bubble-2": bubbleTone.magenta2,
     "--bubble-3": bubbleTone.magenta3,
   },
+  amber: {
+    "--bubble-1": bubbleTone.amber1,
+    "--bubble-2": bubbleTone.amber2,
+    "--bubble-3": bubbleTone.amber3,
+  },
   svg: {
     zIndex: 1,
     width: bubbleScale.glyph,
@@ -158,10 +163,11 @@ export type BubbleGlyphId =
   | "channels"
   | "team"
   | "support"
-  | "library";
+  | "library"
+  | "meetings";
 
 interface Art {
-  tone: "lime" | "cyan" | "pink" | "coral" | "magenta";
+  tone: "lime" | "cyan" | "pink" | "coral" | "magenta" | "amber";
   /** The part behind, in the deeper tint. */
   back?: ReactNode;
   /** The main shape, in the pale fill. */
@@ -260,6 +266,31 @@ const ART: Record<BubbleGlyphId, Art> = {
         <rect x="4.2" y="17" width="2.8" height="1.3" rx="0.65" />
         <rect x="10" y="6.2" width="2.8" height="1.3" rx="0.65" />
         <rect x="10" y="17" width="2.8" height="1.3" rx="0.65" />
+      </>
+    ),
+  },
+  // A note with a folded corner, a second sheet tipped behind it.
+  meetings: {
+    tone: "amber",
+    back: (
+      <rect
+        x="9.2"
+        y="2.8"
+        width="11.4"
+        height="14.2"
+        rx="2.2"
+        transform="rotate(10 14.9 9.9)"
+      />
+    ),
+    front: (
+      <path d="M5.6 6.2H14.4A2.2 2.2 0 0 1 16.6 8.4V16.2L12.4 20.4H5.6A2.2 2.2 0 0 1 3.4 18.2V8.4A2.2 2.2 0 0 1 5.6 6.2Z" />
+    ),
+    detail: (
+      <>
+        <rect x="6" y="9.4" width="7.8" height="1.4" rx="0.7" />
+        <rect x="6" y="12.4" width="7.8" height="1.4" rx="0.7" />
+        <rect x="6" y="15.4" width="4.2" height="1.4" rx="0.7" />
+        <path d="M16.6 16.2H13.6A1.2 1.2 0 0 0 12.4 17.4V20.4Z" />
       </>
     ),
   },

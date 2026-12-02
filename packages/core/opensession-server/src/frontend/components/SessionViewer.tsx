@@ -706,7 +706,7 @@ export function SessionViewer({
   const { reviewResult } = viewState.presentation;
   const { panelOpen, setPanelOpen } = viewState.panel;
   const { desktopPanelPage, setDesktopPanelPage } = viewState.panel;
-  const { panelStyle, panelResizeHandle } = viewState.panel;
+  const { panelStyle, panelResizeStart } = viewState.panel;
   const { activePanelOpen, setActivePanelOpen } = viewState.panel;
   const { openActivePanel } = viewState.panel;
   const { panelPage, setPanelPage } = viewState.panel;
@@ -1879,7 +1879,7 @@ export function SessionViewer({
             onOpenChange: setActivePanelOpen,
             portalTarget: rightPanelEl,
             style: panelStyle,
-            resizeHandle: panelResizeHandle,
+            onResizeStart: panelResizeStart,
             hasWorkspace,
             page: desktopPanelPage,
             onPageChange: setDesktopPanelPage,

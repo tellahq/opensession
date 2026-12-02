@@ -110,3 +110,43 @@ export function toggleSearchToken(query: string, token: string): string {
   const rest = all.filter((t) => t.toLowerCase() !== key);
   return (rest.length === all.length ? [...rest, token] : rest).join(" ");
 }
+
+const FROM_PERSON = /^from:<@([UW][A-Z0-9]+)>$/i;
+
+/** The person a query keeps to with Slack's `from:<@id>`, if any. */
+export function searchFromOf(query: string): string | undefined {
+  for (const t of tokens(query)) {
+    const id = FROM_PERSON.exec(t)?.[1];
+    if (id) return id.toUpperCase();
+  }
+  return undefined;
+}
+
+/** The query kept to this person's messages, or to anyone's (null). */
+export function withSearchFrom(query: string, userId: string | null): string {
+  const rest = tokens(query).filter((t) => !FROM_PERSON.test(t));
+  return (userId ? [...rest, `from:<@${userId}>`] : rest).join(" ");
+}
+
+const IN_TOKEN = /^in:/i;
+const IN_CHANNEL = /^in:<#([CG][A-Z0-9]+)(?:\|[^>]*)?>$/i;
+const IN_NAME = /^in:#(\S+)$/i;
+
+/** The channel a query keeps to, by Slack's `in:<#id>` or `in:#name`. */
+export function searchInOf(
+  query: string,
+): { id: string } | { name: string } | undefined {
+  for (const t of tokens(query)) {
+    const id = IN_CHANNEL.exec(t)?.[1];
+    if (id) return { id: id.toUpperCase() };
+    const name = IN_NAME.exec(t)?.[1];
+    if (name) return { name: name.toLowerCase() };
+  }
+  return undefined;
+}
+
+/** The query kept to this channel, or to every conversation (null). */
+export function withSearchIn(query: string, channelId: string | null): string {
+  const rest = tokens(query).filter((t) => !IN_TOKEN.test(t));
+  return (channelId ? [...rest, `in:<#${channelId}>`] : rest).join(" ");
+}

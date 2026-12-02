@@ -34,6 +34,8 @@ export interface PendingPrompt {
 
 export interface OptimisticPendingPrompt extends PendingPrompt {
   images?: string[];
+  /** Staged file refs, so a queued row can preview what rides with it. */
+  files?: unknown[];
   pastedTexts?: string[];
   busyMode?: "queue" | "steer";
 }
@@ -88,6 +90,7 @@ export function optimisticOutboxFallbacks(
       };
       if (item.busyMode === "steer") prompt.busyMode = "steer";
       if (item.images?.length) prompt.images = item.images;
+      if (item.files?.length) prompt.files = item.files;
       if (item.pastedTexts?.length) prompt.pastedTexts = item.pastedTexts;
       return prompt;
     });

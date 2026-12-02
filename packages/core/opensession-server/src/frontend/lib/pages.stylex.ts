@@ -109,8 +109,10 @@ export const catchUpScale = stylex.defineConsts({
   deckColumn: "640px",
 });
 
-/** Needs you: how tall one session's latest exchange stands before its card
- *  scrolls, so a long answer never pushes the next session off the page. */
+/** Needs you: how much of a message a thread shows before "Show more".
+ *  The ask that started a session is context, so it gets less room than
+ *  the latest answer, which is what you came to read. */
 export const needsYouScale = stylex.defineConsts({
-  exchangeMax: "min(60dvh, 480px)",
+  askMax: "5lh",
+  answerMax: "10lh",
 });

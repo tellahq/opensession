@@ -62,6 +62,26 @@ export function dedupeTargets(targets: PrTarget[]): PrTarget[] {
 }
 
 /**
+ * The session's last known state of a target's PR, for the target picker.
+ * Branch-keyed targets (linked, discovered) match on repo and branch; the
+ * primary and attached targets carry no branch, so they match the session
+ * PR of their own source.
+ */
+export function targetPrRef<
+  T extends { repo: string; branch: string; source: string },
+>(target: PrTarget, refs: readonly T[] | undefined): T | undefined {
+  if (!refs?.length) return undefined;
+  if (target.branch)
+    return refs.find(
+      (ref) => ref.repo === target.repo && ref.branch === target.branch,
+    );
+  if (target.primary) return refs.find((ref) => ref.source === "primary");
+  return refs.find(
+    (ref) => ref.source === "attached" && ref.repo === target.repo,
+  );
+}
+
+/**
  * The target a focus request names, or undefined when this panel doesn't
  * offer it (yet — the caller should ask again once the list has grown).
  *
