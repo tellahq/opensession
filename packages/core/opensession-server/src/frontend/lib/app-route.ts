@@ -24,6 +24,8 @@ export type Route =
   | { view: "databases"; databaseId?: string; table?: string }
   | { view: "analytics" }
   | { view: "chartmogul" }
+  /** Library's home: a dashboard of what is in it, and the way to all of it. */
+  | { view: "library" }
   | { view: "mcpanalytics" }
   | { view: "meetings"; id?: string }
   /** The company roadmap: the plan, or the ideas behind it, with one
@@ -245,6 +247,7 @@ export function parseRoute(pathname: string): Route {
 
   if (path === "/analytics") return { view: "analytics" };
   if (path === "/chartmogul") return { view: "chartmogul" };
+  if (path === "/library") return { view: "library" };
   if (path === "/mcp-analytics") return { view: "mcpanalytics" };
   const meetingsPage = path.match(/^\/meetings(?:\/([^/]+))?$/);
   if (meetingsPage)
@@ -347,6 +350,8 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/analytics`;
     case "chartmogul":
       return `${BASE_PATH}/chartmogul`;
+    case "library":
+      return `${BASE_PATH}/library`;
     case "mcpanalytics":
       return `${BASE_PATH}/mcp-analytics`;
     case "meetings":

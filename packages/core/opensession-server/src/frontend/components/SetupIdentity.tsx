@@ -2,14 +2,19 @@ import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useState } from "react";
 import {
   fetchInstanceIdentity,
+  removeAgentIcon,
   saveInstanceIdentity,
+  uploadAgentIcon,
   type InstanceIdentityDto,
 } from "../lib/api";
-import { AGENT_NAME, PRODUCT_NAME } from "../lib/brand";
+import { AGENT_NAME, DEFAULT_AGENT_ICON_URL, PRODUCT_NAME } from "../lib/brand";
+import { pngFromImageFile } from "../lib/icon-image";
+import { PictureEditor } from "./settings/PictureEditor";
 import { errorMessage } from "../lib/error-message";
 import { Field, Input } from "../ui/input";
 import {
   SettingRow,
+  SettingRowControl,
   SettingRowDescription,
   SettingRowText,
   SettingRowTitle,
@@ -123,6 +128,24 @@ export function IdentityRows({
     }
   };
 
+  const [pictureBusy, setPictureBusy] = useState(false);
+  const changePicture = async (
+    work: () => Promise<InstanceIdentityDto>,
+    message: string,
+  ) => {
+    if (pictureBusy) return;
+    setPictureBusy(true);
+    try {
+      setIdentity(await work());
+      toast(message, { variant: "success" });
+    } catch (error) {
+      toast(errorMessage(error, "Couldn’t save the agent picture"), {
+        variant: "error",
+      });
+    }
+    setPictureBusy(false);
+  };
+
   if (compact) {
     return (
       <Field label={<span {...stylex.props(styles.label)}>Agent name</span>}>
@@ -155,6 +178,31 @@ export function IdentityRows({
           placeholder="Assistant"
           onSave={(next) => save({ personaName: next })}
         />
+      </SettingRow>
+      <SettingRow className={rowClassName}>
+        <SettingRowText>
+          <SettingRowTitle>Agent picture</SettingRowTitle>
+          <SettingRowDescription>
+            Shown on the agent’s pull requests and reviews.
+          </SettingRowDescription>
+        </SettingRowText>
+        <SettingRowControl>
+          <PictureEditor
+            src={identity?.agentIconUrl || DEFAULT_AGENT_ICON_URL}
+            noun="agent picture"
+            removable={!!identity?.agentIconUrl}
+            busy={pictureBusy || !identity}
+            onPick={(file) =>
+              void changePicture(
+                async () => uploadAgentIcon(await pngFromImageFile(file)),
+                "Agent picture updated.",
+              )
+            }
+            onRemove={() =>
+              void changePicture(removeAgentIcon, "Agent picture removed.")
+            }
+          />
+        </SettingRowControl>
       </SettingRow>
       {showProductName && (
         <SettingRow className={rowClassName}>

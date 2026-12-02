@@ -28,8 +28,11 @@ import { refreshIndexHtml } from "../frontend-build";
 import {
   OrganizationIconError,
   MAX_ORGANIZATION_ICON_BYTES,
+  agentIconRevision,
   organizationIconRevision,
+  removeAgentIcon,
   removeOrganizationIcon,
+  saveAgentIcon,
   saveOrganizationIcon,
 } from "../organization-settings";
 import { testS3AssetStorage } from "../session-assets";
@@ -72,13 +75,45 @@ async function organizationIconBody(req: Request): Promise<Uint8Array> {
   return bytes;
 }
 
-function identityDto() {
+async function identityDto(publicPrefix: string) {
+  const revision = await agentIconRevision();
   return {
     personaName: personaName(),
     productName: productName(),
     productMark: productMark(),
+    // The uploaded picture, or null while the agent wears the bundled icon.
+    agentIconUrl:
+      revision === null ? null : `${publicPrefix}/agent-icon.png?v=${revision}`,
     configPath: configPath(),
   };
+}
+
+/** Store an uploaded picture, answering in the shape its settings page reads. */
+async function iconUpload(
+  req: Request,
+  save: (bytes: Uint8Array) => Promise<void>,
+  dto: () => Promise<unknown>,
+): Promise<Response> {
+  try {
+    await save(await organizationIconBody(req));
+    return Response.json(await dto());
+  } catch (error) {
+    if (error instanceof OrganizationIconBodyTooLarge) {
+      return Response.json(
+        { error: "That image is too large. Icons cap at 4 MB." },
+        { status: 413 },
+      );
+    }
+    return Response.json(
+      {
+        error:
+          error instanceof OrganizationIconError
+            ? error.message
+            : "Couldn’t store that icon",
+      },
+      { status: error instanceof OrganizationIconError ? 400 : 500 },
+    );
+  }
 }
 
 async function generalDto(publicPrefix: string) {
@@ -361,26 +396,9 @@ export async function handleInstanceSettingsRoutes(
   }
 
   if (path === "/api/settings/general/icon" && req.method === "POST") {
-    try {
-      await saveOrganizationIcon(await organizationIconBody(req));
-      return Response.json(await generalDto(publicPrefix));
-    } catch (error) {
-      if (error instanceof OrganizationIconBodyTooLarge) {
-        return Response.json(
-          { error: "That image is too large. Icons cap at 4 MB." },
-          { status: 413 },
-        );
-      }
-      return Response.json(
-        {
-          error:
-            error instanceof OrganizationIconError
-              ? error.message
-              : "Couldn’t store that icon",
-        },
-        { status: error instanceof OrganizationIconError ? 400 : 500 },
-      );
-    }
+    return iconUpload(req, saveOrganizationIcon, () =>
+      generalDto(publicPrefix),
+    );
   }
 
   if (path === "/api/settings/general/icon" && req.method === "DELETE") {
@@ -432,7 +450,22 @@ export async function handleInstanceSettingsRoutes(
   }
 
   if (path === "/api/settings/identity" && req.method === "GET") {
-    return Response.json(identityDto());
+    return Response.json(await identityDto(publicPrefix));
+  }
+
+  // The agent's picture. The index refresh hands open tabs its new revision.
+  if (path === "/api/settings/identity/icon" && req.method === "POST") {
+    const res = await iconUpload(req, saveAgentIcon, () =>
+      identityDto(publicPrefix),
+    );
+    if (res.ok) await refreshIndexHtml("agent picture");
+    return res;
+  }
+
+  if (path === "/api/settings/identity/icon" && req.method === "DELETE") {
+    await removeAgentIcon();
+    await refreshIndexHtml("agent picture");
+    return Response.json(await identityDto(publicPrefix));
   }
 
   if (path === "/api/settings/identity" && req.method === "PUT") {
@@ -460,7 +493,7 @@ export async function handleInstanceSettingsRoutes(
       return Response.json({ error: e?.message || String(e) }, { status: 400 });
     }
     await refreshIndexHtml("identity settings");
-    return Response.json(identityDto());
+    return Response.json(await identityDto(publicPrefix));
   }
 
   return undefined;

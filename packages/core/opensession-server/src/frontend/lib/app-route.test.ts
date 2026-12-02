@@ -70,6 +70,7 @@ describe("routePath", () => {
     { view: "channels", id: "C0123ABCD", meetings: true },
     { view: "meetings" },
     { view: "meetings", id: "a1-b2" },
+    { view: "library" },
     { view: "roadmap" },
     { view: "roadmap", tab: "ideas" },
     { view: "roadmap", id: "ini-0193" },
