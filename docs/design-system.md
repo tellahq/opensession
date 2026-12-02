@@ -338,6 +338,13 @@ and keep the newest wording when a later ruling replaces an older one.
   flickers or clips the content next to it.
 - A row's own action is always shown; hover does not reveal it
   (`hover-reveal`).
+- Something still going in a session (builds, scripts, workers, a
+  repeating loop) is one line on the flap behind the composer
+  (`composerFlap`), not a banner under the header: glyph, title, short
+  status, and its own close or stop. The strip under the header holds only
+  a pinned `/goal`. (2026-12-02)
+- Guard: none in source; check a session with a running loop in the
+  visual check.
 
 ### Popups and overlays
 
