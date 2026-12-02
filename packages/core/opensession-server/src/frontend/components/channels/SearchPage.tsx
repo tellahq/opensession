@@ -61,6 +61,7 @@ import {
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { FileSearchResults } from "./FileSearchResults";
 import { PeopleSearchResults } from "./PeopleSearchResults";
+import { ChannelSearchResults } from "./ChannelSearchResults";
 import { UnderlineTabs } from "../../ui/tabs";
 import { ConversationGlyph } from "./ConversationList";
 
@@ -103,7 +104,9 @@ export function SearchPage({
   const [draft, setDraft] = useState(parts.text);
   const [sort, setSort] = useState<Sort>("score");
   // Slack's Messages and Files tabs over the same words and filters.
-  const [kind, setKind] = useState<"messages" | "files" | "people">("messages");
+  const [kind, setKind] = useState<
+    "messages" | "files" | "channels" | "people"
+  >("messages");
   const [pages, setPages] = useState<SearchResultsPage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -205,7 +208,7 @@ export function SearchPage({
         }}
         xstyle={styles.query}
       />
-      {kind !== "people" && (
+      {kind !== "people" && kind !== "channels" && (
         <Segmented
           label="Sort"
           value={sort}
@@ -253,8 +256,8 @@ export function SearchPage({
           work too, like in:#design or from:@name.
         </EmptyState>
       ) : null}
-      {/* People are found by name alone: no filters there. */}
-      {query && kind !== "people" && (
+      {/* People and channels are found by name: no filters there. */}
+      {query && kind !== "people" && kind !== "channels" && (
         <SearchFilters
           query={query}
           files={kind === "files"}
@@ -273,16 +276,24 @@ export function SearchPage({
           value={kind}
           onValueChange={(value) =>
             setKind(
-              value === "files" || value === "people" ? value : "messages",
+              value === "files" || value === "channels" || value === "people"
+                ? value
+                : "messages",
             )
           }
         >
           <UnderlineTabs.Tab value="messages">Messages</UnderlineTabs.Tab>
           <UnderlineTabs.Tab value="files">Files</UnderlineTabs.Tab>
+          <UnderlineTabs.Tab value="channels">Channels</UnderlineTabs.Tab>
           <UnderlineTabs.Tab value="people">People</UnderlineTabs.Tab>
         </UnderlineTabs.Root>
       )}
-      {!query ? null : kind === "people" ? (
+      {!query ? null : kind === "channels" ? (
+        <ChannelSearchResults
+          words={parts.text}
+          onOpen={(id) => navigate({ view: "channels", id })}
+        />
+      ) : kind === "people" ? (
         <PeopleSearchResults
           words={parts.text}
           onOpen={(id) => navigate({ view: "channels", id })}
