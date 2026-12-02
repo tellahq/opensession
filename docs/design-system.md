@@ -279,10 +279,11 @@ and keep the newest wording when a later ruling replaces an older one.
 - A home that gathers other pages (Library's home, `LibraryHome.tsx`) sits
   in the page column like any list, never stretched across the panel. Its
   figures are the dashboards' `StatTile`s; each source is a `VizCard`
-  whose name with a chevron opens its page, over one-line rows that open
-  the thing. Every line in a card is `text.itemTitle`, the sidebar row
-  size (fg titles, faint qualifiers and times); no tiles repeating the
-  sidebar. (2026-12-02)
+  whose name with a chevron opens its page, over rows that open the thing:
+  the title at `text.itemTitle` (the sidebar row size) over where it is
+  from in faint `text.label` (a pull request's repo and number, a
+  meeting's channel), then who was there (`MeetingFaces`, shared with
+  Meetings) and when. No tiles repeating the sidebar. (2026-12-02)
 - On a phone the app bar's Back steps from an open item to its list
   (`useAppRoute` goBack); the page draws no back button of its own.
   (2026-12-02)
