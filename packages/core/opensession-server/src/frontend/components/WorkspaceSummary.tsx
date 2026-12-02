@@ -224,6 +224,9 @@ interface Props {
   /** Leave out Collaborators, where the page around it already shows the
    *  workspace's people (a thread opened in the coordinator's panel). */
   hideCollaborators?: boolean;
+  /** Leave out the uncommitted-files row, where the diff under the summary
+   *  already lists those files (the side panel's Changes page). */
+  hideUncommitted?: boolean;
   /** Media already visible in the live transcript, before the overview catches up. */
   liveMedia?: WorkspaceMediaItem[];
   /**
@@ -531,6 +534,7 @@ export function WorkspaceSummaryBody({
   close,
   embedded = false,
   hideCollaborators = false,
+  hideUncommitted = false,
   reviewMode = false,
   liveMedia = NO_LIVE_MEDIA,
   prGroupRef,
@@ -647,6 +651,9 @@ export function WorkspaceSummaryBody({
   const deletions = pr ? pr.deletions : (diff?.deletions ?? 0);
   const changedFiles = pr ? pr.changedFiles : (diff?.files ?? 0);
   const dirty = git?.uncommittedFiles ?? 0;
+  // Edits mid-turn are work in progress, not something to act on. The row is
+  // for what a finished turn left behind, and only where no diff shows it.
+  const leftover = dirty > 0 && !running && !hideUncommitted;
   // A shared checkout can have different local and remote commit hashes after
   // a cherry-pick even when their files are identical. Once provenance names
   // the session's commits, that branch diff is a duplicate rather than another
@@ -873,7 +880,7 @@ export function WorkspaceSummaryBody({
    *  belongs to Changes, so it sits in that group under the Changes row rather
    *  than under a heading of its own, which only said "uncommitted" twice. */
   function uncommittedRow() {
-    if (dirty <= 0) return null;
+    if (!leftover) return null;
     return (
       <div {...stylex.props(wsSummary.splitRow)}>
         <WorkspaceSummaryRow
@@ -1293,7 +1300,7 @@ export function WorkspaceSummaryBody({
         )}
 
         {workRow() ??
-          (dirty > 0 && <div {...stylex.props(group)}>{uncommittedRow()}</div>)}
+          (leftover && <div {...stylex.props(group)}>{uncommittedRow()}</div>)}
 
         {/* The live page, right under the work it shows and above the
 				    screenshots and assets: those strips can run to a hundred frames,

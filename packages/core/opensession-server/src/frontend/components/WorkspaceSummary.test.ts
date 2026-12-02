@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 
 const summarySource = await Bun.file(
   new URL("./WorkspaceSummary.tsx", import.meta.url),
@@ -67,6 +68,18 @@ test("uncommitted work opens Changes without using the separate commit action", 
   expect(summarySource).toContain("onClick={openUncommittedChanges}");
   expect(summarySource).toContain("onClick={askCommit}");
   expect(summarySource).toContain('title="View uncommitted changes"');
+});
+
+test("uncommitted files show only once a turn ends, and never in the side panel", () => {
+  expect(summarySource).toContain(
+    "const leftover = dirty > 0 && !running && !hideUncommitted;",
+  );
+  expect(summarySource).toContain("if (!leftover) return null;");
+  const sidePanelSource = readFileSync(
+    new URL("./session-viewer/SessionViewerSidePanel.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(sidePanelSource).toContain("hideUncommitted");
 });
 
 test("reviewers stay hidden until a pull request is connected", () => {
