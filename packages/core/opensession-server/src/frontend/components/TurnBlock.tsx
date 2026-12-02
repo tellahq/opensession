@@ -18,6 +18,12 @@ import {
 } from "./MessageBubble";
 import { SuggestedTaskCard } from "./SuggestedTaskCard";
 import { HtmlRenderFrame } from "./HtmlRenderFrame";
+import { DocPageCard } from "./DeferredPanes";
+import {
+  docsPagesFromResult,
+  mayBeDocsPageTool,
+  type DocsPageReference,
+} from "@tellahq/opensession-protocol/docs-page";
 import {
   htmlRendersFromResult,
   mayBeHtmlRenderTool,
@@ -306,12 +312,16 @@ export const TurnBlock = function TurnBlock({
   // Pages the turn rendered with html_render: the answer itself, so like a
   // suggestion they stay put whether the fold is open or closed.
   const renders = turnHtmlRenders(items, toolResults);
+  // Docs pages the turn created or wrote: the live page, to edit in place.
+  // Like a render, the answer itself, so they stay put with the fold.
+  const docPages = turnDocsPages(items, toolResults);
   // Threads the turn started remain reachable beside the work fold.
   const threads = turnSpawnedThreads(items, toolResults);
 
   const dividesFromBelow =
     !last ||
     renders.length > 0 ||
+    docPages.length > 0 ||
     featured.images.length > 0 ||
     featured.videos.length > 0 ||
     suggested.length > 0 ||
@@ -443,6 +453,15 @@ export const TurnBlock = function TurnBlock({
           ))}
         </div>
       )}
+
+      {docPages.map((page) => (
+        <DocPageCard
+          key={`${page.space}:${page.path}`}
+          space={page.space}
+          path={page.path}
+          version={page.version}
+        />
+      ))}
 
       {/* Explicitly surfaced media survives the work fold, flush with the
           reply column like the text and renders around it. */}
@@ -1116,6 +1135,30 @@ function turnHtmlRenders(
     );
   }
   return out;
+}
+
+/**
+ * The Docs pages a turn created or wrote, once each, in the order it last
+ * wrote them. The reference is in the result, so a call still running
+ * shows nothing yet and a failed one never does.
+ */
+function turnDocsPages(
+  items: TranscriptEntry[],
+  toolResults: Map<string, TranscriptEntry>,
+): DocsPageReference[] {
+  const pages = new Map<string, DocsPageReference>();
+  for (const entry of items) {
+    if (entry.type !== "tool_use" || !entry.toolUseId) continue;
+    if (!mayBeDocsPageTool(entry.toolName || "", entry.toolInput)) continue;
+    const result = toolResults.get(entry.toolUseId);
+    if (!result || result.isError) continue;
+    for (const page of docsPagesFromResult(result.content)) {
+      const key = `${page.space}:${page.path}`;
+      pages.delete(key);
+      pages.set(key, page);
+    }
+  }
+  return [...pages.values()];
 }
 
 /**

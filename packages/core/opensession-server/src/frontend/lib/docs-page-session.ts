@@ -1,5 +1,8 @@
 import { stringAttr, awarenessUser } from "./docs-editor/attrs";
 import { caretInk, DocsCollabProvider, type CollabStatus } from "./docs-collab";
+import { useState } from "react";
+import type { DocsPagePin } from "../../shared/docs/types";
+import type { Route } from "./app-route";
 
 /** Someone else on the page, for the faces in its header. */
 export interface DocsViewer {
@@ -56,7 +59,16 @@ export class DocsPageSession {
   constructor(
     readonly space: string,
     private initialPath: string,
+    private pin?: DocsPagePin,
   ) {}
+
+  /** Open this page as it was written from now on (see DocsPagePin), also
+   *  when it was first opened by its path alone. */
+  pinTo(pin: DocsPagePin) {
+    if (this.pin) return;
+    this.pin = pin;
+    if (this.snapshot.provider) this.snapshot.provider.pin = pin;
+  }
 
   /** The page's path now, which a move changes. */
   get path(): string {
@@ -108,8 +120,13 @@ export class DocsPageSession {
     return !this.detach && !this.listeners.size && !this.closeTimer;
   }
 
+  /** The page this session was opened as, if pinned. */
+  get pinned(): DocsPagePin | undefined {
+    return this.pin;
+  }
+
   private connect(generation: number) {
-    const provider = new DocsCollabProvider(this.space, this.path);
+    const provider = new DocsCollabProvider(this.space, this.path, this.pin);
     const meta = provider.doc.getMap("meta");
     const readMeta = () =>
       this.update({
@@ -182,18 +199,66 @@ function viewersKey(viewers: DocsViewer[]): string {
   return viewers.map((v) => `${v.clientId}:${v.name}:${v.color}`).join("|");
 }
 
+function samePin(a: DocsPagePin, b: DocsPagePin): boolean {
+  return a.path === b.path && a.version === b.version;
+}
+
 /**
  * The live session for a page: the one already showing it (also after it
  * moved there), or a new one that connects once something subscribes.
  */
-export function docsPageSession(space: string, path: string): DocsPageSession {
+export function docsPageSession(
+  space: string,
+  path: string,
+  pin?: DocsPagePin,
+): DocsPageSession {
   for (const session of sessions) {
-    if (!session.closed && session.space === space && session.path === path)
+    if (
+      !session.closed &&
+      session.space === space &&
+      session.path === path &&
+      // A page that is gone stays gone: another page at its path later is
+      // a new session.
+      !session.getSnapshot().gone &&
+      // Pinned to another write: it may be another page that held this
+      // path, so it is shared only once it is known to be this one.
+      !(pin && session.pinned && !samePin(pin, session.pinned))
+    ) {
+      if (pin) session.pinTo(pin);
       return session;
+    }
     // One a render made but never showed holds nothing; let it go.
     if (session.idle) sessions.delete(session);
   }
-  const session = new DocsPageSession(space, path);
+  const session = new DocsPageSession(space, path, pin);
   sessions.add(session);
+  return session;
+}
+
+/**
+ * The session a mounted page shows. It is looked up once per visit (page
+ * and `visit`) and then kept, also once it is gone: a page that was
+ * deleted goes on showing that, instead of a lookup that skips dead
+ * sessions opening it again. A new visit (`visit` is the route of each
+ * navigation) looks again, so a page made later at the same path opens
+ * fresh. A rename replaces the route, and the new lookup finds the same
+ * live session at its new path.
+ */
+export function useDocsPageSession(
+  space: string,
+  path: string,
+  pin?: DocsPagePin,
+  visit?: Route,
+): DocsPageSession {
+  const key = `${space}\u0000${path}`;
+  const [held, setHeld] = useState(() => ({
+    key,
+    visit,
+    session: docsPageSession(space, path, pin),
+  }));
+  if (held.key === key && held.visit === visit && !held.session.closed)
+    return held.session;
+  const session = docsPageSession(space, path, pin);
+  setHeld({ key, visit, session });
   return session;
 }

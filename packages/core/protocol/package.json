@@ -22,6 +22,7 @@
     "./todo-plan": "./src/todo-plan.ts",
     "./tool-presentation": "./src/tool-presentation.ts",
     "./html-render": "./src/html-render.ts",
+    "./docs-page": "./src/docs-page.ts",
     "./identity": "./src/identity.ts",
     "./workspace-group": "./src/workspace-group.ts",
     "./executor": "./src/executor.ts"

@@ -260,6 +260,15 @@ export async function handleDocsRoutes(
         );
         return Response.json({ path: resolved });
       }
+      case "GET locate":
+        return Response.json({
+          path: await docs.call(
+            "locate",
+            space,
+            query.get("path") ?? "",
+            query.get("version") ?? "",
+          ),
+        });
       case "GET history":
         return Response.json({
           entries: await docs.call("history", space, query.get("path") ?? ""),

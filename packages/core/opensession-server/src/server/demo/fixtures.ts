@@ -66,6 +66,8 @@ export const DEMO_SPACE_STATUSES = {
 } as const;
 /** The session that shows an HTML render, and where its page is stored. */
 export const DEMO_RENDER_SESSION_ID = "bks-demo-render";
+/** A session whose agent wrote a Docs page, shown live under its turn. */
+export const DEMO_DOCS_SESSION_ID = "bks-demo-docs";
 export const DEMO_RENDER_ASSET = "html-renders/monitor-arm-clamp-fit-demo.html";
 export const DEMO_RENDER_TITLE = "Monitor arm clamp fit";
 /** The same page shown from a codemode script through `mcp_call`, the way
@@ -1312,6 +1314,54 @@ export function demoSessions(opts: {
           "Waiting on your answers to the two open questions in the sync design before I start: the conflict policy (1A or 1B) and the offline queue size (2A or 2B).",
           "demo-nudge-a2",
           iso(t0 + 90_000),
+          MODEL_FABLE,
+        ),
+      ],
+    });
+  }
+
+  // A Docs page an agent wrote: the turn shows the live page, to edit in
+  // place. Every demo's Team space starts with Welcome.md (docs/welcome.ts).
+  {
+    const t0 = now - 26 * min;
+    sessions.push({
+      id: DEMO_DOCS_SESSION_ID,
+      engineSessionId: "ses_demodocs",
+      file: base(DEMO_DOCS_SESSION_ID, "ses_demodocs", 26, 24, {
+        title: "Tidy up the Welcome page",
+        mode: "ask",
+        usage: usage(0.09, 5_210, 1_480, 3, iso(now - 24 * min)),
+      }),
+      lines: [
+        transcriptLineUser(
+          "Tidy up the getting started list on the team's Welcome page.",
+          "demo-docs-u1",
+          iso(t0),
+        ),
+        ...tool(
+          "docs",
+          1,
+          "mcp__opensession-docs__read_page",
+          { path: "Welcome.md" },
+          "team:Welcome.md (/docs/team/Welcome)\n\n# Welcome",
+          t0 + 20_000,
+        ),
+        ...tool(
+          "docs",
+          2,
+          "mcp__opensession-docs__write_page",
+          {
+            path: "Welcome.md",
+            markdown: "…",
+            summary: "Tidy up getting started",
+          },
+          "Saved team:Welcome.md. People open it at /docs/team/Welcome.",
+          t0 + 45_000,
+        ),
+        transcriptLineAssistantText(
+          "Tightened the getting started list. Edit it right here if you want it worded differently.",
+          "demo-docs-a1",
+          iso(t0 + 60_000),
           MODEL_FABLE,
         ),
       ],

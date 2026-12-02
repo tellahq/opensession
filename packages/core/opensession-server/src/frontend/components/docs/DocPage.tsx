@@ -1,3 +1,4 @@
+import type { Route } from "../../lib/app-route";
 import type { Editor } from "@tiptap/core";
 import * as stylex from "@stylexjs/stylex";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -14,7 +15,11 @@ import {
   safeFileName,
   TEAM_SPACE,
 } from "../../../shared/docs/paths";
-import type { DocsSpaceInfo, DocsTreeEntry } from "../../../shared/docs/types";
+import type {
+  DocsPagePin,
+  DocsSpaceInfo,
+  DocsTreeEntry,
+} from "../../../shared/docs/types";
 import {
   createDocsPage,
   deleteDocsEntry,
@@ -23,7 +28,7 @@ import {
   useDocsBacklinks,
 } from "../../lib/api/docs";
 import { caretColor, type CollabStatus } from "../../lib/docs-collab";
-import { docsPageSession } from "../../lib/docs-page-session";
+import { useDocsPageSession } from "../../lib/docs-page-session";
 import { docsScale } from "../../lib/docs.stylex";
 import { docsStyles } from "../../lib/docs-styles";
 import { childEntries, docsBreadcrumb } from "../../lib/docs-tree";
@@ -95,6 +100,8 @@ export function DocPage({
   onReplacePath,
   phoneActionsEl,
   onAskAgent,
+  pin,
+  visit,
 }: {
   space: string;
   path: string;
@@ -108,12 +115,18 @@ export function DocPage({
   phoneActionsEl?: HTMLElement | null;
   /** Start a session with a prompt about this page. */
   onAskAgent: (prompt: string) => void;
+  /** Open the page as it was written (from a card's Open): the page this
+   *  names, even if another took `path` since. */
+  pin?: DocsPagePin;
+  /** The navigation that showed this page: a new one looks the page up
+   *  again (useDocsPageSession). */
+  visit?: Route;
 }) {
   const isPhone = useIsPhone();
   // The page's live connection, kept across a rename and shared with
   // anyone else showing it. When the server moves the page, the address
   // follows.
-  const session = docsPageSession(space, path);
+  const session = useDocsPageSession(space, path, pin, visit);
   const {
     provider,
     generation,

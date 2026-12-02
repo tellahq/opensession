@@ -931,6 +931,381 @@ describe("docs service", () => {
     ).rejects.toThrow("A page already has this name.");
   }, 30_000);
 
+  test("a written page is found by its version after moves, never at a reused path", async () => {
+    const { service, base } = await setup();
+    const created = await service.createPage("team", {
+      title: "Plan",
+      markdown: "One\n",
+    });
+    expect(created.version).toMatch(/^[0-9a-f]{40}$/);
+    const version = created.version!;
+    expect(await service.locate("team", "Plan.md", version)).toBe("Plan.md");
+    await service.move("team", "Plan.md", "Q1 Plan.md");
+    // Someone makes a new page where the old one was.
+    const reused = await service.createPage("team", {
+      title: "Plan",
+      markdown: "Other\n",
+    });
+    expect(reused.path).toBe("Plan.md");
+    expect(await service.locate("team", "Plan.md", version)).toBe("Q1 Plan.md");
+    // The new page's own version finds the new page.
+    expect(await service.locate("team", "Plan.md", reused.version!)).toBe(
+      "Plan.md",
+    );
+    // A rename pushed straight to the shared repository is followed too.
+    const clone = join(base, "clone");
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    await git(["mv", "Q1 Plan.md", "Q2 Plan.md"], { cwd: clone });
+    await git(["commit", "-qm", "Rename"], {
+      cwd: clone,
+      env: {
+        GIT_AUTHOR_NAME: "S",
+        GIT_AUTHOR_EMAIL: "s@example.test",
+        GIT_COMMITTER_NAME: "S",
+        GIT_COMMITTER_EMAIL: "s@example.test",
+      },
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    await service.syncFromBare("team");
+    expect(await service.locate("team", "Plan.md", version)).toBe("Q2 Plan.md");
+    // In the trash, it is gone.
+    await service.remove("team", "Q2 Plan.md");
+    expect(await service.locate("team", "Plan.md", version)).toBeNull();
+    // A path the version never had is no page of it.
+    expect(await service.locate("team", "Other.md", version)).toBeNull();
+  }, 30_000);
+
+  test("a push that moves a page and reuses its path in one commit opens neither", async () => {
+    const { service, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown:
+        "# Plan\n\nShip the sync design in March.\n\nThen the server.\n",
+    });
+    const clone = join(base, "clone");
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    await git(["mv", "Plan.md", "Q1 Plan.md"], { cwd: clone });
+    await writeFile(join(clone, "Plan.md"), "A different page.\n");
+    await git(["add", "-A"], { cwd: clone });
+    await git(["commit", "-qm", "Move and replace"], {
+      cwd: clone,
+      env: {
+        GIT_AUTHOR_NAME: "S",
+        GIT_AUTHOR_EMAIL: "s@example.test",
+        GIT_COMMITTER_NAME: "S",
+        GIT_COMMITTER_EMAIL: "s@example.test",
+      },
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    await service.syncFromBare("team");
+    // Git reads it as an edit of Plan.md plus a copy: which file the page
+    // became is unclear, so no file is it.
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+  }, 30_000);
+
+  test("a push that moves a page, rewrites it and reuses its path opens neither", async () => {
+    const { service, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown:
+        "# Plan\n\nShip the sync design in March.\n\nThen the server.\n",
+    });
+    const clone = join(base, "clone");
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    // The moved page shares nothing with what it was, so git sees an edit
+    // of Plan.md and a new Q1 Plan.md, not a move or a copy.
+    await git(["mv", "Plan.md", "Q1 Plan.md"], { cwd: clone });
+    await writeFile(join(clone, "Q1 Plan.md"), "Rewritten from scratch.\n");
+    // The new page keeps the old heading.
+    await writeFile(join(clone, "Plan.md"), "# Plan\n\nRun an April pilot.\n");
+    await git(["add", "-A"], { cwd: clone });
+    await git(["commit", "-qm", "Move, rewrite and replace"], {
+      cwd: clone,
+      env: {
+        GIT_AUTHOR_NAME: "S",
+        GIT_AUTHOR_EMAIL: "s@example.test",
+        GIT_COMMITTER_NAME: "S",
+        GIT_COMMITTER_EMAIL: "s@example.test",
+      },
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    await service.syncFromBare("team");
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+  }, 30_000);
+
+  test("a push that edits a page and adds another opens neither", async () => {
+    const { service, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nShip it.\n\n- Server\n- Client\n",
+    });
+    const clone = join(base, "clone");
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    await writeFile(
+      join(clone, "Plan.md"),
+      "# Plan\n\nShip it in March.\n\n- Server\n- Client\n",
+    );
+    await writeFile(join(clone, "Notes.md"), "Unrelated notes.\n");
+    await git(["add", "-A"], { cwd: clone });
+    await git(["commit", "-qm", "Edit and add"], {
+      cwd: clone,
+      env: {
+        GIT_AUTHOR_NAME: "S",
+        GIT_AUTHOR_EMAIL: "s@example.test",
+        GIT_COMMITTER_NAME: "S",
+        GIT_COMMITTER_EMAIL: "s@example.test",
+      },
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    await service.syncFromBare("team");
+    // From outside, an edit beside a new page reads the same as a move with
+    // the old path reused, so it is neither.
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+  }, 30_000);
+
+  test("an edit saved beside a page Docs creates keeps the page", async () => {
+    const { service } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nShip it.\n",
+    });
+    // Someone's edit is waiting for its batch commit when a page is
+    // created beside it.
+    await service.savePage("team", "Plan.md", "Rewritten.\n", [
+      { name: "Ada" },
+    ]);
+    await service.createPage("team", { title: "Notes", markdown: "Hi\n" });
+    expect(await service.locate("team", "Plan.md", version!)).toBe("Plan.md");
+  }, 30_000);
+
+  /** Push a commit to the shared repository as another session would. */
+  async function pushFromOutside(
+    base: string,
+    change: (clone: string) => Promise<void>,
+    committer = "s@example.test",
+  ) {
+    const clone = join(base, `clone-${Math.random().toString(36).slice(2)}`);
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    await change(clone);
+    await git(["add", "-A"], { cwd: clone });
+    await git(["commit", "-qm", "From outside"], {
+      cwd: clone,
+      env: {
+        GIT_AUTHOR_NAME: "S",
+        GIT_AUTHOR_EMAIL: "s@example.test",
+        GIT_COMMITTER_NAME: "S",
+        GIT_COMMITTER_EMAIL: committer,
+      },
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+  }
+
+  const moveRewriteReplace = async (clone: string) => {
+    await git(["mv", "Plan.md", "Q1 Plan.md"], { cwd: clone });
+    await writeFile(join(clone, "Q1 Plan.md"), "Rewritten from scratch.\n");
+    await writeFile(join(clone, "Plan.md"), "# Plan\n\nRun an April pilot.\n");
+  };
+
+  test("a push naming the Docs committer is still a push from outside", async () => {
+    const { service, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    await pushFromOutside(
+      base,
+      moveRewriteReplace,
+      "docs-service@opensession.local",
+    );
+    await service.syncFromBare("team");
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+  }, 30_000);
+
+  test("a pinned editor leaves when a push makes its page unclear; one by path stays", async () => {
+    const { service, collab, clients, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const a = new FakeClient("a", collab);
+    const b = new FakeClient("b", collab);
+    clients.set("a", a);
+    clients.set("b", b);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      {
+        path: "Plan.md",
+        version: version!,
+      },
+    );
+    a.hello();
+    await collab.open("b", "team", "Plan.md", { name: "Bo" });
+    b.hello();
+    await pushFromOutside(base, moveRewriteReplace);
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(a.controls).toContainEqual({
+      t: "error",
+      message: "This page was deleted, moved out of this space, or replaced.",
+    });
+    // Bo opened the path, so he now edits what is there.
+    expect(b.text()).toContain("Run an April pilot");
+    // Ada's typing goes nowhere.
+    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(0, "Ada was here. ");
+    await collab.flush("team", []);
+    expect(
+      await readFile(join(base, "work", "team", "Plan.md"), "utf8"),
+    ).not.toContain("Ada was here");
+  }, 30_000);
+
+  test("a pinned editor alone leaves, and its room writes nothing to the new file", async () => {
+    const { service, collab, clients, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      {
+        path: "Plan.md",
+        version: version!,
+      },
+    );
+    a.hello();
+    await pushFromOutside(base, moveRewriteReplace);
+    await service.syncFromBare("team");
+    await collab.flush("team", []);
+    expect(await readFile(join(base, "work", "team", "Plan.md"), "utf8")).toBe(
+      "# Plan\n\nRun an April pilot.\n",
+    );
+    expect(a.controls.some((c) => (c as { t: string }).t === "error")).toBe(
+      true,
+    );
+  }, 30_000);
+
+  test("a page a push renames takes its open editor along", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    await pushFromOutside(base, async (clone) => {
+      await git(["mv", "Plan.md", "Q1 Plan.md"], { cwd: clone });
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(a.controls).toContainEqual({ t: "moved", path: "Q1 Plan.md" });
+    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(0, "Soon. ");
+    await collab.flush("team", []);
+    expect(
+      await readFile(join(base, "work", "team", "Q1 Plan.md"), "utf8"),
+    ).toContain("Soon. Launch in March.");
+  }, 30_000);
+
+  test("a pinned editor opens the page it pinned, not one that took its path", async () => {
+    const { service, collab, clients } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "The original\n",
+    });
+    await service.move("team", "Plan.md", "Q1 Plan.md");
+    await service.createPage("team", { title: "Plan", markdown: "Other\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    // The client still knows the page as Plan.md, e.g. reconnecting.
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      {
+        path: "Plan.md",
+        version: version!,
+      },
+    );
+    a.hello();
+    expect(a.text()).toContain("The original");
+    expect(a.controls).toContainEqual({ t: "moved", path: "Q1 Plan.md" });
+  }, 30_000);
+
+  test("a pinned editor waits out a move that starts while it looks", async () => {
+    const { service, collab, clients } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "The original\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    // The rename and a new page at the old path land while the editor
+    // is looking its page up.
+    const opening = collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      {
+        path: "Plan.md",
+        version: version!,
+      },
+    );
+    await service.move("team", "Plan.md", "Q1 Plan.md");
+    await service.createPage("team", { title: "Plan", markdown: "Other\n" });
+    await opening;
+    a.hello();
+    expect(a.text()).toContain("The original");
+  }, 30_000);
+
+  test("a pinned editor of a deleted page is told it is gone", async () => {
+    const { service, collab, clients } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "The original\n",
+    });
+    await service.remove("team", "Plan.md");
+    await service.createPage("team", { title: "Plan", markdown: "Other\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      {
+        path: "Plan.md",
+        version: version!,
+      },
+    );
+    a.hello();
+    expect(a.text()).not.toContain("Other");
+    expect(a.controls).toContainEqual({
+      t: "error",
+      message: "This page was deleted, moved out of this space, or replaced.",
+    });
+  }, 30_000);
+
+  test("a page's write carries the version that holds it", async () => {
+    const { service, base } = await setup();
+    const page = await service.writePage("team", "Note.md", "Hi\n");
+    const shown = await git(["show", `${page.version}:Note.md`], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(shown.stdout).toBe("Hi\n");
+  }, 30_000);
+
   test("a reopened room keeps its document identity", async () => {
     const { service, collab, clients } = await setup();
     await service.createPage("team", { title: "Same", markdown: "One\n" });

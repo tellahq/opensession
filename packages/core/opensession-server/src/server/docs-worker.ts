@@ -53,6 +53,7 @@ self.onmessage = async (event: MessageEvent<DocsWorkerRequest>) => {
         request.space,
         request.path,
         request.user,
+        request.pin,
       );
       return;
     case "collab-msg":

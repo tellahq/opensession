@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import { docsViewer } from "../routes/docs";
 import { crossSiteViolation } from "../web-auth";
 import { normalizeDocPath } from "../../shared/docs/paths";
-import type { DocsAuthor } from "../../shared/docs/types";
+import type { DocsAuthor, DocsPagePin } from "../../shared/docs/types";
 import { docs } from "./client";
 
 export const DOCS_COLLAB_PATH = "/api/docs/collab";
@@ -24,6 +24,7 @@ interface DocsCollabData {
     space: string;
     path: string;
     user: DocsAuthor;
+    pin?: DocsPagePin;
   };
 }
 
@@ -52,14 +53,28 @@ export function handleDocsCollabUpgrade(
   if (!viewer.spaces.includes(space))
     return new Response("Space not found.", { status: 404 });
   let path: string;
+  // A page opened as it was written (`pinPath` in commit `pinVersion`):
+  // the worker opens that page wherever it is now, never a later page at
+  // its old path.
+  let pin: DocsPagePin | undefined;
   try {
     path = normalizeDocPath(url.searchParams.get("path") ?? "");
+    const pinPath = url.searchParams.get("pinPath");
+    const pinVersion = url.searchParams.get("pinVersion");
+    if (pinPath && pinVersion)
+      pin = { path: normalizeDocPath(pinPath), version: pinVersion };
   } catch {
     return new Response("Bad path.", { status: 400 });
   }
   const upgraded = server.upgrade(req, {
     data: {
-      docsCollab: { connId: randomUUID(), space, path, user: viewer.author },
+      docsCollab: {
+        connId: randomUUID(),
+        space,
+        path,
+        user: viewer.author,
+        pin,
+      },
     } satisfies DocsCollabData,
   });
   if (!upgraded)
@@ -76,7 +91,14 @@ type CollabWs = {
 export function docsCollabOpen(ws: CollabWs): boolean {
   const collab = collabOf(ws);
   if (!collab) return false;
-  docs.collabOpen(collab.connId, ws, collab.space, collab.path, collab.user);
+  docs.collabOpen(
+    collab.connId,
+    ws,
+    collab.space,
+    collab.path,
+    collab.user,
+    collab.pin,
+  );
   return true;
 }
 

@@ -20,6 +20,14 @@ export interface DocsTreeEntry {
   updatedAt: number;
 }
 
+/** A page as it was written: its path in the commit `version`. Opening a
+ *  page by its pin finds that page wherever it moved since, and never a
+ *  later page that took its old path (DocsService.locate). */
+export interface DocsPagePin {
+  path: string;
+  version: string;
+}
+
 export interface DocsPage {
   space: string;
   path: string;
@@ -27,6 +35,10 @@ export interface DocsPage {
   markdown: string;
   sha: string;
   updatedAt: number;
+  /** The space's commit that holds this write (set by writes): with the
+   *  path, a reference to this page that `locate` follows through later
+   *  moves, and that a new page at the same path never matches. */
+  version?: string;
 }
 
 export interface DocsSearchHit {

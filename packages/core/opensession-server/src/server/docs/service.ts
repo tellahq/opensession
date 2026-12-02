@@ -106,6 +106,9 @@ interface SpaceState {
 /** A file a merge changed, with what it held before (null: new). */
 interface MergedFile {
   path: string;
+  /** git's status letter: A, M, D, R (renamed from `from`), C (copied). */
+  status: string;
+  from?: string;
   before: string | null;
 }
 
@@ -153,6 +156,12 @@ export interface DocsServiceHooks {
   /** A page went to the trash; its room closes. */
   onRemove?: (space: string, path: string) => void;
   /**
+   * A push changed this page while another page appeared beside it, so
+   * which file the page became is unclear: editors who opened it as it
+   * was written (pinned) leave; those who opened the path stay.
+   */
+  onUnclear?: (space: string, path: string) => void;
+  /**
    * Write any pending edits of these pages to disk and hold new ones until
    * the returned release, so a move or delete works on their final state.
    * Release after `onMove` or `onRemove`: held edits then land on the
@@ -181,13 +190,39 @@ class FenceGrew extends Error {}
 const SYNC_INTERVAL_MS = 3_000;
 const TEXT_LIMIT = 50_000;
 
+/** Who commits what Docs itself writes, as history shows it. Not proof of
+ *  where a commit came from: a push can name anyone. Docs marks its own
+ *  commits with a note in its checkout instead (OURS_NOTES). */
+const DOCS_COMMITTER = {
+  name: "Open Session Docs",
+  email: "docs-service@opensession.local",
+};
+
+/** Notes on the commits Docs made itself, kept only in its checkout: they
+ *  are never fetched or pushed, so a push cannot claim to be Docs. */
+const OURS_NOTES = "docs-own";
+
 function authorEnv(author?: DocsAuthor): Record<string, string> {
   const name = author?.name || "Open Session";
   const email = author?.email || "docs@opensession.local";
   return isolatedGitEnv({
     GIT_AUTHOR_NAME: name,
     GIT_AUTHOR_EMAIL: email,
+    GIT_COMMITTER_NAME: DOCS_COMMITTER.name,
+    GIT_COMMITTER_EMAIL: DOCS_COMMITTER.email,
   });
+}
+
+/** Note the checkout's HEAD as a commit Docs made (OURS_NOTES). */
+async function markOurs(cwd: string): Promise<void> {
+  await git(
+    ["notes", `--ref=${OURS_NOTES}`, "add", "-f", "-m", OURS_NOTES, "HEAD"],
+    {
+      cwd,
+      env: authorEnv(),
+      check: false,
+    },
+  );
 }
 
 function sha(content: string | Uint8Array): string {
@@ -338,6 +373,7 @@ export class DocsService {
       cwd: work,
       env: authorEnv(),
     });
+    await markOurs(work);
     await git(["push", "-q", "-u", "origin", "main"], { cwd: work });
   }
 
@@ -352,6 +388,7 @@ export class DocsService {
       cwd: work,
       env: authorEnv(),
     });
+    await markOurs(work);
     await git(["push", "-q", "origin", "main"], { cwd: work, check: false });
   }
 
@@ -1101,7 +1138,7 @@ export class DocsService {
     if (base !== undefined) await this.hooks.flushOpen?.(space, clean);
     let written = markdown;
     let before: string | null = null;
-    await this.exclusive(space, async () => {
+    const version = await this.exclusive(space, async () => {
       const current = await readFile(this.abs(space, clean), "utf8").catch(
         () => null,
       );
@@ -1133,9 +1170,113 @@ export class DocsService {
         message ?? `Update ${pageTitle(clean)}`,
         author,
       );
+      return this.head(space);
     });
     this.hooks.onExternalWrite?.(space, clean, written, before);
-    return this.read(space, clean);
+    return { ...(await this.read(space, clean)), version };
+  }
+
+  /** The checkout's current commit (inside `exclusive`). */
+  private async head(space: string): Promise<string> {
+    const { stdout } = await git(["rev-parse", "HEAD"], {
+      cwd: this.workDir(space),
+    });
+    return stdout.trim();
+  }
+
+  /**
+   * Where the page that was at `path` in commit `version` is now: followed
+   * through every later rename and move on the checkout's history, or null
+   * once it went to the trash, left the space or was deleted, or when a
+   * commit left it unclear which file it became. A page made later at the
+   * same path is a different page and never matches.
+   */
+  async locate(
+    space: string,
+    path: string,
+    version: string,
+  ): Promise<string | null> {
+    if (!/^[0-9a-f]{7,64}$/.test(version))
+      throw new DocsError("Not a page version.");
+    let current = normalizeDocPath(path);
+    if (!isPagePath(current)) throw new DocsError("Not a page.");
+    await this.ensureSpace(space);
+    // A move whose commit is still pending is on disk, not in history yet.
+    await this.flushCommits(space);
+    const cwd = this.workDir(space);
+    const had = await git(["cat-file", "-e", `${version}:${current}`], {
+      cwd,
+      check: false,
+    });
+    if (had.code !== 0) return null;
+    // The first-parent chain is this checkout's own line: merges of
+    // commits pushed straight to the shared repository show as their diff
+    // against it, so their renames count too. Each commit starts with a
+    // \x01 field with its hash; its changes follow as NUL-separated
+    // status and paths.
+    const { stdout } = await git(
+      [
+        "log",
+        "--reverse",
+        "--first-parent",
+        "-m",
+        "-M",
+        "-C",
+        "--name-status",
+        "-z",
+        `--notes=${OURS_NOTES}`,
+        "--format=%x01%H%x02%P%x02%N",
+        `${version}..HEAD`,
+      ],
+      { cwd },
+    );
+    const commits: { ours: boolean; fields: string[] }[] = [];
+    for (const field of stdout.split("\0")) {
+      if (field.startsWith("\x01")) {
+        const [, parents = "", note = ""] = field.slice(1).split("\x02");
+        // Only a commit Docs noted as its own counts as one; a merge
+        // brings in what others pushed.
+        const ours =
+          note.trim() === OURS_NOTES && !parents.trim().includes(" ");
+        commits.push({ ours, fields: [] });
+      } else if (field) commits.at(-1)?.fields.push(field);
+    }
+    for (const { ours, fields } of commits) {
+      let renamed: string | null = null;
+      let deleted = false;
+      let changed = false;
+      let copied = false;
+      const added: string[] = [];
+      for (let i = 0; i < fields.length;) {
+        const status = fields[i++].trim();
+        if (status.startsWith("R") || status.startsWith("C")) {
+          const from = fields[i++];
+          const to = fields[i++];
+          if (from !== current) continue;
+          if (status.startsWith("R")) renamed = to;
+          else copied = true;
+        } else {
+          const file = fields[i++];
+          if (status === "A" && isPagePath(file)) added.push(file);
+          if (file !== current) continue;
+          if (status === "D") deleted = true;
+          else changed = true;
+        }
+      }
+      if (renamed) current = renamed;
+      else if (deleted) return null;
+      // The page's path changed while another page appeared beside it.
+      // A move with a new page put at the old path looks just like this
+      // to git when the page is small or was rewritten, and no text check
+      // tells the two apart. Docs itself makes a move a commit of its own,
+      // so in its own commits this is an edit beside a new page; from
+      // outside, either file may be the page, and it is neither.
+      else if (changed && copied) return null;
+      else if (changed && added.length && !ours) return null;
+    }
+    if (current === TRASH_DIR || current.startsWith(`${TRASH_DIR}/`))
+      return null;
+    return (await this.exists(space, current)) ? current : null;
   }
 
   async createPage(
@@ -1157,7 +1298,7 @@ export class DocsService {
       if (!isPagePath(parent)) throw new DocsError("Parent is not a page.");
       dir = pageFolder(parent);
     } else if (input.folder) dir = normalizeDocPath(input.folder);
-    const path = await this.exclusive(space, async () => {
+    const created = await this.exclusive(space, async () => {
       // The parent may have moved or gone while this waited for the lock.
       if (parent && !(await this.exists(space, parent)))
         throw new DocsError("Parent page not found.", 404);
@@ -1169,9 +1310,12 @@ export class DocsService {
       await this.writeAtomic(this.abs(space, unique), input.markdown ?? "");
       await this.reindex(space, unique);
       await this.commitNow(space, `Create ${pageTitle(unique)}`, author);
-      return unique;
+      return { unique, version: await this.head(space) };
     });
-    return this.read(space, path);
+    return {
+      ...(await this.read(space, created.unique)),
+      version: created.version,
+    };
   }
 
   async createFolder(
@@ -1816,6 +1960,7 @@ export class DocsService {
     });
     if (staged.code === 0) return;
     await git(["commit", "-q", "-m", message], { cwd, env: authorEnv(author) });
+    await markOurs(cwd);
     await this.pushOrMerge(space);
   }
 
@@ -1837,8 +1982,22 @@ export class DocsService {
   private async merged(space: string, changes: MergedFile[]) {
     if (!changes.length) return;
     this.state(space).index = null;
-    for (const { path, before } of changes) {
+    // Everything merged came from outside. A page changed beside a new
+    // one (or a copy of it) may have been moved with its path reused:
+    // the same rule as `locate`.
+    const pageAdded = changes.some(
+      (c) => (c.status === "A" || c.status === "C") && isPagePath(c.path),
+    );
+    const copiedFrom = new Set(
+      changes.filter((c) => c.status === "C").map((c) => c.from),
+    );
+    for (const { path, status, from, before } of changes) {
       if (!isPagePath(path)) continue;
+      // A rename: its open page follows it, as for a move made here.
+      if (status === "R" && from && isPagePath(from))
+        this.hooks.onMove?.(space, from, path);
+      if (status === "M" && (pageAdded || copiedFrom.has(path)))
+        this.hooks.onUnclear?.(space, path);
       const text = await readFile(this.abs(space, path), "utf8").catch(
         () => null,
       );
@@ -1870,20 +2029,28 @@ export class DocsService {
       cwd,
       env: authorEnv(),
     });
-    const { stdout } = await git(["diff", "--name-only", before, "HEAD"], {
-      cwd,
-    });
-    const paths = stdout
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
+    const { stdout } = await git(
+      ["diff", "--name-status", "-M", "-C", "-z", before, "HEAD"],
+      { cwd },
+    );
+    const fields = stdout.split("\0").filter(Boolean);
+    const files: Omit<MergedFile, "before">[] = [];
+    for (let i = 0; i < fields.length;) {
+      const status = fields[i++].trim().charAt(0);
+      if (status === "R" || status === "C") {
+        const from = fields[i++];
+        files.push({ path: fields[i++], status, from });
+      } else files.push({ path: fields[i++], status });
+    }
     return Promise.all(
-      paths.map(async (path) => {
-        const old = await git(["show", `${before}:${path}`], {
+      files.map(async (file) => {
+        // A renamed page's before is the file it was renamed from.
+        const was = file.status === "R" ? file.from : file.path;
+        const old = await git(["show", `${before}:${was}`], {
           cwd,
           check: false,
         });
-        return { path, before: old.code === 0 ? old.stdout : null };
+        return { ...file, before: old.code === 0 ? old.stdout : null };
       }),
     );
   }
@@ -1923,7 +2090,9 @@ export class DocsService {
       return files;
     });
     await this.merged(space, changed);
-    return changed.map((file) => file.path);
+    return changed.flatMap((file) =>
+      file.from && file.status === "R" ? [file.from, file.path] : [file.path],
+    );
   }
 
   async close(): Promise<void> {

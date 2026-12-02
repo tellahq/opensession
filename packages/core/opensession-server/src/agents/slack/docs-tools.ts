@@ -11,6 +11,10 @@
  * untrusted ticket text can never rewrite the team's pages.
  */
 
+import {
+  docsPageLink as pageLink,
+  docsPageResultLine,
+} from "@tellahq/opensession-protocol/docs-page";
 import { z } from "zod";
 import { createSdkMcpServer, tool } from "../../server/inprocess-mcp";
 import { docs } from "../../server/docs/client";
@@ -29,12 +33,6 @@ function text(s: string) {
 
 function errorMessage(error: Error | string): string {
   return error instanceof Error ? error.message : error;
-}
-
-/** Root-relative link a person opens the page at, as the app writes them. */
-function pageLink(space: string, path: string): string {
-  const parts = path.replace(/\.md$/i, "").split("/").map(encodeURIComponent);
-  return `/docs/${encodeURIComponent(space)}/${parts.join("/")}`;
 }
 
 export function createDocsMcpServer(ctx: DocsToolContext) {
@@ -183,7 +181,14 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
           // The next write merges against what this run has now seen, so
           // when people's edits were merged in, show the page as saved.
           lastRead.set(readKey(space, page.path), page.markdown);
-          const saved = `Saved ${space}:${page.path}. People open it at ${pageLink(space, page.path)}.`;
+          // The app shows the page under the turn from this line
+          // (docsPagesFromResult), so it stays first.
+          const saved = docsPageResultLine(
+            "Saved",
+            space,
+            page.path,
+            page.version,
+          );
           if (page.markdown === args.markdown) return text(saved);
           return text(
             `${saved}\n\nPeople changed the page since you read it, and their changes were kept. It now reads:\n\n${page.markdown}`,
@@ -226,7 +231,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
             author,
           );
           return text(
-            `Created ${space}:${page.path}. People open it at ${pageLink(space, page.path)}.`,
+            docsPageResultLine("Created", space, page.path, page.version),
           );
         } catch (error) {
           return text(
