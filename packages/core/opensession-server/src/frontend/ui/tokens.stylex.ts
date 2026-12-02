@@ -25,6 +25,9 @@ export const color = stylex.defineConsts({
   control: "var(--control-surface)",
   button: "var(--button-surface)",
   popup: "var(--popup-surface)",
+  /** A dashboard card's paper at full strength (`[data-viz-card]`): what a
+   *  part pinned inside one paints so content scrolls under it unseen. */
+  cardFill: "var(--viz-card-fill, var(--bg-raised))",
   /** The popup surface held up to the light: translucent where the platform
    *  can blur behind it, solid where it cannot. */
   popupGlass: "var(--popup-glass)",
