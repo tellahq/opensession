@@ -89,6 +89,8 @@ const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<SettingsSectionKey>([
   "library",
   "connections",
   "memory",
+  "machines",
+  "server",
   "ingress",
   "storage",
   "deploys",

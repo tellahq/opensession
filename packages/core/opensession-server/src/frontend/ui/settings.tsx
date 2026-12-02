@@ -35,6 +35,14 @@ import {
  */
 export const SettingsInSheet = React.createContext(false);
 
+/**
+ * True inside a part of a merged Settings page (Keychain on Account, Domains
+ * on System). The part's header names a section of the page rather than the
+ * page, so it steps down to a section title, and shows in the phone sheet
+ * too, whose bar names only the page.
+ */
+export const SettingsPart = React.createContext(false);
+
 export function SettingsPanel({
   className,
   xstyle,
@@ -63,16 +71,24 @@ export function SettingsHeader({
   actions?: React.ReactNode;
 }) {
   const inSheet = React.useContext(SettingsInSheet);
-  // In the sheet a header with only its title would be an empty gap.
-  if (inSheet && !description && !actions) return null;
+  const part = React.useContext(SettingsPart);
+  // In the sheet a page header with only its title would be an empty gap.
+  if (inSheet && !part && !description && !actions) return null;
   return (
     <header {...props} {...sx(styles.header, className, style)}>
       <div {...stylex.props(styles.shrinkable)}>
-        {!inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>}
+        {part ? (
+          <h2 {...stylex.props(styles.pageTitle, styles.partTitle)}>{title}</h2>
+        ) : (
+          !inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>
+        )}
         {description && (
           <p
             {...sx(
-              [styles.headerDescription, !inSheet && styles.belowTitle],
+              [
+                styles.headerDescription,
+                (part || !inSheet) && styles.belowTitle,
+              ],
               SELECTABLE,
             )}
           >
@@ -544,6 +560,7 @@ const styles = stylex.create({
     paddingInline: space.s20,
   },
   shrinkable: { minWidth: 0 },
+  partTitle: { fontSize: text.sectionTitle },
   pageTitle: {
     margin: space.s0,
     fontSize: text.pageTitle,
