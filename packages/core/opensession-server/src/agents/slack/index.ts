@@ -29,6 +29,7 @@ import { SlackSocketMode, slackSocketModeEnabled } from "./socket-mode";
 import {
   shouldHandleAppMention,
   shouldHandleDirectMessage,
+  botDirectMessageCheck,
   isExternalSlackSender,
   slackEventSenderTeam,
 } from "./event-routing";
@@ -67,6 +68,7 @@ import { worktreePathFor } from "../../server/worktree";
 import { handleReportFixAction } from "./report-actions";
 import {
   slackApiCall,
+  slackApiGet,
   sendSlackMessage,
   updateSlackBlocks,
   openSlackModal,
@@ -143,6 +145,10 @@ function verifyWorktreeSecret(req: Request): boolean {
   }
 }
 
+const isBotDirectMessage = botDirectMessageCheck((channel) =>
+  slackApiGet("conversations.info", { channel }),
+);
+
 /** Our own workspace: auth.test at startup, else the app's installation. */
 function homeSlackTeamId(payload: any): string | null {
   return slackTeamId || payload?.authorizations?.[0]?.team_id || null;
@@ -185,7 +191,10 @@ export async function dispatchSlackEvent(payload: any): Promise<void> {
   }
 
   // Handle message.im events (DMs)
-  if (shouldHandleDirectMessage(event)) {
+  if (
+    shouldHandleDirectMessage(event) &&
+    (await isBotDirectMessage(event.channel))
+  ) {
     const eventId = `${event.channel}-${event.ts}`;
     const result = await slackEventInbox.enqueue("direct_message", event);
     if (result === "processed") {
