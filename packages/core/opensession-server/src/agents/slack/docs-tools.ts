@@ -183,7 +183,12 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
           lastRead.set(readKey(space, page.path), page.markdown);
           // The app shows the page under the turn from this line
           // (docsPagesFromResult), so it stays first.
-          const saved = docsPageResultLine("Saved", space, page.path);
+          const saved = docsPageResultLine(
+            "Saved",
+            space,
+            page.path,
+            page.version,
+          );
           if (page.markdown === args.markdown) return text(saved);
           return text(
             `${saved}\n\nPeople changed the page since you read it, and their changes were kept. It now reads:\n\n${page.markdown}`,
@@ -225,7 +230,9 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
             },
             author,
           );
-          return text(docsPageResultLine("Created", space, page.path));
+          return text(
+            docsPageResultLine("Created", space, page.path, page.version),
+          );
         } catch (error) {
           return text(
             `Failed to create the page: ${errorMessage(error instanceof Error ? error : String(error))}`,

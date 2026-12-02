@@ -459,6 +459,7 @@ export const TurnBlock = function TurnBlock({
           key={`${page.space}:${page.path}`}
           space={page.space}
           path={page.path}
+          version={page.version}
         />
       ))}
 

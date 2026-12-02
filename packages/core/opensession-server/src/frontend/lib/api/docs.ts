@@ -126,6 +126,14 @@ export function resolveDocsLink(space: string, target: string, from?: string) {
   ).then((r) => r.path);
 }
 
+/** Where the page written at `path` in commit `version` is now, or null
+ *  once it is gone (see DocsService.locate). */
+export function locateDocsPage(space: string, path: string, version: string) {
+  return request<{ path: string | null }>(
+    `/docs/locate?${q({ space, path, version })}`,
+  ).then((r) => r.path);
+}
+
 export function fetchDocsHistory(space: string, path: string) {
   return request<{ entries: DocsHistoryEntry[] }>(
     `/docs/history?${q({ space, path })}`,

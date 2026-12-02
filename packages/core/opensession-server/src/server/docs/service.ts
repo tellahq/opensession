@@ -1101,7 +1101,7 @@ export class DocsService {
     if (base !== undefined) await this.hooks.flushOpen?.(space, clean);
     let written = markdown;
     let before: string | null = null;
-    await this.exclusive(space, async () => {
+    const version = await this.exclusive(space, async () => {
       const current = await readFile(this.abs(space, clean), "utf8").catch(
         () => null,
       );
@@ -1133,9 +1133,76 @@ export class DocsService {
         message ?? `Update ${pageTitle(clean)}`,
         author,
       );
+      return this.head(space);
     });
     this.hooks.onExternalWrite?.(space, clean, written, before);
-    return this.read(space, clean);
+    return { ...(await this.read(space, clean)), version };
+  }
+
+  /** The checkout's current commit (inside `exclusive`). */
+  private async head(space: string): Promise<string> {
+    const { stdout } = await git(["rev-parse", "HEAD"], {
+      cwd: this.workDir(space),
+    });
+    return stdout.trim();
+  }
+
+  /**
+   * Where the page that was at `path` in commit `version` is now: followed
+   * through every later rename and move on the checkout's history, or null
+   * once it went to the trash, left the space or was deleted. A page made
+   * later at the same path is a different page and never matches.
+   */
+  async locate(
+    space: string,
+    path: string,
+    version: string,
+  ): Promise<string | null> {
+    if (!/^[0-9a-f]{7,64}$/.test(version))
+      throw new DocsError("Not a page version.");
+    let current = normalizeDocPath(path);
+    if (!isPagePath(current)) throw new DocsError("Not a page.");
+    await this.ensureSpace(space);
+    // A move whose commit is still pending is on disk, not in history yet.
+    await this.flushCommits(space);
+    const cwd = this.workDir(space);
+    const had = await git(["cat-file", "-e", `${version}:${current}`], {
+      cwd,
+      check: false,
+    });
+    if (had.code !== 0) return null;
+    // The first-parent chain is this checkout's own line: merges of
+    // commits pushed straight to the shared repository show as their diff
+    // against it, so their renames count too.
+    const { stdout } = await git(
+      [
+        "log",
+        "--reverse",
+        "--first-parent",
+        "-m",
+        "-M",
+        "--name-status",
+        "-z",
+        "--format=",
+        `${version}..HEAD`,
+      ],
+      { cwd },
+    );
+    const fields = stdout.split("\0").filter(Boolean);
+    for (let i = 0; i < fields.length;) {
+      const status = fields[i++].trim();
+      if (status.startsWith("R") || status.startsWith("C")) {
+        const from = fields[i++];
+        const to = fields[i++];
+        if (status.startsWith("R") && from === current) current = to;
+      } else {
+        const file = fields[i++];
+        if (file === current && status === "D") return null;
+      }
+    }
+    if (current === TRASH_DIR || current.startsWith(`${TRASH_DIR}/`))
+      return null;
+    return (await this.exists(space, current)) ? current : null;
   }
 
   async createPage(
@@ -1157,7 +1224,7 @@ export class DocsService {
       if (!isPagePath(parent)) throw new DocsError("Parent is not a page.");
       dir = pageFolder(parent);
     } else if (input.folder) dir = normalizeDocPath(input.folder);
-    const path = await this.exclusive(space, async () => {
+    const created = await this.exclusive(space, async () => {
       // The parent may have moved or gone while this waited for the lock.
       if (parent && !(await this.exists(space, parent)))
         throw new DocsError("Parent page not found.", 404);
@@ -1169,9 +1236,12 @@ export class DocsService {
       await this.writeAtomic(this.abs(space, unique), input.markdown ?? "");
       await this.reindex(space, unique);
       await this.commitNow(space, `Create ${pageTitle(unique)}`, author);
-      return unique;
+      return { unique, version: await this.head(space) };
     });
-    return this.read(space, path);
+    return {
+      ...(await this.read(space, created.unique)),
+      version: created.version,
+    };
   }
 
   async createFolder(

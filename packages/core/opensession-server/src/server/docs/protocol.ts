@@ -9,6 +9,7 @@ export const DOCS_METHODS = [
   "search",
   "backlinks",
   "resolve",
+  "locate",
   "history",
   "version",
   "activity",

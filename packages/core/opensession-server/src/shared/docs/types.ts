@@ -27,6 +27,10 @@ export interface DocsPage {
   markdown: string;
   sha: string;
   updatedAt: number;
+  /** The space's commit that holds this write (set by writes): with the
+   *  path, a reference to this page that `locate` follows through later
+   *  moves, and that a new page at the same path never matches. */
+  version?: string;
 }
 
 export interface DocsSearchHit {

@@ -36,6 +36,21 @@ describe("docs page references", () => {
     ]);
   });
 
+  test("a versioned line reads back with its version", () => {
+    const line = docsPageResultLine(
+      "Saved",
+      "team",
+      "Plan.md",
+      "0123456789abcdef0123456789abcdef01234567",
+    );
+    expect(line).toBe(
+      "Saved team:Plan.md (version 0123456789ab). People open it at /docs/team/Plan.",
+    );
+    expect(docsPagesFromResult(line)).toEqual([
+      { space: "team", path: "Plan.md", version: "0123456789ab" },
+    ]);
+  });
+
   test("reads, failures and paths that climb out are not pages", () => {
     expect(
       docsPagesFromResult("team:Plan.md (/docs/team/Plan)\n\n# Plan"),

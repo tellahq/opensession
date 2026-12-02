@@ -19,10 +19,14 @@ export const DOCS_SERVER = "opensession-docs";
 const DOCS_PAGE_TOOLS = new Set(["create_page", "write_page"]);
 
 /** A page in a Docs space: `space` is `team` or `user-<login>`, `path` the
- *  page's file in it, e.g. `Roadmap/Q1 plan.md`. */
+ *  page's file in it, e.g. `Roadmap/Q1 plan.md`. `version` is the space's
+ *  commit that holds the write: with it a client finds the same page after
+ *  it moved, and never a new page made later at the old path. Results
+ *  written before versions carry none. */
 export interface DocsPageReference {
   space: string;
   path: string;
+  version?: string;
 }
 
 /** Root-relative link a person opens the page at, as the app writes them. */
@@ -36,8 +40,10 @@ export function docsPageResultLine(
   verb: "Created" | "Saved",
   space: string,
   path: string,
+  version?: string,
 ): string {
-  return `${verb} ${space}:${path}. People open it at ${docsPageLink(space, path)}.`;
+  const at = version ? ` (version ${version.slice(0, 12)})` : "";
+  return `${verb} ${space}:${path}${at}. People open it at ${docsPageLink(space, path)}.`;
 }
 
 /**
@@ -57,9 +63,10 @@ export function mayBeDocsPageTool(
 }
 
 // A line that starts with the sentence docsPageResultLine writes. The space
-// is a bare id; the path runs to the `.md.` before " People open it at".
+// is a bare id; the path runs to the `.md` before the optional version and
+// ". People open it at".
 const RESULT_LINE_RE =
-  /(?:^|\n)(?:Created|Saved) ([A-Za-z0-9_-]+):([^\n]+?\.md)\. People open it at \/docs\//g;
+  /(?:^|\n)(?:Created|Saved) ([A-Za-z0-9_-]+):([^\n]+?\.md)(?: \(version ([0-9a-f]{7,64})\))?\. People open it at \/docs\//g;
 
 /** Most pages one result can name: a script may write several. */
 const MAX_PAGES_PER_RESULT = 12;
@@ -72,13 +79,13 @@ export function docsPagesFromResult(
   if (!content) return out;
   const seen = new Set<string>();
   for (const match of content.matchAll(RESULT_LINE_RE)) {
-    const [, space, path] = match;
+    const [, space, path, version] = match;
     if (!space || !path || path.split("/").some((part) => part === ".."))
       continue;
     const key = `${space}:${path}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ space, path });
+    out.push(version ? { space, path, version } : { space, path });
     if (out.length >= MAX_PAGES_PER_RESULT) break;
   }
   return out;

@@ -931,6 +931,59 @@ describe("docs service", () => {
     ).rejects.toThrow("A page already has this name.");
   }, 30_000);
 
+  test("a written page is found by its version after moves, never at a reused path", async () => {
+    const { service, base } = await setup();
+    const created = await service.createPage("team", {
+      title: "Plan",
+      markdown: "One\n",
+    });
+    expect(created.version).toMatch(/^[0-9a-f]{40}$/);
+    const version = created.version!;
+    expect(await service.locate("team", "Plan.md", version)).toBe("Plan.md");
+    await service.move("team", "Plan.md", "Q1 Plan.md");
+    // Someone makes a new page where the old one was.
+    const reused = await service.createPage("team", {
+      title: "Plan",
+      markdown: "Other\n",
+    });
+    expect(reused.path).toBe("Plan.md");
+    expect(await service.locate("team", "Plan.md", version)).toBe("Q1 Plan.md");
+    // The new page's own version finds the new page.
+    expect(await service.locate("team", "Plan.md", reused.version!)).toBe(
+      "Plan.md",
+    );
+    // A rename pushed straight to the shared repository is followed too.
+    const clone = join(base, "clone");
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    await git(["mv", "Q1 Plan.md", "Q2 Plan.md"], { cwd: clone });
+    await git(["commit", "-qm", "Rename"], {
+      cwd: clone,
+      env: {
+        GIT_AUTHOR_NAME: "S",
+        GIT_AUTHOR_EMAIL: "s@example.test",
+        GIT_COMMITTER_NAME: "S",
+        GIT_COMMITTER_EMAIL: "s@example.test",
+      },
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    await service.syncFromBare("team");
+    expect(await service.locate("team", "Plan.md", version)).toBe("Q2 Plan.md");
+    // In the trash, it is gone.
+    await service.remove("team", "Q2 Plan.md");
+    expect(await service.locate("team", "Plan.md", version)).toBeNull();
+    // A path the version never had is no page of it.
+    expect(await service.locate("team", "Other.md", version)).toBeNull();
+  }, 30_000);
+
+  test("a page's write carries the version that holds it", async () => {
+    const { service, base } = await setup();
+    const page = await service.writePage("team", "Note.md", "Hi\n");
+    const shown = await git(["show", `${page.version}:Note.md`], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(shown.stdout).toBe("Hi\n");
+  }, 30_000);
+
   test("a reopened room keeps its document identity", async () => {
     const { service, collab, clients } = await setup();
     await service.createPage("team", { title: "Same", markdown: "One\n" });
