@@ -290,6 +290,10 @@ and keep the newest wording when a later ruling replaces an older one.
 - On a phone the app bar's Back steps from an open item to its list
   (`useAppRoute` goBack); the page draws no back button of its own.
   (2026-12-02)
+- A list page's top bar and the list under it share one axis; the scroller
+  reserves its gutter on both edges.
+- Open: no ui-audit signal yet for a top-level page that draws its own
+  header row instead of `Page`.
 
 ### Empty
 
@@ -297,6 +301,10 @@ and keep the newest wording when a later ruling replaces an older one.
 - A state that is the whole page or pane is `placement="page"`: the page's
   glyph on two fanned sheets, a quiet grey title, a faint line under it,
   resting just above the middle (`geometry.emptyPageTop`). (2026-12-01)
+- A page empty state whose subject has a shape of its own picks it with
+  `art` (`sheets` by default, `chart`, `conversation`). A new picture is a
+  new `EmptyArtKind` in `ui/state.tsx`, not art drawn at the call site.
+  (2026-12-01)
 - Small is often better. A list, a card or a popover keeps the small block;
   the page picture is for a state that fills the page. When the big one
   would be louder than the content it stands in for, use the small one.
@@ -326,6 +334,10 @@ and keep the newest wording when a later ruling replaces an older one.
   globe while its deploy is pending, the Portal play button while a Portal
   starts. A spinner beside or around the play glyph did not read. A
   building preview keeps its `SpinnerHalo`. (2026-12-02)
+- Status of work running beside a session (builds, workers, script runs)
+  sits on a composer flap (`ui/composer-flap`), one line per run that
+  unfolds its output, not a card in the transcript. Its words are plain
+  (Done, Failed, Took too long), not exit codes or limits. (2026-12-01)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 
@@ -340,8 +352,9 @@ and keep the newest wording when a later ruling replaces an older one.
 - Gaps around the workspace panel are one width on every side.
 - Round glyph buttons stay round: a glass disc, a close bubble, a FAB is a
   true circle, never the squircle a rectangle gets. (2026-12-01)
-- Pictures in the transcript and cards take the surface's corner, not a
-  frame of their own.
+- Pictures in the transcript (images, videos, embeds, compare stills)
+  take `--radius-media`, the control corner, and the half-pixel inward
+  `--media-edge` outline, never a grey border frame. (2026-12-01)
 
 ### Sidebar and chrome
 
@@ -396,9 +409,25 @@ and keep the newest wording when a later ruling replaces an older one.
 - Owner: `Modal`, `ResponsiveDialog`, `Popover`, `Menu`, `floatingPill`.
 - A popover's filters (Unread, All, Done) are floating pills, like the
   rest of the app's view switches over content. (2026-12-01)
-- A popover's rows follow the menu's look: avatars where a person is the
-  subject, actions in the header.
+- A popover's rows follow the menu's look, with avatars where a person is
+  the subject. Actions over its whole list (Mark all as read, Mark all as
+  done) are plain buttons in a footer, not items in a menu. (2026-12-01)
+- Menu, select and combobox rows use the item title size (14px), the same
+  as the sidebar rows they open over, not the label size. (2026-12-01)
+- A bar floating over content (a message's hover bar, the composer inside
+  the panel) takes the popup's paper, blur and ring, so a tinted theme
+  tints it; never the flat panel grey with a hard border. (2026-12-02)
 - A dialog's close is the round grey glass bubble.
+
+### Fields
+
+- Owner: `Input`, `Textarea`, `Select` (`ui/`).
+- A field is a filled well in the translucent hover ink, deepening under
+  the pointer and while typing. No visible outline and no accent edge on
+  focus; the border stays as a transparent hairline so no field changes
+  size. (2026-12-01)
+- Guard: `accent-focus-edge` (budget 0) counts an accent border, ring or
+  outline on focus.
 
 ### Charts
 
