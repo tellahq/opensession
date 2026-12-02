@@ -9,6 +9,7 @@ import { Dot } from "../ui/status";
 import { IconCheck, IconReturn, IconX } from "./icons";
 import { useMarkdownRepo } from "./MarkdownBody";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import { askCardStyles } from "../lib/ask-card-classes";
 import { askCardScale } from "../lib/transcript.stylex";
 import { SELECTABLE } from "../ui/dialog-styles";
@@ -91,7 +92,7 @@ const itemName = (index: number) => `q${index}`;
  *
  * Two things the primitive can't know about this surface:
  *
- *  - We ship no Tailwind Preflight, so the `fieldset` it renders arrives with
+ *  - We ship no CSS reset, so the `fieldset` it renders arrives with
  *    the UA's border, margin and padding — zeroed on the item below, the same
  *    way the free-text field has to zero its own inset border.
  *  - It hides an inactive item with the `hidden` attribute, and a `flex` class
@@ -433,7 +434,7 @@ export function AskCard({
                   }
                 >
                   <Questionnaire.ChoiceInput
-                    className={stylex.props(styles.srOnly).className}
+                    className={stylex.props(a11y.visuallyHidden).className}
                   />
                   {/* The letter leads the row, the way a lettered list does. It is
 									    how the options are named (in the transcript above, in Slack,
@@ -482,9 +483,9 @@ export function AskCard({
             })}
             <Questionnaire.Input
               aria-label={q.options?.length ? "Custom answer" : "Answer"}
-              /* border-0 is load-bearing, not tidying: this app deliberately
-							   doesn't ship Tailwind's Preflight (see styles/tailwind.css), so
-							   an input element with no border utility keeps the UA's 2px inset
+              /* The zero border is load-bearing, not tidying: this app
+							   deliberately ships no CSS reset, so an input
+							   element with no border of its own keeps the UA's 2px inset
 							   border — the dark outline this field used to wear. Any borderless
 							   input here has to zero it explicitly.
 
@@ -660,17 +661,6 @@ const styles = stylex.create({
     color: color.fg,
   },
   choices: { display: "flex", flexDirection: "column", gap: space.s6 },
-  srOnly: {
-    position: "absolute",
-    width: geometry.hairline,
-    height: geometry.hairline,
-    padding: 0,
-    margin: `-${geometry.hairline}`,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
-  },
   letter: {
     marginRight: `-${space.s8}`,
     width: space.s14,

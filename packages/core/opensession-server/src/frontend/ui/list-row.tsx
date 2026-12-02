@@ -1,11 +1,12 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { focusStyles } from "./focus-styles";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import {
   color,
   controlHeight,
   corner,
+  leading,
   media,
   motion,
   radius,
@@ -33,6 +34,10 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
+  // The <button>'s own line (its UA font's `normal`), as a step a surface can
+  // retune: Settings sets it to body leading. Not on `listRowClass`, whose
+  // link rows inherit their line, nor on `bare`, whose caller owns the look.
+  buttonLine: { lineHeight: leading.normal },
   // A one-line row (an avatar or a glyph beside a single line of text)
   // centres its parts instead of hanging them from the top.
   center: { alignItems: "center" },
@@ -109,6 +114,7 @@ export function listRowClass(
 
 export function ListRow({
   className,
+  xstyle,
   variant = "plain",
   align = "start",
   type = "button",
@@ -116,18 +122,23 @@ export function ListRow({
 }: React.ComponentProps<"button"> & {
   variant?: ListRowVariant | "bare";
   align?: "start" | "center";
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   return (
     <button
       type={type}
       {...(variant === "bare"
-        ? { className }
+        ? sx(xstyle, className)
         : sx(
             [
+              styles.buttonLine,
               styles.row,
               align === "center" && styles.center,
               styles[variant],
               focusStyles.ringInset,
+              xstyle,
             ],
             className,
           ))}

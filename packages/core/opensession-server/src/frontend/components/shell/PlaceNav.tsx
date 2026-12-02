@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import type { Place } from "../../lib/new-layout-place";
 import {
@@ -7,11 +8,36 @@ import {
   SIDEBAR_PLACE_TITLE_GAP,
 } from "../../lib/sidebar-classes";
 import { cn } from "../../ui/cn";
-import { ListRow } from "../../ui/list-row";
-import {
-  SidebarToolRowBody,
-  sidebarToolRowClass,
-} from "../sidebar/SidebarToolsNav";
+import { sidebarScale, space } from "../../ui/tokens.stylex";
+import { SidebarToolRow } from "../sidebar/SidebarRowButton";
+import { SidebarToolRowBody } from "../sidebar/SidebarToolsNav";
+
+const styles = stylex.create({
+  nav: {
+    display: "block",
+    maxWidth: "100%",
+    minWidth: 0,
+    flex: "none",
+    paddingBottom: space.s6,
+  },
+  title: {
+    display: "flex",
+    height: sidebarScale.bandSlotVar,
+    alignItems: "center",
+    paddingInline: space.s16,
+  },
+  // A trailing action pulls the row's end in, as Channels' title row does,
+  // so the button's own padding sits on the sidebar's inset.
+  titleWithActions: { gap: space.s8, paddingRight: space.s8 },
+  titleText: { flex: "1 1 0%", minWidth: 0 },
+  group: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+    paddingInline: sidebarScale.navXVar,
+  },
+  groupAfter: { marginTop: space.s12 },
+});
 
 export interface PlaceNavItem {
   id: string;
@@ -39,17 +65,20 @@ export function PlaceNav({
   place,
   density,
   groups,
+  actions,
 }: {
   place: Place;
   density: string;
   groups: PlaceNavItem[][];
+  /** Controls at the end of the title row (Team's view menu). */
+  actions?: ReactNode;
 }) {
   return (
     <nav
       aria-label={PLACE_TITLES[place]}
       data-density={density}
       className={cn(
-        "block max-w-full min-w-0 flex-none pb-1.5",
+        stylex.props(styles.nav).className,
         SIDEBAR_PLACE_DENSITY_VARS,
         SIDEBAR_NAV_X,
       )}
@@ -58,30 +87,32 @@ export function PlaceNav({
         className={cn(
           SIDEBAR_PLACE_TITLE,
           SIDEBAR_PLACE_TITLE_GAP,
-          "flex h-[var(--sidebar-band-slot)] items-center px-4",
+          stylex.props(styles.title, !!actions && styles.titleWithActions)
+            .className,
         )}
       >
-        {PLACE_TITLES[place]}
+        {actions ? (
+          <>
+            <span {...stylex.props(styles.titleText)}>
+              {PLACE_TITLES[place]}
+            </span>
+            {actions}
+          </>
+        ) : (
+          PLACE_TITLES[place]
+        )}
       </div>
       {groups
         .filter((group) => group.length > 0)
         .map((group, index) => (
           <div
             key={group[0]!.id}
-            className={cn(
-              "flex flex-col gap-0.5 px-[var(--sidebar-nav-x)]",
-              index > 0 && "mt-3",
-            )}
+            {...stylex.props(styles.group, index > 0 && styles.groupAfter)}
           >
             {group.map((item) => (
-              <ListRow
+              <SidebarToolRow
                 key={item.id}
-                className={cn(
-                  sidebarToolRowClass(item.active),
-                  // The row brings its own hover layer, which composites over
-                  // the selected fill; ListRow's would replace it.
-                  item.active ? "hover:bg-selected" : "hover:bg-transparent",
-                )}
+                active={item.active}
                 aria-current={item.active ? "page" : undefined}
                 onClick={() => item.onClick()}
               >
@@ -91,7 +122,7 @@ export function PlaceNav({
                   count={item.count}
                   active={item.active}
                 />
-              </ListRow>
+              </SidebarToolRow>
             ))}
           </div>
         ))}

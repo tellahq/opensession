@@ -64,6 +64,14 @@ describe("hover cards drop the repo and the idle timestamp", () => {
     expect(html).not.toContain("Updated");
   });
 
+  test("the session card names the repo when the list around it does not", () => {
+    const html = renderToStaticMarkup(
+      <SessionCardBody session={session()} showRepo />,
+    );
+    expect(html).toContain("Repo");
+    expect(html).toContain("opensession");
+  });
+
   test("the workspace card leads with neither the repo nor a timestamp", () => {
     const html = renderToStaticMarkup(
       <WsCardBody
@@ -80,7 +88,8 @@ describe("hover cards drop the repo and the idle timestamp", () => {
 
   test("a card with nothing left to show ends on its content, not an empty strip", () => {
     const html = renderToStaticMarkup(<SessionCardBody session={session()} />);
-    expect(html).not.toContain("mt-3.5");
+    // No footer: the strip that would hold it is the footer's own margin.
+    expect(html).not.toContain("SidebarRowCards__styles.footer");
   });
 
   test("only running cards show a dot, beside their title", () => {
@@ -145,7 +154,8 @@ describe("hover cards drop the repo and the idle timestamp", () => {
       />,
     );
     expect(html).toMatch(
-      new RegExp(`<span class="[^"]*text-box[^"]*">#1</span>`),
+      // CAP_LABEL (lib/cap-label): the `text-box` trim, as a StyleX class.
+      new RegExp(`<span class="[^"]*cap-label__[^"]*">#1</span>`),
     );
   });
 
@@ -203,10 +213,6 @@ describe("hover cards drop the repo and the idle timestamp", () => {
     // Both are the card grammar's meta-sized parts (ui/hover-card).
     expect(preview).toContain("hover-card__card.line");
     expect(callout).toContain("hover-card__card.callout");
-    for (const html of [preview, callout]) {
-      expect(html).not.toContain("text-supporting");
-      expect(html).not.toContain("text-xs");
-    }
     expect(callout).toContain(
       'title="The model is unavailable. Send the prompt again.">The model is unavailable.</div>',
     );
@@ -285,8 +291,8 @@ describe("workspace PR status marks", () => {
       />,
     );
     expect(html).toContain('title="PR merged"');
-    expect(html).toContain("text-purple");
-    expect(html).not.toContain("text-faint");
+    expect(html).toContain("HoverCards__styles.purple");
+    expect(html).not.toContain("HoverCards__styles.faint");
   });
 
   test("shows an open discovered PR without legacy flat PR fields", () => {
@@ -309,7 +315,7 @@ describe("workspace PR status marks", () => {
       />,
     );
     expect(html).toContain('title="PR open"');
-    expect(html).toContain("text-green");
+    expect(html).toContain("HoverCards__styles.green");
     expect(html).not.toContain("no pull request");
   });
 
@@ -318,7 +324,7 @@ describe("workspace PR status marks", () => {
       <WsPrStatusMark sessions={[session({ branch: "feature" })]} size={18} />,
     );
     expect(html).toContain('title="Branch, no pull request"');
-    expect(html).toContain("text-faint");
+    expect(html).toContain("HoverCards__styles.faint");
   });
 
   test("uses an idle dot when the repo ships directly to main", () => {
@@ -397,19 +403,20 @@ describe("the card's PR is the chip the rest of the app draws", () => {
   test("it is a control, and it still leaves for the provider", () => {
     const tag = chip(cardWithPr({}));
     expect(tag).toContain('target="_blank"');
-    expect(tag).toContain("min-h-6.5");
-    expect(tag).not.toContain("text-dim");
+    // Sized like the <Button size="sm"> beside it, not a muted link.
+    expect(tag).toContain("chip.card");
+    expect(tag).not.toContain("chip.muted");
   });
 
   test("its colour is the PR's state, not one fixed link colour", () => {
-    expect(chip(cardWithPr({}))).toContain("text-green");
-    expect(chip(cardWithPr({ prState: "MERGED" }))).toContain("text-purple");
+    expect(chip(cardWithPr({}))).toContain("chip.green");
+    expect(chip(cardWithPr({ prState: "MERGED" }))).toContain("chip.purple");
     expect(
       chip(
         cardWithPr({
           prChecks: { total: 2, passed: 1, failed: 1, pending: 0 },
         }),
       ),
-    ).toContain("text-red");
+    ).toContain("chip.red");
   });
 });

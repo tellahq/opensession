@@ -10,7 +10,16 @@ import {
   type PlainStatusChoice,
   type TicketLabel,
 } from "../lib/plain-ticket";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  leading,
+  space,
+  text,
+} from "../ui/tokens.stylex";
+import { plainScale } from "../lib/channels.stylex";
 import { Menu, MenuLabel } from "../ui/menu";
 import { IconFlag } from "./icons";
 import { UserAvatar } from "./UserAvatar";
@@ -22,7 +31,31 @@ import { UserAvatar } from "./UserAvatar";
  * a ContextMenu shares (Base UI builds both on one primitive).
  */
 
-const LOADER_ROW = "max-w-menu-wide px-2.5 py-1.5 text-label leading-snug";
+const styles = stylex.create({
+  /** A menu's loading, empty or error line, in a row's place. */
+  loaderRow: {
+    maxWidth: plainScale.menuWide,
+    paddingInline: space.s10,
+    paddingBlock: space.s6,
+    fontSize: text.label,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+  loaderError: { color: color.red },
+  groupLabel: { display: "flex", alignItems: "center", gap: space.s8 },
+  /** Holds a row's glyph column open when the row has no glyph. */
+  glyphSlot: {
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+  },
+  avatarSlot: {
+    width: plainScale.menuAvatar,
+    height: plainScale.menuAvatar,
+    flexShrink: 0,
+  },
+  checkEnd: { marginLeft: "auto" },
+});
 
 /** Todo and Done, then how long to snooze for. Each status row leads with the
  *  glyph and colour its badge wears, so the menu teaches the badge. */
@@ -51,7 +84,7 @@ export function PlainStatusItems({
       })}
       <Menu.Separator />
       <Menu.Group>
-        <Menu.GroupLabel className="flex items-center gap-2 px-2">
+        <Menu.GroupLabel className={classString(styles.groupLabel)}>
           {(() => {
             const Icon = plainStatusIcon("SNOOZED");
             return <Icon size={20} className={plainStatusInk("SNOOZED")} />;
@@ -63,7 +96,7 @@ export function PlainStatusItems({
             key={o.seconds}
             onClick={() => onPick("snoozed", o.seconds)}
           >
-            <span className="size-5 shrink-0" aria-hidden />
+            <span {...stylex.props(styles.glyphSlot)} aria-hidden />
             <MenuLabel>{o.label}</MenuLabel>
           </Menu.Item>
         ))}
@@ -107,12 +140,11 @@ export function PlainAssigneeItems({
 }) {
   if (error)
     return (
-      <div role="alert" className={cn(LOADER_ROW, "text-red")}>
+      <div role="alert" {...stylex.props(styles.loaderRow, styles.loaderError)}>
         {error}
       </div>
     );
-  if (!users)
-    return <div className={cn(LOADER_ROW, "text-faint")}>Loading…</div>;
+  if (!users) return <div {...stylex.props(styles.loaderRow)}>Loading…</div>;
   return (
     <>
       {users.map((u) => (
@@ -126,7 +158,7 @@ export function PlainAssigneeItems({
         <>
           <Menu.Separator />
           <Menu.Item onClick={() => onPick(null)}>
-            <span className="size-4.5 shrink-0" aria-hidden />
+            <span {...stylex.props(styles.avatarSlot)} aria-hidden />
             <MenuLabel>Unassign</MenuLabel>
           </Menu.Item>
         </>
@@ -154,16 +186,14 @@ export function PlainLabelItems({
 }) {
   if (error)
     return (
-      <div role="alert" className={cn(LOADER_ROW, "text-red")}>
+      <div role="alert" {...stylex.props(styles.loaderRow, styles.loaderError)}>
         {error}
       </div>
     );
   if (!labelTypes)
-    return <div className={cn(LOADER_ROW, "text-faint")}>Loading…</div>;
+    return <div {...stylex.props(styles.loaderRow)}>Loading…</div>;
   if (labelTypes.length === 0)
-    return (
-      <div className={cn(LOADER_ROW, "text-faint")}>No labels in Plain</div>
-    );
+    return <div {...stylex.props(styles.loaderRow)}>No labels in Plain</div>;
   return (
     <>
       {labelTypes.map((lt) => {
@@ -176,7 +206,10 @@ export function PlainLabelItems({
             onClick={() => onToggle(lt, existing)}
           >
             <MenuLabel>{lt.name}</MenuLabel>
-            <Menu.Check on={!!existing} className="ml-auto" />
+            <Menu.Check
+              on={!!existing}
+              className={classString(styles.checkEnd)}
+            />
           </Menu.CheckboxItem>
         );
       })}

@@ -1,5 +1,8 @@
 import { BASE_PATH, stripBasePath } from "./base";
-import type { SettingsSectionKey } from "./settings-sections";
+import {
+  LIBRARY_PAGE_SECTIONS,
+  type SettingsSectionKey,
+} from "./settings-sections";
 import { assetSuffix, splitSessionRef, subagentSuffix } from "./share-link";
 
 export type Route =
@@ -21,6 +24,7 @@ export type Route =
   | { view: "databases"; databaseId?: string; table?: string }
   | { view: "analytics" }
   | { view: "chartmogul" }
+  | { view: "meetings"; id?: string }
   | { view: "tasks" }
   | { view: "reviews"; id?: string }
   | { view: "supporttinder" }
@@ -45,6 +49,10 @@ export type Route =
       page?: ChannelsPageName;
       /** What Search looks for. */
       query?: string;
+      /** The conversation's Meetings tab instead of its messages. */
+      meetings?: boolean;
+      /** On the Meetings tab, the note that is open. */
+      note?: string;
     };
 
 /** The Channels place's own pages, which sit above its conversations. */
@@ -84,6 +92,8 @@ const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<SettingsSectionKey>([
   "library",
   "connections",
   "memory",
+  "machines",
+  "server",
   "ingress",
   "storage",
   "deploys",
@@ -200,6 +210,16 @@ export function parseRoute(pathname: string): Route {
     return route;
   }
 
+  const meetings = path.match(/^\/channels\/([^/]+)\/meetings(?:\/([^/]+))?$/);
+  if (meetings) {
+    const route: Extract<Route, { view: "channels" }> = {
+      view: "channels",
+      id: decodeURIComponent(meetings[1]!),
+      meetings: true,
+    };
+    if (meetings[2]) route.note = decodeURIComponent(meetings[2]);
+    return route;
+  }
   const channels = path.match(/^\/channels(?:\/([^/]+)(?:\/([^/]+))?)?$/);
   if (channels) {
     const route: Extract<Route, { view: "channels" }> = { view: "channels" };
@@ -217,6 +237,11 @@ export function parseRoute(pathname: string): Route {
 
   if (path === "/analytics") return { view: "analytics" };
   if (path === "/chartmogul") return { view: "chartmogul" };
+  const meetingsPage = path.match(/^\/meetings(?:\/([^/]+))?$/);
+  if (meetingsPage)
+    return meetingsPage[1]
+      ? { view: "meetings", id: decodeURIComponent(meetingsPage[1]) }
+      : { view: "meetings" };
   if (path === "/feed" || path === "/people") return { view: "feed" };
   if (path === "/tasks") return { view: "tasks" };
   if (path === "/issues") return { view: "issues" };
@@ -304,6 +329,10 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/analytics`;
     case "chartmogul":
       return `${BASE_PATH}/chartmogul`;
+    case "meetings":
+      return route.id
+        ? `${BASE_PATH}/meetings/${encodeURIComponent(route.id)}`
+        : `${BASE_PATH}/meetings`;
     case "feed":
       return `${BASE_PATH}/feed`;
     case "tasks":
@@ -342,6 +371,8 @@ export function routePath(route: Route): string {
       if (route.page === "search" && route.query)
         return `${BASE_PATH}/channels/search/${encodeURIComponent(route.query)}`;
       if (route.page) return `${BASE_PATH}/channels/${route.page}`;
+      if (route.id && route.meetings)
+        return `${BASE_PATH}/channels/${encodeURIComponent(route.id)}/meetings${route.note ? `/${encodeURIComponent(route.note)}` : ""}`;
       return route.id
         ? `${BASE_PATH}/channels/${encodeURIComponent(route.id)}${route.thread ? `/${encodeURIComponent(route.thread)}` : ""}`
         : `${BASE_PATH}/channels`;
@@ -362,6 +393,16 @@ export function settingsSectionOf(
 ): SettingsSectionKey | undefined {
   if (route.view === "settings") return route.section;
   return isToolView(route.view) ? route.view : undefined;
+}
+
+/**
+ * Whether desktop shows this route as a page of the app (Library lists it)
+ * rather than in the Settings window: the tool views, and the Settings
+ * sections in `LIBRARY_PAGE_SECTIONS`. Phones keep all of them in the sheet.
+ */
+export function isLibraryPageRoute(route: Route): boolean {
+  const section = settingsSectionOf(route);
+  return !!section && LIBRARY_PAGE_SECTIONS.has(section);
 }
 
 export function isSettingsRoute(route: Route): boolean {

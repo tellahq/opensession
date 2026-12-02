@@ -98,12 +98,20 @@ export function IconArrowUpToLine(p: IconProps) {
   );
 }
 
-export function IconArrowDown(p: IconProps) {
+/** `arrowDrop` makes the arrow drop out of the icon's box and land again
+ *  while the button holding it is hovered (base-global.css,
+ *  `data-arrow-drop`); the svg's own box clips it. */
+export function IconArrowDown({
+  arrowDrop = false,
+  ...p
+}: IconProps & { arrowDrop?: boolean }) {
   return (
-    <Svg {...p}>
-      {ARROW_DOWN_PATHS.map((d) => (
-        <path key={d} {...stroke} d={d} />
-      ))}
+    <Svg {...p} overflow="hidden">
+      <g data-arrow-drop={arrowDrop ? "" : undefined}>
+        {ARROW_DOWN_PATHS.map((d) => (
+          <path key={d} {...stroke} d={d} />
+        ))}
+      </g>
     </Svg>
   );
 }
@@ -126,33 +134,6 @@ export function IconArrowDownShort(p: IconProps) {
     <Svg {...p}>
       <path {...stroke} d="M18 12L12 18L6 12" />
       <path {...stroke} d="M12 6v11" />
-    </Svg>
-  );
-}
-
-/** An arrow down in a ring: an update to take, where IconArrowDown is a
- *  direction and IconDownload is a file. `arrowClassName` moves the arrow
- *  alone, and the ring clips it, so it can drop out of the ring and land
- *  again inside it. */
-export function IconArrowDownCircle({
-  arrowClassName,
-  ...p
-}: IconProps & { arrowClassName?: string }) {
-  const clipId = React.useId();
-  return (
-    <Svg {...p}>
-      <defs>
-        <clipPath id={clipId}>
-          <circle cx="12" cy="12" r="6.5" />
-        </clipPath>
-      </defs>
-      <circle {...stroke} cx="12" cy="12" r="7.25" />
-      <g clipPath={`url(#${clipId})`}>
-        <g className={arrowClassName}>
-          <path {...stroke} d="M9 12.75L12 15.75L15 12.75" />
-          <path {...stroke} d="M12 8.25v7" />
-        </g>
-      </g>
     </Svg>
   );
 }
@@ -598,6 +579,56 @@ export function IconSmile(p: IconProps) {
       <path {...stroke} d="M9 14.25c.75.9 1.8 1.5 3 1.5s2.25-.6 3-1.5" />
       <circle cx="9.5" cy="10" r="1" fill="currentColor" />
       <circle cx="14.5" cy="10" r="1" fill="currentColor" />
+    </Svg>
+  );
+}
+
+// A leaf with its vein: the emoji picker's Nature & food tab.
+export function IconLeaf(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M5.75 18.25C5.75 10.75 9.75 5.75 18.25 5.75C18.25 14.25 13.25 18.25 5.75 18.25Z"
+      />
+      <path {...stroke} d="M5.75 18.25L12.75 11.25" />
+    </Svg>
+  );
+}
+
+// A cup with a handle and steam: the emoji picker's Food & drink tab.
+export function IconCup(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M5.75 10.75H16.25V14.25A4 4 0 0 1 12.25 18.25H9.75A4 4 0 0 1 5.75 14.25Z"
+      />
+      <path {...stroke} d="M16.25 11.75H17A2 2 0 0 1 17 15.75H16" />
+      <path {...stroke} d="M9 4.75V7.25M12.75 4.75V7.25" />
+    </Svg>
+  );
+}
+
+// A tennis ball's seams: the emoji picker's Activities tab.
+export function IconBall(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle {...stroke} cx="12" cy="12" r="7.25" />
+      <path {...stroke} d="M6.75 7C9.25 9.5 9.25 14.5 6.75 17" />
+      <path {...stroke} d="M17.25 7C14.75 9.5 14.75 14.5 17.25 17" />
+    </Svg>
+  );
+}
+
+// An outlined heart: the emoji picker's Symbols tab.
+export function IconHeart(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M12 18.75C11.6 18.75 4.75 14.75 4.75 9.85A3.85 3.85 0 0 1 12 7.6A3.85 3.85 0 0 1 19.25 9.85C19.25 14.75 12.4 18.75 12 18.75Z"
+      />
     </Svg>
   );
 }
@@ -1876,6 +1907,23 @@ export function IconBell(p: IconProps) {
   );
 }
 
+/** IconBell struck through: a conversation that tells you nothing. */
+export function IconBellOff(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M17.25 12V10C17.25 7.1 14.9 4.75 12 4.75C9.1 4.75 6.75 7.1 6.75 10V12L4.75 16.25H19.25L17.25 12Z"
+      />
+      <path
+        {...stroke}
+        d="M9.75 16.5C9.75 17.74 10.76 18.75 12 18.75C13.24 18.75 14.25 17.74 14.25 16.5"
+      />
+      <path {...stroke} d="M4.75 4.75L19.25 19.25" />
+    </Svg>
+  );
+}
+
 export function IconInbox(p: IconProps) {
   return (
     <Svg {...p}>
@@ -2279,6 +2327,25 @@ export function IconDesk(p: IconProps) {
       />
       <path {...stroke} d="M10.9 4.4L5.2 11.9L8.35 15.4L8.9 19.25" />
       <path {...stroke} d="M4.75 19.25H14.1" />
+    </Svg>
+  );
+}
+
+// The Hub: one node with four spokes, the session that coordinates the
+// others. The centre is drawn larger than the nodes so it reads as the one
+// in charge at 20px; the spokes stop short of both so the joints stay open.
+export function IconHub(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle {...stroke} cx="12" cy="12" r="2.75" fill="none" />
+      <circle {...stroke} cx="5.25" cy="5.25" r="1.75" fill="none" />
+      <circle {...stroke} cx="18.75" cy="5.25" r="1.75" fill="none" />
+      <circle {...stroke} cx="5.25" cy="18.75" r="1.75" fill="none" />
+      <circle {...stroke} cx="18.75" cy="18.75" r="1.75" fill="none" />
+      <path {...stroke} d="M10.05 10.05L6.5 6.5" />
+      <path {...stroke} d="M13.95 10.05L17.5 6.5" />
+      <path {...stroke} d="M10.05 13.95L6.5 17.5" />
+      <path {...stroke} d="M13.95 13.95L17.5 17.5" />
     </Svg>
   );
 }

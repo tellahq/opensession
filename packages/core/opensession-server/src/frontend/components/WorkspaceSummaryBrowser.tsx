@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { color, space, text, weight } from "../ui/tokens.stylex";
+import { wsFrameMarker } from "../lib/workspace.stylex";
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { wideSidePanelWidth } from "../hooks/useSidePanel";
 import {
@@ -7,14 +10,8 @@ import {
   subscribeKeptFrames,
 } from "../lib/kept-frames";
 import type { PanelBrowserFrame } from "../lib/panel-browser-frame";
-import {
-  WS_SUMMARY_FRAME,
-  WS_SUMMARY_FRAME_HOST,
-  WS_SUMMARY_FRAME_MEDIA,
-  WS_SUMMARY_SECTION,
-} from "../lib/workspace-summary-classes";
+import { wsSummary } from "../lib/workspace-summary-classes";
 import { addressHost } from "../lib/preview-url";
-import { cn } from "../ui/cn";
 import { MediaButton } from "../ui/media-button";
 
 /**
@@ -49,26 +46,44 @@ export function WorkspaceSummaryBrowser({
 
   return (
     <>
-      <div className={WS_SUMMARY_SECTION}>Browser</div>
+      <div {...stylex.props(wsSummary.section)}>Browser</div>
       <MediaButton
-        className={cn(WS_SUMMARY_FRAME, "mx-4 w-[calc(100%_-_32px)] pt-1")}
+        {...stylex.props(wsSummary.frame, styles.frame, wsFrameMarker)}
         onClick={onOpen}
         title={address}
         aria-label={`Open ${host} in the Browser tab`}
       >
-        <span
-          ref={setTile}
-          data-kept-frame-width={pageWidth}
-          className={WS_SUMMARY_FRAME_MEDIA}
-        >
-          {/* Under the page, which covers it once it has loaded and carries
+        <span {...stylex.props(wsSummary.frameBody, styles.frameBody)}>
+          <span
+            ref={setTile}
+            data-kept-frame-width={pageWidth}
+            {...stylex.props(wsSummary.frameMedia)}
+          >
+            {/* Under the page, which covers it once it has loaded and carries
               the same address on top. */}
-          <span className="grid h-full w-full place-items-center text-meta text-faint">
-            Loading…
+            <span {...stylex.props(styles.loading)}>Loading…</span>
+            <span {...stylex.props(wsSummary.frameHost)}>{host}</span>
           </span>
-          <span className={WS_SUMMARY_FRAME_HOST}>{host}</span>
         </span>
       </MediaButton>
     </>
   );
 }
+
+const styles = stylex.create({
+  // The whole card's width, on the rows' 16px rail.
+  frame: {
+    marginInline: space.s16,
+    width: `calc(100% - ${space.s32})`,
+  },
+  frameBody: { paddingTop: space.s4 },
+  loading: {
+    display: "grid",
+    height: "100%",
+    width: "100%",
+    placeItems: "center",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});

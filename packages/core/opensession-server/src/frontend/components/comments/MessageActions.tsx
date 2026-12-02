@@ -11,7 +11,8 @@ import {
   useMessageThread,
 } from "../../lib/message-comments";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
 import { Menu } from "../../ui/menu";
 import { ReactionChip } from "../../ui/reaction-chip";
 import { toast } from "../../ui/toast";
@@ -19,6 +20,13 @@ import { Tooltip } from "../../ui/tooltip";
 import { IconMessage, IconReactionAdd } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { getCurrentUser } from "../UserPicker";
+import {
+  color,
+  controlHeight,
+  media,
+  space,
+  text,
+} from "../../ui/tokens.stylex";
 
 /**
  * Comment on a whole message, and react to it: the two actions every message
@@ -66,12 +74,12 @@ function ReactionItems({
   entryId: string;
 }) {
   return (
-    <div className="flex gap-0.5 p-0.5" role="group" aria-label="React">
+    <div {...stylex.props(styles.reactions)} role="group" aria-label="React">
       {REACTION_EMOJI.map((emoji) => (
         <Menu.Item
           key={emoji}
           aria-label={`React ${emoji}`}
-          className="size-9 justify-center p-0 text-dialog-title phone:size-11"
+          xstyle={styles.reaction}
           onClick={() => toggle(sessionId, entryId, emoji)}
         >
           {emoji}
@@ -101,7 +109,7 @@ export function MessageActionButtons({ message }: { message: MessageRef }) {
             }
           />
         </Tooltip>
-        <Menu.Popup side="top" align="start" className="min-w-0">
+        <Menu.Popup side="top" align="start" xstyle={styles.reactionMenu}>
           <ReactionItems sessionId={sessionId} entryId={message.entryId} />
         </Menu.Popup>
       </Menu.Root>
@@ -145,7 +153,7 @@ export function MessageMenuItems({
       <Menu.Separator />
       {comment && (
         <Menu.Item onClick={() => openCommentsFor(sessionId, message)}>
-          <IconMessage size={20} className="text-faint" />
+          <IconMessage size={20} {...stylex.props(styles.faint)} />
           Comment
         </Menu.Item>
       )}
@@ -165,6 +173,7 @@ export function MessageThreadSummary({
 }: {
   message: MessageRef;
   align?: "start" | "end";
+  /** Placement in the row it sits under (a margin, a flex basis). */
   className?: string;
 }) {
   const sessionId = useMessageCommentsSession() ?? undefined;
@@ -176,13 +185,7 @@ export function MessageThreadSummary({
   const replies = thread ? thread.comments.length : 0;
   const people = thread ? threadPeople(thread) : [];
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center gap-1",
-        align === "end" && "justify-end",
-        className,
-      )}
-    >
+    <div {...sx([styles.summary, align === "end" && styles.end], className)}>
       {emoji.map(([glyph, who]) => {
         const mine = who.some((name) => name.trim().toLowerCase() === me);
         return (
@@ -203,22 +206,46 @@ export function MessageThreadSummary({
           variant="quiet"
           onClick={() => openCommentsFor(sessionId, message)}
         >
-          <span className="flex items-center" aria-hidden="true">
+          <span {...stylex.props(styles.faces)} aria-hidden="true">
             {people.slice(0, 3).map((name, i) => (
               <UserAvatar
                 key={name}
                 name={name}
                 size={16}
-                className={cn(i > 0 && "-ml-1")}
+                xstyle={i > 0 && styles.overlap}
               />
             ))}
           </span>
           {replies} {replies === 1 ? "comment" : "comments"}
           {thread.status === "resolved" && (
-            <span className="text-faint">· Resolved</span>
+            <span {...stylex.props(styles.faint)}>· Resolved</span>
           )}
         </Button>
       )}
     </div>
   );
 }
+
+const styles = stylex.create({
+  reactions: { display: "flex", gap: space.s2, padding: space.s2 },
+  // One emoji, a square target: 36px, the 44px touch target on a phone.
+  reaction: {
+    width: { default: controlHeight.lg, [media.phone]: controlHeight.touch },
+    height: { default: controlHeight.lg, [media.phone]: controlHeight.touch },
+    minHeight: 0,
+    justifyContent: "center",
+    padding: 0,
+    fontSize: text.dialogTitle,
+  },
+  reactionMenu: { minWidth: 0 },
+  faint: { color: color.faint },
+  summary: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  end: { justifyContent: "flex-end" },
+  faces: { display: "flex", alignItems: "center" },
+  overlap: { marginLeft: `calc(-1 * ${space.s4})` },
+});

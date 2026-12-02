@@ -14,6 +14,17 @@ import {
   type RolloutApp,
 } from "../lib/session-builds";
 import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { buildsFlap } from "../lib/workspace.stylex";
 import { composerFlap } from "../ui/composer-flap";
 import { elapsedSince, formatDuration } from "../lib/time";
 import { useSessionSocket } from "../hooks/useSessionSocket";
@@ -217,25 +228,22 @@ function BuildGroupFlap({
     // bottom is pinned to the composer, so the toggle stays where it was
     // clicked (same reasoning as ComposerAgents).
     <section
-      className={cn(
-        "flex min-w-0 flex-col gap-2.5",
-        separated && "border-t border-line pt-2.5",
-      )}
+      {...stylex.props(styles.group, separated && styles.groupSeparated)}
       aria-label={title}
     >
       {open && hasDetail && (
-        <div className="flex max-h-60 flex-col gap-2.5 overflow-y-auto">
+        <div {...stylex.props(styles.runs)}>
           {group.workflows.length > 0 && (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            <ul {...stylex.props(styles.runList)}>
               {group.workflows.map((run) => (
                 <WorkflowRow key={run.id} run={run} now={now} />
               ))}
             </ul>
           )}
           {group.rollouts.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <span className="text-meta font-medium text-dim">Rollouts</span>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            <div {...stylex.props(styles.rollouts)}>
+              <span {...stylex.props(styles.rolloutsLabel)}>Rollouts</span>
+              <ul {...stylex.props(styles.rolloutList)}>
                 {group.rollouts.map((app) => (
                   <RolloutRow key={app.app} app={app} now={now} />
                 ))}
@@ -244,15 +252,15 @@ function BuildGroupFlap({
           )}
         </div>
       )}
-      <div className="flex min-w-0 items-center gap-2">
-        <span className={cn("shrink-0", checkToneClass(visual))}>
+      <div {...stylex.props(styles.summary)}>
+        <span {...stylex.props(styles.statusGlyph, checkTone[visual])}>
           <CheckStatusIcon kind={visual} />
         </span>
         <a
           href={buildGroupUrl(group)}
           target="_blank"
           rel="noreferrer"
-          className="min-w-0 truncate text-label font-semibold text-fg no-underline hover:underline"
+          {...stylex.props(styles.title)}
         >
           {title}
         </a>
@@ -261,7 +269,7 @@ function BuildGroupFlap({
             variant="quiet"
             size="sm"
             // Negative margins keep the touch target from growing the row.
-            className="-my-1.5 ml-auto min-w-0 shrink phone:-my-3"
+            xstyle={styles.toggle}
             aria-expanded={open}
             aria-label={
               open ? `Hide runs of ${title}` : `Show runs of ${title}`
@@ -270,19 +278,16 @@ function BuildGroupFlap({
             trailing={
               <IconChevronDown
                 size={20}
-                className={cn(
-                  "transition-transform duration-standard",
-                  !open && "rotate-180",
-                )}
+                {...stylex.props(styles.chevron, !open && styles.chevronClosed)}
               />
             }
           >
-            <span className="truncate tabular-nums phone:hidden">
+            <span {...stylex.props(styles.summaryCount)}>
               {groupSummary(group)}
             </span>
           </Button>
         ) : (
-          <span className="ml-auto min-w-0 truncate text-meta text-dim tabular-nums phone:hidden">
+          <span {...stylex.props(styles.summaryText)}>
             {groupSummary(group)}
           </span>
         )}
@@ -291,7 +296,7 @@ function BuildGroupFlap({
             variant="quiet"
             size="sm"
             // Negative margins keep the touch target from growing the row.
-            className="-my-1.5 -mr-1 phone:-my-3 phone:-mr-3"
+            xstyle={styles.close}
             icon={<IconX size={20} />}
             aria-label="Close"
             onClick={onHide}
@@ -324,16 +329,13 @@ function workflowStatus(run: SessionBuildWire, now: number): string {
 }
 
 function ExternalTitle({ url, text }: { url?: string; text: string }) {
-  if (!url)
-    return (
-      <span className="min-w-0 truncate text-supporting text-fg">{text}</span>
-    );
+  if (!url) return <span {...stylex.props(styles.runTitle)}>{text}</span>;
   return (
     <a
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="min-w-0 truncate text-supporting text-fg no-underline hover:underline"
+      {...stylex.props(styles.runLink)}
     >
       {text}
     </a>
@@ -348,18 +350,18 @@ function WorkflowRow({ run, now }: { run: SessionBuildWire; now: number }) {
       ? run.detail
       : null;
   return (
-    <li className="flex min-w-0 flex-col gap-0.5">
-      <div className="flex min-w-0 items-center gap-2">
-        <span className={cn("shrink-0", checkToneClass(visual))}>
+    <li {...stylex.props(styles.run)}>
+      <div {...stylex.props(styles.runHead)}>
+        <span {...stylex.props(styles.statusGlyph, checkTone[visual])}>
           <CheckStatusIcon kind={visual} />
         </span>
         <ExternalTitle url={run.url} text={run.title} />
-        <span className="ml-auto shrink-0 text-meta text-dim tabular-nums">
+        <span {...stylex.props(styles.runStatus)}>
           {workflowStatus(run, now)}
         </span>
       </div>
       {failedDetail && (
-        <InlineAlert appearance="plain" className="[overflow-wrap:anywhere]">
+        <InlineAlert appearance="plain" xstyle={styles.failure}>
           {failedDetail}
         </InlineAlert>
       )}
@@ -369,11 +371,9 @@ function WorkflowRow({ run, now }: { run: SessionBuildWire; now: number }) {
 
 function RolloutRow({ app, now }: { app: RolloutApp; now: number }) {
   return (
-    <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-      <span className="min-w-0 truncate text-supporting text-fg">
-        {app.app}
-      </span>
-      <span className="ml-auto flex flex-wrap items-center gap-1.5">
+    <li {...stylex.props(styles.rollout)}>
+      <span {...stylex.props(styles.rolloutName)}>{app.app}</span>
+      <span {...stylex.props(styles.rolloutTargets)}>
         {app.targets.map((target) => (
           <RolloutTarget key={target.id} target={target} now={now} />
         ))}
@@ -391,13 +391,10 @@ function RolloutTarget({
 }) {
   const stale = target.state === "running" && !isBuildLive(target, now);
   const visual = stale ? "neutral" : buildVisual(target.state);
-  const pill = cn(
-    "inline-flex items-center gap-1.5 rounded-full bg-hover px-2 py-0.5 text-meta text-dim no-underline",
-    target.url && "hover:text-fg",
-  );
+  const pill = stylex.props(styles.pill, !!target.url && styles.pillLink);
   const body = (
     <>
-      <span className={cn("shrink-0 scale-75", checkToneClass(visual))}>
+      <span {...stylex.props(styles.pillGlyph, checkTone[visual])}>
         <CheckStatusIcon kind={visual} />
       </span>
       {target.target}
@@ -413,16 +410,234 @@ function RolloutTarget({
           href={target.url}
           target="_blank"
           rel="noreferrer"
-          className={pill}
+          {...pill}
           aria-label={label}
         >
           {body}
         </a>
       ) : (
-        <span className={pill} aria-label={label}>
+        <span {...pill} aria-label={label}>
           {body}
         </span>
       )}
     </Tooltip>
   );
 }
+
+/** A check's glyph in its outcome's colour (`checkToneClass`). */
+const checkTone = stylex.create({
+  success: { color: color.green },
+  failure: { color: color.red },
+  pending: { color: color.yellow },
+  skipped: { color: color.dim },
+  neutral: { color: color.dim },
+});
+
+const styles = stylex.create({
+  statusGlyph: { flexShrink: 0 },
+  // Negative margins keep the touch target from growing the row.
+  toggle: {
+    marginBlock: { default: `-${space.s6}`, [media.phone]: `-${space.s12}` },
+    marginInlineStart: "auto",
+    minWidth: 0,
+    flexShrink: 1,
+  },
+  close: {
+    marginBlock: { default: `-${space.s6}`, [media.phone]: `-${space.s12}` },
+    marginInlineEnd: {
+      default: `-${space.s4}`,
+      [media.phone]: `-${space.s12}`,
+    },
+  },
+  failure: { overflowWrap: "anywhere" },
+  pill: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s6,
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.hover,
+    paddingInline: space.s8,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    textDecorationLine: "none",
+  },
+  pillLink: {
+    color: {
+      default: color.dim,
+      ":hover": { default: null, [media.hover]: color.fg },
+    },
+  },
+  pillGlyph: { flexShrink: 0, scale: "75% 75%" },
+  group: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s10,
+  },
+  runs: {
+    display: "flex",
+    maxHeight: buildsFlap.runsHeight,
+    flexDirection: "column",
+    gap: space.s10,
+    overflowY: "auto",
+  },
+  runList: {
+    margin: 0,
+    display: "flex",
+    listStyleType: "none",
+    flexDirection: "column",
+    gap: space.s8,
+    padding: 0,
+  },
+  rollouts: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  rolloutsLabel: {
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  rolloutList: {
+    margin: 0,
+    display: "flex",
+    listStyleType: "none",
+    flexDirection: "column",
+    gap: space.s8,
+    padding: 0,
+  },
+  summary: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  title: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+    textDecorationLine: {
+      default: "none",
+      ":hover": {
+        default: null,
+        [media.hover]: "underline",
+      },
+    },
+  },
+  chevron: {
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.standard,
+  },
+  summaryCount: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontVariantNumeric: "tabular-nums",
+    display: {
+      default: null,
+      [media.phone]: "none",
+    },
+  },
+  summaryText: {
+    marginLeft: "auto",
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+    display: {
+      default: null,
+      [media.phone]: "none",
+    },
+  },
+  runTitle: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.fg,
+  },
+  runLink: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.fg,
+    textDecorationLine: {
+      default: "none",
+      ":hover": {
+        default: null,
+        [media.hover]: "underline",
+      },
+    },
+  },
+  run: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  runHead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  runStatus: {
+    marginLeft: "auto",
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  rollout: {
+    display: "flex",
+    minWidth: 0,
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s12,
+    rowGap: space.s6,
+  },
+  rolloutName: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.fg,
+  },
+  rolloutTargets: {
+    marginLeft: "auto",
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  groupSeparated: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingTop: space.s10,
+  },
+  chevronClosed: {
+    rotate: "180deg",
+  },
+});

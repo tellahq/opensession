@@ -35,29 +35,38 @@ import { sessionPrPresentation } from "../lib/session-prs";
 import { errorMessage } from "../lib/error-message";
 import { prLoadProblem } from "../lib/pr-load-problem";
 import * as stylex from "@stylexjs/stylex";
-import { color, leading, space, text } from "../ui/tokens.stylex";
 import {
-  PR_BAR,
+  prBarStyles,
+  pulseStyles,
   PR_BAR_BG,
-  PR_BAR_CHECKING,
-  PR_BAR_ERROR,
-  PR_BAR_STACK,
-  PR_BAR_STATE,
   PR_DOT_TONE,
-  PR_HEAD,
-  PR_HEAD_ERROR,
-  PR_BAR_STATE_TEXT,
+  PR_BAR_STATE_INK,
   PR_SUMMARY_BAND_BG,
 } from "../lib/pr-tone-classes";
+import { prScale } from "../lib/prs.stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { focusStyles } from "../ui/focus-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 // The summary variant renders into the workspace summary card, so it borrows
 // that card's row grammar rather than inventing a third one. The strip owns
 // the PR state machine; the card owns how a row in it looks.
 import {
-  WS_SUMMARY_BAND,
-  WS_SUMMARY_BAND_PAD,
-  WS_SUMMARY_LABEL,
-  WS_SUMMARY_STATUS_ROW,
+  WS_SUMMARY_BAND_HOOK,
+  wsSummary,
 } from "../lib/workspace-summary-classes";
+import { wsBandMarker } from "../lib/workspace.stylex";
 import { Tooltip } from "../ui/tooltip";
 import { ContextMenu, Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { TextShimmer } from "../ui/text-shimmer";
@@ -66,7 +75,6 @@ import { sendPrPrompt, usePromptPending } from "../lib/pr-prompt-pending";
 import { Skeleton, SkeletonBar } from "../ui/state";
 import { Dot } from "../ui/status";
 import { Button, type ButtonProps } from "../ui/button";
-import { cn } from "../ui/cn";
 import { useSessionPendingCreation } from "../hooks/useSessionPendingCreation";
 import { useShortcutLabel } from "../hooks/useShortcutBindings";
 import {
@@ -235,6 +243,8 @@ interface PrBarButtonProps extends Omit<
    *  label shimmers until the work is done. The shimmer alone says it is
    *  under way, so there is no spinner and no trailing ellipsis. */
   working?: boolean;
+  /** Drop the label and square up around the glyph in a narrow strip. */
+  collapseLabel?: boolean;
   ref?: React.Ref<HTMLButtonElement>;
 }
 
@@ -266,7 +276,7 @@ function PrBarButton({
   icon,
   caret,
   working = false,
-  className,
+  collapseLabel = false,
   children,
   ...props
 }: PrBarButtonProps) {
@@ -294,10 +304,14 @@ function PrBarButton({
             layout
             layoutDependency={phase}
             transition={LAYOUT_TRANSITION}
-            className="relative inline-flex"
+            {...stylex.props(styles.swapSlot)}
           >
             <AnimatePresence initial={false} mode="popLayout">
-              <motion.span key={phase} className="inline-flex" {...SWAP_MOTION}>
+              <motion.span
+                key={phase}
+                {...stylex.props(styles.inlineFlex)}
+                {...SWAP_MOTION}
+              >
                 {glyph}
               </motion.span>
             </AnimatePresence>
@@ -306,9 +320,8 @@ function PrBarButton({
       }
       // Pressed is still the state, not "unavailable": the shimmer says it
       // is in hand, so a working button keeps its full colour.
-      className={cn(working && "disabled:opacity-100", className)}
-      // ui-audit-keep: a working action keeps its colour while disabled
-      aria-busy={working || undefined}
+      busy={working}
+      collapseLabel={collapseLabel}
       {...props}
     >
       {/* An icon-only button has no label: an empty span would still take
@@ -319,12 +332,12 @@ function PrBarButton({
           layout
           layoutDependency={phase}
           transition={LAYOUT_TRANSITION}
-          className="relative inline-flex"
+          {...stylex.props(styles.swapSlot)}
         >
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
               key={phase}
-              className="inline-block [text-box:trim-both_cap_alphabetic]"
+              {...stylex.props(styles.capLabel)}
               {...SWAP_MOTION}
             >
               {children}
@@ -370,7 +383,7 @@ function PrCopyItems({ pr }: { pr: PrDetails }) {
             href={pr.url}
             target="_blank"
             rel="noopener"
-            className="no-underline"
+            {...stylex.props(styles.plainLink)}
           />
         }
       >
@@ -383,7 +396,7 @@ function PrCopyItems({ pr }: { pr: PrDetails }) {
         onClick={() => copy("link", pr.url)}
       >
         {copied === "link" ? (
-          <IconCheck size={20} className="text-green" />
+          <IconCheck size={20} {...stylex.props(styles.green)} />
         ) : (
           <IconCopy size={20} className={MENU_ICON} />
         )}
@@ -395,7 +408,7 @@ function PrCopyItems({ pr }: { pr: PrDetails }) {
         onClick={() => copy("number", `#${pr.number}`)}
       >
         {copied === "number" ? (
-          <IconCheck size={20} className="text-green" />
+          <IconCheck size={20} {...stylex.props(styles.green)} />
         ) : (
           <IconHash size={20} className={MENU_ICON} />
         )}
@@ -435,7 +448,7 @@ function PrNumberChip({
   const prChord = useShortcutLabel("open-pr");
 
   return (
-    <div className="inline-flex items-center gap-1">
+    <div {...stylex.props(styles.chips)}>
       <ContextMenu.Root>
         <ContextMenu.Trigger
           render={
@@ -504,7 +517,7 @@ function PrRefChips({
           ? "green"
           : "muted";
   return (
-    <div className="inline-flex min-w-0 items-center gap-1">
+    <div {...stylex.props(styles.chips, styles.shrink)}>
       {inline.map((ref) => (
         <Tooltip key={`${ref.repo} ${ref.branch}`} label={refLabel(ref)}>
           <Button
@@ -760,12 +773,12 @@ export function PrStatusBar({
   const checksPr = pr && !prSettled && checksSummary.total > 0 ? pr : null;
   const checksTone =
     checksSummary.failed > 0
-      ? "text-red"
+      ? styles.red
       : checksSummary.pending > 0
-        ? "text-yellow"
+        ? styles.yellow
         : checksSummary.passed > 0
-          ? "text-green"
-          : "text-faint";
+          ? styles.green
+          : styles.faint;
   const checksLabel = `${checksSummary.total} check${checksSummary.total === 1 ? "" : "s"}`;
   // "2 checks failed" and "3 checks pending…" already give the count that
   // matters, so a total beside them would only say "checks" twice.
@@ -930,11 +943,13 @@ export function PrStatusBar({
       // No tone to paint yet, so the band holds its shape without a fill
       // rather than guessing a colour it may have to take back.
       return (
-        <div className={WS_SUMMARY_BAND}>
+        <div {...sx([wsSummary.band, wsBandMarker], WS_SUMMARY_BAND_HOOK)}>
           <Skeleton label="Loading PR status">
-            <div className={WS_SUMMARY_STATUS_ROW}>
-              <SkeletonBar className="size-4 shrink-0 rounded-full" />
-              <SkeletonBar className="w-[58%]" />
+            <div {...stylex.props(styles.summaryRow, styles.summaryRowLoading)}>
+              {/* A round ghost mark in the status icon's place, drawn like a
+                  SkeletonBar (the ghost wrapper carries the shimmer). */}
+              <span {...stylex.props(styles.skeletonDot)} />
+              <SkeletonBar width="58%" />
             </div>
           </Skeleton>
           {children}
@@ -943,9 +958,18 @@ export function PrStatusBar({
     if (variant === "header" || !(prs || []).some((ref) => ref.number))
       return variant === "header" ? (fallback ?? null) : null;
     return (
-      <div className={`pr-bar wco-chrome ${PR_BAR} ${PR_BAR_BG.muted}`}>
+      <div {...sx([prBarStyles.bar, PR_BAR_BG.muted], "pr-bar wco-chrome")}>
         {leading}
-        <span className={`pr-bar-checking ${PR_BAR_CHECKING}`}>
+        {/* `data-pulse` keeps the breathing, gentler, under reduced motion
+            (base-theme.css). */}
+        <span
+          data-pulse=""
+          {...stylex.props(
+            prBarStyles.checking,
+            pulseStyles.live,
+            styles.checkingPulse,
+          )}
+        >
           Checking status…
         </span>
       </div>
@@ -966,7 +990,7 @@ export function PrStatusBar({
   function withMergeUndo(button: React.ReactNode) {
     if (mergePhase !== "scheduled") return button;
     return (
-      <span className="inline-flex shrink-0 items-center gap-1">
+      <span {...stylex.props(styles.actionPair)}>
         <MergeUndoControl deadline={mergeDeadline} onUndo={handleMerge} />
         {button}
       </span>
@@ -993,10 +1017,10 @@ export function PrStatusBar({
       return (
         <PrBarButton variant={tone} working disabled>
           <TextShimmer
-            className={
+            xstyle={
               tone === "danger-strong"
-                ? "text-white/70 [--text-shimmer-highlight:white]"
-                : "[--text-shimmer-highlight:var(--text)]"
+                ? styles.shimmerOnRed
+                : styles.shimmerOnPlate
             }
           >
             {prompted.label}
@@ -1013,10 +1037,10 @@ export function PrStatusBar({
         const canArchive = !isArchived && openSiblings === 0;
         if (!onNewSession && !canArchive && !isArchived) return null;
         return (
-          <div className="flex items-center gap-2">
+          <div {...stylex.props(styles.mergedActions)}>
             {onNewSession && (
               <PrBarButton
-                className="@max-[440px]:gap-0 @max-[440px]:px-1.5"
+                collapseLabel
                 // The quieter plate: carrying the work on is the choice
                 // beside the filed-away one, not the same weight as it.
                 variant="soft"
@@ -1027,7 +1051,7 @@ export function PrStatusBar({
               >
                 {/* The label is the first thing to go on a narrow panel: the
 								    headline beside it is what the strip exists to say. */}
-                <span className="@max-[440px]:hidden">Continue</span>
+                Continue
               </PrBarButton>
             )}
             {isArchived ? (
@@ -1222,7 +1246,7 @@ export function PrStatusBar({
                 ? "Merge stack"
                 : "Merge"}
             {stackMerge && !merging && (
-              <span className="ml-1.5 rounded-full bg-white/20 px-1.5 tabular-nums">
+              <span {...stylex.props(styles.stackCount)}>
                 {stackMerge.layers.length}
               </span>
             )}
@@ -1255,10 +1279,8 @@ export function PrStatusBar({
             onClick={() => handleForceMerge(choices.bypasses)}
             tone="danger"
           >
-            <IconWarningTriangle size={20} className="text-red" />
-            <span className="min-w-0 flex-1 truncate">
-              {MERGE_CHOICE_LABEL.force}
-            </span>
+            <IconWarningTriangle size={20} {...stylex.props(styles.red)} />
+            <MenuLabel>{MERGE_CHOICE_LABEL.force}</MenuLabel>
           </Menu.Item>
         );
         if (!canAuto)
@@ -1282,7 +1304,7 @@ export function PrStatusBar({
             </Menu.Root>
           ) : null;
         return (
-          <span className="inline-flex shrink-0 items-center gap-1">
+          <span {...stylex.props(styles.actionPair)}>
             <PrBarButton
               variant="success-strong"
               disabled={!!busy}
@@ -1333,13 +1355,14 @@ export function PrStatusBar({
     // The label is the button, rather than a button wrapping it: it has to
     // carry the row's truncation and its flex share, and a `display:contents`
     // wrapper would drop the focus ring with the box.
-    const labelClass = cn(
-      WS_SUMMARY_LABEL,
-      // Sized to its words rather than the row's spare room, so the PR's
-      // number sits right after the headline. Centred rather than on the
-      // baseline: the phone card makes the link 44px tall, and a baseline row
-      // rides to the top of that box.
-      "flex flex-initial cursor-pointer items-center gap-1.5 rounded-sm border-none bg-transparent p-0 text-left focus-ring",
+    // Sized to its words rather than the row's spare room, so the PR's
+    // number sits right after the headline. Centred rather than on the
+    // baseline: the phone card makes the link 44px tall, and a baseline row
+    // rides to the top of that box.
+    const labelProps = stylex.props(
+      styles.summaryLabel,
+      styles.summaryLink,
+      focusStyles.ring,
     );
     const provider = pr ? providerFromUrl(pr.url) : null;
     const externalHint = provider
@@ -1359,11 +1382,9 @@ export function PrStatusBar({
       (checksSummary.failed > 0 || checksSummary.pending > 0);
     const headlineBody = (
       <>
-        <span className="min-w-0 truncate text-item-title text-fg">
-          {headlineLabel}
-        </span>
+        <span {...stylex.props(styles.headlineText)}>{headlineLabel}</span>
         {showChecksCount && (
-          <span className={cn("shrink-0 text-meta", checksTone)}>
+          <span {...stylex.props(styles.checksCount, checksTone)}>
             {checksLabel}
           </span>
         )}
@@ -1374,12 +1395,10 @@ export function PrStatusBar({
     const prNumber = pr && provider && (
       <Tooltip
         label={
-          <span className="flex flex-col gap-0.5">
+          <span {...stylex.props(styles.tipLines)}>
             <span>{pr.title || `#${pr.number}`}</span>
             {externalHint && (
-              <span className="font-normal text-tooltip-fg/60">
-                {externalHint}
-              </span>
+              <span {...stylex.props(styles.tipHint)}>{externalHint}</span>
             )}
           </span>
         }
@@ -1391,7 +1410,7 @@ export function PrStatusBar({
           // A number that does not fit wraps onto a clipped second line and
           // drops out whole (its title is in the hover), leaving the mark,
           // rather than showing a meaningless "#…".
-          className="flex h-5 max-w-full flex-wrap content-start items-center gap-x-1 overflow-hidden rounded-sm text-meta text-faint no-underline hover:text-dim focus-ring"
+          {...stylex.props(styles.prNumber, focusStyles.ring)}
           href={pr.url}
           target="_blank"
           rel="noopener"
@@ -1399,8 +1418,12 @@ export function PrStatusBar({
             openInReview(event, onOpenPrTab ? () => onOpenPrTab() : undefined)
           }
         >
-          <BrandMark name={provider.key} size={12} className="my-1 shrink-0" />
-          <span className="flex h-5 items-center">#{pr.number}</span>
+          <BrandMark
+            name={provider.key}
+            size={12}
+            className={stylex.props(styles.brand).className}
+          />
+          <span {...stylex.props(styles.prNumberText)}>#{pr.number}</span>
         </a>
       </Tooltip>
     );
@@ -1425,7 +1448,7 @@ export function PrStatusBar({
             checks={checksPr.checks}
             trigger={
               <a
-                className={cn(labelClass, "no-underline")}
+                {...labelProps}
                 href={checksPr.url}
                 target="_blank"
                 rel="noopener"
@@ -1439,17 +1462,13 @@ export function PrStatusBar({
         ) : pr ? (
           <Tooltip
             label={
-              <span className="flex flex-col gap-0.5">
+              <span {...stylex.props(styles.tipLines)}>
                 <span>Open review</span>
                 {pr.title && (
-                  <span className="font-normal text-tooltip-fg/60">
-                    {pr.title}
-                  </span>
+                  <span {...stylex.props(styles.tipHint)}>{pr.title}</span>
                 )}
                 {externalHint && (
-                  <span className="font-normal text-tooltip-fg/60">
-                    {externalHint}
-                  </span>
+                  <span {...stylex.props(styles.tipHint)}>{externalHint}</span>
                 )}
               </span>
             }
@@ -1458,7 +1477,7 @@ export function PrStatusBar({
             multiline
           >
             <a
-              className={cn(labelClass, "no-underline")}
+              {...labelProps}
               href={pr.url}
               target="_blank"
               rel="noopener"
@@ -1477,11 +1496,7 @@ export function PrStatusBar({
           // beside it is the thing to press, and a second control here only
           // showed up as a stray grey plate on hover. A load error has its
           // own line under the row.
-          <span
-            className={cn(WS_SUMMARY_LABEL, "flex flex-initial items-center")}
-          >
-            {headlineBody}
-          </span>
+          <span {...stylex.props(styles.summaryLabel)}>{headlineBody}</span>
         )}
         {/* The number only takes the room left over (a zero basis that
             grows), so on a tight card it gives way before the headline is
@@ -1489,11 +1504,9 @@ export function PrStatusBar({
             off the headline, twice the row's gap: the mark is a second thing
             on the line, not part of the state's words. */}
         {prNumber && (
-          <span className="ml-1 flex min-w-3 flex-1">{prNumber}</span>
+          <span {...stylex.props(styles.prNumberSlot)}>{prNumber}</span>
         )}
-        <span className="ml-auto flex shrink-0 items-center empty:hidden">
-          {renderAction()}
-        </span>
+        <span {...stylex.props(styles.summaryAction)}>{renderAction()}</span>
       </>
     );
     // Without a preview mark, give the headline a small step from a tinted
@@ -1502,20 +1515,21 @@ export function PrStatusBar({
     // instead. The row keeps the card's own pitch, and 4px gaps leave
     // "Ready to merge" whole beside a preview mark and Merge in the 300px
     // card.
-    const summaryRowClass = cn(
-      WS_SUMMARY_STATUS_ROW,
-      "min-h-8 gap-1",
-      headlineTone === "muted"
-        ? "[&&:not(:has([data-summary-preview]))]:pl-2"
-        : "[&&:not(:has([data-summary-preview]))]:pl-3",
+    const summaryRowProps = stylex.props(
+      styles.summaryRow,
+      headlineTone === "muted" ? styles.summaryRowFlush : styles.summaryRowStep,
     );
     const primarySummary = (
       <div
-        className={cn(
-          WS_SUMMARY_BAND,
-          PR_SUMMARY_BAND_BG[headlineTone],
-          // Only a band with a fill needs room inside it.
-          headlineTone !== "muted" && WS_SUMMARY_BAND_PAD,
+        {...sx(
+          [
+            wsSummary.band,
+            wsBandMarker,
+            PR_SUMMARY_BAND_BG[headlineTone],
+            // Only a band with a fill needs room inside it.
+            headlineTone !== "muted" && wsSummary.bandPad,
+          ],
+          WS_SUMMARY_BAND_HOOK,
         )}
       >
         {pr ? (
@@ -1527,14 +1541,14 @@ export function PrStatusBar({
             <ContextMenu.Trigger>
               {/* The trigger is the band's right-click area, not a control:
                   the row inside it carries the layout. */}
-              <div className={summaryRowClass}>{rowBody}</div>
+              <div {...summaryRowProps}>{rowBody}</div>
             </ContextMenu.Trigger>
             <ContextMenu.Popup>
               <PrCopyItems pr={pr} />
             </ContextMenu.Popup>
           </ContextMenu.Root>
         ) : (
-          <div className={summaryRowClass}>{rowBody}</div>
+          <div {...summaryRowProps}>{rowBody}</div>
         )}
         {/* Under the headline, on its x: the headline says what happened,
             this line says why or when it ends. Secondary ink, since the
@@ -1558,7 +1572,7 @@ export function PrStatusBar({
           <p
             role="alert"
             title={error}
-            className="mx-5 mb-2 mt-1 line-clamp-2 text-meta leading-snug text-red"
+            {...sx([styles.bandNote, styles.clamp2, styles.red], SELECTABLE)}
           >
             {error}
           </p>
@@ -1599,7 +1613,7 @@ export function PrStatusBar({
   if (variant === "header" && pr) {
     const actionLive = !!busy || mergePhase === "scheduled" || !!prompted;
     return (
-      <div className={PR_HEAD}>
+      <div {...stylex.props(prBarStyles.head)}>
         {!surfaceToggle && (
           <PrHeadChip
             pr={pr}
@@ -1636,7 +1650,7 @@ export function PrStatusBar({
   // No PR of its own, only other PRs of the session.
   if (variant === "header") {
     return (
-      <div className={PR_HEAD}>
+      <div {...stylex.props(prBarStyles.head)}>
         {/* No room for a row of chips in the session header — the siblings
 				    collapse into one `+N` menu in their worst tone. */}
         <PrRefChips
@@ -1646,7 +1660,7 @@ export function PrStatusBar({
           onOpen={onOpenPrTab}
         />
         {error && (
-          <span className={PR_HEAD_ERROR} title={error}>
+          <span {...stylex.props(prBarStyles.headError)} title={error}>
             {error}
           </span>
         )}
@@ -1660,7 +1674,15 @@ export function PrStatusBar({
   // The primary row is the session's own branch — the one this worktree can
   // push, pull and merge. Its other PRs stack underneath, one row each.
   const primaryRow = (
-    <div className={`pr-bar wco-chrome ${PR_BAR} ${PR_BAR_BG[headlineTone]}`}>
+    <div
+      {...sx(
+        [prBarStyles.bar, PR_BAR_BG[headlineTone]],
+        // `pr-bar` is a hook (base-platform.css names the row, StagingLink's
+        // globe sits flush through it); `wco-chrome` makes the row draggable
+        // in the desktop shell.
+        "pr-bar wco-chrome",
+      )}
+    >
       {leading}
       {pr && (
         <PrStackChip
@@ -1683,7 +1705,11 @@ export function PrStatusBar({
           checks={checksPr.checks}
           trigger={
             <a
-              className={`${PR_BAR_STATE} ${PR_BAR_STATE_TEXT[headlineTone]}`}
+              {...stylex.props(
+                prBarStyles.state,
+                focusStyles.ring,
+                PR_BAR_STATE_INK[headlineTone],
+              )}
               href={checksPr.url}
               target="_blank"
               rel="noopener"
@@ -1701,7 +1727,11 @@ export function PrStatusBar({
           >
             {pr ? (
               <a
-                className={`${PR_BAR_STATE} ${PR_BAR_STATE_TEXT[headlineTone]}`}
+                {...stylex.props(
+                  prBarStyles.state,
+                  focusStyles.ring,
+                  PR_BAR_STATE_INK[headlineTone],
+                )}
                 href={pr.url}
                 target="_blank"
                 rel="noopener"
@@ -1722,9 +1752,9 @@ export function PrStatusBar({
           </Tooltip>
         )
       )}
-      <span className="flex-1" />
+      <span {...stylex.props(styles.spacer)} />
       {error && (
-        <span className={PR_BAR_ERROR} title={error}>
+        <span {...stylex.props(prBarStyles.error)} title={error}>
           {error}
         </span>
       )}
@@ -1733,7 +1763,7 @@ export function PrStatusBar({
   );
   if (statusRows.length === 0) return primaryRow;
   return (
-    <div className={PR_BAR_STACK}>
+    <div {...stylex.props(prBarStyles.stack)}>
       {primaryRow}
       <PrSeriesRows
         refs={statusRows}
@@ -1744,7 +1774,172 @@ export function PrStatusBar({
   );
 }
 
+const truncate = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
 const styles = stylex.create({
+  swapSlot: { position: "relative", display: "inline-flex" },
+  inlineFlex: { display: "inline-flex" },
+  /** Trimmed to the cap band, as Button does for a plain string label. */
+  capLabel: {
+    display: "inline-block",
+    textBoxTrim: "trim-both",
+    textBoxEdge: "cap alphabetic",
+  },
+  plainLink: { textDecorationLine: "none" },
+  green: { color: color.green },
+  red: { color: color.red },
+  yellow: { color: color.yellow },
+  faint: { color: color.faint },
+  chips: { display: "inline-flex", alignItems: "center", gap: space.s4 },
+  shrink: { minWidth: 0 },
+  skeletonDot: {
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+    borderRadius: radius.pill,
+    backgroundColor: color.hover,
+  },
+  /** The checking line breathes a touch slower than a dot. */
+  checkingPulse: { animationDuration: prScale.checkingPulse },
+  actionPair: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  shimmerOnRed: {
+    color: tint.white70,
+    "--text-shimmer-highlight": color.onScrim,
+  },
+  shimmerOnPlate: { "--text-shimmer-highlight": color.fg },
+  mergedActions: { display: "flex", alignItems: "center", gap: space.s8 },
+  stackCount: {
+    marginLeft: space.s6,
+    borderRadius: radius.pill,
+    backgroundColor: tint.white20,
+    paddingInline: space.s6,
+    fontVariantNumeric: "tabular-nums",
+  },
+  spacer: { flex: 1 },
+  /** The summary card's status row (WS_SUMMARY_STATUS_ROW, inside the band):
+   *  the card's own pitch, 4px gaps, and a headline that steps off a tinted
+   *  band's edge unless a preview mark leads. */
+  summaryRow: {
+    display: "flex",
+    minHeight: controlHeight.md,
+    width: "100%",
+    minWidth: 0,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingRight: space.s8,
+    paddingLeft: space.s10,
+    textAlign: "left",
+    fontSize: text.itemTitle,
+    color: color.fg,
+  },
+  summaryRowLoading: {
+    minHeight: controlHeight.lg,
+    gap: space.s6,
+  },
+  summaryRowFlush: {
+    paddingLeft: {
+      default: space.s10,
+      ":not(:has([data-summary-preview]))": space.s8,
+    },
+  },
+  summaryRowStep: {
+    paddingLeft: {
+      default: space.s10,
+      ":not(:has([data-summary-preview]))": space.s12,
+    },
+  },
+  summaryLabel: {
+    display: "flex",
+    minWidth: 0,
+    flex: "0 1 auto",
+    alignItems: "center",
+    ...truncate,
+  },
+  summaryLink: {
+    cursor: "pointer",
+    gap: space.s6,
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "none",
+    backgroundColor: color.transparent,
+    padding: 0,
+    textAlign: "left",
+    textDecorationLine: "none",
+  },
+  headlineText: {
+    minWidth: 0,
+    ...truncate,
+    fontSize: text.itemTitle,
+    color: color.fg,
+  },
+  checksCount: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+  },
+  tipLines: { display: "flex", flexDirection: "column", gap: space.s2 },
+  tipHint: { fontWeight: weight.regular, color: tint.tooltipFg60 },
+  /** A number that does not fit wraps onto a clipped second line and drops
+   *  out whole, leaving the mark. */
+  prNumber: {
+    display: "flex",
+    height: space.s20,
+    maxWidth: "100%",
+    flexWrap: "wrap",
+    alignContent: "flex-start",
+    alignItems: "center",
+    columnGap: space.s4,
+    overflow: "hidden",
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    textDecorationLine: "none",
+    color: {
+      default: color.faint,
+      ":hover": { default: color.faint, [media.hover]: color.dim },
+    },
+  },
+  brand: { marginBlock: space.s4, flexShrink: 0 },
+  prNumberText: { display: "flex", height: space.s20, alignItems: "center" },
+  prNumberSlot: {
+    marginLeft: space.s4,
+    display: "flex",
+    minWidth: space.s12,
+    flex: 1,
+  },
+  summaryAction: {
+    marginLeft: "auto",
+    display: { default: "flex", ":empty": "none" },
+    flexShrink: 0,
+    alignItems: "center",
+  },
+  bandNote: {
+    marginInline: space.s20,
+    marginBottom: space.s8,
+    marginTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+  },
+  clamp2: {
+    display: "-webkit-box",
+    overflow: "hidden",
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: "vertical",
+  },
   loadDetail: {
     marginTop: 0,
     marginBottom: space.s8,

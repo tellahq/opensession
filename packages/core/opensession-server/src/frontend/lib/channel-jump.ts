@@ -41,3 +41,34 @@ export function needsOlder(
   if (loaded.some((m) => m.ts === ts)) return false;
   return Number(ts) < Number(loaded[0]!.ts);
 }
+
+/** Where a jump lands among the loaded messages: the message itself, or
+ *  for a jump to a date, the first message at or after it. */
+export function landingTs(
+  loaded: readonly { ts: string }[],
+  ts: string,
+): string | undefined {
+  if (loaded.some((m) => m.ts === ts)) return ts;
+  return loaded.find((m) => Number(m.ts) >= Number(ts))?.ts;
+}
+
+/** A day's start as a Slack ts. */
+export function dayTs(date: Date): string {
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  return `${Math.floor(day.getTime() / 1000)}.000000`;
+}
+
+/** Slack's Jump to choices on a day divider. */
+export function jumpPresets(now = new Date()): { label: string; ts: string }[] {
+  const ago = (days: number) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - days);
+    return dayTs(d);
+  };
+  return [
+    { label: "Yesterday", ts: ago(1) },
+    { label: "Last week", ts: ago(7) },
+    { label: "Last month", ts: ago(30) },
+    { label: "The very beginning", ts: "1.000000" },
+  ];
+}

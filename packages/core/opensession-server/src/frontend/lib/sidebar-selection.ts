@@ -14,8 +14,7 @@ export function previewSidebarSelection(
     "button[data-sidebar-row][data-selected]",
   )) {
     selected.removeAttribute("data-selected");
-    selected.classList.remove("bg-selected");
   }
+  // The row's fill keys off the attribute (sidebarRow in sidebar-classes).
   row.setAttribute("data-selected", "");
-  row.classList.add("bg-selected");
 }

@@ -67,18 +67,21 @@ export function withoutChannel(
   );
 }
 
-/** Put `channelId` at the end of `sectionId`, or back under the built-in
- *  groups with `null`. */
+/** Put `channelId` at the end of `sectionId`, or just before `before`
+ *  in it, or back under the built-in groups with `null`. */
 export function movedChannel(
   sections: readonly ChannelSection[],
   channelId: string,
   sectionId: string | null,
+  before?: string,
 ): ChannelSection[] {
-  return withoutChannel(sections, channelId).map((section) =>
-    section.id === sectionId
-      ? { ...section, channels: [...section.channels, channelId] }
-      : section,
-  );
+  return withoutChannel(sections, channelId).map((section) => {
+    if (section.id !== sectionId) return section;
+    const channels = [...section.channels];
+    const at = before ? channels.indexOf(before) : -1;
+    channels.splice(at < 0 ? channels.length : at, 0, channelId);
+    return { ...section, channels };
+  });
 }
 
 const isDirect = (c: Conversation) => c.kind === "dm" || c.kind === "group";
@@ -164,4 +167,57 @@ export function sidebarGroups(
     { key: "hidden", title: "Hidden", rows: out },
   );
   return groups;
+}
+
+/** A folded group's rows: Slack keeps the unread ones and the one you have
+ *  open in view under a collapsed section. */
+export function foldedRows(
+  rows: readonly Conversation[],
+  activeId?: string,
+): Conversation[] {
+  return rows.filter(
+    (row) => row.unread || !!row.unreadCount || row.id === activeId,
+  );
+}
+
+/** Whether a group is folded: Hidden starts folded, the rest open, and a
+ *  stored key flips that. */
+export function isFolded(key: string, flipped: ReadonlySet<string>): boolean {
+  return (key === "hidden") !== flipped.has(key);
+}
+
+export type SidebarSort = "default" | "alpha" | "recent";
+
+/** A group's rows in the order picked: as listed, by name, or the most
+ *  recent message first. */
+export function sortedRows(
+  rows: readonly Conversation[],
+  sort: SidebarSort,
+): Conversation[] {
+  if (sort === "alpha")
+    return [...rows].sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+    );
+  if (sort === "recent")
+    return [...rows].sort(
+      (a, b) => Number(b.latestTs ?? 0) - Number(a.latestTs ?? 0),
+    );
+  return [...rows];
+}
+
+/** Slack's "Jump to" filter: conversations whose name holds every word,
+ *  those starting with the query first. Empty for an empty query. */
+export function jumpMatches(
+  all: readonly Conversation[],
+  query: string,
+): Conversation[] {
+  const q = query.trim().toLowerCase().replace(/^[#@]/, "");
+  if (!q) return [];
+  const words = q.split(/\s+/);
+  const hits = all.filter((c) => {
+    const name = c.name.toLowerCase();
+    return words.every((w) => name.includes(w));
+  });
+  const starts = (c: Conversation) => c.name.toLowerCase().startsWith(q);
+  return hits.sort((a, b) => Number(starts(b)) - Number(starts(a)));
 }

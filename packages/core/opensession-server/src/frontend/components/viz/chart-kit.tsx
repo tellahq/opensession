@@ -1,48 +1,286 @@
 /**
  * The chart kit the dashboards share (Analytics, ChartMogul): the validated
- * palette, stat tiles, chart cards with their legend, and hand-rolled SVG
- * charts with hover readouts. One look for every number the app draws, so a
- * new dashboard is composition, not a fresh chart style.
+ * palette, stat tiles, chart cards with their legend, and the charts, drawn
+ * on Recharts with one readout, one dot and one bar segment between them.
+ * One look for every number the app draws, so a new dashboard is
+ * composition, not a fresh chart style.
  */
 
-import React, { useId, useState } from "react";
-import { useElementWidth as useWidth } from "../../hooks/useElementWidth";
+import * as stylex from "@stylexjs/stylex";
+import React, { useId } from "react";
 import {
+  Bar,
+  BarChart as BarChartFrame,
+  CartesianGrid,
+  ReferenceLine,
+  Tooltip,
+  useIsTooltipActive,
+  XAxis,
+  YAxis,
+  type TooltipContentProps,
+} from "recharts";
+import {
+  AXIS_TICK,
+  capsuleRadius,
+  CHART_MARGIN,
+  chartBox,
+  drawnWith,
   fmt,
   niceTicks,
+  planStack,
+  POINT_RING,
   roundedBar,
   shortDate,
+  TOOLTIP_MOTION,
   VIZ_STYLE,
+  type SegmentPlan,
 } from "../../lib/viz";
 import { Button } from "../../ui/button";
-import { Card } from "../../ui/card";
-import { cn } from "../../ui/cn";
+import { Card, type CardStyles } from "../../ui/card";
+import { statGroupMarker } from "../../ui/markers.stylex";
+import { SkeletonBar } from "../../ui/state";
 import { Dot } from "../../ui/status";
+import { sx, type Styles } from "../../ui/sx";
+import {
+  color,
+  corner,
+  layer,
+  media,
+  motion,
+  opacity,
+  radius,
+  shadow,
+  space,
+  text,
+  tracking,
+  weight,
+} from "../../ui/tokens.stylex";
+import { chartScale } from "../../lib/charts.stylex";
+
+const truncate = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
+const styles = stylex.create({
+  vizCard: { minWidth: 0 },
+  tooltip: {
+    pointerEvents: "none",
+    position: "absolute",
+    zIndex: layer.sticky,
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popup,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    boxShadow: shadow.ringMd,
+    "--smooth-ring-color": color.popupRing,
+  },
+  // Recharts places the readout; it sits in the flow of Recharts' wrapper.
+  placed: { position: "relative" },
+  readoutHead: {
+    display: "flex",
+    alignItems: "baseline",
+    gap: space.s6,
+  },
+  readoutNote: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  readoutHint: {
+    marginTop: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  readoutLone: { marginBottom: 0 },
+  muted: { opacity: opacity.disabled },
+  legend: {
+    marginBottom: space.s12,
+    display: "flex",
+    flexWrap: "wrap",
+    rowGap: space.s4,
+    columnGap: space.s14,
+  },
+  /** A legend of buttons outdents by their padding, so the first dot
+   *  lines up with the title, and sets them closer. */
+  legendButtons: {
+    marginInline: `calc(-1 * ${space.s6})`,
+    columnGap: space.s2,
+  },
+  legendKey: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  cardTitle: {
+    margin: 0,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+  },
+  // A column, so the chart under the heading takes the height the card is
+  // given: a card stretched to match its row's taller neighbour is filled
+  // by its chart, not left with an empty foot.
+  chartCard: {
+    padding: space.s20,
+    display: "flex",
+    flexDirection: "column",
+  },
+  cardBody: {
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+    minHeight: 0,
+  },
+  cardHead: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    columnGap: space.s12,
+    rowGap: space.s8,
+  },
+  cardSubtitle: {
+    margin: 0,
+    marginTop: space.s4,
+    marginBottom: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  tile: {
+    position: "relative",
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  /** A wash over the whole tile while the row of tiles it sits in (marked
+   *  with `statGroupMarker`) is under the pointer, so a row that is one
+   *  action answers as one. Over the fill, so it reads on any material. */
+  tileWash: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    borderRadius: "inherit",
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: color.transparent,
+      [stylex.when.ancestor(":hover", statGroupMarker)]: {
+        default: color.transparent,
+        [media.hover]: color.hover,
+      },
+    },
+    transitionProperty: "background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  tileLabel: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  tileLabelText: truncate,
+
+  tileValue: {
+    marginTop: space.s4,
+    fontSize: text.stat,
+    lineHeight: chartScale.statLine,
+    letterSpacing: chartScale.statTracking,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  tileUnit: {
+    marginLeft: space.s2,
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  tilePeriod: {
+    ...truncate,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  tileSub: {
+    marginTop: space.s4,
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  delta: { fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
+  good: { color: color.green },
+  bad: { color: color.red },
+  neutral: { color: color.dim },
+});
+
+/** A chart's hover readout, shared by every chart in the kit: its date or
+ *  title, then one row per reading. */
+export const readoutStyles = stylex.create({
+  title: {
+    marginBottom: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  row: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: chartScale.readoutLine,
+  },
+  label: { color: color.dim },
+  labelStrong: { fontWeight: weight.medium, color: color.fg },
+  value: {
+    marginLeft: "auto",
+    paddingLeft: space.s12,
+    fontWeight: weight.medium,
+    fontVariantNumeric: "tabular-nums",
+    color: color.fg,
+  },
+  top: { top: space.s4 },
+});
 
 /** A dashboard's card: the raised plate, and under Glass the composer's
  *  material (a translucent paper with a sheen and a lit rim, see
  *  `[data-viz-card]` in styles/base-material.css), so the numbers sit in
  *  the same glass as the input that asks about them. */
 export function VizCard({
-  className,
+  xstyle,
   ...props
-}: React.ComponentProps<typeof Card>) {
+}: Omit<React.ComponentProps<typeof Card>, "surface" | "xstyle"> & {
+  xstyle?: CardStyles;
+}) {
   return (
     <Card
       data-viz-card=""
-      className={cn("min-w-0 bg-raised", className)}
+      surface="raised"
+      xstyle={[styles.vizCard, xstyle]}
       {...props}
     />
   );
 }
 
-/** A point's ring: the card's own fill, so a dot on its line still reads
- *  as a point. Glass names the fill it paints (`--viz-card-fill`). */
-export const POINT_RING = "var(--viz-card-fill, var(--bg-raised))";
-
-/** Each series' bar fill: its colour lit at the top and thinning a little
- *  toward the foot, the way a glass plate catches light. One gradient per
- *  series, sized to each bar it fills. */
+/** Each series' bar fill: its colour lit at the top, full through the
+ *  middle and settling a touch deeper at the foot, the way a glossy bead
+ *  catches light. One gradient per series, sized to each bar it fills. */
 export function BarGloss({ id, colors }: { id: string; colors: string[] }) {
   return (
     <defs>
@@ -50,13 +288,45 @@ export function BarGloss({ id, colors }: { id: string; colors: string[] }) {
         <linearGradient key={j} id={`${id}-${j}`} x1="0" x2="0" y1="0" y2="1">
           <stop
             offset="0%"
-            stopColor={`color-mix(in srgb, ${color} 78%, white)`}
+            stopColor={`color-mix(in srgb, ${color} 72%, white)`}
           />
-          <stop offset="40%" stopColor={color} />
-          <stop offset="100%" stopColor={color} stopOpacity={0.8} />
+          <stop offset="45%" stopColor={color} />
+          <stop
+            offset="100%"
+            stopColor={`color-mix(in srgb, ${color} 88%, black)`}
+          />
         </linearGradient>
       ))}
     </defs>
+  );
+}
+
+/** The groove a day's bar stands in: a faint capsule the full height of
+ *  the plot, so a short day still reads as a column, and the one under the
+ *  pointer lifts a step. */
+export function BarTrack({
+  x,
+  y,
+  width,
+  height,
+  hot,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  hot: boolean;
+}) {
+  return (
+    <rect
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      rx={width / 2}
+      fill={hot ? "var(--hover-strong)" : "var(--hover)"}
+      opacity={hot ? 1 : 0.4}
+    />
   );
 }
 
@@ -92,32 +362,32 @@ export interface BarChartProps {
  *  behind it. Placement belongs to the chart, which knows its own box. */
 export function ChartTooltip({
   className,
+  xstyle,
   style,
   ref,
   children,
 }: {
   className?: string;
+  /** Where it sits, merged after its own look. */
+  xstyle?: Styles;
   style?: React.CSSProperties;
   ref?: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
 }) {
   return (
-    <div
-      ref={ref}
-      className={cn(
-        "pointer-events-none absolute z-sticky rounded-popup [corner-shape:squircle] bg-popup",
-        "px-3 py-2.5 [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-md",
-        className,
-      )}
-      style={style}
-    >
+    <div ref={ref} {...sx([styles.tooltip, xstyle], className, style)}>
       {children}
     </div>
   );
 }
 
-/** Stacked/grouped bar chart: hairline gridlines, clean ticks, 2px surface
- *  gaps between stacked segments, rounded caps, and a per-day hover tooltip. */
+interface BarRow {
+  key: string;
+  values: number[];
+}
+
+/** Stacked/grouped bar chart: hairline gridlines, clean ticks, every
+ *  segment its own capsule in a groove, and a per-day readout. */
 export function BarChart({
   labels,
   series,
@@ -128,222 +398,106 @@ export function BarChart({
   formatTick,
 }: BarChartProps) {
   const tickLabel = formatTick ?? formatValue;
-  const [ref, width] = useWidth<HTMLDivElement>();
-  const [hover, setHover] = useState<number | null>(null);
   const gloss = useId();
-
-  const gutter = 34;
-  const bottom = 18;
-  const plotH = height - bottom - 6;
-  const plotW = Math.max(0, width - gutter - 4);
-  const n = labels.length;
-  const band = n > 0 ? plotW / n : 0;
+  const stacked = mode === "stacked";
 
   const max = Math.max(
     1,
     ...values.map((day) =>
-      mode === "stacked" ? day.reduce((a, b) => a + b, 0) : Math.max(0, ...day),
+      stacked ? day.reduce((a, b) => a + b, 0) : Math.max(0, ...day),
     ),
   );
   const ticks = niceTicks(max);
-  const scaleMax = ticks.length ? Math.max(max, ticks[ticks.length - 1]) : max;
-  const yOf = (v: number) => 6 + plotH - (v / scaleMax) * plotH;
-  const hOf = (v: number) => (v / scaleMax) * plotH;
-
-  const labelEvery = Math.max(
-    1,
-    Math.ceil(n / Math.max(2, Math.floor(plotW / 56))),
-  );
-
-  if (width === 0) return <div ref={ref} style={{ height }} />;
-
-  const tooltipRows =
-    hover === null
-      ? []
-      : series
-          .map((s, j) => ({ ...s, value: values[hover][j] }))
-          .filter((r) => r.value > 0);
-  // Clamp the tooltip inside the container; flip to the left half past midway.
-  const tooltipLeft =
-    hover === null
-      ? 0
-      : Math.min(Math.max(gutter + hover * band + band / 2, 70), width - 90);
+  const scaleMax = ticks.length ? Math.max(max, ticks[ticks.length - 1]!) : max;
+  const rows: BarRow[] = labels.map((key, i) => ({
+    key,
+    values: values[i] ?? [],
+  }));
+  const plans = stacked
+    ? planStack(
+        values,
+        series.map((_, j) => j),
+        1,
+      )
+    : new Map<number, SegmentPlan>();
 
   return (
-    <div
-      ref={ref}
-      className="relative"
-      style={{ height }}
-      onMouseLeave={() => setHover(null)}
+    <BarChartFrame
+      responsive
+      style={chartBox(height)}
+      data={rows}
+      margin={CHART_MARGIN}
+      barCategoryGap={stacked ? "20%" : "14%"}
+      barGap={2}
     >
-      <svg width={width} height={height} role="img">
-        <BarGloss id={gloss} colors={series.map((s) => s.color)} />
-        {ticks.map((t) => (
-          <g key={t}>
-            {/* Dashed gridlines, solid baseline: the value lines are a
-						    reading aid and stay out of the way, the zero line is the
-						    floor the bars actually stand on. */}
-            <line
-              x1={gutter}
-              x2={width}
-              y1={yOf(t)}
-              y2={yOf(t)}
-              stroke="var(--border)"
-              strokeWidth={1}
-              strokeDasharray="2 4"
-            />
-            <text
-              x={gutter - 8}
-              y={yOf(t) + 3}
-              textAnchor="end"
-              fontSize={10}
-              fill="var(--text-faint)"
-            >
-              {tickLabel(t)}
-            </text>
-          </g>
-        ))}
-        <line
-          x1={gutter}
-          x2={width}
-          y1={yOf(0)}
-          y2={yOf(0)}
-          stroke="var(--border)"
-          strokeWidth={1}
-        />
-        {hover !== null && band > 0 && (
-          <rect
-            x={gutter + hover * band}
-            y={6}
-            width={band}
-            height={plotH}
-            rx={6}
-            fill="var(--hover)"
-          />
-        )}
-        {labels.map((label, i) => {
-          const x0 = gutter + i * band;
-          const marks: React.ReactNode[] = [];
-          if (mode === "stacked") {
-            const barW = Math.max(2, Math.min(24, band * 0.72));
-            const x = x0 + (band - barW) / 2;
-            // Round both ends of the stack, not just its cap: a bar standing
-            // on square feet reads as a rectangle whatever its top does.
-            const r = Math.min(barW / 2, 8);
-            let yCursor = yOf(0);
-            let topIdx = -1;
-            let botIdx = -1;
-            for (let j = values[i].length - 1; j >= 0; j--)
-              if (values[i][j] > 0) {
-                topIdx = j;
-                break;
-              }
-            for (let j = 0; j < values[i].length; j++)
-              if (values[i][j] > 0) {
-                botIdx = j;
-                break;
-              }
-            values[i].forEach((v, j) => {
-              if (v <= 0) return;
-              const h = hOf(v);
-              const y = yCursor - h;
-              // 2px surface gap between touching segments (shaved off
-              // every segment that has another stacked above it).
-              const gap = j === topIdx ? 0 : Math.min(2, h);
-              marks.push(
-                <path
-                  key={j}
-                  d={roundedBar(
-                    x,
-                    y + gap,
-                    barW,
-                    Math.max(0, h - gap),
-                    j === topIdx ? r : 0,
-                    j === botIdx ? r : 0,
-                  )}
-                  fill={`url(#${gloss}-${j})`}
-                />,
-              );
-              yCursor = y;
-            });
-          } else {
-            const cluster = series.length;
-            const barW = Math.max(2, Math.min(10, (band - 4) / cluster));
-            const x = x0 + (band - barW * cluster - 2 * (cluster - 1)) / 2;
-            values[i].forEach((v, j) => {
-              if (v <= 0) return;
-              const h = hOf(v);
-              // These are never wider than 10px, so both ends go fully
-              // capsuled: at this width anything less reads as a rectangle.
-              marks.push(
-                <path
-                  key={j}
-                  d={roundedBar(
-                    x + j * (barW + 2),
-                    yOf(0) - h,
-                    barW,
-                    h,
-                    barW / 2,
-                    barW / 2,
-                  )}
-                  fill={`url(#${gloss}-${j})`}
-                />,
-              );
-            });
-          }
+      <BarGloss id={gloss} colors={series.map((s) => s.color)} />
+      {/* Dashed gridlines, solid baseline: the value lines are a reading
+			    aid and stay out of the way, the zero line is the floor the bars
+			    actually stand on. */}
+      <CartesianGrid
+        vertical={false}
+        stroke="var(--border)"
+        strokeDasharray="2 4"
+      />
+      <XAxis
+        dataKey="key"
+        tickFormatter={shortDate}
+        tick={AXIS_TICK}
+        axisLine={false}
+        tickLine={false}
+        tickMargin={8}
+        interval="equidistantPreserveStart"
+        minTickGap={16}
+      />
+      <YAxis
+        domain={[0, scaleMax]}
+        ticks={[0, ...ticks]}
+        tickFormatter={(n: number) => (n === 0 ? "" : tickLabel(n))}
+        tick={AXIS_TICK}
+        axisLine={false}
+        tickLine={false}
+        width={34}
+      />
+      <ReferenceLine y={0} stroke="var(--border)" />
+      <Tooltip
+        cursor={false}
+        position={{ y: 0 }}
+        {...TOOLTIP_MOTION}
+        content={(props: TooltipContentProps) => {
+          const row = rows[Number(props.activeIndex)];
+          if (!props.active || !row) return null;
+          const shown = series
+            .map((s, j) => ({ s, value: row.values[j] ?? 0 }))
+            .filter(({ value }) => value > 0);
+          if (!shown.length) return null;
           return (
-            <g key={label}>
-              {/* Hovering a day pushes every other day back instead of just
-							    marking the one. The read is "this day against the month",
-							    and dimming carries that better than a highlight does. */}
-              <g opacity={hover === null || hover === i ? 1 : 0.28}>{marks}</g>
-              {i % labelEvery === 0 && (
-                <text
-                  x={x0 + band / 2}
-                  y={height - 4}
-                  textAnchor="middle"
-                  fontSize={10}
-                  fill="var(--text-faint)"
-                >
-                  {shortDate(label)}
-                </text>
-              )}
-              <rect
-                x={x0}
-                y={0}
-                width={band}
-                height={height}
-                fill="transparent"
-                onMouseEnter={() => setHover(i)}
-                onClick={() => setHover(i)}
-              />
-            </g>
+            <Readout
+              title={shortDate(row.key)}
+              rows={shown.map(({ s, value }) => ({
+                label: s.label,
+                color: s.color,
+                value: formatValue(value),
+              }))}
+            />
           );
-        })}
-      </svg>
-      {hover !== null && tooltipRows.length > 0 && (
-        <ChartTooltip
-          className="top-1 -translate-x-1/2"
-          style={{ left: tooltipLeft }}
-        >
-          <div className="mb-1 text-meta font-semibold text-fg">
-            {shortDate(labels[hover])}
-          </div>
-          {tooltipRows.map((r) => (
-            <div
-              key={r.label}
-              className="flex items-center gap-1.5 whitespace-nowrap text-meta leading-4.5"
-            >
-              <Dot tone="current" style={{ color: r.color }} />
-              <span className="text-dim">{r.label}</span>
-              <span className="ml-auto pl-3 font-medium tabular-nums text-fg">
-                {formatValue(r.value)}
-              </span>
-            </div>
-          ))}
-        </ChartTooltip>
-      )}
-    </div>
+        }}
+      />
+      {series.map((s, j) => (
+        <Bar
+          key={s.value ?? s.label}
+          dataKey={(row: BarRow) => row.values[j] ?? 0}
+          name={s.label}
+          stackId={stacked ? "stack" : undefined}
+          maxBarSize={stacked ? 28 : 12}
+          fill={`url(#${gloss}-${j})`}
+          // A stack stands in one groove; each grouped bar in its own.
+          background={!stacked || j === 0 ? <Groove /> : false}
+          {...drawnWith(<BarSegment plan={plans.get(j)} />)}
+          isAnimationActive="auto"
+          animationDuration={600}
+        />
+      ))}
+    </BarChartFrame>
   );
 }
 
@@ -368,10 +522,7 @@ export function Legend({
   if (series.length < 2) return null;
   return (
     <div
-      className={cn(
-        "mb-3 flex flex-wrap gap-y-1",
-        onSelect ? "-mx-1.5 gap-x-0.5" : "gap-x-3.5",
-      )}
+      {...stylex.props(styles.legend, onSelect && styles.legendButtons)}
       role={onSelect ? "group" : undefined}
       aria-label={onSelect ? filterLabel : undefined}
     >
@@ -384,16 +535,13 @@ export function Legend({
         const swatch = (
           <Dot
             tone="current"
-            className={muted ? "opacity-40" : undefined}
+            xstyle={muted && styles.muted}
             style={{ color: s.color }}
           />
         );
         if (!onSelect) {
           return (
-            <span
-              key={value}
-              className="flex items-center gap-1.5 text-meta text-dim"
-            >
+            <span key={value} {...stylex.props(styles.legendKey)}>
               {swatch}
               {s.label}
             </span>
@@ -443,24 +591,18 @@ export function ChartCard({
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const heading = (
-    <h3 className="m-0 text-item-title font-semibold tracking-tight text-fg">
-      {title}
-    </h3>
-  );
+  const heading = <h3 {...stylex.props(styles.cardTitle)}>{title}</h3>;
   return (
-    <VizCard as="section" className="p-5">
+    <VizCard as="section" xstyle={styles.chartCard}>
       {actions ? (
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div {...stylex.props(styles.cardHead)}>
           {heading}
           {actions}
         </div>
       ) : (
         heading
       )}
-      {subtitle && (
-        <p className="m-0 mb-3 mt-1 text-supporting text-dim">{subtitle}</p>
-      )}
+      {subtitle && <p {...stylex.props(styles.cardSubtitle)}>{subtitle}</p>}
       {series && (
         <Legend
           series={series}
@@ -470,7 +612,7 @@ export function ChartCard({
           clearLabel={clearLabel}
         />
       )}
-      {children}
+      <div {...stylex.props(styles.cardBody)}>{children}</div>
     </VizCard>
   );
 }
@@ -481,48 +623,217 @@ export function StatTile({
   unit,
   sub,
   delta,
+  period,
+  indicator,
+  loading,
 }: {
   label: string;
-  value: string;
+  /** The period the figure is read from, when it is not the one the other
+   *  tiles end on ("Nov" for a rate that skips a month still running). */
+  period?: string;
+  value?: string;
   /** Rendered a step down from the figure, so "1.3K" reads and "h" annotates. */
   unit?: string;
-  sub?: string;
+  sub?: React.ReactNode;
   /** The change behind the figure, led by `sub` ("+4.5% vs Dec"). Green
    *  when it is good news, red when it is not, which is not always up:
    *  churn going up is bad. */
   delta?: { label: string; good: boolean | null };
+  /** A live mark at the label's far end (a pulsing dot for work running). */
+  indicator?: React.ReactNode;
+  /** The figure has not arrived: the label stays and the figure and its
+   *  line are ghosts, so the number lands in place. */
+  loading?: boolean;
 }) {
   return (
-    <VizCard className="px-5 py-4">
-      <div className="text-label font-medium text-dim">{label}</div>
-      <div className="mt-1 text-stat font-semibold text-fg">
-        {value}
-        {unit && (
-          <span className="ml-0.5 text-item-title font-medium text-dim">
-            {unit}
-          </span>
-        )}
+    <VizCard xstyle={styles.tile}>
+      <span aria-hidden {...stylex.props(styles.tileWash)} />
+      <div {...stylex.props(styles.tileLabel)}>
+        <span {...stylex.props(styles.tileLabelText)}>{label}</span>
+        {indicator}
       </div>
-      {(sub || delta) && (
-        <div className="mt-1 line-clamp-2 text-meta text-faint">
-          {delta && (
-            <span
-              className={cn(
-                "font-medium tabular-nums",
-                delta.good === true
-                  ? "text-green"
-                  : delta.good === false
-                    ? "text-red"
-                    : "text-dim",
+      {loading ? (
+        <>
+          <SkeletonBar width="44%" line="figure" />
+          <SkeletonBar width="62%" line="supporting" />
+        </>
+      ) : (
+        <>
+          <div {...stylex.props(styles.tileValue)}>
+            {value}
+            {unit && <span {...stylex.props(styles.tileUnit)}>{unit}</span>}
+          </div>
+          {/* A line of its own, so tiles of every width read the same. */}
+          {period && <div {...stylex.props(styles.tilePeriod)}>{period}</div>}
+          {(sub || delta) && (
+            <div {...stylex.props(styles.tileSub)}>
+              {delta && (
+                <span
+                  {...stylex.props(
+                    styles.delta,
+                    delta.good === true
+                      ? styles.good
+                      : delta.good === false
+                        ? styles.bad
+                        : styles.neutral,
+                  )}
+                >
+                  {delta.label}
+                </span>
               )}
-            >
-              {delta.label}
-            </span>
+              {delta && sub ? " " : null}
+              {sub}
+            </div>
           )}
-          {delta && sub ? " " : null}
-          {sub}
-        </div>
+        </>
       )}
     </VizCard>
+  );
+}
+
+export interface ReadoutRow {
+  label: string;
+  color: string;
+  value: string;
+  strong?: boolean;
+}
+
+/** The numbers a chart raises under the pointer, on the kit's opaque
+ *  tooltip: a title, one row per reading, and what the pointer can do. */
+export function Readout({
+  title,
+  rows,
+  note,
+  hint,
+}: {
+  title: string;
+  rows: ReadoutRow[];
+  /** A faint word after the title ("so far"). */
+  note?: string;
+  /** What the pointer can do here, in the faintest ink at the foot. */
+  hint?: string;
+}) {
+  return (
+    <ChartTooltip xstyle={styles.placed}>
+      <div
+        {...stylex.props(
+          readoutStyles.title,
+          styles.readoutHead,
+          rows.length === 0 && !hint && styles.readoutLone,
+        )}
+      >
+        <span>{title}</span>
+        {note && <span {...stylex.props(styles.readoutNote)}>{note}</span>}
+      </div>
+      {rows.map((row) => (
+        <div key={row.label} {...stylex.props(readoutStyles.row)}>
+          <Dot tone="current" style={{ color: row.color }} />
+          <span
+            {...stylex.props(
+              row.strong ? readoutStyles.labelStrong : readoutStyles.label,
+            )}
+          >
+            {row.label}
+          </span>
+          <span {...stylex.props(readoutStyles.value)}>{row.value}</span>
+        </div>
+      ))}
+      {hint && <div {...stylex.props(styles.readoutHint)}>{hint}</div>}
+    </ChartTooltip>
+  );
+}
+
+/** The reading a line raises: its point, ringed in the card's fill, in a
+ *  soft halo of its own colour so it reads as lit, not stamped. */
+export function ActiveDot({
+  cx,
+  cy,
+  color: fill,
+}: {
+  cx?: number;
+  cy?: number;
+  color: string;
+}) {
+  if (cx === undefined || cy === undefined) return null;
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={10} fill={fill} fillOpacity={0.14} />
+      <circle
+        cx={cx}
+        cy={cy}
+        r={4.5}
+        fill={fill}
+        stroke={POINT_RING}
+        strokeWidth={2}
+      />
+    </g>
+  );
+}
+
+/** The groove a bucket's bar stands in, as Recharts' bar background: the
+ *  bar's width, the plot's height, lifted under the pointer. */
+export function Groove({
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+  isActive = false,
+}: {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  isActive?: boolean;
+}) {
+  if (width <= 0 || height <= 0) return null;
+  return <BarTrack x={x} y={y} width={width} height={height} hot={isActive} />;
+}
+
+/**
+ * One segment of a bar: its own capsule, parted from the next one out by
+ * `STACK_GAP`, so a bucket's mix reads as a stack of soft pieces. While any
+ * bucket is raised the others step back, so the read is "this one against
+ * the rest".
+ */
+export function BarSegment({
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+  index = 0,
+  isActive = false,
+  fill,
+  plan,
+  fadedIndex = -1,
+}: {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  index?: number;
+  isActive?: boolean;
+  fill?: string;
+  plan?: SegmentPlan;
+  /** The bucket drawn at half strength: one still filling. */
+  fadedIndex?: number;
+}) {
+  const raised = useIsTooltipActive();
+  // Recharts gives a bar below zero a negative height.
+  let top = Math.min(y, y + height);
+  let h = Math.abs(height);
+  if (h <= 0 || width <= 0) return null;
+  const seam = plan?.seam[index] ?? 0;
+  const cut = Math.min(Math.abs(seam), h);
+  if (seam > 0) top += cut;
+  h -= cut;
+  const r = capsuleRadius(width);
+  const opacity = raised && !isActive ? 0.35 : index === fadedIndex ? 0.5 : 1;
+  return (
+    <path
+      d={roundedBar(x, top, width, h, r, r)}
+      fill={fill}
+      opacity={opacity}
+      style={{ transition: "opacity 160ms ease" }}
+    />
   );
 }

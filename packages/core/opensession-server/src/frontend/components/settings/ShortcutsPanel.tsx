@@ -18,7 +18,9 @@ import {
   SHORTCUT_COMMANDS,
   SHORTCUT_GROUPS,
   SHORTCUT_REFERENCE,
+  CHANNEL_SHORTCUTS,
   type Chord,
+  type ShortcutReference,
   type ShortcutId,
 } from "../../lib/shortcuts";
 import { Input } from "../../ui/input";
@@ -45,6 +47,19 @@ import {
   IconSearch,
   IconTrash,
 } from "../icons";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  corner,
+  geometry,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 /** How many chords one command may answer to. Two covers every default; the
  *  third is headroom for someone whose browser eats one of them. */
@@ -54,16 +69,12 @@ const MAX_BINDINGS = 3;
  *  wherever it is shown. Unlike the palette's, this one stays on phones: the
  *  page is a reference and hiding the chords would empty it. */
 function Keycap({ children }: { children: React.ReactNode }) {
-  return (
-    <kbd className="inline-flex min-w-6 items-center justify-center rounded-md border border-line-strong bg-hover px-1.5 py-0.5 font-sans text-meta text-dim">
-      {children}
-    </kbd>
-  );
+  return <kbd {...stylex.props(styles.key)}>{children}</kbd>;
 }
 
 function ChordKeys({ keys }: { keys: string[] }) {
   return (
-    <span className="flex items-center gap-1">
+    <span {...stylex.props(styles.chord)}>
       {keys.map((key, i) => (
         <Keycap key={`${key}-${i}`}>{key}</Keycap>
       ))}
@@ -231,13 +242,14 @@ export function ShortcutsPanel() {
     // Bindings feed the haystack, so a rebind re-filters an open search.
   })();
 
+  const matchesQuery = (r: ShortcutReference) =>
+    `${r.title} ${r.description} ${r.keys.join(" ")}`.toLowerCase().includes(q);
   const referenceMatches = q
-    ? SHORTCUT_REFERENCE.filter((r) =>
-        `${r.title} ${r.description} ${r.keys.join(" ")}`
-          .toLowerCase()
-          .includes(q),
-      )
+    ? SHORTCUT_REFERENCE.filter(matchesQuery)
     : SHORTCUT_REFERENCE;
+  const channelMatches = q
+    ? CHANNEL_SHORTCUTS.filter(matchesQuery)
+    : CHANNEL_SHORTCUTS;
 
   function renderRow(id: ShortcutId) {
     const command = shortcutCommand(id);
@@ -248,15 +260,12 @@ export function ShortcutsPanel() {
     const conflicted = conflict?.id === id ? conflict : null;
 
     return (
-      <SettingRow key={id} className="items-start">
+      <SettingRow key={id} xstyle={styles.row}>
         <SettingRowText>
           <SettingRowTitle>{command.title}</SettingRowTitle>
           <SettingRowDescription>{command.description}</SettingRowDescription>
           {conflicted && (
-            <div
-              className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-supporting text-dim"
-              role="alert"
-            >
+            <div {...stylex.props(styles.meta)} role="alert">
               <ChordKeys keys={glyphsFor(conflicted.chord)} />
               <span>
                 is already {shortcutCommand(conflicted.takenBy)?.title}
@@ -274,15 +283,15 @@ export function ShortcutsPanel() {
             </div>
           )}
           {problem?.id === id && (
-            <InlineAlert appearance="plain" className="mt-1.5">
+            <InlineAlert appearance="plain" xstyle={styles.conflict}>
               {problem.message}
             </InlineAlert>
           )}
         </SettingRowText>
-        <SettingRowControl className="flex flex-col items-end gap-1.5">
+        <SettingRowControl xstyle={styles.control}>
           {keys.length === 0 && recording?.id !== id && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-supporting text-faint">Unassigned</span>
+            <div {...stylex.props(styles.chordRow)}>
+              <span {...stylex.props(styles.unassigned)}>Unassigned</span>
               <RowMenu label={`Manage the shortcut for ${command.title}`}>
                 <Menu.Item onClick={() => beginRecording(id, 0)}>
                   <IconPencil size={20} className={MENU_ICON} />
@@ -311,7 +320,7 @@ export function ShortcutsPanel() {
             return (
               <div
                 key={`${chordKeys.join("+")}-${i}`}
-                className="flex items-center gap-1.5"
+                {...stylex.props(styles.chordRow)}
               >
                 {capturing ? (
                   <RecordingPill held={recording.held} />
@@ -357,11 +366,11 @@ export function ShortcutsPanel() {
             );
           })}
           {recording?.id === id && recording.index >= keys.length && (
-            <div className="flex items-center gap-1.5">
+            <div {...stylex.props(styles.chordRow)}>
               <RecordingPill held={recording.held} />
               {/* The chord being added has no menu yet. Hold its place so
 							    the pill lines up with the ones on the chords above. */}
-              <span className="size-7" aria-hidden />
+              <span {...stylex.props(styles.menuPlaceholder)} aria-hidden />
             </div>
           )}
         </SettingRowControl>
@@ -373,13 +382,10 @@ export function ShortcutsPanel() {
   // its own row under the header on a phone. The list is the page; the
   // search only narrows it.
   const search = (
-    <div className="relative w-56 phone:w-full">
-      <IconSearch
-        size={20}
-        className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
-      />
+    <div {...stylex.props(styles.search)}>
+      <IconSearch size={20} {...stylex.props(styles.searchGlyph)} />
       <Input
-        className="rounded-full border-transparent bg-settings-plate pl-10 [&::-webkit-search-cancel-button]:hidden"
+        xstyle={styles.searchInput}
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -400,11 +406,11 @@ export function ShortcutsPanel() {
                 Reset all
               </Button>
             )}
-            <div className="phone:hidden">{search}</div>
+            <div {...stylex.props(styles.searchDesktop)}>{search}</div>
           </>
         }
       />
-      <div className="hidden px-5 phone:block">{search}</div>
+      <div {...stylex.props(styles.searchPhone)}>{search}</div>
 
       {SHORTCUT_GROUPS.map((group) => {
         const rows = matches.filter((c) => c.group === group);
@@ -442,9 +448,32 @@ export function ShortcutsPanel() {
         </>
       )}
 
-      {matches.length === 0 && referenceMatches.length === 0 && (
-        <SettingsHint>No shortcuts match “{query.trim()}”.</SettingsHint>
+      {channelMatches.length > 0 && (
+        <>
+          <SettingsGroupLabel>Channels</SettingsGroupLabel>
+          <SettingCard>
+            {channelMatches.map((entry) => (
+              <SettingRow key={entry.title}>
+                <SettingRowText>
+                  <SettingRowTitle>{entry.title}</SettingRowTitle>
+                  <SettingRowDescription>
+                    {entry.description}
+                  </SettingRowDescription>
+                </SettingRowText>
+                <SettingRowControl>
+                  <ChordKeys keys={entry.keys} />
+                </SettingRowControl>
+              </SettingRow>
+            ))}
+          </SettingCard>
+        </>
       )}
+
+      {matches.length === 0 &&
+        referenceMatches.length === 0 &&
+        channelMatches.length === 0 && (
+          <SettingsHint>No shortcuts match “{query.trim()}”.</SettingsHint>
+        )}
     </SettingsPanel>
   );
 }
@@ -475,13 +504,9 @@ function RowMenu({
 /** The pill a row wears while it waits for a chord. */
 function RecordingPill({ held }: { held: string[] }) {
   return (
-    <span
-      className="flex items-center gap-1.5 rounded-control bg-accent-soft px-2.5 py-1 text-meta text-accent-ink"
-      role="status"
-      aria-live="polite"
-    >
+    <span {...stylex.props(styles.recording)} role="status" aria-live="polite">
       {held.length > 0 ? (
-        <span className="flex items-center gap-1">
+        <span {...stylex.props(styles.chord)}>
           {held.map((key) => (
             <Keycap key={key}>{key}</Keycap>
           ))}
@@ -491,3 +516,126 @@ function RecordingPill({ held }: { held: string[] }) {
     </span>
   );
 }
+
+const styles = stylex.create({
+  key: {
+    display: "inline-flex",
+    minWidth: space.s24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.lineStrong,
+    backgroundColor: color.hover,
+    paddingInline: space.s6,
+    paddingBlock: space.s2,
+    fontFamily: "var(--sans)",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  chord: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  row: {
+    alignItems: "flex-start",
+  },
+  meta: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s8,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s8,
+    rowGap: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  conflict: {
+    marginTop: space.s6,
+  },
+  control: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: space.s6,
+  },
+  chordRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  unassigned: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  menuPlaceholder: {
+    width: geometry.rowMenuTrigger,
+    height: geometry.rowMenuTrigger,
+  },
+  search: {
+    position: "relative",
+    width: {
+      default: settingsSize.shortcutSearch,
+      [media.phone]: "100%",
+    },
+  },
+  searchGlyph: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: "50%",
+    left: space.s10,
+    translate: "0 calc(50% * -1)",
+    color: color.faint,
+  },
+  searchInput: {
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    // The plate at rest; hover and focus still deepen it as Input's own do.
+    backgroundColor: {
+      default: color.settingsPlate,
+      ":hover": { default: null, [media.hover]: color.pressed },
+      ":focus": color.pressed,
+      ":disabled": color.hover,
+    },
+    paddingLeft: space.s40,
+    "::-webkit-search-cancel-button": { display: "none" },
+  },
+  searchDesktop: {
+    display: {
+      default: null,
+      [media.phone]: "none",
+    },
+  },
+  searchPhone: {
+    display: {
+      default: "none",
+      [media.phone]: "block",
+    },
+    paddingInline: space.s20,
+  },
+  recording: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    borderRadius: radius.control,
+    backgroundColor: color.accentSoft,
+    paddingInline: space.s10,
+    paddingBlock: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.accentInk,
+    ["cornerShape"]: corner.squircle,
+  },
+});

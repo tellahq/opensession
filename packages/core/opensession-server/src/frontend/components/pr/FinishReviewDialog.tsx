@@ -1,4 +1,20 @@
 import { useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { prScale } from "../../lib/prs.stylex";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  corner,
+  geometry,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
 import { Textarea } from "../../ui/input";
@@ -69,7 +85,8 @@ export function FinishReviewDialog({
     <Modal.Root open={open} onOpenChange={(next) => !next && onClose(summary)}>
       <Modal.Content
         width="lg"
-        className="desktop:bottom-4 desktop:left-auto desktop:right-4 desktop:top-auto desktop:translate-x-0 desktop:translate-y-0 desktop:origin-bottom-right"
+        // Docked in the corner on desktop, the phone sheet otherwise.
+        xstyle={styles.corner}
         initialFocus={summaryRef}
         // ⌘/Ctrl+Enter submits from anywhere in the dialog, the summary
         // included, matching the other review comment fields.
@@ -93,7 +110,7 @@ export function FinishReviewDialog({
           }
         />
         <RadioGroup
-          className="flex flex-col gap-1.5"
+          {...stylex.props(styles.verdicts)}
           aria-label="Review verdict"
           value={event}
           onValueChange={(value) => {
@@ -102,16 +119,18 @@ export function FinishReviewDialog({
           }}
         >
           {verdicts.map((verdict) => (
-            <label
-              key={verdict.event}
-              className="flex cursor-pointer items-start gap-2.5 rounded-control border border-line bg-surface px-3 py-2.5 transition-[background-color,border-color] hover:bg-hover has-[[data-checked]]:border-accent has-[[data-checked]]:bg-accent-soft"
-            >
-              <Radio value={verdict.event} className="mt-px" />
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-label font-semibold text-fg">
+            <label key={verdict.event} {...stylex.props(styles.verdict)}>
+              <Radio
+                value={verdict.event}
+                className={stylex.props(styles.radio).className}
+              />
+              <span {...stylex.props(styles.verdictText)}>
+                <span {...stylex.props(styles.verdictLabel)}>
                   {verdict.label}
                 </span>
-                <span className="text-supporting text-dim">{verdict.hint}</span>
+                <span {...sx([styles.supporting, styles.dim], SELECTABLE)}>
+                  {verdict.hint}
+                </span>
               </span>
             </label>
           ))}
@@ -119,7 +138,7 @@ export function FinishReviewDialog({
         <Textarea
           ref={summaryRef}
           size="sm"
-          className="h-20 resize-none"
+          xstyle={styles.summary}
           placeholder={
             event === "APPROVE" || pendingCount > 0
               ? "Summary (optional)"
@@ -132,25 +151,25 @@ export function FinishReviewDialog({
           canMerge && (
             // Quieter than the verdict rows on purpose: merging is an extra you
             // opt into here, not a fourth thing to choose between.
-            <label className="flex cursor-pointer items-center gap-2.5 px-0.5">
+            <label {...stylex.props(styles.merge)}>
               <Checkbox
                 checked={mergeAfterReview}
                 onCheckedChange={onMergeAfterReviewChange}
               />
-              <span className="text-supporting text-dim">
+              <span {...sx([styles.supporting, styles.dim], SELECTABLE)}>
                 Squash and merge as well
               </span>
             </label>
           )}
         {event === "APPROVE" && !canMerge && onFixChecks && (
-          <div className="flex items-center justify-between gap-3 rounded-control bg-red-soft px-3 py-2">
-            <span className="text-supporting text-red">
+          <div {...stylex.props(styles.fix)}>
+            <span {...sx([styles.supporting, styles.red], SELECTABLE)}>
               Checks must pass before you can merge.
             </span>
             <Button
               variant="danger"
               size="sm"
-              className="shrink-0"
+              xstyle={styles.keep}
               onClick={() => onFixChecks(summary)}
             >
               Fix checks
@@ -172,3 +191,88 @@ export function FinishReviewDialog({
     </Modal.Root>
   );
 }
+
+/** Base UI's open and close states, as Modal.Content spells them. */
+const STARTING = ":is([data-starting-style])";
+const ENDING = ":is([data-ending-style])";
+
+const styles = stylex.create({
+  /** Desktop docks the dialog in the bottom-right corner, growing from it,
+   *  so the diff it reviews stays in view. Modal.Content's own phone sheet
+   *  values are restated, since this style replaces each property whole. */
+  corner: {
+    top: "auto",
+    bottom: { default: space.s16, [media.phone]: space.s0 },
+    left: { default: "auto", [media.phone]: space.s0 },
+    right: { default: space.s16, [media.phone]: space.s0 },
+    translate: {
+      default: "none",
+      [media.phone]: {
+        default: "none",
+        [STARTING]: "0 100%",
+        [ENDING]: "0 100%",
+      },
+    },
+    transformOrigin: { default: "bottom right", [media.phone]: "bottom" },
+  },
+  verdicts: { display: "flex", flexDirection: "column", gap: space.s6 },
+  verdict: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "flex-start",
+    gap: space.s10,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: { default: color.line, ":has([data-checked])": color.accent },
+    backgroundColor: {
+      default: color.page,
+      ":has([data-checked])": color.accentSoft,
+      ":not(:has([data-checked])):hover": {
+        default: color.page,
+        [media.hover]: color.hover,
+      },
+    },
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    transitionProperty: "background-color, border-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  radio: { marginTop: geometry.hairline },
+  verdictText: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  verdictLabel: {
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  supporting: { fontSize: text.label, fontWeight: weight.regular },
+  dim: { color: color.dim },
+  red: { color: color.red },
+  summary: { height: prScale.summaryField, resize: "none" },
+  merge: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s10,
+    paddingInline: space.s2,
+  },
+  fix: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s12,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.redSoft,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+  },
+  keep: { flexShrink: 0 },
+});

@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { popup } from "../ui/popup-styles";
+import { color, space } from "../ui/tokens.stylex";
 import {
   type ReactNode,
   useEffect,
@@ -26,7 +27,6 @@ import type { FolderGrant } from "../lib/local-folders/provider";
 import { Button } from "../ui/button";
 import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { ComposerPressButton } from "./composer/ComposerControls";
-import { cn } from "../ui/cn";
 import { toast } from "../ui/toast";
 import { getCurrentUser } from "./UserPicker";
 import { IconFolder, IconFolderPlus, IconX } from "./icons";
@@ -102,6 +102,22 @@ function report<Rejected>(error: Rejected) {
 const styles = stylex.create({
   /** A long folder name truncates inside the flap rather than widening it. */
   chip: { maxWidth: "100%" },
+  /** The chips' own padding is pulled out, so their words line up with the
+   *  flap's other rows. */
+  row: {
+    marginInline: `calc(-1 * ${space.s6})`,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s4,
+    rowGap: space.s2,
+  },
+  name: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  where: { flexShrink: 0, color: color.faint },
 });
 
 /**
@@ -141,7 +157,7 @@ function LocalFoldersFlap({ sessionId, folders, grants, waiting }: FlapProps) {
   const deviceId = useDeviceId();
   return (
     <div {...stylex.props(composerFlap.flap)}>
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 -mx-1.5">
+      <div {...stylex.props(styles.row)}>
         {waiting.map((grant) => (
           <Button
             // ui-audit-keep: folder chips in the composer flap, the same
@@ -182,8 +198,8 @@ function LocalFoldersFlap({ sessionId, folders, grants, waiting }: FlapProps) {
                   />
                 }
               >
-                <span className="truncate">{folder.name}</span>
-                <span className="shrink-0 text-faint">
+                <span {...stylex.props(styles.name)}>{folder.name}</span>
+                <span {...stylex.props(styles.where)}>
                   {folder.online
                     ? folder.readOnly
                       ? "Read only"

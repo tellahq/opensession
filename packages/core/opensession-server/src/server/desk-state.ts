@@ -209,13 +209,13 @@ export async function buildDeskState(user: string): Promise<DeskState> {
       running.push(toItem(s));
       continue;
     }
-    // Finished. It earns a place only while it's recent AND unread — a
-    // session with no read mark at all was never opened, which is exactly
-    // the case that needs eyes, so it counts too.
+    // Finished. It earns a place only while it's recent AND unread, by the
+    // sidebar's rule (lib/reads.ts): new activity since you last opened it.
+    // A session never opened has no mark and does not count, so the Hub's
+    // Needs you and the sidebar's Needs you list the same work.
     const age = now - new Date(s.lastActivity).getTime();
     if (Number.isNaN(age) || age > REVIEW_WINDOW_MS) continue;
-    const mark = reads[s.id];
-    if (mark && !isUnread(s.lastActivity, mark)) continue;
+    if (!isUnread(s.lastActivity, reads[s.id])) continue;
     review.push(toItem(s));
   }
 

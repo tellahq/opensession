@@ -45,13 +45,13 @@ import type {
 import type { NavigationActions } from "../../lib/navigation";
 import type { PortalTarget } from "../../lib/portals";
 import type { SidePanelPage } from "../../lib/side-panel-open";
-import {
-  setWorkspaceSummaryOpen,
-  summaryToggleAction,
-} from "../../lib/workspace-summary-open";
 import type { SessionSocketSend } from "../../hooks/useSessionSocket";
 import type { WorkflowRunSnapshot } from "../../../server/workflow-types";
-import { DiffPanel, type SessionDiffState } from "../DiffPanel";
+import {
+  ChangesNotStarted,
+  DiffPanel,
+  type SessionDiffState,
+} from "../DiffPanel";
 import { SessionHeader } from "../session/SessionHeader";
 import { SidePanelToggle } from "../session/SidePanelToggle";
 import { ArchivedSessionItems } from "../ArchivedSessionItems";
@@ -72,23 +72,18 @@ import { UserAvatar } from "../UserAvatar";
 import { WorkflowPanel } from "../WorkflowPanel";
 import type { PanelBrowserFrame } from "../../lib/panel-browser-frame";
 import { WorkspaceSummary, WorkspaceSummaryBody } from "../WorkspaceSummary";
-import {
-  CollaboratorsSubmenu,
-  WorkspacePeoplePile,
-} from "../WorkspaceCollaborators";
-import { WorkspaceWaiting } from "./busy-indicators";
+import { WorkspacePeoplePile } from "../WorkspaceCollaborators";
 import { ThreadsDetailsSection } from "../threads/ThreadsPanel";
 import { CoordinatorOverflowItems } from "../threads/CoordinatorMenuItems";
 import {
   IconArchive,
   IconCopy,
-  IconDesk,
+  IconHub,
   IconDotsHorizontal,
-  IconExpand,
   IconFile,
   IconGlobe,
   IconHistory,
-  IconLink,
+  IconPeople,
   IconListCircles,
   IconNewBranch,
   IconPencil,
@@ -100,7 +95,6 @@ import {
 import { KeepInSidebarIcon } from "../sidebar/KeepInSidebarMark";
 import { Button } from "../../ui/button";
 import type { ConfirmRequest } from "../../ui/confirm";
-import { CopyCheck } from "../../ui/copy";
 import {
   Menu,
   MENU_ICON,
@@ -125,6 +119,7 @@ import { personKey } from "../../lib/review-queue";
 import { metadataModelLabel } from "./model-labels";
 import { SessionBanners } from "../SessionBanners";
 import { getCurrentUser } from "../UserPicker";
+import { ShareButton, ShareDialog } from "../ShareWorkspace";
 import {
   infoTopbarClass,
   infoTopbarTitleClass,
@@ -606,8 +601,22 @@ export function SessionViewerChrome({
     flavor: SpinOffFlavor;
     sessionId: string;
   } | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareProps = {
+    workspaceId: session.workspaceId || null,
+    sessionId: session.id,
+    title: workspaceName || session.title,
+    viewers: others,
+    onCopyLink: handleShare,
+    copied,
+  };
   return (
     <>
+      <ShareDialog
+        {...shareProps}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
       <SpinOffDialog
         key={session.id}
         flavor={spinOff?.sessionId === session.id ? spinOff.flavor : null}
@@ -628,31 +637,13 @@ export function SessionViewerChrome({
               <MenuLabel>Add to sidebar</MenuLabel>
             </Menu.Item>
           );
-          // Share rides inline on a wide header but tucks into the ⋯ overflow
-          // menu when it gets narrow. Both spellings use the link glyph, since
-          // the action copies a link rather than opening a share sheet. Inline
-          // it's icon-only (the header is dense, and the glyph carries it); in
-          // the menu it keeps a label so it lines up with the other rows. The
-          // copied confirmation is CopyCheck's green checkmark in both.
-          // The side panel's header button. In the new layout it drives the
-          // summary card too, and carries the PR's glyph and number when
-          // there is one (PrStatusBar's `surfaceToggle`).
-          const toggleSurface = () => {
-            if (!oneSummaryButton) return openActivePanel();
-            const action = summaryToggleAction({
-              cardVisible: summaryVisible,
-              cardRoom: summaryHasRoom,
-              hasCard: hasRepoWork,
-            });
-            if (action === "dock") openActivePanel("changes");
-            else setWorkspaceSummaryOpen(action === "open-card");
-          };
-          const surfaceToggle = (
-            <SidePanelToggle
-              pressed={oneSummaryButton && summaryVisible}
-              onClick={toggleSurface}
-            />
-          );
+          // The side panel's header button. It always opens the panel: the
+          // summary card follows its own stored preference, and the docked
+          // panel's Show as card folds the two back together. In the new
+          // layout it carries the PR's glyph and number when there is one
+          // (PrStatusBar's `surfaceToggle`).
+          const toggleSurface = () => openActivePanel();
+          const surfaceToggle = <SidePanelToggle onClick={toggleSurface} />;
           const showSurfaceToggle =
             !isPhone && panelAvailable && !activePanelOpen;
           const prCarriesToggle =
@@ -661,49 +652,23 @@ export function SessionViewerChrome({
             hasRepoWork &&
             !workspacePreparing &&
             !panelOpen;
+          // Share: who is in this workspace, adding people, and the link.
+          // A labelled button on a wide header; on a narrow one and on
+          // phones it rides the ⋯ menu and opens the same sheet.
           const shareAction = (inMenu: boolean) =>
             inMenu ? (
               <Menu.Item
-                onClick={
-                  workspaceScopedMenu ? handleShareWorkspace : handleShare
-                }
-                title={
-                  workspaceScopedMenu
-                    ? "Copy a link to this workspace"
-                    : "Copy a link to this session"
-                }
+                onClick={() => {
+                  setOverflowOpen(false);
+                  setShareOpen(true);
+                }}
+                title="Add people and copy a link"
               >
-                <CopyCheck
-                  copied={copied}
-                  idle={<IconLink size={20} />}
-                  size={20}
-                  className={MENU_ICON}
-                />
-                <MenuLabel>
-                  {copied
-                    ? "Copied"
-                    : workspaceScopedMenu
-                      ? "Share workspace"
-                      : "Share"}
-                </MenuLabel>
+                <IconPeople size={20} className={MENU_ICON} />
+                <MenuLabel>Share…</MenuLabel>
               </Menu.Item>
             ) : (
-              <Button
-                size="md"
-                variant="ghost"
-                // 22 = the icon scale's "standard standalone" step, so it reads
-                // level with the ⋯ and side-panel glyphs beside it.
-                icon={
-                  <CopyCheck
-                    copied={copied}
-                    idle={<IconLink size={22} />}
-                    size={22}
-                  />
-                }
-                onClick={handleShare}
-                title="Copy a link to this session"
-                aria-label="Share"
-              />
+              <ShareButton {...shareProps} />
             );
           // The tab strip hides on phones, so More carries its
           // sibling-session action.
@@ -1157,10 +1122,6 @@ export function SessionViewerChrome({
                   {placementActions}
                   {keepInSidebarAction}
                   {(compactHeader || isPhone) && shareAction(true)}
-                  <CollaboratorsSubmenu
-                    workspaceId={session.workspaceId || null}
-                    sessionId={session.id}
-                  />
                   <Menu.Separator />
                   {newSessionAction}
                   {/* Fork always applies to the open session, even when the
@@ -1295,21 +1256,6 @@ export function SessionViewerChrome({
                       refreshTick={gitRefreshTick}
                     />
                   )}
-                  {/* While the card stands open, its Open in side panel sits
-					    beside the panel button: the spot the docked panel's Show as
-					    card takes, so the two are one control in two states. Inside
-					    the card it needed a row of its own above the PR band. */}
-                  {!isPhone && oneSummaryButton && summaryVisible && (
-                    <Tooltip label="Open in side panel" side="bottom">
-                      <Button
-                        variant="ghost"
-                        size="md"
-                        icon={<IconExpand size={22} />}
-                        aria-label="Open in side panel"
-                        onClick={() => openActivePanel("changes")}
-                      />
-                    </Tooltip>
-                  )}
                   {/* Panel closed → surface the PR chip + its primary action (Merge/
 					    Push/Resolve) inline, grouped with the globe directly left of
 					    the side-panel toggle. Review owns that action in its own header,
@@ -1338,10 +1284,7 @@ export function SessionViewerChrome({
                         refreshTick={gitRefreshTick}
                         surfaceToggle={
                           prCarriesToggle
-                            ? {
-                                pressed: summaryVisible,
-                                onToggle: toggleSurface,
-                              }
+                            ? { pressed: false, onToggle: toggleSurface }
                             : undefined
                         }
                         fallback={prCarriesToggle ? surfaceToggle : undefined}
@@ -1392,10 +1335,10 @@ export function SessionViewerChrome({
                       reviewMode={showReview}
                       forcePopover={showReview}
                       // Too narrow for both, and the card gets out of the way
-                      // until someone asks for it from the same button.
+                      // until someone asks for it.
                       hasRoom={summaryHasRoom}
-                      // The new layout's panel button drives the card too,
-                      // except in Review, which opens the card on request.
+                      // The new layout has no card button: the docked panel's
+                      // Show as card brings it back. Review keeps its button.
                       ownTrigger={!oneSummaryButton}
                     />
                   )}
@@ -1476,7 +1419,7 @@ export function SessionViewerChrome({
                     </TopBar>
                     {panelPage === "changes" ? (
                       waitingForWorkspace ? (
-                        <WorkspaceWaiting detail="This takes a moment." />
+                        <ChangesNotStarted />
                       ) : (
                         // The Changes toolbar clears this page's taller bar
                         // (52px plus the notch); file titles add its own height.
@@ -1524,7 +1467,7 @@ export function SessionViewerChrome({
                       <>
                         <div {...stylex.props(styles.infoHero)}>
                           {session.desk ? (
-                            <IconDesk size={40} {...stylex.props(styles.dim)} />
+                            <IconHub size={40} {...stylex.props(styles.dim)} />
                           ) : (
                             <RepoTile
                               name={session.repo || "repository"}
@@ -1702,11 +1645,11 @@ export function SessionViewerChrome({
         })()}
       {/* Repo tile leads the mobile title pill (Slack-header style), except
 			    when an archive mark replaces it for an archived session. A Desk
-			    has no repo, and every Desk is titled just "Desk": opening a
+			    has no repo, and every Hub is titled just "Hub": opening a
 			    teammate's from the People band gave a pill with nothing in front
 			    of the name — no way to tell whose it is, and the name sitting
 			    against the pill's edge where the tile's spacing should be. Their
-			    face answers both; your own Desk gets the lamp instead of a
+			    face answers both; your own Hub gets its mark instead of a
 			    picture of yourself. */}
       {isPhone &&
         headerRepoEl &&
@@ -1721,13 +1664,13 @@ export function SessionViewerChrome({
               <UserAvatar
                 name={deskOwner}
                 size={18}
-                title={`${deskOwner}'s Desk`}
+                title={`${deskOwner}'s Hub`}
               />
             ) : (
               // 20, not the tile's 18: these 24-grid glyphs are clamped
               // at 20 (MIN_SIZE in icons.tsx) and only ink ~60% of
-              // their box, so the lamp still reads smaller than a face.
-              <IconDesk size={20} {...stylex.props(styles.dim)} />
+              // their box, so the mark still reads smaller than a face.
+              <IconHub size={20} {...stylex.props(styles.dim)} />
             )
           ) : (
             <RepoTile name={session.repo || "repository"} size={18} round />

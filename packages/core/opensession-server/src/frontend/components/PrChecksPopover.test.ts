@@ -38,7 +38,8 @@ const floatingFeatureSources = await Promise.all(
 );
 
 test("shared floating interactions paint above the workspace summary", () => {
-  expect(summarySource).toContain('positionerClassName="z-frame-hole"');
+  expect(summarySource).toContain("positionerXstyle={styles.positioner}");
+  expect(summarySource).toContain("positioner: { zIndex: layer.frameHole }");
   // One layer token, one step above the summary's frame-hole layer.
   expect(tokensSource).toContain('frameHole: "2147483646"');
   expect(tokensSource).toContain('floating: "2147483647"');
@@ -50,8 +51,9 @@ test("shared floating interactions paint above the workspace summary", () => {
   for (const source of floatingPrimitiveSources) {
     expect(source).toMatch(/popup\.(positioner|layer)/);
   }
+  // The floating layer, as its class string or its StyleX style.
   for (const source of floatingFeatureSources) {
-    expect(source).toContain("FLOATING_OVERLAY_LAYER");
+    expect(source).toMatch(/FLOATING_OVERLAY_LAYER|popupStyles\.layer/);
   }
 });
 
@@ -69,8 +71,8 @@ test("the summary separates its headline from PR metadata", () => {
   expect(summaryStart).toBeGreaterThan(-1);
   // One line: the headline sized to its words, then the PR's mark and number
   // as their own link, with the title in that link's hover.
-  expect(summary).toContain("flex flex-initial cursor-pointer");
-  expect(summary).toContain("<BrandMark name={provider.key}");
+  expect(summary).toContain("styles.summaryLink");
+  expect(summary).toMatch(/<BrandMark\s+name=\{provider\.key\}/);
   expect(summary).toContain("{pr.title || `#${pr.number}`}");
 });
 

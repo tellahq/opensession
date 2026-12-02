@@ -31,14 +31,44 @@ import {
 import { peekConversations } from "../../lib/slack-conversations";
 import type { Conversation } from "../../lib/api/slack-channels";
 import { emojiContextAt, emojiMatches, type EmojiEntry } from "../../lib/emoji";
+import { noteEmojiUse, useSkinTone } from "../../lib/emoji-frequent-pref";
+import { tonedChar } from "../../lib/emoji-skin";
 import { pickFiles } from "../../lib/file-picker";
-import { isApple } from "../../lib/platform";
+import { isApple, isTouchPrimary } from "../../lib/platform";
 import { effectiveSendKey, isSendCombo } from "../../lib/send-key";
 import { Button } from "../../ui/button";
 import { SendButton } from "../../ui/send-button";
 import { Checkbox } from "../../ui/checkbox";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  layer,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
+import { useCustomEmoji } from "../../lib/custom-emoji";
+import { loadEmojiCatalog, useEmojiCatalog } from "../../lib/emoji-catalog";
+import { composerEmojiMatches } from "../../lib/emoji-catalog-model";
+import {
+  commandContextAt,
+  commandMatches,
+  type CommandInfo,
+} from "../../lib/channel-commands";
+import { highlightRuns } from "../../lib/channel-draft-style";
 import { Textarea } from "../../ui/input";
+import { pasteMarkup, richPaste } from "../../lib/channel-paste";
 import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
@@ -139,7 +169,8 @@ type Suggestion =
   | { kind: "person"; user: SlackMentionUser }
   | { kind: "broadcast"; broadcast: Broadcast }
   | { kind: "channel"; conversation: Conversation }
-  | { kind: "emoji"; entry: EmojiEntry };
+  | { kind: "emoji"; entry: EmojiEntry }
+  | { kind: "command"; command: CommandInfo };
 
 /** Slack's formatting keys with Shift held, by the key's place on the
  *  keyboard (Shift+7 types "&" on many layouts). */
@@ -161,23 +192,21 @@ function suggestionKey(suggestion: Suggestion): string {
       return suggestion.conversation.id;
     case "emoji":
       return suggestion.entry.name;
+    case "command":
+      return `/${suggestion.command.name}`;
   }
 }
 
 const ATTACH_GLYPH = <IconPaperclip size={22} />;
 
 // Slack's "Aa": the formatting row's show and hide toggle.
-const FORMATTING_GLYPH = (
-  <span className="text-body font-medium underline underline-offset-2">Aa</span>
-);
-
 /** What a conversation hands its composer: files dropped anywhere on it. */
 export interface ComposerHandle {
   addFiles: (files: File[]) => void;
 }
 
 function Divider() {
-  return <span className="mx-1 h-5 w-px shrink-0 bg-divider" aria-hidden />;
+  return <span {...stylex.props(styles.divider)} aria-hidden />;
 }
 
 /**
@@ -197,6 +226,7 @@ export function ChannelComposer({
   autoFocus,
   draftOf,
   compact = false,
+  commands,
   initial,
   onCancel,
   onEditLast,
@@ -217,6 +247,8 @@ export function ChannelComposer({
   draftOf?: { channelId: string; thread?: string };
   /** Start with the formatting row hidden, for a box among other content. */
   compact?: boolean;
+  /** The slash commands to offer as "/" is typed at the start. */
+  commands?: readonly CommandInfo[];
   /** Text to start from instead of a saved draft: the message being edited. */
   initial?: { text: string; mentions: Map<string, string> };
   /** Editing a message: Cancel and Save replace the send button, Esc
@@ -234,6 +266,7 @@ export function ChannelComposer({
       (draftOf ? readDraft(draftOf.channelId, draftOf.thread) : undefined),
   );
   const [draft, setDraftText] = useState(stored?.text ?? "");
+  const customEmoji = useCustomEmoji();
   const [sending, setSending] = useState(false);
   const [broadcast, setBroadcast] = useState(false);
   const [formatting, setFormatting] = useState(!compact);
@@ -245,7 +278,9 @@ export function ChannelComposer({
   const [caret, setCaret] = useState(0);
   const [highlight, setHighlight] = useState(0);
   const [dismissedAt, setDismissedAt] = useState(-1);
+  const skinTone = useSkinTone();
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
   const sendKey = effectiveSendKey("enter");
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const canSend =
@@ -284,36 +319,52 @@ export function ChannelComposer({
   });
   useEffect(() => focusAtEnd(), []);
 
-  const mention = mentionContextAt(draft, caret);
-  const channel = mention ? null : channelContextAt(draft, caret);
-  const emoji = mention || channel ? null : emojiContextAt(draft, caret);
-  const context = mention ?? channel ?? emoji;
+  const command = commands ? commandContextAt(draft, caret) : null;
+  const mention = command ? null : mentionContextAt(draft, caret);
+  const channel = command || mention ? null : channelContextAt(draft, caret);
+  const emoji =
+    command || mention || channel ? null : emojiContextAt(draft, caret);
+  // The full standard set joins the suggestions once loaded.
+  const emojiCatalog = useEmojiCatalog();
+  const typingEmoji = !!emoji;
+  useEffect(() => {
+    if (typingEmoji) loadEmojiCatalog();
+  }, [typingEmoji]);
+  const context = command ?? mention ?? channel ?? emoji;
   const suggestions: Suggestion[] =
     !context || context.start === dismissedAt
       ? []
-      : mention
-        ? [
-            ...broadcastMatches(mention.query).map((broadcast) => ({
-              kind: "broadcast" as const,
-              broadcast,
-            })),
-            ...users
-              .filter((user) => {
-                const q = mention.query.toLowerCase();
-                return (
-                  user.name.toLowerCase().includes(q) ||
-                  !!user.realName?.toLowerCase().includes(q)
-                );
-              })
-              .map((user) => ({ kind: "person" as const, user })),
-          ].slice(0, 6)
-        : channel
-          ? channelMatches(peekConversations() ?? [], channel.query).map(
-              (conversation) => ({ kind: "channel" as const, conversation }),
-            )
-          : emojiMatches(emoji!.query)
-              .slice(0, 6)
-              .map((entry) => ({ kind: "emoji" as const, entry }));
+      : command
+        ? commandMatches(command.query, commands).map((info) => ({
+            kind: "command" as const,
+            command: info,
+          }))
+        : mention
+          ? [
+              ...broadcastMatches(mention.query).map((broadcast) => ({
+                kind: "broadcast" as const,
+                broadcast,
+              })),
+              ...users
+                .filter((user) => {
+                  const q = mention.query.toLowerCase();
+                  return (
+                    user.name.toLowerCase().includes(q) ||
+                    !!user.realName?.toLowerCase().includes(q)
+                  );
+                })
+                .map((user) => ({ kind: "person" as const, user })),
+            ].slice(0, 6)
+          : channel
+            ? channelMatches(peekConversations() ?? [], channel.query).map(
+                (conversation) => ({ kind: "channel" as const, conversation }),
+              )
+            : composerEmojiMatches(
+                emojiCatalog,
+                emojiMatches(emoji!.query, customEmoji),
+                emoji!.query,
+                6,
+              ).map((entry) => ({ kind: "emoji" as const, entry }));
   const active = suggestions[Math.min(highlight, suggestions.length - 1)];
 
   function setDraft(value: string, picked: Map<string, string> = mentions) {
@@ -394,6 +445,7 @@ export function ChannelComposer({
 
   function pick(suggestion: Suggestion) {
     if (!context) return;
+    if (suggestion.kind === "emoji") noteEmojiUse(suggestion.entry);
     const replacement =
       suggestion.kind === "person"
         ? `@${suggestion.user.name} `
@@ -401,7 +453,9 @@ export function ChannelComposer({
           ? `@${suggestion.broadcast.name} `
           : suggestion.kind === "channel"
             ? `#${suggestion.conversation.name} `
-            : suggestion.entry.char;
+            : suggestion.kind === "command"
+              ? `/${suggestion.command.name} `
+              : tonedChar(suggestion.entry.char, skinTone);
     const picked =
       suggestion.kind === "person"
         ? new Map(mentions).set(suggestion.user.name, suggestion.user.id)
@@ -458,7 +512,7 @@ export function ChannelComposer({
   }
 
   return (
-    <div className="relative">
+    <div {...stylex.props(styles.root)}>
       <LinkDialog
         initial={linking}
         onSave={saveLink}
@@ -471,17 +525,19 @@ export function ChannelComposer({
         <div
           role="listbox"
           aria-label={mention ? "People" : channel ? "Channels" : "Emoji"}
-          className="absolute right-0 bottom-full left-0 z-float mb-1 flex flex-col gap-0.5 rounded-popup bg-panel p-1 shadow-ring-md"
+          {...stylex.props(styles.suggestions)}
         >
           {suggestions.map((suggestion, index) => (
             <ListRow
               key={suggestionKey(suggestion)}
               role="option"
               aria-selected={suggestion === active}
-              className={cn(
-                "min-h-0 items-center gap-2 px-2 py-1.5 text-body",
-                suggestion === active && "bg-hover",
-              )}
+              variant="bare"
+              xstyle={[
+                styles.suggestion,
+                suggestion === active && styles.suggestionActive,
+                focusStyles.ringInset,
+              ]}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => pick(suggestion)}
             >
@@ -491,25 +547,39 @@ export function ChannelComposer({
                     name={suggestion.user.name}
                     image={suggestion.user.image}
                     size={20}
-                    className="rounded-sm"
+                    style={{ borderRadius: radius.sm }}
                   />
-                  <span className="font-medium text-fg">
+                  <span {...stylex.props(styles.suggestionName)}>
                     {suggestion.user.name}
                   </span>
                   {suggestion.user.realName &&
                     suggestion.user.realName !== suggestion.user.name && (
-                      <span className="truncate text-meta text-faint">
+                      <span {...stylex.props(styles.suggestionHint)}>
                         {suggestion.user.realName}
                       </span>
                     )}
                 </>
               ) : suggestion.kind === "broadcast" ? (
                 <>
-                  <span className="font-medium text-fg">
+                  <span {...stylex.props(styles.suggestionName)}>
                     @{suggestion.broadcast.name}
                   </span>
-                  <span className="truncate text-meta text-faint">
+                  <span {...stylex.props(styles.suggestionHint)}>
                     {suggestion.broadcast.hint}
+                  </span>
+                </>
+              ) : suggestion.kind === "command" ? (
+                <>
+                  <span {...stylex.props(styles.suggestionName)}>
+                    /{suggestion.command.name}
+                  </span>
+                  {suggestion.command.args && (
+                    <span {...stylex.props(styles.suggestionHint)}>
+                      {suggestion.command.args}
+                    </span>
+                  )}
+                  <span {...stylex.props(styles.suggestionHint)}>
+                    {suggestion.command.hint}
                   </span>
                 </>
               ) : suggestion.kind === "channel" ? (
@@ -518,16 +588,26 @@ export function ChannelComposer({
                     conversation={suggestion.conversation}
                     size={20}
                   />
-                  <span className="font-medium text-fg">
+                  <span {...stylex.props(styles.suggestionName)}>
                     {suggestion.conversation.name}
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="text-dialog-title">
-                    {suggestion.entry.char}
+                  <span {...stylex.props(styles.emojiChar)}>
+                    {suggestion.entry.url ? (
+                      <img
+                        src={suggestion.entry.url}
+                        alt=""
+                        {...stylex.props(styles.customEmoji)}
+                      />
+                    ) : (
+                      tonedChar(suggestion.entry.char, skinTone)
+                    )}
                   </span>
-                  <span className="text-dim">:{suggestion.entry.name}:</span>
+                  <span {...stylex.props(styles.emojiName)}>
+                    :{suggestion.entry.name}:
+                  </span>
                 </>
               )}
             </ListRow>
@@ -537,16 +617,16 @@ export function ChannelComposer({
       {/* `composer` stays as a hook: base.css keys phone keyboard behaviour
           off the class name. */}
       <div
-        className={cn(
-          "composer flex flex-col rounded-lg border border-line bg-surface transition-colors focus-within:border-line-strong",
-          disabled && "opacity-60",
-        )}
+        className={`composer ${classString(
+          styles.box,
+          disabled && styles.boxDisabled,
+        )}`}
       >
         {formatting && (
           <div
             role="toolbar"
             aria-label="Formatting"
-            className="flex items-center gap-0.5 overflow-x-auto px-1.5 pt-1.5 [scrollbar-width:none]"
+            {...stylex.props(styles.formatBar)}
           >
             {FORMATS.map((item, index) =>
               item === "|" ? (
@@ -573,110 +653,154 @@ export function ChannelComposer({
             )}
           </div>
         )}
-        <Textarea
-          appearance="bare"
-          ref={textRef}
-          // `composer-textarea` stays as a class name hook (the sidebar swipe
-          // guard and SessionViewer's global keys look for it).
-          className="composer-textarea max-h-[40vh] min-h-11 px-3.5 py-2.5 leading-relaxed [field-sizing:content]"
-          placeholder={disabled && disabledHint ? disabledHint : placeholder}
-          value={draft}
-          disabled={disabled}
-          autoFocus={autoFocus}
-          rows={1}
-          aria-label={placeholder}
-          onFocus={loadPeople}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setCaret(event.target.selectionStart);
-            setHighlight(0);
-          }}
-          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-          onPaste={(event) => {
-            const files = Array.from(event.clipboardData.files);
-            if (!acceptFiles || !files.length) return;
-            event.preventDefault();
-            addFiles(files);
-          }}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (suggestions.length) {
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        {/* The draft styled as it will read, under a textarea whose own
+            text is transparent: typing stays plain Slack markup. */}
+        <div {...stylex.props(styles.fieldStack)}>
+          <div
+            ref={mirrorRef}
+            aria-hidden
+            {...stylex.props(styles.field, styles.mirror)}
+          >
+            {highlightRuns(draft).map((run, index) => (
+              <span key={index} {...stylex.props(draftLook[run.kind])}>
+                {run.text}
+              </span>
+            ))}
+            {/* A trailing newline still takes its line, as in the textarea. */}
+            {"\u200b"}
+          </div>
+          <Textarea
+            appearance="bare"
+            ref={textRef}
+            onScroll={(event) => {
+              if (mirrorRef.current)
+                mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
+            }}
+            // `composer-textarea` stays as a class name hook (the sidebar swipe
+            // guard and SessionViewer's global keys look for it).
+            className="composer-textarea"
+            xstyle={[styles.field, styles.overMirror]}
+            placeholder={disabled && disabledHint ? disabledHint : placeholder}
+            value={draft}
+            disabled={disabled}
+            autoFocus={autoFocus}
+            rows={1}
+            // A phone keyboard's return key adds a line; the plane sends.
+            enterKeyHint={isTouchPrimary ? "enter" : "send"}
+            autoCapitalize="sentences"
+            autoCorrect="on"
+            spellCheck
+            aria-label={placeholder}
+            onFocus={loadPeople}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setCaret(event.target.selectionStart);
+              setHighlight(0);
+            }}
+            onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+            onPaste={(event) => {
+              const files = Array.from(event.clipboardData.files);
+              if (acceptFiles && files.length) {
                 event.preventDefault();
-                const step = event.key === "ArrowDown" ? 1 : -1;
-                setHighlight(
-                  (highlight + step + suggestions.length) % suggestions.length,
-                );
+                addFiles(files);
                 return;
               }
-              if ((event.key === "Enter" || event.key === "Tab") && active) {
+              // Formatted text keeps its bold, links and lists, as in Slack.
+              const html = event.clipboardData.getData("text/html");
+              if (!html) return;
+              const body = new DOMParser().parseFromString(
+                html,
+                "text/html",
+              ).body;
+              const rich = richPaste(
+                pasteMarkup(body),
+                event.clipboardData.getData("text/plain"),
+              );
+              if (!rich) return;
+              event.preventDefault();
+              insert(rich);
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (suggestions.length) {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  const step = event.key === "ArrowDown" ? 1 : -1;
+                  setHighlight(
+                    (highlight + step + suggestions.length) %
+                      suggestions.length,
+                  );
+                  return;
+                }
+                if ((event.key === "Enter" || event.key === "Tab") && active) {
+                  event.preventDefault();
+                  pick(active);
+                  return;
+                }
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  setDismissedAt(context!.start);
+                  return;
+                }
+              }
+              if (event.key === "Escape" && onCancel) {
                 event.preventDefault();
-                pick(active);
+                onCancel();
                 return;
               }
-              if (event.key === "Escape") {
+              if (
+                event.key === "ArrowUp" &&
+                onEditLast &&
+                !draft &&
+                !event.shiftKey &&
+                !event.altKey
+              ) {
                 event.preventDefault();
-                setDismissedAt(context!.start);
+                onEditLast();
                 return;
               }
-            }
-            if (event.key === "Escape" && onCancel) {
-              event.preventDefault();
-              onCancel();
-              return;
-            }
-            if (
-              event.key === "ArrowUp" &&
-              onEditLast &&
-              !draft &&
-              !event.shiftKey &&
-              !event.altKey
-            ) {
-              event.preventDefault();
-              onEditLast();
-              return;
-            }
-            const mod = event.metaKey || event.ctrlKey;
-            if (mod && !event.shiftKey && event.key.toLowerCase() === "b") {
-              event.preventDefault();
-              format("bold");
-              return;
-            }
-            if (mod && !event.shiftKey && event.key.toLowerCase() === "i") {
-              event.preventDefault();
-              format("italic");
-              return;
-            }
-            if (
-              mod &&
-              event.shiftKey &&
-              event.altKey &&
-              event.code === "KeyC"
-            ) {
-              event.preventDefault();
-              format("codeblock");
-              return;
-            }
-            const shifted = SHIFT_FORMATS.get(event.code);
-            if (mod && event.shiftKey && !event.altKey && shifted) {
-              event.preventDefault();
-              format(shifted);
-              return;
-            }
-            if (mod && event.shiftKey && event.code === "KeyU") {
-              event.preventDefault();
-              openLink();
-              return;
-            }
-            if (isSendCombo(event, sendKey)) {
-              event.preventDefault();
-              void send();
-            }
-          }}
-          {...noAutofill}
-        />
+              const mod = event.metaKey || event.ctrlKey;
+              if (mod && !event.shiftKey && event.key.toLowerCase() === "b") {
+                event.preventDefault();
+                format("bold");
+                return;
+              }
+              if (mod && !event.shiftKey && event.key.toLowerCase() === "i") {
+                event.preventDefault();
+                format("italic");
+                return;
+              }
+              if (
+                mod &&
+                event.shiftKey &&
+                event.altKey &&
+                event.code === "KeyC"
+              ) {
+                event.preventDefault();
+                format("codeblock");
+                return;
+              }
+              const shifted = SHIFT_FORMATS.get(event.code);
+              if (mod && event.shiftKey && !event.altKey && shifted) {
+                event.preventDefault();
+                format(shifted);
+                return;
+              }
+              if (mod && event.shiftKey && event.code === "KeyU") {
+                event.preventDefault();
+                openLink();
+                return;
+              }
+              if (isSendCombo(event, sendKey)) {
+                event.preventDefault();
+                void send();
+              }
+            }}
+            {...noAutofill}
+          />
+        </div>
         {attachments.length > 0 && (
-          <div className="flex flex-wrap items-start gap-x-2 px-3.5 pb-1">
+          <div {...stylex.props(styles.attachments)}>
             <ImageThumbs
               images={images.map(({ attachment }) => attachment.url!)}
               onRemove={(i) => removeAttachment(images[i]!.index)}
@@ -692,7 +816,7 @@ export function ChannelComposer({
             />
           </div>
         )}
-        <div className="flex items-center gap-0.5 px-1.5 pb-1.5">
+        <div {...stylex.props(styles.toolbar)}>
           {acceptFiles && (
             <Tooltip label="Attach files">
               <Button
@@ -744,9 +868,9 @@ export function ChannelComposer({
               }}
             />
           </Tooltip>
-          <div className="min-w-0 flex-1" />
+          <div {...stylex.props(styles.spacer)} />
           {editingMessage ? (
-            <div className="flex items-center gap-1.5">
+            <div {...stylex.props(styles.editActions)}>
               <Button variant="default" size="sm" onClick={onCancel}>
                 Cancel
               </Button>
@@ -760,7 +884,7 @@ export function ChannelComposer({
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-0.5">
+            <div {...stylex.props(styles.sendActions)}>
               {onSchedule && (
                 <Menu.Root>
                   <Tooltip label="Schedule for later">
@@ -785,7 +909,7 @@ export function ChannelComposer({
                           onClick={() => void scheduleAt(preset.at)}
                         >
                           <Menu.Label>{preset.label}</Menu.Label>
-                          <span className="text-meta text-faint">
+                          <span {...stylex.props(styles.presetTime)}>
                             {new Date(preset.at * 1000).toLocaleTimeString([], {
                               hour: "numeric",
                               minute: "2-digit",
@@ -811,7 +935,7 @@ export function ChannelComposer({
         </div>
       </div>
       {broadcastLabel && (
-        <label className="mt-2 flex min-h-8 cursor-pointer items-center gap-2 pl-1 text-meta text-dim select-none phone:min-h-11">
+        <label {...stylex.props(styles.broadcast)}>
           <Checkbox
             checked={broadcast}
             onCheckedChange={(checked) => setBroadcast(checked === true)}
@@ -823,3 +947,194 @@ export function ChannelComposer({
     </div>
   );
 }
+
+const COLORS =
+  "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke";
+
+const styles = stylex.create({
+  /** Slack's "Aa": the formatting row's show and hide toggle. */
+  formattingGlyph: {
+    fontSize: text.body,
+    fontWeight: weight.medium,
+    textDecorationLine: "underline",
+    textUnderlineOffset: geometry.underlineOffset,
+  },
+  divider: {
+    marginInline: space.s4,
+    height: space.s20,
+    width: stroke.hairline,
+    flexShrink: 0,
+    backgroundColor: color.divider,
+  },
+  root: { position: "relative" },
+  /** People, channels or emoji to finish the word with, over the box. */
+  suggestions: {
+    position: "absolute",
+    right: 0,
+    bottom: "100%",
+    left: 0,
+    zIndex: layer.float,
+    marginBottom: space.s4,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    padding: space.s4,
+  },
+  suggestion: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    fontSize: text.body,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty: COLORS,
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  suggestionActive: { backgroundColor: color.hover },
+  suggestionName: { fontWeight: weight.medium, color: color.fg },
+  suggestionHint: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  emojiChar: { fontSize: text.dialogTitle },
+  customEmoji: {
+    display: "block",
+    width: channelScale.emojiPickerImage,
+    height: channelScale.emojiPickerImage,
+    objectFit: "contain",
+  },
+  emojiName: { color: color.dim },
+  /** `composer` stays on the box as a hook: base.css keys phone keyboard
+   *  behaviour off the class name. */
+  box: {
+    display: "flex",
+    flexDirection: "column",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: { default: color.line, ":focus-within": color.lineStrong },
+    backgroundColor: color.page,
+    transitionProperty: COLORS,
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  boxDisabled: { opacity: channelScale.pendingOpacity },
+  formatBar: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    overflowX: "auto",
+    paddingInline: space.s6,
+    paddingTop: space.s6,
+    scrollbarWidth: "none",
+  },
+  /** The draft grows with its lines up to 40% of the window. */
+  /** The styled layer and the textarea share one grid cell. */
+  fieldStack: { display: "grid" },
+  mirror: {
+    gridArea: "1 / 1",
+    overflow: "hidden",
+    whiteSpace: "pre-wrap",
+    overflowWrap: "break-word",
+    pointerEvents: "none",
+    fontSize: { default: text.body, [media.phone]: text.inputPhone },
+    color: color.fg,
+  },
+  overMirror: {
+    gridArea: "1 / 1",
+    position: "relative",
+    color: { default: "transparent", "::placeholder": color.faint },
+    caretColor: color.fg,
+  },
+  field: {
+    scrollbarGutter: "stable",
+    maxHeight: channelScale.draftMaxHeight,
+    minHeight: controlHeight.touch,
+    paddingInline: space.s14,
+    paddingBlock: space.s10,
+    lineHeight: leading.relaxed,
+    fieldSizing: "content",
+  },
+  attachments: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    columnGap: space.s8,
+    paddingInline: space.s14,
+    paddingBottom: space.s4,
+  },
+  toolbar: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    paddingInline: space.s6,
+    paddingBottom: space.s6,
+  },
+  spacer: { minWidth: 0, flex: "1 1 0%" },
+  editActions: { display: "flex", alignItems: "center", gap: space.s6 },
+  sendActions: { display: "flex", alignItems: "center", gap: space.s2 },
+  presetTime: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  broadcast: {
+    marginTop: space.s8,
+    display: "flex",
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s8,
+    paddingLeft: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    userSelect: "none",
+  },
+});
+
+const FORMATTING_GLYPH = (
+  <span {...stylex.props(styles.formattingGlyph)}>Aa</span>
+);
+
+/** The composer's styled layer, one look per kind of run. */
+const draftLook = stylex.create({
+  plain: {},
+  marker: { color: color.faint },
+  bold: { textShadow: channelScale.draftBold },
+  // An italic face is narrower than the upright one, which would pull the
+  // layer out of line with the caret: italic shows by its faded markers.
+  italic: {},
+  strike: { textDecorationLine: "line-through" },
+  code: {
+    borderRadius: radius.sm,
+    backgroundColor: color.hover,
+  },
+  mention: {
+    borderRadius: radius.sm,
+    backgroundColor: color.accentSoft,
+    color: color.link,
+  },
+  quote: { color: color.dim },
+});

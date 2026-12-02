@@ -4,6 +4,7 @@ import {
   SIDE_PANEL_PAGE_KEY,
   SIDE_PANEL_TABS_KEY,
   SIDE_PANEL_VIEWS_KEY,
+  sidePanelBrowserTab,
   sidePanelBrowsers,
   sidePanelPage,
   sidePanelTabs,
@@ -42,6 +43,8 @@ export interface SidePanelState {
   tabs: SidePanelTab[];
   /** A main-strip tab is being dragged over the open panel. Never stored. */
   dropHover: boolean;
+  /** A panel tab is being dragged over the main pane. Never stored. */
+  mainDropHover: boolean;
   /** The session whose panel an action just opened, so it can slide in
    *  rather than appear. A panel shown by switching sessions does not. */
   opening: string | null;
@@ -66,6 +69,7 @@ function load(): SidePanelState {
       lastPage: sidePanelPage(),
       tabs: sidePanelTabs(),
       dropHover: false,
+      mainDropHover: false,
       opening: null,
     };
   } catch {
@@ -75,6 +79,7 @@ function load(): SidePanelState {
       lastPage: "changes",
       tabs: ["changes"],
       dropHover: false,
+      mainDropHover: false,
       opening: null,
     };
   }
@@ -136,9 +141,10 @@ export function sidePanelViewOf(
   key: string,
 ): Required<SidePanelView> {
   const own = sidePanelKey(key);
+  const attached = current.browsers[own];
   return sidePanelViewFor(
     current.views[own],
-    !!current.browsers[own],
+    attached ? sidePanelBrowserTab(attached) : null,
     current.lastPage,
   );
 }
@@ -250,8 +256,9 @@ export function closeSidePanelTab(key: string, tab: SidePanelTab): void {
 }
 
 /**
- * Attach a page to `key`'s Browser tab and open the panel on it, or detach
- * it. An attached page is what makes a session open with its panel up.
+ * Attach a page to the panel and open it on that page's tab (a Portal shows
+ * in Portals, a link or the PR preview in Browser), or detach it. An
+ * attached page is what makes a session open with its panel up.
  */
 export function setSidePanelBrowser(
   key: string,
@@ -267,11 +274,12 @@ export function setSidePanelBrowser(
     return;
   }
   browsers[own] = target;
+  const tab = sidePanelBrowserTab(target);
   update({
-    ...withView(key, { open: true, page: "browser" }),
+    ...withView(key, { open: true, page: tab }),
     browsers,
-    lastPage: "browser",
-    tabs: withSidePanelTab(current.tabs, "browser"),
+    lastPage: tab,
+    tabs: withSidePanelTab(current.tabs, tab),
   });
 }
 
@@ -305,6 +313,12 @@ export function sidePanelHostOnScreen(): boolean {
 /** Light the open panel up as a drop target while a tab is dragged over it. */
 export function setSidePanelDropHover(dropHover: boolean): void {
   if (getSidePanelState().dropHover !== dropHover) update({ dropHover });
+}
+
+/** Light the main pane up while a panel tab is dragged over it. */
+export function setSidePanelMainDropHover(mainDropHover: boolean): void {
+  if (getSidePanelState().mainDropHover !== mainDropHover)
+    update({ mainDropHover });
 }
 
 /** Test seam: forget the loaded state so the next read reloads storage. */

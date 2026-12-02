@@ -29,7 +29,7 @@ const menuStyles = stylex.create({
 const FOCUS_RING = classString(focusStyles.ring);
 
 /**
- * Menu on Base UI parts, styled with Tailwind tokens. Composable shape —
+ * Menu on Base UI parts, styled with StyleX tokens. Composable shape —
  * consumers assemble Root/Trigger/Popup/Item rather than passing item configs.
  *
  * Unlike ui/tooltip.tsx this does NOT animate via a Motion render prop: the
@@ -116,8 +116,8 @@ function Popup({
 }: {
   className?: string;
   /** StyleX merged after the row's own styles in one call, so it wins by
-   *  argument order. For a caller moving off a Tailwind className; a look
-   *  more than one surface wants belongs in a variant here. */
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
   xstyle?: Styles;
   /** Override the portal layer when this menu opens inside a higher popup. */
   positionerClassName?: string;
@@ -265,8 +265,8 @@ function Item({
 }: Omit<React.ComponentProps<typeof BaseMenu.Item>, "className"> & {
   className?: string;
   /** StyleX merged after the row's own styles in one call, so it wins by
-   *  argument order. For a caller moving off a Tailwind className; a look
-   *  more than one surface wants belongs in a variant here. */
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
   xstyle?: Styles;
   /** `danger` for a destructive row (Delete, Remove, Archive): red ink and
    *  a red wash when lit. Leave the row's glyph uncoloured so it takes the
@@ -291,8 +291,8 @@ function SubmenuTrigger({
 }: Omit<React.ComponentProps<typeof BaseMenu.SubmenuTrigger>, "className"> & {
   className?: string;
   /** StyleX merged after the row's own styles in one call, so it wins by
-   *  argument order. For a caller moving off a Tailwind className; a look
-   *  more than one surface wants belongs in a variant here. */
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
   xstyle?: Styles;
 }) {
   return (
@@ -310,8 +310,8 @@ function RadioItem({
 }: Omit<React.ComponentProps<typeof BaseMenu.RadioItem>, "className"> & {
   className?: string;
   /** StyleX merged after the row's own styles in one call, so it wins by
-   *  argument order. For a caller moving off a Tailwind className; a look
-   *  more than one surface wants belongs in a variant here. */
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
   xstyle?: Styles;
 }) {
   return (
@@ -326,8 +326,8 @@ function CheckboxItem({
 }: Omit<React.ComponentProps<typeof BaseMenu.CheckboxItem>, "className"> & {
   className?: string;
   /** StyleX merged after the row's own styles in one call, so it wins by
-   *  argument order. For a caller moving off a Tailwind className; a look
-   *  more than one surface wants belongs in a variant here. */
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
   xstyle?: Styles;
 }) {
   return (
@@ -401,12 +401,16 @@ export function PlainMenuItem({
  * hints have to read exactly like the ones in a real menu. */
 export function MenuShortcut({
   className,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   children: React.ReactNode;
 }) {
-  return <span {...sx(popup.shortcut, className)}>{children}</span>;
+  return <span {...sx([popup.shortcut, xstyle], className)}>{children}</span>;
 }
 
 /**

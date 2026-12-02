@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
+  isLibraryPageRoute,
   isSettingsRoute,
-  isToolView,
   parseRoute,
   routePath,
   type Route,
@@ -31,13 +31,14 @@ export type RouteBeneathSettings = {
  * On desktop Settings is a modal over the page it was opened from, so the app
  * keeps rendering that page underneath while the URL names a Settings
  * section. Returns the route the app body should render, and whether the
- * Settings modal is open. Phones keep the sheet, and the desktop tool
- * pages (Automations, Goals, Security) are app pages, not Settings.
+ * Settings modal is open. Phones keep the sheet, and the desktop Library
+ * pages (Automations, Goals, Security, Repositories, Skills, Memory) are app
+ * pages, not Settings.
  */
 export function useRouteBeneathSettings(route: Route): RouteBeneathSettings {
   const isPhone = useIsPhone();
   const settingsModal =
-    !isPhone && isSettingsRoute(route) && !isToolView(route.view);
+    !isPhone && isSettingsRoute(route) && !isLibraryPageRoute(route);
   const [beneath, setBeneath] = useState<Route>(() =>
     settingsModal ? rememberedBeneath() : route,
   );

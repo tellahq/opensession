@@ -44,21 +44,16 @@ import {
   radius,
   corner,
   focus,
+  leading,
   shadow,
   sidebarScale,
   space,
   text,
   weight,
 } from "../ui/tokens.stylex";
-import { SCROLL_EDGE_DIVIDER } from "./app-shell-classes";
+import { appShellStyles } from "./app-shell-classes";
+import { settingsColor, settingsSize } from "./settings.stylex";
 import { sidebarStyles } from "./sidebar-classes";
-
-/**
- * The class `Settings` sets a compact (1.1) leading on, from the page down
- * (`SETTINGS_LEADING` in components/Settings.tsx): a row title here carries no
- * `text-item-title` class for that rule to find. A hook, not styling.
- */
-const TITLE_HOOK = "settings-title";
 
 // The modal rises into place over a fading scrim, and settles back out the
 // same way. Reduced motion keeps the fade and drops the scale.
@@ -71,9 +66,15 @@ const panelOut = stylex.keyframes({
   to: { opacity: 0, transform: "scale(0.98)" },
 });
 
-/** The Settings window's glass: a heavy blur, so text behind it never reads
- *  through, and a saturation lift so the colour that does is not greyed. */
-const WINDOW_GLASS = "blur(40px) saturate(1.8)";
+/** The Settings window's glass: a blur wide enough that the page behind it
+ *  levels out into one soft tone instead of showing through in patches, and
+ *  no saturation lift, so the theme's tint carries the colour. */
+const WINDOW_GLASS = "blur(120px) saturate(1.1)";
+
+/** A settings surface tinted toward the theme's accent, as the Glass shell
+ *  tints its cards: enough to read as the theme, not as a wash of colour. */
+const themed = (surface: string, amount: string) =>
+  `color-mix(in oklab, ${surface}, ${color.accent} ${amount})`;
 
 const styles = stylex.create({
   // The desktop modal: a scrim over the page Settings was opened from, and a
@@ -127,11 +128,10 @@ const styles = stylex.create({
     borderRadius: radius.window,
     ["cornerShape"]: corner.squircle,
     "--smooth-ring-color": color.dialogRing,
-    // Glass: the page shows through, blurred and a little more saturated,
-    // the way a macOS window takes the colour of what is behind it. Mostly
-    // the canvas, so the cards on it carry the light, not
-    // a wash of colour across the whole window.
-    backgroundColor: `color-mix(in srgb, ${color.settingsCanvas} 86%, transparent)`,
+    // Glass: the page shows through only as one even, heavily blurred
+    // tone. The canvas carries a little of the theme's accent, evenly, so
+    // the window takes the theme without a wash pooling anywhere.
+    backgroundColor: `color-mix(in srgb, ${themed(color.settingsCanvas, "9%")} 88%, transparent)`,
     backdropFilter: WINDOW_GLASS,
     WebkitBackdropFilter: WINDOW_GLASS,
     boxShadow: shadow.ringLg,
@@ -160,7 +160,7 @@ const styles = stylex.create({
     borderRightWidth: geometry.hairline,
     borderRightStyle: "solid",
     borderRightColor: color.divider,
-    backgroundColor: `color-mix(in srgb, ${color.settingsNav} 70%, transparent)`,
+    backgroundColor: `color-mix(in srgb, ${themed(color.settingsNav, "13%")} 70%, transparent)`,
     paddingInline: space.s16,
     paddingBlock: space.s16,
   },
@@ -211,12 +211,25 @@ const styles = stylex.create({
     textAlign: "left",
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
+    // A title's line, as Sign out's bare label reads; a section's label span
+    // sets body leading (Settings.tsx).
+    lineHeight: leading.title,
     // Full ink, as a macOS settings list sets its labels: the coloured tile
     // beside each one already carries the row, so a dim label only made the
     // list read greyed out.
     color: color.fg,
   },
   section: { marginTop: space.s2, width: "100%" },
+  // Each group a card on the window's sunken page.
+  cards: {
+    "--settings-plate": settingsColor.cardPlate,
+    "--settings-plate-edge": settingsColor.cardEdge,
+  },
+  // The search field's seam spans the column, past the nav's 16px gutter.
+  navSearch: {
+    paddingBottom: space.s8,
+    "::after": { insetInline: `calc(-1 * ${space.s16})` },
+  },
   content: {
     display: "flex",
     minWidth: 0,
@@ -311,6 +324,18 @@ const styles = stylex.create({
     paddingInline: space.s14,
     paddingBlock: space.s12,
     textAlign: "left",
+    lineHeight: leading.body,
+    // The rule under each row, inset past the glyph, gone on the last.
+    "::after": {
+      content: "''",
+      position: "absolute",
+      right: space.s0,
+      bottom: space.s0,
+      left: settingsSize.sheetRowInset,
+      height: geometry.hairline,
+      backgroundColor: color.dividerSoft,
+    },
+    ":last-child::after": { display: "none" },
   },
   sheetGlyph: {
     display: "flex",
@@ -324,6 +349,7 @@ const styles = stylex.create({
     minWidth: 0,
     flex: "1 1 0%",
     fontSize: text.itemTitle,
+    lineHeight: leading.title,
     fontWeight: weight.medium,
     color: color.fg,
   },
@@ -334,6 +360,7 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     fontSize: text.meta,
     fontWeight: weight.regular,
+    lineHeight: leading.body,
     color: color.faint,
   },
   sheetEmpty: {
@@ -405,8 +432,7 @@ export const SETTINGS_CLOSE = sx(styles.close);
 
 /** Each group as a card on the desktop window's sunken page, as Granola does
  *  it. The phone sheet keeps its own plates. */
-export const SETTINGS_CARDS =
-  "[--settings-plate:color-mix(in_srgb,var(--settings-card)_78%,transparent)] [--settings-plate-edge:var(--settings-card-edge)]";
+export const SETTINGS_CARDS = sx(styles.cards);
 
 /**
  * The nav column. No fill, no edge: the page under it is already the sidebar
@@ -440,9 +466,9 @@ export const SETTINGS_NAV = cn(
  * half-scrolled row off the field's edge, and the list's own `pt-2` matches it
  * at rest, so the line lands centred in the gap it appears in.
  */
-export const SETTINGS_NAV_SEARCH = cn(
-  SCROLL_EDGE_DIVIDER,
-  "pb-2 after:-inset-x-4",
+export const SETTINGS_NAV_SEARCH = sx(
+  appShellStyles.scrollEdge,
+  styles.navSearch,
 );
 
 /**
@@ -544,15 +570,12 @@ export const SETTINGS_SHEET_SEARCH_BAR = sx(styles.sheetSearchBar);
  * selected row lifts it instead of swapping one wash for a lighter one. See
  * SIDEBAR_HOVER_LAYER, which explains why that has to be a layer.
  */
-export const SETTINGS_NAV_ROW = cn(
-  TITLE_HOOK,
-  sx(
-    styles.navRow,
-    sidebarStyles.railGap,
-    sidebarStyles.hoverLayer,
-    styles.section,
-  ),
-);
+export const SETTINGS_NAV_ROW = [
+  styles.navRow,
+  sidebarStyles.railGap,
+  sidebarStyles.hoverLayer,
+  styles.section,
+];
 
 /**
  * The row's glyph well: the sidebar's 22px rail, not an 18px box. The glyphs
@@ -570,17 +593,11 @@ export const SETTINGS_NAV_ICON = sx(sidebarStyles.rail);
  */
 export const SETTINGS_SHEET_CAPTION = sx(styles.sheetCaption);
 
-/**
- * A row on the plate. Its rule is inset past the glyph and stops on the last
- * row: an `::after` that depends on the row's place among its siblings, so it
- * stays a utility string.
- */
-export const SETTINGS_SHEET_ROW = cn(
-  sx(styles.sheetRow),
-  "after:absolute after:bottom-0 after:left-sheet-row-inset after:right-0 after:h-px after:bg-divider-soft after:content-[''] last:after:hidden",
-);
+/** A row on the plate. Its rule is inset past the glyph and stops on the
+ *  last row. */
+export const SETTINGS_SHEET_ROW = styles.sheetRow;
 export const SETTINGS_SHEET_GLYPH = sx(styles.sheetGlyph);
-export const SETTINGS_SHEET_LABEL = cn(TITLE_HOOK, sx(styles.sheetLabel));
+export const SETTINGS_SHEET_LABEL = sx(styles.sheetLabel);
 export const SETTINGS_SHEET_HINT = sx(styles.sheetHint);
 // `selectable`: the message was `text-supporting`, which base-global.css
 // leaves selectable.
@@ -597,9 +614,9 @@ export const SETTINGS_ACCOUNT_ROW = sx(
   styles.accountRow,
   sidebarStyles.railGap,
 );
-export const SETTINGS_ACCOUNT_SWITCH = sx(
+export const SETTINGS_ACCOUNT_SWITCH = [
   styles.accountRow,
   sidebarStyles.railGap,
   styles.accountSwitch,
   sidebarStyles.hoverLayer,
-);
+];

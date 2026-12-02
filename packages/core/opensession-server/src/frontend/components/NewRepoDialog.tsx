@@ -1,8 +1,10 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useRef, useState } from "react";
 import { registerNewRepoApi, type CreatedRepo } from "../lib/api";
 import { errorMessage } from "../lib/error-message";
 import { Modal } from "../ui/modal";
 import { InlineAlert } from "../ui/state";
+import { space } from "../ui/tokens.stylex";
 import { NewRepoForm } from "./NewRepoForm";
 
 /**
@@ -67,9 +69,17 @@ export function NewRepoDialog({
         <Modal.Header title="New repository" />
         <div>
           <NewRepoForm inputRef={inputRef} busy={busy} onSubmit={create} />
-          {error && <InlineAlert className="mt-2.5">{error}</InlineAlert>}
+          {error && (
+            <InlineAlert className={stylex.props(styles.alert).className}>
+              {error}
+            </InlineAlert>
+          )}
         </div>
       </Modal.Content>
     </Modal.Root>
   );
 }
+
+const styles = stylex.create({
+  alert: { marginTop: space.s10 },
+});

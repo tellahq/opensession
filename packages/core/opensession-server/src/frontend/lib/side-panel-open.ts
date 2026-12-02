@@ -11,13 +11,15 @@ export const SIDE_PANEL_PAGE_KEY = "opensession-panel-page";
 export const SIDE_PANEL_TABS_KEY = "opensession-panel-tabs";
 
 /**
- * What the side panel can hold, one tab each. Review and Browser are the two
- * that can also live in the main tab strip (SidePanelDockable). Threads shows
+ * What the side panel can hold, one tab each. Review, Browser, Portals and
+ * Changes can also show in the main tab strip (SidePanelDockable). Threads shows
  * for a conversation that coordinates or has started threads
- * (components/threads/ThreadsPanel.tsx).
+ * (components/threads/ThreadsPanel.tsx); Slack, for one a Slack mention
+ * started (the thread it was asked in).
  */
 export const SIDE_PANEL_TABS = [
   "threads",
+  "slack",
   "changes",
   "review",
   "browser",
@@ -31,8 +33,31 @@ export type SidePanelTab = (typeof SIDE_PANEL_TABS)[number];
 /** A tab, or `new`: the panel's own new-tab page listing what it can open. */
 export type SidePanelPage = SidePanelTab | "new";
 
-/** Surfaces that open in the main tabs and can move to the panel and back. */
-export type SidePanelDockable = "review" | "browser";
+/**
+ * Tabs with a full-width form in the main tabs. Review, Browser and a
+ * Portal move there and back. Changes is the panel's overview and stays: it
+ * opens Review's Files changed, the same diff at full width.
+ */
+export type SidePanelDockable = "review" | "browser" | "portals" | "changes";
+
+export function isSidePanelDockable(
+  tab: SidePanelPage,
+): tab is SidePanelDockable {
+  return (
+    tab === "review" ||
+    tab === "browser" ||
+    tab === "portals" ||
+    tab === "changes"
+  );
+}
+
+/** The tab a page attached to the panel shows in: a Portal in Portals, a
+ *  link or the PR preview in Browser. */
+export function sidePanelBrowserTab(
+  target: PanelBrowserTarget,
+): "browser" | "portals" {
+  return target.kind === "portal" ? "portals" : "browser";
+}
 
 type Read = Pick<Storage, "getItem">;
 type Write = Pick<Storage, "setItem">;
@@ -54,9 +79,10 @@ export interface SidePanelTabsState {
   page: SidePanelPage;
 }
 
-/** Review and Browser are wide surfaces; the panel opens wider for them. */
+/** Review, Browser and Portals are wide surfaces; the panel opens wider for
+ *  them. */
 export function isWideSidePanelPage(page: SidePanelPage): boolean {
-  return page === "review" || page === "browser";
+  return page === "review" || page === "browser" || page === "portals";
 }
 
 /** One session's panel, as the person last left it. */
@@ -147,17 +173,17 @@ export function storeSidePanelBrowsers(
 
 /**
  * A session's panel right now. A session nobody has opened or closed the
- * panel in starts closed, on the summary card, unless it has a browser
- * attached: then the panel is open on it.
+ * panel in starts closed, on the summary card, unless it has a page
+ * attached: then the panel is open on that page's tab (`attached`).
  */
 export function sidePanelViewFor(
   view: SidePanelView | undefined,
-  hasBrowser: boolean,
+  attached: "browser" | "portals" | null,
   lastPage: SidePanelPage,
 ): Required<SidePanelView> {
   return {
-    open: view?.open ?? hasBrowser,
-    page: view?.page ?? (hasBrowser ? "browser" : lastPage),
+    open: view?.open ?? !!attached,
+    page: view?.page ?? attached ?? lastPage,
   };
 }
 

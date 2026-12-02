@@ -492,6 +492,15 @@ function demoBrowse(): BrowseChannel[] {
   });
 }
 
+/** A demo channel's unread flag and latest message, read once `demoReads`
+ *  has a mark at or past it. */
+function demoUnread(id: string, startsUnread: boolean, now: number) {
+  if (!startsUnread) return { unread: false };
+  const latestTs = `${Math.floor(now / 3600) * 3600 - 600}.000000`;
+  const read = demoReads.get(id);
+  return { unread: !read || Number(read) < Number(latestTs), latestTs };
+}
+
 function demoConversations() {
   const now = Date.now() / 1000;
   return {
@@ -509,7 +518,12 @@ function demoConversations() {
           id: channel.id,
           name: channel.name,
           kind: "channel" as const,
-          unread: channel.name === "engineering" || channel.name === "launches",
+          // Unread until read past the latest message, as Slack reports it.
+          ...demoUnread(
+            channel.id,
+            channel.name === "engineering" || channel.name === "launches",
+            now,
+          ),
         })),
       {
         id: "DDEMO0001",
@@ -617,6 +631,16 @@ export async function handleSlackChannelRoutes(
     return Response.json({ users });
   }
 
+  // The emoji picker's full standard set in Slack's categories. The same
+  // for everyone, so it needs no grant; custom emoji are /api/slack/emoji.
+  if (path === "/api/slack/emoji/standard" && req.method === "GET") {
+    const { standardEmojiCatalog } = await import("../../agents/slack/emoji");
+    return Response.json(
+      { standard: standardEmojiCatalog() },
+      { headers: { "cache-control": "private, max-age=3600" } },
+    );
+  }
+
   // The Channels place: the caller's own Slack sidebar, through their grant.
   if (path === "/api/slack/conversations" && req.method === "GET") {
     // The demo instance runs without sign-in and without Slack.
@@ -658,6 +682,11 @@ export async function handleSlackChannelRoutes(
     if (!caller) return new Response("Sign in first", { status: 401 });
     const target = slackFileUrl(url.searchParams.get("url"));
     if (!target) return new Response("Not a Slack file", { status: 400 });
+    // `download=1` saves the file under `name`, of any type.
+    const download =
+      url.searchParams.get("download") === "1"
+        ? (url.searchParams.get("name") || "file").replace(/[\\/\r\n"]/g, "_")
+        : "";
     const { mcpUserGrantToken } = await import("../mcp-oauth");
     const tokens = [
       mcpUserGrantToken("slack", caller),
@@ -674,14 +703,22 @@ export async function handleSlackChannelRoutes(
       );
       // Slack answers a token without access with its login page, not 403.
       const type = res?.headers.get("content-type") || "";
-      if (!res?.ok || !/^(image|video)\//.test(type)) {
+      const shown = /^(image|video|audio)\//.test(type);
+      if (!res?.ok || (!download && !shown) || /^text\/html/.test(type)) {
         await res?.body?.cancel().catch(() => {});
         continue;
       }
       const out = new Headers({
-        "Content-Type": type,
+        // A download is saved, never opened as a page of this site.
+        "Content-Type": download ? "application/octet-stream" : type,
         "Cache-Control": "private, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
       });
+      if (download)
+        out.set(
+          "Content-Disposition",
+          `attachment; filename*=UTF-8''${encodeURIComponent(download)}`,
+        );
       for (const name of ["content-length", "content-range", "accept-ranges"]) {
         const value = res.headers.get(name);
         if (value) out.set(name, value);
@@ -1174,6 +1211,27 @@ export async function handleSlackChannelRoutes(
         { status: e?.message === "missing_scope" ? 403 : 502 },
       );
     }
+  }
+
+  // The workspace's own emoji, for the picker. Read with your grant
+  // (emoji:read), else the workspace app's token; none on failure.
+  if (path === "/api/slack/emoji" && req.method === "GET") {
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json({ emoji: DEMO_CUSTOM_EMOJI });
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    const { customEmojiMap } = await import("../../agents/slack/emoji");
+    const map = await customEmojiMap(grantToken ?? undefined).catch(
+      () => new Map<string, string>(),
+    );
+    return Response.json({
+      emoji: [...map]
+        .map(([name, url]) => ({ name, url }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    });
   }
 
   // You: your card, status and whether you set yourself away.
@@ -1777,15 +1835,27 @@ export async function handleSlackChannelRoutes(
   if (linkMatch && req.method === "GET") {
     const channelId = decodeURIComponent(linkMatch[1]!);
     const ts = url.searchParams.get("ts") || "";
-    if (!/^\d+\.\d+$/.test(ts))
-      return Response.json({ error: "ts required" }, { status: 400 });
+    // No ts: the conversation's own link.
+    if (ts && !/^\d+\.\d+$/.test(ts))
+      return Response.json({ error: "bad ts" }, { status: 400 });
     if (process.env.OPENSESSION_DEMO === "1")
       return Response.json({
-        url: `https://example.slack.com/archives/${channelId}/p${ts.replace(".", "")}`,
+        url: `https://example.slack.com/archives/${channelId}${ts ? `/p${ts.replace(".", "")}` : ""}`,
       });
     const caller = callerOf(ctx);
     const { mcpUserGrantToken } = await import("../mcp-oauth");
     const grantToken = caller ? mcpUserGrantToken("slack", caller) : undefined;
+    if (!ts) {
+      const { slackConversationLink } =
+        await import("../../agents/slack/conversations");
+      const link =
+        caller && grantToken
+          ? await slackConversationLink(caller, grantToken, channelId)
+          : undefined;
+      return link
+        ? Response.json({ url: link })
+        : Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
+    }
     const { slackApiGet } = await import("../../agents/slack/slack-api");
     const res = await slackApiGet(
       "chat.getPermalink",
@@ -2044,8 +2114,11 @@ export async function handleSlackChannelRoutes(
   if (req.method === "GET") {
     // Newest page by default; `before=<ts>` pages older (exclusive), the
     // same shape the transcript's Load-history uses. `thread_ts=<ts>`
-    // returns that thread's replies instead (parent excluded).
+    // returns that thread's replies instead (parent excluded, unless
+    // `parent=1` asks for it: a session's Slack tab has no channel page to
+    // take it from).
     const threadTs = url.searchParams.get("thread_ts") || undefined;
+    const withParent = url.searchParams.get("parent") === "1";
     const before = url.searchParams.get("before") || undefined;
     const limit = Math.min(
       Math.max(parseInt(url.searchParams.get("limit") || "40", 10) || 40, 1),
@@ -2066,7 +2139,7 @@ export async function handleSlackChannelRoutes(
         },
         grantToken,
       );
-      if (threadTs && Array.isArray(data?.messages))
+      if (threadTs && !withParent && Array.isArray(data?.messages))
         data.messages = data.messages.filter((m: any) => m.ts !== threadTs);
       if (!data?.ok)
         return Response.json(
@@ -2261,6 +2334,82 @@ function demoMockup(step: number, tint: string) {
   };
 }
 
+/** A short tone as a voice memo, and a one-page spec with its preview. */
+function demoAudioAndSpec() {
+  if (!demoFiles.has("FDEMO903")) {
+    const rate = 8000;
+    const seconds = 4;
+    const samples = rate * seconds;
+    const wav = new Uint8Array(44 + samples * 2);
+    const view = new DataView(wav.buffer);
+    const text = (at: number, value: string) =>
+      [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+    text(0, "RIFF");
+    view.setUint32(4, 36 + samples * 2, true);
+    text(8, "WAVEfmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    text(36, "data");
+    view.setUint32(40, samples * 2, true);
+    for (let i = 0; i < samples; i++) {
+      const swell = Math.abs(Math.sin((i / rate) * Math.PI * 1.5));
+      const value = Math.sin((2 * Math.PI * 330 * i) / rate) * 6000 * swell;
+      view.setInt16(44 + i * 2, Math.round(value), true);
+    }
+    demoFiles.set("FDEMO903", {
+      name: "voice-memo.wav",
+      type: "audio/wav",
+      bytes: wav,
+    });
+    const page = `<svg xmlns="http://www.w3.org/2000/svg" width="850" height="1100" viewBox="0 0 850 1100"><rect width="850" height="1100" fill="#fff"/><text x="80" y="140" font-family="sans-serif" font-size="44" font-weight="700" fill="#1d1f24">Onboarding spec</text><text x="80" y="200" font-family="sans-serif" font-size="22" fill="#6b7078">Version 3, for the Thursday release</text>${[
+      0, 1, 2, 3, 4, 5, 6, 7,
+    ]
+      .map(
+        (i) =>
+          `<rect x="80" y="${260 + i * 48}" width="${560 + ((i * 97) % 130)}" height="14" rx="7" fill="#e3e5e9"/>`,
+      )
+      .join("")}</svg>`;
+    demoFiles.set("FDEMO904", {
+      name: "onboarding-spec-page.svg",
+      type: "image/svg+xml",
+      bytes: new TextEncoder().encode(page),
+    });
+    demoFiles.set("FDEMO905", {
+      name: "Onboarding spec.pdf",
+      type: "application/pdf",
+      bytes: new TextEncoder().encode("%PDF-1.4\n% demo\n"),
+    });
+  }
+  return [
+    {
+      name: "Voice memo",
+      audio: "/api/slack/demo-files/FDEMO903",
+      durationMs: 4000,
+      waveform: [
+        12, 30, 55, 72, 64, 40, 22, 35, 60, 82, 90, 76, 50, 28, 18, 26, 48, 70,
+        88, 94, 80, 58, 34, 20, 30, 52, 74, 86, 70, 46, 24, 14,
+      ],
+      download: "/api/slack/demo-files/FDEMO903",
+      kind: "Audio",
+      size: 64044,
+    },
+    {
+      name: "Onboarding spec.pdf",
+      preview: "/api/slack/demo-files/FDEMO904",
+      width: 850,
+      height: 1100,
+      download: "/api/slack/demo-files/FDEMO905",
+      kind: "PDF",
+      size: 248000,
+    },
+  ];
+}
+
 // The demo instance has no Slack: each demo conversation keeps a short,
 // in-memory history so the Channels place can be shown and posted to.
 const demoHistories = new Map<string, any[]>();
@@ -2318,6 +2467,17 @@ function demoHistory(channelId: string): any[] {
       isBot: false,
       reactions: [],
       files: [demoMockup(1, "#5b6cf0"), demoMockup(2, "#2fa37a")],
+    });
+  // #design has a voice memo and a PDF, as Slack shows audio and documents.
+  if (channelId === "CDEMO0001")
+    history.push({
+      ts: `${now - 86400 + 250}.000100`,
+      text: "Quick voice note on the copy, and the spec",
+      userName: "Grace Hopper",
+      userId: "UDEMOGRACE",
+      isBot: false,
+      reactions: [],
+      files: demoAudioAndSpec(),
     });
   // #design carries one message in every rich text shape Slack draws.
   if (channelId === "CDEMO0001")
@@ -2572,6 +2732,24 @@ async function demoChannelMessages(
   const history = demoHistory(channelId);
   if (req.method === "GET") {
     const threadTs = url.searchParams.get("thread_ts");
+    if (threadTs && url.searchParams.get("parent") === "1") {
+      // A thread the demo history does not hold (the demo Slack session's)
+      // gets a stand-in first message, as its replies do below.
+      const parent = history.find((m) => m.ts === threadTs) ?? {
+        ts: threadTs,
+        text: "Found one thing: the second step of onboarding skips the avatar upload on Safari.",
+        userName: "Grace Hopper",
+        userId: "UDEMOGRACE",
+        isBot: false,
+        replyCount: 3,
+        reactions: [],
+      };
+      return Response.json({
+        messages: [parent],
+        hasMore: false,
+        asUser: true,
+      });
+    }
     if (threadTs) {
       const replies = demoHistories.get(`${channelId}:${threadTs}`) ?? [
         {
@@ -2724,10 +2902,14 @@ async function demoReaction(
 
 /** Search over the demo's in-memory conversations. */
 function demoSearch(query: string, sort: "score" | "timestamp") {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  // Slack's in:#name keeps to one channel.
+  const scope = terms.find((term) => term.startsWith("in:#"))?.slice(4);
+  const words = terms.filter((term) => !term.startsWith("in:#"));
   const conversations = demoConversations().conversations;
   const results = [];
   for (const conversation of conversations) {
+    if (scope && conversation.name.toLowerCase() !== scope) continue;
     const history = demoHistory(conversation.id);
     const threads = [...demoHistories.entries()].filter(([key]) =>
       key.startsWith(`${conversation.id}:`),
@@ -2915,3 +3097,14 @@ function demoSent() {
     ],
   };
 }
+
+/** Demo workspace emoji: plain drawn badges, so nothing is fetched. */
+const demoBadge = (fill: string, label: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${fill}"/><text x="16" y="21" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${label}</text></svg>`,
+  )}`;
+const DEMO_CUSTOM_EMOJI = [
+  { name: "lgtm", url: demoBadge("#2f9e5b", "OK") },
+  { name: "ship-it", url: demoBadge("#3b6fd8", "GO") },
+  { name: "this-is-fine", url: demoBadge("#d9822b", "!") },
+];

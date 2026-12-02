@@ -1,4 +1,20 @@
 import { useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { prScale } from "../../lib/prs.stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { avatarUrl, type Provider } from "../../lib/provider";
 import { reviewerVerdict } from "../../lib/review-lines";
 import type { PrFile, PrReviewer } from "../../lib/types";
@@ -16,36 +32,31 @@ export function ReviewerRow({
   // Offline or rate-limited avatars fall back to the initial, not a broken image.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const meta = reviewerStateMeta(reviewer.state);
-  const toneClass =
+  const tone =
     meta.tone === "green"
-      ? "text-green"
+      ? styles.green
       : meta.tone === "red"
-        ? "text-red"
+        ? styles.red
         : meta.tone === "yellow"
-          ? "text-yellow"
-          : "text-faint";
+          ? styles.yellow
+          : styles.faint;
   return (
-    <div className="flex items-center gap-3 rounded-control border border-transparent px-1.5 py-1.5 hover:border-line hover:bg-hover/50">
+    <div {...stylex.props(styles.reviewer)}>
       {src && failedSrc !== src ? (
         <img
-          className="size-7 rounded-full object-cover"
+          {...stylex.props(styles.avatar)}
           src={src}
           alt=""
           loading="lazy"
           onError={() => setFailedSrc(src)}
         />
       ) : (
-        <span
-          className="inline-flex size-7 items-center justify-center rounded-full border border-line bg-surface text-meta font-semibold text-faint"
-          aria-hidden
-        >
+        <span {...stylex.props(styles.avatar, styles.initial)} aria-hidden>
           {reviewer.login.slice(0, 1).toUpperCase()}
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate text-sm text-fg">
-        {reviewer.login}
-      </span>
-      <span className={`shrink-0 ${toneClass}`} title={meta.label}>
+      <span {...stylex.props(styles.login)}>{reviewer.login}</span>
+      <span {...stylex.props(styles.keep, tone)} title={meta.label}>
         {meta.icon}
       </span>
     </div>
@@ -85,21 +96,119 @@ export function FileRow({
   const base = slash >= 0 ? file.path.slice(slash + 1) : file.path;
   return (
     <ListRow
-      className="items-center gap-2 rounded-control px-1.5 py-1 disabled:cursor-default disabled:hover:bg-transparent"
+      variant="bare"
+      {...stylex.props(styles.file, focusStyles.ringInset)}
       onClick={onClick}
       disabled={!onClick}
       title={file.path}
     >
-      <IconFile size={20} className="shrink-0 text-faint" />
-      <span className="min-w-0 flex-1 truncate text-label text-fg">{base}</span>
-      <span className="inline-flex shrink-0 items-center gap-1.5 text-meta">
+      <IconFile size={20} {...stylex.props(styles.keep, styles.faint)} />
+      <span {...stylex.props(styles.fileName)}>{base}</span>
+      <span {...stylex.props(styles.counts)}>
         {file.additions > 0 && (
-          <span className="text-green">+{file.additions}</span>
+          <span {...stylex.props(styles.green)}>+{file.additions}</span>
         )}
         {file.deletions > 0 && (
-          <span className="text-red">−{file.deletions}</span>
+          <span {...stylex.props(styles.red)}>−{file.deletions}</span>
         )}
       </span>
     </ListRow>
   );
 }
+
+const truncate = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
+const styles = stylex.create({
+  reviewer: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: {
+      default: color.transparent,
+      ":hover": { default: color.transparent, [media.hover]: color.line },
+    },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: prScale.hoverHalf },
+    },
+    paddingInline: space.s6,
+    paddingBlock: space.s6,
+  },
+  avatar: {
+    width: prScale.reviewerFace,
+    height: prScale.reviewerFace,
+    borderRadius: radius.pill,
+    objectFit: "cover",
+  },
+  initial: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: color.page,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  login: {
+    minWidth: 0,
+    flex: 1,
+    ...truncate,
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.fg,
+  },
+  keep: { flexShrink: 0 },
+  green: { color: color.green },
+  red: { color: color.red },
+  yellow: { color: color.yellow },
+  faint: { color: color.faint },
+  /** A file: ListRow's plain row, centred, a step tighter. */
+  file: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s6,
+    paddingBlock: space.s4,
+    textAlign: "left",
+    cursor: { default: null, ":disabled": "default" },
+    backgroundColor: {
+      default: null,
+      ":enabled:hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  fileName: {
+    minWidth: 0,
+    flex: 1,
+    ...truncate,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  counts: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+  },
+});

@@ -39,7 +39,6 @@ node_modules/.bin/codex
 .simulator-viewer-dist/
 .website-dist/
 .website-dist-stage/
-packages/clients/website/.demo-tailwind.css
 packages/clients/website/.next/
 packages/clients/website/tsconfig.tsbuildinfo
 node_modules
@@ -125,6 +124,8 @@ deploy/sandbox/microvm/.cache-busybox-source.tar.bz2
 !.agents/skills/effect-ts/**
 !.agents/skills/show-me/
 !.agents/skills/show-me/**
+!.agents/skills/systemize/
+!.agents/skills/systemize/**
 .claude/skills
 skills-lock.json
 

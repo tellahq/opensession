@@ -22,6 +22,15 @@
  * stayed the dark-theme yellow even in light mode. It uses the real `--yellow`
  * token now, which does re-resolve per theme.
  */
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  radius,
+  tint,
+} from "../ui/tokens.stylex";
 import {
   IconCheck,
   IconInbox,
@@ -35,20 +44,41 @@ export const STATUS_LABEL = Object.fromEntries([
   ["DONE", "Done"],
 ]);
 
-/**
- * The box. 26px is the `sm` Button's height, so in the Support bar the badge
- * sits level with the Done / Snooze / priority controls beside it rather than
- * setting a second height, and `rounded-control` is their corner. The glyph
- * inside is the icon set's own 20px floor, which draws ~12px of ink and leaves
- * the tint reading as a disc around it.
- */
-const BASE =
-  "inline-flex size-6.5 shrink-0 items-center justify-center rounded-control";
+const styles = stylex.create({
+  /**
+   * The box. 26px is the `sm` Button's height, so in the Support bar the badge
+   * sits level with the Done / Snooze / priority controls beside it rather than
+   * setting a second height, and the control corner is theirs. The glyph
+   * inside is the icon set's own 20px floor, which draws ~12px of ink and
+   * leaves the tint reading as a disc around it.
+   */
+  badge: {
+    display: "inline-flex",
+    width: controlHeight.sm,
+    height: controlHeight.sm,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.active,
+    color: color.faint,
+  },
+  todo: { backgroundColor: tint.blue16, color: color.blue },
+  done: { backgroundColor: tint.green16, color: color.green },
+  snoozed: { backgroundColor: tint.yellow22, color: color.yellow },
+  /** Just the state's ink, for a glyph that leads a label (the status
+   *  picker, its menu rows) rather than sitting on the badge's tint. */
+  inkTodo: { color: color.blue },
+  inkDone: { color: color.green },
+  inkSnoozed: { color: color.yellow },
+  inkOther: { color: color.faint },
+});
 
 const TONES = Object.fromEntries([
-  ["todo", "bg-blue/16 text-blue"],
-  ["done", "bg-green/16 text-green"],
-  ["snoozed", "bg-yellow/22 text-yellow"],
+  ["todo", styles.todo],
+  ["done", styles.done],
+  ["snoozed", styles.snoozed],
 ]);
 
 /**
@@ -64,20 +94,17 @@ const ICONS = Object.fromEntries([
 ]);
 
 export function plainStatusClass(status: string): string {
-  const tone = TONES[status.toLowerCase()] ?? "bg-active text-faint";
-  return `${BASE} ${tone}`;
+  return classString(styles.badge, TONES[status.toLowerCase()]);
 }
 
-/** Just the state's ink, for a glyph that leads a label (the status picker,
- *  its menu rows) rather than sitting on the badge's tint. */
 const INKS = Object.fromEntries([
-  ["todo", "text-blue"],
-  ["done", "text-green"],
-  ["snoozed", "text-yellow"],
+  ["todo", styles.inkTodo],
+  ["done", styles.inkDone],
+  ["snoozed", styles.inkSnoozed],
 ]);
 
 export function plainStatusInk(status: string): string {
-  return INKS[status.toLowerCase()] ?? "text-faint";
+  return classString(INKS[status.toLowerCase()] ?? styles.inkOther);
 }
 
 export function plainStatusIcon(status: string): typeof IconCheck {

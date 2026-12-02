@@ -17,6 +17,7 @@ import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import type { RichTextBlock } from "../../../shared/slack-richtext";
 import type { ChannelBookmark } from "../../../shared/slack-pins";
 import type { SlackSelf, StatusBody } from "../../../shared/slack-status";
+import type { EmojiCatalogPayload } from "../../../shared/slack-emoji";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
 
@@ -79,6 +80,18 @@ export interface MessageFile {
   name: string;
   /** Root-relative API path of an image's preview, or a video's poster. */
   thumb?: string;
+  /** Root-relative API path of an audio clip or voice memo. */
+  audio?: string;
+  /** A voice memo's loudness over time, 0 to 100. */
+  waveform?: number[];
+  /** Root-relative API path of a PDF's or document's first page. */
+  preview?: string;
+  /** Root-relative API path that saves the file. */
+  download?: string;
+  /** Slack's name for the kind of file: "PDF", "Zip". */
+  kind?: string;
+  /** In bytes. */
+  size?: number;
   /** Root-relative API path of an image at full size, for the lightbox. */
   full?: string;
   /** Root-relative API path of a video, streamed. */
@@ -158,6 +171,23 @@ export function fetchMessages(
   return request(`${channelPath(id)}/messages${query}`, {
     label: "Couldn't load messages",
   });
+}
+
+/** A thread's first message, which a thread's own page leaves out. */
+export async function fetchThreadParent(
+  id: string,
+  thread: string,
+): Promise<ChannelMessage | null> {
+  const params = new URLSearchParams({
+    thread_ts: thread,
+    parent: "1",
+    limit: "1",
+  });
+  const page: MessagesPage = await request(
+    `${channelPath(id)}/messages?${params}`,
+    { label: "Couldn't load the thread" },
+  );
+  return page.messages.find((message) => message.ts === thread) ?? null;
 }
 
 /** A file uploaded to Slack, waiting for the message that shares it. */
@@ -307,6 +337,13 @@ export function fetchPermalink(
 ): Promise<{ url: string }> {
   return request(`${channelPath(id)}/permalink?ts=${encodeURIComponent(ts)}`, {
     label: "Couldn't get the message link",
+  });
+}
+
+/** A conversation's own Slack link. */
+export function fetchConversationLink(id: string): Promise<{ url: string }> {
+  return request(`${channelPath(id)}/permalink`, {
+    label: "Couldn't get the conversation link",
   });
 }
 
@@ -538,7 +575,28 @@ export function remindMessage(
   });
 }
 
+const customEmojiSchema = z.object({
+  emoji: z.array(z.object({ name: z.string(), url: z.string() })),
+});
+
+/** The workspace's own emoji, by name and image. */
+export async function fetchCustomEmoji(): Promise<
+  z.infer<typeof customEmojiSchema>["emoji"]
+> {
+  const reply = await request<unknown>("/slack/emoji", {
+    label: "Couldn't load your workspace's emoji",
+  });
+  return customEmojiSchema.parse(reply).emoji;
+}
+
 /** You: your card, status, and whether you set yourself away. */
+/** The emoji picker's full standard set, in Slack's categories. */
+export function fetchEmojiCatalog(): Promise<EmojiCatalogPayload> {
+  return request<EmojiCatalogPayload>("/slack/emoji/standard", {
+    label: "Couldn't load emoji",
+  });
+}
+
 export function fetchSelf(): Promise<SlackSelf> {
   return request<SlackSelf>("/slack/me", {
     label: "Couldn't load your status",

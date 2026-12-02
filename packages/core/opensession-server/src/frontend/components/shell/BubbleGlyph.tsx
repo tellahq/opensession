@@ -1,4 +1,144 @@
+import * as stylex from "@stylexjs/stylex";
 import { useId, type ReactNode } from "react";
+import {
+  bubbleHostMarker,
+  bubbleScale,
+  bubbleTone,
+} from "../../lib/shell.stylex";
+import { media, radius } from "../../ui/tokens.stylex";
+
+/** The place you are in, on the tile the bubble sits on. */
+const OPEN = ":is([aria-current='page'])";
+/** A place you are not in, and not pointing at. */
+const RESTING = ":not([aria-current='page'], :hover)";
+
+const styles = stylex.create({
+  wrap: { position: "relative", display: "inline-flex" },
+  bubble: {
+    position: "relative",
+    display: "grid",
+    placeItems: "center",
+    width: bubbleScale.size,
+    height: bubbleScale.size,
+    borderRadius: radius.pill,
+    isolation: "isolate",
+    backgroundImage: bubbleScale.body,
+    "--bubble-ring": {
+      default: bubbleScale.noRing,
+      [stylex.when.ancestor(OPEN, bubbleHostMarker)]: bubbleScale.openRing,
+    },
+    boxShadow: bubbleScale.edge,
+    transitionProperty: {
+      default: bubbleScale.transitionProperty,
+      [media.reducedMotion]: "none",
+    },
+    transitionDuration: bubbleScale.transitionDuration,
+    transitionTimingFunction: bubbleScale.transitionEase,
+    // A little give under the pointer.
+    scale: {
+      default: null,
+      [stylex.when.ancestor(":hover:not(:active)", bubbleHostMarker)]: {
+        default: bubbleScale.hoverScale,
+        [media.reducedMotion]: null,
+      },
+      [stylex.when.ancestor(":active", bubbleHostMarker)]: {
+        default: bubbleScale.pressScale,
+        [media.reducedMotion]: null,
+      },
+    },
+    // "Bubbly": the places you are not in step back a little, so the open
+    // one leads without a plate behind it.
+    filter: {
+      default: null,
+      [stylex.when.ancestor(RESTING, bubbleHostMarker)]: bubbleScale.restFilter,
+    },
+    opacity: {
+      default: null,
+      [stylex.when.ancestor(RESTING, bubbleHostMarker)]:
+        bubbleScale.restOpacity,
+    },
+    // The gloss: a bright cap over the top half, over the glyph too.
+    "::after": {
+      content: '""',
+      position: "absolute",
+      inset: bubbleScale.glossInset,
+      height: bubbleScale.glossHeight,
+      zIndex: 2,
+      pointerEvents: "none",
+      borderRadius: bubbleScale.glossRadius,
+      backgroundImage: bubbleScale.gloss,
+    },
+  },
+  /** "When open": grey glass until its tile is the open place or hovered. */
+  quiet: {
+    filter: {
+      default: null,
+      [stylex.when.ancestor(RESTING, bubbleHostMarker)]:
+        bubbleScale.quietFilter,
+    },
+  },
+  lime: {
+    "--bubble-1": bubbleTone.lime1,
+    "--bubble-2": bubbleTone.lime2,
+    "--bubble-3": bubbleTone.lime3,
+  },
+  cyan: {
+    "--bubble-1": bubbleTone.cyan1,
+    "--bubble-2": bubbleTone.cyan2,
+    "--bubble-3": bubbleTone.cyan3,
+  },
+  pink: {
+    "--bubble-1": bubbleTone.pink1,
+    "--bubble-2": bubbleTone.pink2,
+    "--bubble-3": bubbleTone.pink3,
+  },
+  coral: {
+    "--bubble-1": bubbleTone.coral1,
+    "--bubble-2": bubbleTone.coral2,
+    "--bubble-3": bubbleTone.coral3,
+  },
+  magenta: {
+    "--bubble-1": bubbleTone.magenta1,
+    "--bubble-2": bubbleTone.magenta2,
+    "--bubble-3": bubbleTone.magenta3,
+  },
+  svg: {
+    zIndex: 1,
+    width: bubbleScale.glyph,
+    height: bubbleScale.glyph,
+    overflow: "visible",
+    filter: bubbleScale.glyphShadow,
+  },
+  lightTop: { stopColor: "white" },
+  lightBottom: { stopColor: bubbleScale.lightBottom },
+  backTop: { stopColor: bubbleScale.backTop },
+  backBottom: { stopColor: bubbleScale.backBottom },
+  shade: {
+    floodColor: bubbleScale.shade,
+    floodOpacity: bubbleScale.shadeOpacity,
+  },
+  shine: { floodColor: "white", floodOpacity: bubbleScale.shineOpacity },
+  gap: {
+    fill: "none",
+    stroke: "var(--bubble-2)",
+    strokeWidth: bubbleScale.gapWidth,
+    strokeLinejoin: "round",
+  },
+  detail: { fill: bubbleScale.detail, opacity: bubbleScale.detailOpacity },
+  // Ringed in the chrome's colour so it stands clear of the bubble, and
+  // outside the dimming, so it stays at full strength.
+  badge: {
+    position: "absolute",
+    top: bubbleScale.badgeBleed,
+    right: bubbleScale.badgeBleed,
+    zIndex: 3,
+    width: bubbleScale.badge,
+    height: bubbleScale.badge,
+    borderRadius: radius.pill,
+    backgroundImage: bubbleScale.badgeFill,
+    boxShadow: bubbleScale.badgeEdge,
+  },
+});
 
 /**
  * A minibar place drawn as a glossy jelly bubble, for the Bubbly minibar
@@ -6,7 +146,8 @@ import { useId, type ReactNode } from "react";
  * bubble's own material rather than stamped on it: a pale fill tinted by the
  * bubble, a back layer in a deeper tint behind a bubble-coloured gap, inner
  * light along the top and shade along the bottom, cut-outs in the bubble's
- * dark tone, and the gloss (styles/base-bubbly.css) running over all of it.
+ * dark tone, and the gloss running over all of it. The tile it sits on
+ * carries `bubbleHostMarker`, which its hover, press and open state read.
  *
  * These are artwork, not interface icons, so they live here rather than in
  * components/icons.tsx: each is a filled re-drawing of the place's stroked
@@ -143,13 +284,15 @@ export function BubbleGlyph({
   return (
     // The badge sits beside the bubble, not in it, so the dimming of a place
     // you are not in leaves it at full strength.
-    <span className="relative inline-flex" aria-hidden="true">
+    <span {...stylex.props(styles.wrap)} aria-hidden="true">
       <span
-        className="bubble-glyph"
-        data-tone={art.tone}
-        data-quiet={quiet ? "" : undefined}
+        {...stylex.props(
+          styles.bubble,
+          styles[art.tone],
+          quiet && styles.quiet,
+        )}
       >
-        <svg viewBox="0 0 24 24">
+        <svg viewBox="0 0 24 24" {...stylex.props(styles.svg)}>
           <defs>
             <linearGradient
               id={`l${uid}`}
@@ -159,8 +302,8 @@ export function BubbleGlyph({
               x2="0"
               y2="21"
             >
-              <stop className="bubble-light-top" offset="0" />
-              <stop className="bubble-light-bottom" offset="1" />
+              <stop {...stylex.props(styles.lightTop)} offset="0" />
+              <stop {...stylex.props(styles.lightBottom)} offset="1" />
             </linearGradient>
             <linearGradient
               id={`k${uid}`}
@@ -170,8 +313,8 @@ export function BubbleGlyph({
               x2="0"
               y2="21"
             >
-              <stop className="bubble-back-top" offset="0" />
-              <stop className="bubble-back-bottom" offset="1" />
+              <stop {...stylex.props(styles.backTop)} offset="0" />
+              <stop {...stylex.props(styles.backBottom)} offset="1" />
             </linearGradient>
             {/* Inner light along the top edge and shade along the bottom,
               so the glyph reads as rounded jelly. */}
@@ -184,7 +327,7 @@ export function BubbleGlyph({
                 operator="out"
                 result="low"
               />
-              <feFlood className="bubble-shade" result="sc" />
+              <feFlood {...stylex.props(styles.shade)} result="sc" />
               <feComposite in="sc" in2="low" operator="in" result="shade" />
               <feOffset in="b" dy="0.8" result="dn" />
               <feComposite
@@ -193,7 +336,7 @@ export function BubbleGlyph({
                 operator="out"
                 result="top"
               />
-              <feFlood className="bubble-shine" result="hc" />
+              <feFlood {...stylex.props(styles.shine)} result="hc" />
               <feComposite in="hc" in2="top" operator="in" result="lite" />
               <feMerge>
                 <feMergeNode in="SourceGraphic" />
@@ -207,7 +350,7 @@ export function BubbleGlyph({
               <g filter={ref("e")} fill={ref("k")}>
                 {art.back}
               </g>
-              <g className="bubble-gap">{art.front}</g>
+              <g {...stylex.props(styles.gap)}>{art.front}</g>
             </>
           )}
           {art.strokeFront ? (
@@ -225,10 +368,10 @@ export function BubbleGlyph({
               {art.front}
             </g>
           )}
-          {art.detail && <g className="bubble-detail">{art.detail}</g>}
+          {art.detail && <g {...stylex.props(styles.detail)}>{art.detail}</g>}
         </svg>
       </span>
-      {unread && <span className="bubble-badge" />}
+      {unread && <span {...stylex.props(styles.badge)} />}
     </span>
   );
 }

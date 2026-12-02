@@ -43,6 +43,21 @@ export function defaultSidebarPortalFor(
   return null;
 }
 
+/** The session's first running Portal: what its side panel's Portals tab
+ *  shows until one is picked. A sleeping one waits to be asked for, since
+ *  opening it wakes it. */
+export function firstPortalTarget(
+  sessionId: string,
+  services: readonly PreviewService[],
+): PortalTarget | null {
+  for (const service of services) {
+    if (!service.running) continue;
+    const target = portalTargetFor(sessionId, service);
+    if (target) return target;
+  }
+  return null;
+}
+
 export function portalTargetFor(
   sessionId: string,
   service: PreviewService,

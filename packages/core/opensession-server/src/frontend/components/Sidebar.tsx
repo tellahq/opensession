@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsPhone } from "../hooks/useIsPhone";
@@ -26,14 +27,12 @@ import type { ReviewQueueItem } from "../lib/review-queue";
 import { personKey } from "../lib/review-queue";
 import { useCanonicalNames } from "../lib/session-owner";
 import {
-  SIDEBAR_DENSITY_VARS,
   SIDEBAR_GROUP,
   SIDEBAR_GROUP_NAME,
-  SIDEBAR_INDEPENDENT_SECTION,
   SIDEBAR_LANE_NAME,
   SIDEBAR_LIST,
-  SIDEBAR_NAV_X,
   SIDEBAR_STATUS_GROUP,
+  sidebarStyles,
   sidebarHeader,
 } from "../lib/sidebar-classes";
 import { createSidebarCollapseController } from "../lib/sidebar-collapse-controller";
@@ -137,11 +136,15 @@ import { placeNavGroups } from "./shell/place-nav-model";
 import { ChannelsSidebar } from "./channels/ChannelsSidebar";
 import { DraftRow } from "./sidebar/DraftRow";
 import { DeskRow } from "./sidebar/DeskRow";
-import { ensureDesk, useDeskId } from "../lib/desk";
+import { ensureDesk, useDeskId, warmDesk } from "../lib/desk";
 import { toast } from "../ui/toast";
 import { FeedRow } from "./sidebar/FeedRows";
 import { FilterPopover, RepoFilterChip } from "./sidebar/Filters";
 import { PeopleBand } from "./sidebar/PeopleBand";
+import { TeamViewMenu } from "./sidebar/TeamViewMenu";
+import { personGroupsByRepo } from "../lib/sidebar-people";
+import { useTeamGrouping } from "../lib/team-grouping-pref";
+import { repoLabel } from "../lib/repo-label";
 import { PersonalBand } from "./sidebar/PersonalBand";
 import { ProjectBands } from "./sidebar/ProjectBands";
 import { SetupWidget } from "./sidebar/SetupWidget";
@@ -155,9 +158,89 @@ import { githubLoginFor } from "./UserAvatar";
 import { useCurrentUser } from "./UserPicker";
 import { useViewingUnkept } from "../lib/viewing-unkept";
 import { ListRow } from "../ui/list-row";
+import {
+  color,
+  geometry,
+  media,
+  sidebarScale,
+  space,
+} from "../ui/tokens.stylex";
+import { sidebarScroll } from "../lib/sidebar.stylex";
 
 // Re-exported for App.tsx, which holds the sidebar ref.
 export type { SidebarHandle } from "../lib/sidebar-types";
+
+const styles = stylex.create({
+  scroll: {
+    display: "flex",
+    width: "100%",
+    minHeight: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    overflowX: "hidden",
+    overflowY: "auto",
+    scrollbarWidth: "none",
+    "::-webkit-scrollbar": { display: "none" },
+    // Keyboard navigation calls scrollIntoView on the next row. Teach that
+    // native scroll where the pinned lane caption ends, otherwise it aligns
+    // the row with the scrollport and parks it underneath Active, making a
+    // two-row lane look as though it contains one.
+    scrollPaddingTop: {
+      default: null,
+      [media.desktop]: sidebarScale.captionVar,
+    },
+  },
+  // The whole sidebar scrolls as one on phones, so the tools (and the
+  // Workspaces header) scroll away with the list instead of staying pinned
+  // above a separately-scrolling list. The top bar floats over it
+  // (.app-header-overlay), so the scroll's top is padded by the bar height,
+  // the list fades into the bar, and the last section clears the home
+  // indicator.
+  scrollPhone: {
+    paddingTop: geometry.headerHeight,
+    paddingBottom: sidebarScroll.phoneBottom,
+    WebkitMaskImage: sidebarScroll.phoneFade,
+    maskImage: sidebarScroll.phoneFade,
+  },
+  block: { display: "block", maxWidth: "100%", minWidth: 0, flex: "none" },
+  chipRow: {
+    marginLeft: space.s16,
+    marginRight: { default: space.s16, [sidebarScroll.md]: space.s8 },
+    marginTop: `calc(-1 * ${space.s2})`,
+    marginBottom: space.s8,
+    display: "flex",
+    minWidth: 0,
+  },
+  // The band heading these lanes sit under is fixed chrome above the
+  // scrollport on desktop, not a pinned row inside it, so there is no band
+  // slot for them to clear: a lane pins at the scroll's own top. Scoped here
+  // rather than on the scroll root because the bands below this list
+  // (Automations, People) still pin inside it and their lanes still have to
+  // clear them.
+  listNoBand: {
+    "--sidebar-band-slot": { default: null, [media.desktop]: space.s0 },
+  },
+  // Longhands, so they outrank the skeleton's own padding shorthands.
+  skeleton: { paddingTop: space.s8, paddingBottom: space.s8 },
+  skeletonRow: {
+    paddingLeft: { default: space.s10, [media.phone]: space.s8 },
+    paddingRight: { default: space.s10, [media.phone]: space.s8 },
+    paddingTop: { default: space.s8, [media.phone]: space.s12 },
+    paddingBottom: { default: space.s8, [media.phone]: space.s12 },
+  },
+  // An empty state inset into the rail. Longhands, so they outrank the
+  // state's own padding block and gap.
+  empty: {
+    marginInline: space.s16,
+    marginBlock: space.s32,
+    paddingTop: space.s0,
+    paddingBottom: space.s0,
+  },
+  emptyTight: { rowGap: space.s6, columnGap: space.s6 },
+  emptyPhone: { paddingTop: space.s48, paddingBottom: space.s48 },
+  red: { color: color.red },
+  archived: { marginTop: space.s4 },
+});
 
 export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   {
@@ -183,6 +266,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     databasesActive,
     analyticsActive,
     chartmogulActive,
+    meetingsActive,
     showDraftRow,
     draftRowActive,
     onRenameWorkspace,
@@ -461,6 +545,10 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   }, [savedRepoOrder, completeRepoOrder]);
 
   const roster = usePeople();
+  // Team's one list or its band per repo. Only the Team place offers the
+  // choice; the Team band under your sessions in the classic layout stays one
+  // list.
+  const teamByRepo = useTeamGrouping() === "repo" && place === "team";
   const canonical = useCanonicalNames(roster);
   const people = sidebarPeople(sessions, canonical, openPrs ?? []);
 
@@ -483,7 +571,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     filtered,
     rowOwnsSelection,
     sorted,
-    subagentsByWorkspaceId,
     workspaceSubagentIds,
   } = useSidebarInventory({
     sessions,
@@ -803,6 +890,8 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
         mine={false}
         showOwner={false}
         alwaysShowAddToSidebar
+        // Under a repo band the band names it; in one list nothing does.
+        showRepoInCard={!teamByRepo}
         onClick={() => openSidebarSession(session)}
         onArchive={(current) => archiveWithNext(session, current)}
         pinned={pin.pinned}
@@ -874,8 +963,8 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     !!selectedId && (selectedId === deskId || selectedId === deskSession?.id);
   function openDesk() {
     ensureDesk().then(
-      (id) => navigation.openSession(id),
-      () => toast("Couldn't open the Desk"),
+      (desk) => navigation.openSession(desk.id, desk.session),
+      () => toast("Couldn't open the Hub"),
     );
   }
   // The open session when it is not in your sidebar heads the list as a
@@ -978,6 +1067,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     databasesActive,
     analyticsActive,
     chartmogulActive,
+    meetingsActive,
     isPhone,
     toolOrder,
     hiddenTools,
@@ -1011,7 +1101,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       reads,
       activeSnoozeKeys,
       snoozes,
-      subagentsByWorkspaceId,
     },
     state: {
       selectedId,
@@ -1466,24 +1555,11 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       // attribute the compact values key off, so density is a property the
       // rows inherit rather than a flag every family has to be handed.
       data-density={density}
-      className={cn(
-        "flex w-full min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        SIDEBAR_DENSITY_VARS,
-        SIDEBAR_NAV_X,
-        // Keyboard navigation calls scrollIntoView on the next row. Teach
-        // that native scroll where the pinned lane caption ends, otherwise
-        // it aligns the row with the scrollport and parks it underneath
-        // Active, making a two-row lane look as though it contains one.
-        "desktop:scroll-pt-[var(--sidebar-cap-h)]",
-        // The whole sidebar scrolls as one on phones, so the tools (and the
-        // Workspaces header) scroll away with the list instead of staying
-        // pinned above a separately-scrolling list. The top bar floats over
-        // it (.app-header-overlay), so pad the scroll's top by the bar height.
-        // The tools clear the pills at rest and the list scrolls under them.
-        // Fade the list into the bar with a mask, and keep the last section
-        // clear of the home indicator.
-        isPhone &&
-          "pt-[var(--header-h)] pb-[max(24px,env(safe-area-inset-bottom,0px))] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_var(--header-h))] [mask-image:linear-gradient(to_bottom,transparent_0,#000_var(--header-h))]",
+      {...stylex.props(
+        styles.scroll,
+        sidebarStyles.density,
+        sidebarStyles.navX,
+        isPhone && styles.scrollPhone,
       )}
       ref={sidebarScrollRef}
       onDragOver={handleRepoAutoScroll}
@@ -1505,7 +1581,12 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 		    them. */}
       {!isPhone &&
         (placeGroups && place ? (
-          <PlaceNav place={place} density={density} groups={placeGroups} />
+          <PlaceNav
+            place={place}
+            density={density}
+            groups={placeGroups}
+            actions={place === "team" ? <TeamViewMenu /> : undefined}
+          />
         ) : (
           sidebarChrome
         ))}
@@ -1517,10 +1598,10 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
         <ContextMenu.Trigger render={scrollport}>
           {isPhone && sidebarChrome}
 
-          <div className="block max-w-full min-w-0 flex-none">
+          <div {...stylex.props(styles.block)}>
             {/* Fallback row: only when the chip doesn't fit inline. */}
             {listsSessions && filter.repo !== "all" && !repoInline && (
-              <div className="mx-4 -mt-0.5 mb-2 flex min-w-0 md:mr-2 md:ml-4">
+              <div {...stylex.props(styles.chipRow)}>
                 <RepoFilterChip
                   repo={filter.repo}
                   repos={repos}
@@ -1613,16 +1694,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
             )}
             {workspacesOpen && listsSessions && (
               <div
-                className={cn(
-                  SIDEBAR_LIST,
-                  // The band heading these lanes sit under is fixed chrome above the
-                  // scrollport on desktop, not a pinned row inside it, so there is no
-                  // band slot for them to clear: a lane pins at the scroll's own top.
-                  // Scoped here rather than on the scroll root because the bands BELOW
-                  // this list (Automations, People) still pin inside it and their lanes
-                  // still have to clear them.
-                  "desktop:[--sidebar-band-slot:0px]",
-                )}
+                {...stylex.props(sidebarStyles.list, styles.listNoBand)}
                 data-sidebar-list
               >
                 {!borrowedLens && (
@@ -1630,6 +1702,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     selected={deskSelected}
                     running={!!deskSession?.isRunning}
                     onClick={openDesk}
+                    onWarm={warmDesk}
                   />
                 )}
                 {sessionsLoading && sessions.length === 0 && (
@@ -1637,8 +1710,8 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     variant="bare"
                     rows={8}
                     label="Loading sessions"
-                    className="py-2"
-                    rowClassName="px-2.5 py-2 phone:px-2 phone:py-3"
+                    className={stylex.props(styles.skeleton).className}
+                    rowClassName={stylex.props(styles.skeletonRow).className}
                   />
                 )}
                 {/* A list that failed to fetch is an empty list with a reason, not a
@@ -1648,7 +1721,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 				    sidebar's own column in a border and outshouted the rows. */}
                 {sessionsError && sessions.length === 0 && !sessionsLoading && (
                   <EmptyState
-                    className="mx-4 my-8 gap-1.5 py-0"
+                    xstyle={[styles.empty, styles.emptyTight]}
                     action={
                       <Button size="sm" onClick={onRetrySessions}>
                         Try again
@@ -1659,7 +1732,9 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 						    the failure is legible at a glance without a box around
 						    it. EmptyState's own copy colour is `text-dim`, which a
 						    class on the wrapper would not beat. */}
-                    <span className="text-red">Couldn't load sessions</span>
+                    <span {...stylex.props(styles.red)}>
+                      Couldn't load sessions
+                    </span>
                   </EmptyState>
                 )}
                 {viewing && viewingSession && (
@@ -1704,7 +1779,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   !sessionsLoading &&
                   !sessionsError &&
                   hasWorkspaceFilter && (
-                    <EmptyState className="mx-4 my-8 py-0">
+                    <EmptyState xstyle={styles.empty}>
                       No matching workspaces
                     </EmptyState>
                   )}
@@ -1726,7 +1801,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   !hasWorkspaceFilter &&
                   !draftRow &&
                   (!isPhone || !productEmpty) && (
-                    <EmptyState className="mx-4 my-8 py-0">
+                    <EmptyState xstyle={styles.empty}>
                       No workspaces yet
                     </EmptyState>
                   )}
@@ -1736,7 +1811,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   !hasWorkspaceFilter &&
                   isPhone && (
                     <EmptyState
-                      className="py-12"
+                      xstyle={styles.emptyPhone}
                       icon={<IconMessages size={22} />}
                       title="No sessions"
                       action={
@@ -1869,7 +1944,28 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
           )}
 
           {/* ── Team: independently collapsible active teammates ── */}
-          {listsTeam && (
+          {listsTeam &&
+            teamByRepo &&
+            activePersonGroups.length > 0 &&
+            // Split by repo: one band per repo in place of Working now, each
+            // with the same people inside, folded per repo.
+            personGroupsByRepo(activePersonGroups, (session) =>
+              repoLabel(sessionRepo(session)),
+            ).map(({ repo, groups: repoGroups }, index, all) => (
+              <PeopleBand
+                key={repo}
+                title={repo}
+                tightEnd={index < all.length - 1}
+                groupKeyPrefix={`team:${repo}:person:`}
+                groups={repoGroups}
+                open={isOpen(`team:${repo}`)}
+                isGroupOpen={isOpen}
+                onToggleBand={() => toggleGroup(`team:${repo}`)}
+                onToggleGroup={toggleGroup}
+                renderSession={renderPersonSession}
+              />
+            ))}
+          {listsTeam && !(teamByRepo && activePersonGroups.length > 0) && (
             <PeopleBand
               // In the Team place the place names them; the band says when.
               title={place === "team" ? "Working now" : "Team"}
@@ -1895,10 +1991,10 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                 // It sits outside the workspace list, so it takes the same inset
                 // its other out-of-list siblings do. Without it the row is the one
                 // thing in the sidebar whose fill runs edge to edge.
-                className={cn(
-                  SIDEBAR_INDEPENDENT_SECTION,
-                  SIDEBAR_GROUP,
-                  "mt-1",
+                {...stylex.props(
+                  sidebarStyles.independentSection,
+                  sidebarStyles.group,
+                  styles.archived,
                 )}
                 style={{ order: 99 }}
               >

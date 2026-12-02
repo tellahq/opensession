@@ -38,6 +38,18 @@ export interface SlackMessageFile {
   height?: number;
   /** Opens the file in Slack. */
   permalink?: string;
+  /** Proxied through /api/slack/file, for an audio clip or voice memo. */
+  audio?: string;
+  /** A voice memo's loudness over time, 0 to 100, at most 48 bars. */
+  waveform?: number[];
+  /** Proxied first page of a PDF or document, Slack's thumbnail. */
+  preview?: string;
+  /** Proxied, saved to disk rather than shown. */
+  download?: string;
+  /** Slack's name for the kind of file: "PDF", "Zip", "Python". */
+  kind?: string;
+  /** In bytes. */
+  size?: number;
 }
 
 const proxied = (url: string) =>
@@ -65,6 +77,71 @@ function videoFile(f: any): SlackMessageFile | null {
   return file;
 }
 
+/** `samples` evened out to at most `bars` values from 0 to 100. */
+export function waveformBars(
+  samples: unknown,
+  bars = 48,
+): number[] | undefined {
+  if (!Array.isArray(samples)) return undefined;
+  const values = samples.map(Number).filter((n) => Number.isFinite(n));
+  if (values.length < 2) return undefined;
+  const count = Math.min(bars, values.length);
+  const out: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const from = Math.floor((i * values.length) / count);
+    const to = Math.max(
+      from + 1,
+      Math.floor(((i + 1) * values.length) / count),
+    );
+    const slice = values.slice(from, to);
+    const peak = Math.max(...slice);
+    out.push(Math.max(0, Math.min(100, Math.round(peak))));
+  }
+  return out;
+}
+
+/** The rest of a file: an audio clip, a document's first page, and how to
+ *  save it. */
+function fileExtras(f: any, file: SlackMessageFile): SlackMessageFile {
+  const mime = String(f.mimetype || "");
+  const isAudio = mime.startsWith("audio/") || f.subtype === "slack_audio";
+  const audio = f.aac || f.mp4 || f.url_private;
+  if (isAudio && typeof audio === "string") {
+    file.audio = proxied(audio);
+    if (Number(f.duration_ms) > 0) file.durationMs = Number(f.duration_ms);
+    const bars = waveformBars(f.audio_wave_samples);
+    if (bars) file.waveform = bars;
+  }
+  const preview =
+    f.thumb_pdf || (!file.thumb && (f.thumb_720 || f.thumb_480 || f.thumb_360));
+  if (!file.thumb && !isAudio && typeof preview === "string") {
+    file.preview = proxied(preview);
+    const width = Number(f.thumb_pdf_w || f.thumb_720_w);
+    const height = Number(f.thumb_pdf_h || f.thumb_720_h);
+    if (width > 0 && height > 0) {
+      file.width = width;
+      file.height = height;
+    }
+  }
+  const source = f.url_private_download || f.url_private;
+  if (typeof source === "string" && slackFileHost(source))
+    file.download = `${proxied(source)}&download=1&name=${encodeURIComponent(
+      String(f.name || f.title || "file"),
+    )}`;
+  if (typeof f.pretty_type === "string" && f.pretty_type)
+    file.kind = f.pretty_type;
+  if (Number(f.size) > 0) file.size = Number(f.size);
+  return file;
+}
+
+const slackFileHost = (url: string) => {
+  try {
+    return new URL(url).hostname === "files.slack.com";
+  } catch {
+    return false;
+  }
+};
+
 /** What a channel shows of a message's files: images and videos inline, the
  *  rest as a named link to Slack. */
 export function messageFiles(files: unknown): SlackMessageFile[] {
@@ -73,10 +150,10 @@ export function messageFiles(files: unknown): SlackMessageFile[] {
     .filter((f: any) => f && typeof f === "object" && f.mode !== "tombstone")
     .map((f: any) => {
       const video = videoFile(f);
-      if (video) return video;
+      if (video) return fileExtras(f, video);
       const thumb = f.thumb_720 || f.thumb_480 || f.thumb_360;
       const isImage = String(f.mimetype || "").startsWith("image/");
-      return {
+      return fileExtras(f, {
         name: String(f.title || f.name || "file"),
         ...(isImage && typeof thumb === "string"
           ? {
@@ -93,7 +170,7 @@ export function messageFiles(files: unknown): SlackMessageFile[] {
           ? { full: proxied(f.url_private) }
           : {}),
         ...(typeof f.permalink === "string" ? { permalink: f.permalink } : {}),
-      };
+      });
     });
 }
 
@@ -108,13 +185,18 @@ export function messageFiles(files: unknown): SlackMessageFile[] {
 export async function renderSlackText(
   raw: string,
   emojify: (t: string) => string,
+  /** User group handles by id, for a mention Slack sent without one. */
+  groups?: ReadonlyMap<string, string>,
 ): Promise<string> {
   let text = raw
     .replace(/<(https?:[^|>]+)\|([^>]+)>/g, "[$2]($1)")
     .replace(/<(https?:[^>]+)>/g, "$1")
     .replace(/<!(here|channel|everyone)(\|[^>]*)?>/g, "[[@$1]]")
     .replace(/<!subteam\^[A-Z0-9]+\|@?([^>]+)>/g, "[[@$1]]")
-    .replace(/<!subteam\^[A-Z0-9]+>/g, "[[@group]]")
+    .replace(/<!subteam\^([A-Z0-9]+)>/g, (_, id: string) => {
+      const handle = groups?.get(id);
+      return `[[${handle ?? "@group"}]]`;
+    })
     // A date, in the words its author gave it.
     .replace(/<!date\^\d+\^[^|>]*\|([^>]*)>/g, "$1")
     .replace(/<#[A-Z0-9]+\|([^>]*)>/g, "[[#$1]]")
@@ -197,10 +279,17 @@ export async function messageConverter(
     if (ids.channels.some((id) => !channels.has(id)))
       for (const [id, name] of await channelNames())
         if (!channels.has(id)) channels.set(id, name);
+    // A mention Slack sent without its handle: the workspace's groups.
+    const groups = new Map(spelled.groups);
+    if (caller && grantToken && ids.groups.some((id) => !groups.has(id)))
+      for (const [id, handle] of await import("./usergroups").then(
+        ({ slackUserGroups }) => slackUserGroups(caller, grantToken),
+      ))
+        if (!groups.has(id)) groups.set(id, handle);
     return richTextBlocks(raw, {
       users,
       channels,
-      groups: spelled.groups,
+      groups,
       custom,
       standard: standardEmoji,
     });
@@ -210,7 +299,14 @@ export async function messageConverter(
     if (m?.type !== "message") return null;
     if (m.subtype && !SHOWN_SUBTYPES.has(m.subtype)) return null;
     const files = messageFiles(m.files);
-    const render = (markup: string) => renderSlackText(markup, emojify);
+    // A group mention without its handle: the workspace's groups.
+    const groups =
+      caller && grantToken && /<!subteam\^[A-Z0-9]+>/.test(String(m.text))
+        ? await import("./usergroups").then(({ slackUserGroups }) =>
+            slackUserGroups(caller, grantToken),
+          )
+        : undefined;
+    const render = (markup: string) => renderSlackText(markup, emojify, groups);
     // An app's own layout replaces its text, which is only the fallback.
     const blocks = hasLayoutBlocks(m.blocks)
       ? await richBlocks(m.blocks, render)
@@ -225,7 +321,9 @@ export async function messageConverter(
     if (!m.text && !files.length && !blocks.length && !attachments.length)
       return null;
     const text =
-      m.text && !blocks.length ? await renderSlackText(m.text, emojify) : "";
+      m.text && !blocks.length
+        ? await renderSlackText(m.text, emojify, groups)
+        : "";
     const thread =
       !opts.inThread && (m.reply_count || 0) > 0
         ? {

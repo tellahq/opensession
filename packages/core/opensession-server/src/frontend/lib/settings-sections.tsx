@@ -53,6 +53,8 @@ export type SettingsSectionKey =
   | "connections"
   | "library"
   | "memory"
+  | "machines"
+  | "server"
   | "sandboxes"
   | "runners"
   | "ingress"
@@ -66,6 +68,16 @@ export const TOOL_SECTIONS = new Set<SettingsSectionKey>([
   "automations",
   "goals",
   "security",
+]);
+
+/** The sections Library lists, which desktop shows as pages of the app
+ *  rather than in the Settings window: the tools, and Repositories, Skills
+ *  and Memory. Settings leaves them out of its own list there. */
+export const LIBRARY_PAGE_SECTIONS = new Set<SettingsSectionKey>([
+  ...TOOL_SECTIONS,
+  "repos",
+  "library",
+  "memory",
 ]);
 
 /** The tabs across the top of Settings: yours alone, what everyone in the
@@ -92,6 +104,11 @@ interface SettingsSection {
   /** The colour of the section's tile in the nav, from the mark palette.
    *  Neighbours differ so a glance finds a section by its colour. */
   tone: MarkTone;
+  /** A section that is a part of another section's page rather than a row
+   *  of its own: the nav leaves it out, and a link to it opens that page
+   *  scrolled to it. Its key stays a route, a palette entry and a search
+   *  hit, so nothing that pointed at it breaks. */
+  page?: SettingsSectionKey;
 }
 
 export const SECTIONS: SettingsSection[] = [
@@ -106,6 +123,7 @@ export const SECTIONS: SettingsSection[] = [
     key: "keychain",
     label: "Keychain",
     scope: "personal",
+    page: "myAccounts",
     icon: <IconKey />,
     tone: "orange",
   },
@@ -134,6 +152,7 @@ export const SECTIONS: SettingsSection[] = [
     key: "shortcuts",
     label: "Shortcuts",
     scope: "personal",
+    page: "preferences",
     icon: <IconKeyboard />,
     tone: "gray",
   },
@@ -187,16 +206,24 @@ export const SECTIONS: SettingsSection[] = [
     tone: "violet",
   },
   {
-    key: "audit",
-    label: "Audit log",
-    scope: "organization",
-    icon: <IconFileText2 />,
-    tone: "indigo",
+    key: "machines",
+    label: "Machines",
+    scope: "server",
+    icon: <IconBox />,
+    tone: "orange",
+  },
+  {
+    key: "server",
+    label: "System",
+    scope: "server",
+    icon: <IconServer />,
+    tone: "teal",
   },
   {
     key: "sandboxes",
     label: "Sandboxes",
     scope: "server",
+    page: "machines",
     icon: <IconBox />,
     tone: "orange",
   },
@@ -204,6 +231,7 @@ export const SECTIONS: SettingsSection[] = [
     key: "runners",
     label: "Runners",
     scope: "server",
+    page: "machines",
     icon: <IconServer />,
     tone: "indigo",
   },
@@ -211,6 +239,7 @@ export const SECTIONS: SettingsSection[] = [
     key: "ingress",
     label: "Domains",
     scope: "server",
+    page: "server",
     icon: <IconGlobe />,
     tone: "sky",
   },
@@ -218,6 +247,7 @@ export const SECTIONS: SettingsSection[] = [
     key: "storage",
     label: "Storage",
     scope: "server",
+    page: "server",
     icon: <IconArchive />,
     tone: "teal",
   },
@@ -225,6 +255,7 @@ export const SECTIONS: SettingsSection[] = [
     key: "deploys",
     label: "Deploys",
     scope: "server",
+    page: "server",
     icon: <IconRocket />,
     tone: "pink",
   },
@@ -253,13 +284,41 @@ export const SECTIONS: SettingsSection[] = [
     tone: "green",
   },
   {
+    key: "audit",
+    label: "Audit log",
+    scope: "server",
+    page: "server",
+    icon: <IconFileText2 />,
+    tone: "indigo",
+  },
+  {
     key: "papercuts",
     label: "Papercuts",
     scope: "server",
+    page: "server",
     icon: <IconBandAid />,
     tone: "orange",
   },
 ];
+
+/** Pages that only hold parts, with no panel of their own. */
+const PART_ONLY_PAGES = new Set<SettingsSectionKey>(["machines", "server"]);
+
+/** The page a section shows on: its own, or the one it is a part of. */
+export function pageOf(key: SettingsSectionKey): SettingsSectionKey {
+  return SECTIONS.find((entry) => entry.key === key)?.page ?? key;
+}
+
+/** What a page shows, top to bottom: its own panel when it has one, then
+ *  its parts in table order. */
+export function pageParts(page: SettingsSectionKey): SettingsSectionKey[] {
+  return [
+    ...(PART_ONLY_PAGES.has(page) ? [] : [page]),
+    ...SECTIONS.filter((entry) => entry.page === page).map(
+      (entry) => entry.key,
+    ),
+  ];
+}
 
 /** Palette icons are drawn a size up from the nav's, so the element stored in
  *  the table is re-sized on the way out rather than the table carrying two. */

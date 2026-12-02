@@ -1,3 +1,19 @@
+import * as stylex from "@stylexjs/stylex";
+import { channelState } from "../../lib/channel-page";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { useEffect, useState } from "react";
 import type { Route } from "../../lib/app-route";
 import {
@@ -9,7 +25,7 @@ import { errorMessage } from "../../lib/error-message";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { rankChannels } from "../../../shared/slack-browse";
 import { IconCheck, IconHash } from "../icons";
@@ -18,10 +34,6 @@ import { CreateChannelDialog } from "./CreateChannelDialog";
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
 const HASH_GLYPH = <IconHash size={22} />;
-const ROW_HASH = <IconHash size={20} className="mt-0.5 shrink-0 text-faint" />;
-const JOINED_GLYPH = (
-  <IconCheck size={14} dense className="shrink-0 text-green" />
-);
 /** Enough rows to scan; the filter finds the rest. */
 const SHOWN = 200;
 
@@ -79,15 +91,15 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
       value={filter}
       autoFocus
       onChange={(event) => setFilter(event.target.value)}
-      className="min-w-0 flex-1"
+      xstyle={styles.query}
     />
   );
 
   return (
-    <PageLayout
+    <Page
       title="Browse channels"
-      filters={filters}
-      actions={
+      controls={filters}
+      action={
         <Button variant="primary" onClick={() => setCreating(true)}>
           Create channel
         </Button>
@@ -100,7 +112,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
         onCreated={(id) => navigate({ view: "channels", id })}
       />
       {channels === null && !error ? (
-        <LoadingState className="py-12" />
+        <LoadingState xstyle={channelState.pad48} />
       ) : error ? (
         <InlineAlert
           appearance="plain"
@@ -119,33 +131,31 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
             : "This workspace has no public channels yet."}
         </EmptyState>
       ) : (
-        <div className="-mx-3 flex flex-col pb-10">
-          <p className="px-3 pb-2 text-meta text-faint">
+        <div {...stylex.props(styles.list)}>
+          <p {...stylex.props(styles.note, styles.count)}>
             {shown.length === 1 ? "1 channel" : `${shown.length} channels`}
           </p>
           {shown.slice(0, SHOWN).map((channel) => (
-            <div
-              key={channel.id}
-              className="flex items-center gap-2 border-b border-divider-soft pr-3 last:border-b-0"
-            >
+            <div key={channel.id} {...stylex.props(styles.item)}>
               <ListRow
                 onClick={() => navigate({ view: "channels", id: channel.id })}
-                className="min-w-0 flex-1 items-start gap-2 rounded-lg px-3 py-2.5 hover:bg-hover phone:min-h-11"
+                variant="bare"
+                xstyle={[styles.row, focusStyles.ringInset]}
               >
                 {ROW_HASH}
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-item-title font-semibold text-fg">
+                <span {...stylex.props(styles.text)}>
+                  <span {...stylex.props(styles.truncate, styles.name)}>
                     {channel.name}
                   </span>
-                  <span className="flex min-w-0 items-center gap-1 text-meta text-dim">
+                  <span {...stylex.props(styles.meta)}>
                     {channel.member && (
                       <>
                         {JOINED_GLYPH}
-                        <span className="text-green">Joined</span>
+                        <span {...stylex.props(styles.joined)}>Joined</span>
                         <span aria-hidden>·</span>
                       </>
                     )}
-                    <span className="shrink-0 tabular-nums">
+                    <span {...stylex.props(styles.members)}>
                       {channel.memberCount === 1
                         ? "1 member"
                         : `${channel.memberCount} members`}
@@ -153,7 +163,9 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
                     {channel.purpose && (
                       <>
                         <span aria-hidden>·</span>
-                        <span className="truncate">{channel.purpose}</span>
+                        <span {...stylex.props(styles.truncate)}>
+                          {channel.purpose}
+                        </span>
                       </>
                     )}
                   </span>
@@ -171,12 +183,95 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
             </div>
           ))}
           {shown.length > SHOWN && (
-            <p className="px-3 pt-3 text-meta text-faint">
+            <p {...stylex.props(styles.note, styles.more)}>
               Showing the first {SHOWN}. Search to find the rest.
             </p>
           )}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }
+
+const styles = stylex.create({
+  rowHash: { marginTop: space.s2, flexShrink: 0, color: color.faint },
+  joinedGlyph: { flexShrink: 0, color: color.green },
+  query: { minWidth: 0, flex: "1 1 0%" },
+  /** The list runs 12px past the page on each side, so the rows' wash
+   *  reaches beyond their text. */
+  list: {
+    marginInline: `calc(-1 * ${space.s12})`,
+    display: "flex",
+    flexDirection: "column",
+    paddingBottom: space.s40,
+  },
+  /** A `<p>` that keeps its default margins, as it always has. */
+  note: {
+    paddingInline: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  count: { paddingBottom: space.s8 },
+  more: { paddingTop: space.s12 },
+  /** A channel, and its Join or Leave, over a soft rule. */
+  item: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    borderBottomWidth: { default: stroke.hairline, ":last-child": 0 },
+    borderBottomStyle: "solid",
+    borderBottomColor: color.dividerSoft,
+    paddingRight: space.s12,
+  },
+  row: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    flex: "1 1 0%",
+    alignItems: "flex-start",
+    gap: space.s8,
+    textAlign: "left",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  text: { display: "flex", minWidth: 0, flexDirection: "column" },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  name: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  meta: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  joined: { color: color.green },
+  members: { flexShrink: 0, fontVariantNumeric: "tabular-nums" },
+});
+
+const ROW_HASH = <IconHash size={20} className={classString(styles.rowHash)} />;
+
+const JOINED_GLYPH = (
+  <IconCheck size={14} dense className={classString(styles.joinedGlyph)} />
+);

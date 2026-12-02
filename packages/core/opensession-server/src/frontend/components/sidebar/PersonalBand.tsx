@@ -1,14 +1,24 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import { Reorder } from "motion/react";
 import {
   SIDEBAR_GROUP,
   SIDEBAR_GROUP_NAME,
-  SIDEBAR_HOVER_LAYER,
   SIDEBAR_LANE_COUNT,
   SIDEBAR_LANE_NAME,
   sidebarChevron,
+  sidebarPinContent,
   sidebarPinEntry,
+  sidebarStyles,
 } from "../../lib/sidebar-classes";
+import {
+  color,
+  corner,
+  media,
+  radius,
+  space,
+  text,
+} from "../../ui/tokens.stylex";
 import type { PersonalBandPinnedEntry } from "../../lib/sidebar-types";
 import { cn } from "../../ui/cn";
 import { IconChevronDown, IconRobot } from "../icons";
@@ -27,6 +37,26 @@ interface PersonalBandPinned {
   onEntryDragEnd: () => void;
   onEntryClickCapture: (event: React.MouseEvent) => void;
 }
+
+const styles = stylex.create({
+  autoToggle: {
+    marginBottom: space.s4,
+    display: "flex",
+    width: "100%",
+    alignItems: "center",
+    gap: space.s6,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s16,
+    paddingBlock: space.s6,
+    textAlign: "left",
+    fontSize: text.label,
+    color: {
+      default: color.faint,
+      ":hover": { default: null, [media.hover]: color.dim },
+    },
+  },
+});
 
 export function PersonalBand({
   needsReview,
@@ -115,7 +145,9 @@ export function PersonalBand({
                   })}
                   onClickCapture={pinned.onEntryClickCapture}
                 >
-                  {entry.node}
+                  <div className={sidebarPinContent(!!pinned.dragKey)}>
+                    {entry.node}
+                  </div>
                 </Reorder.Item>
               ))}
             </Reorder.Group>
@@ -148,15 +180,11 @@ export function PersonalBand({
       {autoCreatedRows > 0 && (
         <ListRow
           variant="bare"
-          className={cn(
-            "mb-1 flex w-full items-center gap-1.5 rounded-control px-4 py-1.5 text-left text-label text-faint",
-            SIDEBAR_HOVER_LAYER,
-            "hover:text-dim",
-          )}
+          xstyle={[styles.autoToggle, sidebarStyles.hoverLayer]}
           onClick={onToggleAutoCreated}
         >
-          <IconRobot size={20} className="shrink-0" />
-          <span className="min-w-0 truncate">
+          <IconRobot size={20} {...stylex.props(sidebarStyles.shrink0)} />
+          <span {...stylex.props(sidebarStyles.truncate)}>
             {autoCreatedHidden ? "Show" : "Hide"} {autoCreatedRows} started by
             an agent
           </span>

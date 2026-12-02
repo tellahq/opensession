@@ -1,7 +1,19 @@
+import * as stylex from "@stylexjs/stylex";
 import type { WsCardRow } from "../../lib/sidebar-hover";
 import { workspaceMainSession } from "../../lib/sidebar-workspaces";
 import { RepoBar } from "../RepoBar";
 import { WorkspaceFacts } from "../session/WorkspaceTitlePopover";
+import { color, space, stroke } from "../../ui/tokens.stylex";
+
+const styles = stylex.create({
+  facts: {
+    marginTop: space.s12,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderTopColor: color.line,
+    paddingTop: space.s8,
+  },
+});
 
 /**
  * The workspace's facts at the foot of its sidebar hover card: repository
@@ -38,7 +50,7 @@ export function WsDetails({
       }
       active
       compact
-      className="mt-3 border-t border-line pt-2"
+      className={stylex.props(styles.facts).className}
       onOpenSession={onClose}
     />
   );

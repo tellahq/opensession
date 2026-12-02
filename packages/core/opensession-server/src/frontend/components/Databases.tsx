@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 /**
  * The Databases view: every database the instance keeps down the left, the
  * open one on the right as its rows, one table at a time, or as the result
@@ -11,6 +12,14 @@
  * session's job through the opensession-databases tools, and the view keeps
  * up through `databases_changed`.
  */
+import {
+  color,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import React, {
   useEffect,
   useEffectEvent,
@@ -39,10 +48,12 @@ import type {
 } from "../lib/types";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
+import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { ListRow } from "../ui/list-row";
 import { OptionSelect } from "../ui/select";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { TopBar, TopBarActions } from "../ui/top-bar";
+import { Page } from "../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { Input, Textarea } from "../ui/input";
 import { ResponsiveDialog } from "../ui/sheet";
@@ -56,25 +67,19 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconDatabase,
+  IconDotsHorizontal,
+  IconDownload,
+  IconPencil,
   IconPlus,
+  IconTrash,
 } from "./icons";
+import { databasesStyles as ds } from "../lib/databases-classes";
+import { reportsStyles as rs } from "../lib/reports-classes";
 import {
-  DATABASES_COLUMN,
-  DATABASES_COLUMN_COUNT,
-  DATABASES_COLUMN_HEADER,
-  DATABASES_COLUMN_TITLE,
-  DATABASES_LIST,
-  DATABASES_META,
-  DATABASES_META_LINE,
-  DATABASES_PAGER,
-  DATABASES_QUERY_EDITOR,
-  DATABASES_ROW,
-  DATABASES_ROW_DETAIL,
-  DATABASES_ROW_HEAD,
-  DATABASES_ROW_NAME,
-  DATABASES_ROW_TIME,
-  DATABASES_TOOLBAR,
-} from "../lib/databases-classes";
+  databasesScale,
+  reportsRowMarker,
+  reportsScale,
+} from "../lib/pages.stylex";
 
 interface Props {
   selectedDatabaseId?: string;
@@ -318,9 +323,7 @@ export function Databases({
 
   if (databases === null)
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center">
-        <LoadingState>Loading databases…</LoadingState>
-      </div>
+      <LoadingState xstyle={styles.fillState}>Loading databases…</LoadingState>
     );
 
   const formDialog = (
@@ -331,16 +334,16 @@ export function Databases({
       label={form?.kind === "rename" ? "Rename database" : "New database"}
     >
       <form
-        className="flex flex-col gap-3 p-4"
+        {...stylex.props(styles.databasesStack)}
         onSubmit={(event) => {
           event.preventDefault();
           void submitForm();
         }}
       >
-        <h2 className="m-0 text-item-title font-semibold text-fg">
+        <h2 {...stylex.props(styles.databasesHeading)}>
           {form?.kind === "rename" ? "Rename database" : "New database"}
         </h2>
-        <label className="flex flex-col gap-1 text-label text-dim">
+        <label {...stylex.props(styles.databasesLabel)}>
           Name
           <Input
             autoFocus
@@ -353,7 +356,7 @@ export function Databases({
             placeholder="Support tickets"
           />
         </label>
-        <label className="flex flex-col gap-1 text-label text-dim">
+        <label {...stylex.props(styles.databasesLabel)}>
           Description
           <Textarea
             value={form?.description ?? ""}
@@ -369,7 +372,7 @@ export function Databases({
           />
         </label>
         {formError && <InlineAlert>{formError}</InlineAlert>}
-        <div className="flex justify-end gap-2">
+        <div {...stylex.props(styles.databasesRow2)}>
           <Button type="button" size="md" onClick={() => setForm(null)}>
             Cancel
           </Button>
@@ -387,11 +390,8 @@ export function Databases({
   // named in the same place with or without databases.
   if (!databases.length)
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <TopBar as="header" className={DATABASES_COLUMN_HEADER}>
-          <h1 className={DATABASES_COLUMN_TITLE}>Databases</h1>
-        </TopBar>
-        <div className="flex min-h-0 flex-1 flex-col items-center px-8 pb-8">
+      <Page title="Databases" width="full" scroll={false}>
+        <div {...stylex.props(styles.emptyBody)}>
           <EmptyState
             placement="page"
             icon={<IconDatabase size={22} />}
@@ -406,11 +406,11 @@ export function Databases({
             here and point a session at it.
           </EmptyState>
           {error && (
-            <InlineAlert className="mt-2 max-w-105">{error}</InlineAlert>
+            <InlineAlert xstyle={styles.emptyAlert}>{error}</InlineAlert>
           )}
           {formDialog}
         </div>
-      </div>
+      </Page>
     );
 
   // Phone: the two panes become separate pages, the list at bare
@@ -426,71 +426,91 @@ export function Databases({
   const currentTable = tables.find((table) => table.name === selectedTable);
   const shown = page?.rows.length ?? 0;
 
+  // The open database's own actions: the way to the session that fills it
+  // as a button, the rare ones (rename, download, delete) in one menu, so
+  // the header holds two controls rather than a row of grey pills.
   const actions = database && (
     <>
-      <Button
-        size="md"
-        className="shrink-0"
-        onClick={() =>
-          setForm({
-            kind: "rename",
-            name: database.name,
-            description: database.description ?? "",
-          })
-        }
-      >
-        Rename
-      </Button>
-      <Button
-        size="md"
-        className="shrink-0"
-        onClick={() => download(databaseExportUrl(database.id))}
-        title="Download the .sqlite file"
-      >
-        Download
-      </Button>
-      <Button
-        size="md"
-        variant="danger"
-        className="shrink-0"
-        onClick={removeSelected}
-      >
-        Delete
-      </Button>
       {database.lastSessionId && (
         <Button
           size="md"
-          className="shrink-0"
+          xstyle={styles.noShrink}
           onClick={() => onOpenSession(database.lastSessionId!)}
         >
           Open session
         </Button>
       )}
+      <Menu.Root>
+        <Menu.Trigger
+          render={
+            <Button
+              size="md"
+              xstyle={styles.noShrink}
+              icon={<IconDotsHorizontal size={20} />}
+              aria-label="More database actions"
+              title="More actions"
+            />
+          }
+        />
+        <Menu.Popup align="end">
+          <Menu.Item
+            onClick={() =>
+              setForm({
+                kind: "rename",
+                name: database.name,
+                description: database.description ?? "",
+              })
+            }
+          >
+            <IconPencil size={20} className={MENU_ICON} />
+            <MenuLabel>Rename</MenuLabel>
+          </Menu.Item>
+          <Menu.Item onClick={() => download(databaseExportUrl(database.id))}>
+            <IconDownload size={20} className={MENU_ICON} />
+            <MenuLabel>Download .sqlite</MenuLabel>
+          </Menu.Item>
+          <Menu.Separator />
+          <Menu.Item tone="danger" onClick={removeSelected}>
+            <IconTrash size={20} className={MENU_ICON} />
+            <MenuLabel>Delete</MenuLabel>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>
     </>
   );
 
-  return (
-    <div className="flex min-h-0 flex-1">
+  const panes = (
+    <div {...stylex.props(styles.panes)}>
       {showList && (
-        <aside className={DATABASES_COLUMN}>
-          <TopBar as="header" className={DATABASES_COLUMN_HEADER}>
-            <h1 className={DATABASES_COLUMN_TITLE}>Databases</h1>
-            <TopBarActions>
-              <span className={DATABASES_COLUMN_COUNT}>{databases.length}</span>
-              <Button
-                size="sm"
-                icon={<IconPlus size={20} />}
-                aria-label="New database"
-                title="New database"
-                onClick={openNewForm}
-              />
-            </TopBarActions>
-          </TopBar>
-          <div className={DATABASES_LIST}>
+        <aside {...stylex.props(rs.column)}>
+          {/* On desktop the page's header row names the list (Page). */}
+          {isPhone && (
+            <TopBar
+              as="header"
+              xstyle={rs.columnHeader}
+              // base.css hangs the desktop shell's drag region off this name.
+              className="wco-chrome"
+            >
+              <h1 {...stylex.props(rs.columnTitle)}>Databases</h1>
+              <TopBarActions>
+                <span {...stylex.props(rs.columnCount)}>
+                  {databases.length}
+                </span>
+                <Button
+                  size="sm"
+                  icon={<IconPlus size={20} />}
+                  aria-label="New database"
+                  title="New database"
+                  onClick={openNewForm}
+                />
+              </TopBarActions>
+            </TopBar>
+          )}
+          <div {...stylex.props(rs.list)}>
             {databases.map((meta) => (
               <ListRow
                 key={meta.id}
-                className={DATABASES_ROW}
+                xstyle={[rs.row, reportsRowMarker]}
                 data-active={
                   (!isPhone && selectedDatabaseId === meta.id) || undefined
                 }
@@ -500,19 +520,23 @@ export function Databases({
                 onClick={() => onSelect(meta.id)}
               >
                 <span className={SIDEBAR_RAIL}>
-                  <IconDatabase size={16} dense className="text-faint" />
+                  <IconDatabase
+                    size={16}
+                    dense
+                    className={stylex.props(styles.faint).className}
+                  />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className={DATABASES_ROW_HEAD}>
-                    <span className={DATABASES_ROW_NAME}>{meta.name}</span>
+                <span {...stylex.props(styles.databasesText)}>
+                  <span {...stylex.props(rs.rowHead)}>
+                    <span {...stylex.props(rs.rowName)}>{meta.name}</span>
                     <span
-                      className={DATABASES_ROW_TIME}
+                      {...stylex.props(rs.rowTime)}
                       title={new Date(meta.updatedAt).toLocaleString()}
                     >
                       {shortTime(meta.updatedAt)}
                     </span>
                   </span>
-                  <span className={DATABASES_ROW_DETAIL}>
+                  <span {...stylex.props(rs.rowLatest)}>
                     {databaseDetail(meta)}
                     {meta.automationName ? ` · ${meta.automationName}` : ""}
                   </span>
@@ -520,64 +544,54 @@ export function Databases({
                 {isPhone && (
                   <IconChevronRight
                     size={20}
-                    className="mt-0.5 shrink-0 text-faint"
+                    className={stylex.props(styles.chevron).className}
                   />
                 )}
               </ListRow>
             ))}
           </div>
-          {error && <InlineAlert className="m-3">{error}</InlineAlert>}
+          {error && (
+            <InlineAlert xstyle={styles.alertListed}>{error}</InlineAlert>
+          )}
         </aside>
       )}
 
       {showDetail && (
-        <section className="flex min-w-0 flex-1 flex-col bg-bg">
+        <section {...stylex.props(styles.databasesStack4)}>
           {isPhone ? (
-            <TopBar as="header" className="block shrink-0 px-3 pb-3 pt-2">
+            <TopBar as="header" xstyle={styles.phoneBar}>
               <Button
                 variant="ghost"
-                className="-ml-1"
+                xstyle={styles.back}
                 icon={<IconChevronLeft size={20} />}
                 onClick={onBack}
               >
                 Databases
               </Button>
               {database && (
-                <>
-                  <h2 className="m-0 mt-1 px-1 text-item-title font-medium leading-snug text-dim">
+                <div {...stylex.props(styles.databasesRow4)}>
+                  <h2 {...stylex.props(styles.databasesHeading2)}>
                     {database.name}
                   </h2>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2 px-1">
-                    {actions}
-                  </div>
-                </>
+                  {actions}
+                </div>
               )}
             </TopBar>
-          ) : (
-            database && (
-              <TopBar
-                as="header"
-                className="wco-chrome h-[var(--desktop-header-h)] shrink-0 gap-4 border-b border-divider px-5"
-              >
-                <h2 className="m-0 min-w-0 flex-1 truncate text-item-title font-medium text-dim">
-                  {database.name}
-                </h2>
-                <TopBarActions className="gap-2">{actions}</TopBarActions>
-              </TopBar>
-            )
-          )}
+          ) : null}
 
           {detailError && (
-            <InlineAlert className="m-4">{detailError}</InlineAlert>
+            <InlineAlert xstyle={styles.alertPane}>{detailError}</InlineAlert>
           )}
 
           {database && (
-            <>
-              <div className={DATABASES_META}>
+            <div {...stylex.props(styles.detailBody)}>
+              <div {...stylex.props(ds.meta)}>
                 {database.description && (
-                  <p className="m-0 mb-1 text-fg">{database.description}</p>
+                  <p {...stylex.props(styles.databasesBox)}>
+                    {database.description}
+                  </p>
                 )}
-                <p className={DATABASES_META_LINE}>
+                <p {...stylex.props(ds.metaLine)}>
                   {databaseDetail(database)}
                   {database.createdBy
                     ? ` · created by ${database.createdBy}`
@@ -586,7 +600,7 @@ export function Databases({
                 </p>
               </div>
 
-              <div className={DATABASES_TOOLBAR}>
+              <div {...stylex.props(ds.toolbar)}>
                 <Segmented
                   label="Show"
                   size="sm"
@@ -604,7 +618,7 @@ export function Databases({
                     size="sm"
                     // On a phone the picker takes its own line rather than
                     // truncating the table name beside the download button.
-                    className="min-w-0 max-w-65 flex-1 phone:order-last phone:basis-full phone:max-w-none"
+                    className={stylex.props(styles.tablePicker).className}
                     value={selectedTable ?? tables[0].name}
                     options={tableOptions}
                     onChange={(table) => onSelect(database.id, table)}
@@ -613,7 +627,8 @@ export function Databases({
                 {mode === "rows" && currentTable && (
                   <Button
                     size="sm"
-                    className="ml-auto shrink-0"
+                    variant="ghost"
+                    xstyle={styles.download}
                     onClick={() =>
                       download(
                         databaseTableCsvUrl(database.id, currentTable.name),
@@ -627,67 +642,69 @@ export function Databases({
 
               {mode === "rows" &&
                 (tables.length === 0 ? (
-                  <div className="flex flex-1 items-center justify-center p-8">
-                    <EmptyState title="No tables yet">
-                      A session can add some with execute_sql, or a schema at
-                      create time.
-                    </EmptyState>
-                  </div>
+                  <EmptyState title="No tables yet" xstyle={styles.fillPane}>
+                    A session can add some with execute_sql, or a schema at
+                    create time.
+                  </EmptyState>
                 ) : rowsError ? (
-                  <InlineAlert className="m-4">{rowsError}</InlineAlert>
+                  <InlineAlert>{rowsError}</InlineAlert>
                 ) : page === null ? (
-                  <div className="flex flex-1 items-center justify-center">
-                    <LoadingState>Loading rows…</LoadingState>
-                  </div>
+                  <LoadingState xstyle={styles.fillState}>
+                    Loading rows…
+                  </LoadingState>
                 ) : page.rows.length === 0 ? (
-                  <div className="flex flex-1 items-center justify-center p-8">
-                    <EmptyState title="No rows">
-                      This table is empty.
-                    </EmptyState>
-                  </div>
+                  <EmptyState title="No rows" xstyle={styles.fillPane}>
+                    This table is empty.
+                  </EmptyState>
                 ) : (
-                  <>
-                    <DataGrid
-                      columns={page.columns}
-                      rows={page.rows}
-                      sort={sort}
-                      onSort={(next) => {
-                        setSort(next);
-                        setOffset(0);
-                      }}
-                    />
-                    <div className={DATABASES_PAGER}>
-                      <span>
-                        {page.offset + 1}–{page.offset + shown} of{" "}
-                        {page.total.toLocaleString()}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Button
-                          size="sm"
-                          disabled={page.offset === 0}
-                          onClick={() =>
-                            setOffset(Math.max(0, page.offset - PAGE_SIZE))
-                          }
-                        >
-                          Previous
-                        </Button>
-                        <Button
-                          size="sm"
-                          disabled={page.offset + shown >= page.total}
-                          onClick={() => setOffset(page.offset + PAGE_SIZE)}
-                        >
-                          Next
-                        </Button>
-                      </span>
-                    </div>
-                  </>
+                  <DataGrid
+                    columns={page.columns}
+                    rows={page.rows}
+                    sort={sort}
+                    onSort={(next) => {
+                      setSort(next);
+                      setOffset(0);
+                    }}
+                    footer={
+                      <>
+                        <span>
+                          {page.offset + 1}–{page.offset + shown} of{" "}
+                          {page.total.toLocaleString()}
+                        </span>
+                        {page.total > shown && (
+                          <span {...stylex.props(styles.databasesRow7)}>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              icon={<IconChevronLeft size={20} />}
+                              aria-label="Previous page"
+                              title="Previous page"
+                              disabled={page.offset === 0}
+                              onClick={() =>
+                                setOffset(Math.max(0, page.offset - PAGE_SIZE))
+                              }
+                            />
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              icon={<IconChevronRight size={20} />}
+                              aria-label="Next page"
+                              title="Next page"
+                              disabled={page.offset + shown >= page.total}
+                              onClick={() => setOffset(page.offset + PAGE_SIZE)}
+                            />
+                          </span>
+                        )}
+                      </>
+                    }
+                  />
                 ))}
 
               {mode === "query" && (
                 <>
-                  <div className="flex shrink-0 flex-col gap-2 px-4 pt-3 pb-2 phone:px-3">
+                  <div {...stylex.props(styles.databasesStack5)}>
                     <Textarea
-                      className={DATABASES_QUERY_EDITOR}
+                      xstyle={ds.queryEditor}
                       aria-label="SQL query"
                       value={sql}
                       spellCheck={false}
@@ -707,7 +724,7 @@ export function Databases({
                         }
                       }}
                     />
-                    <div className="flex items-center gap-2">
+                    <div {...stylex.props(styles.databasesRow8)}>
                       <Button
                         size="md"
                         variant="primary"
@@ -716,37 +733,33 @@ export function Databases({
                       >
                         {running ? "Running…" : "Run"}
                       </Button>
-                      <span className="text-meta text-faint">
+                      <span {...stylex.props(styles.databasesMeta)}>
                         Read-only. {isPhone ? "" : "⌘⏎ runs it."}
                       </span>
-                      {queryResult && (
-                        <span className="ml-auto text-meta tabular-nums text-faint">
-                          {queryResult.rows.length.toLocaleString()} row
-                          {queryResult.rows.length === 1 ? "" : "s"}
-                          {queryResult.truncated ? " (truncated)" : ""}
-                        </span>
-                      )}
                     </div>
                   </div>
-                  {queryError && (
-                    <InlineAlert className="mx-4 mb-2 phone:mx-3">
-                      {queryError}
-                    </InlineAlert>
-                  )}
+                  {queryError && <InlineAlert>{queryError}</InlineAlert>}
                   {queryResult &&
                     (queryResult.rows.length ? (
                       <DataGrid
                         columns={queryResult.columns}
                         rows={queryResult.rows}
+                        footer={
+                          <span>
+                            {queryResult.rows.length.toLocaleString()} row
+                            {queryResult.rows.length === 1 ? "" : "s"}
+                            {queryResult.truncated ? " (truncated)" : ""}
+                          </span>
+                        }
                       />
                     ) : (
-                      <div className="px-4 py-3 text-label text-dim phone:px-3">
+                      <div {...stylex.props(styles.databasesMuted)}>
                         No rows.
                       </div>
                     ))}
                 </>
               )}
-            </>
+            </div>
           )}
           {formDialog}
           {confirmElement}
@@ -755,4 +768,220 @@ export function Databases({
       {!showDetail && formDialog}
     </div>
   );
+  if (isPhone) return panes;
+  // Desktop: the page's one header row names the page and, once a database
+  // is open, which one and what can be done with it.
+  return (
+    <Page
+      title="Databases"
+      count={databases.length}
+      width="full"
+      scroll={false}
+      controls={
+        database && (
+          <>
+            <h2 {...stylex.props(styles.openTitle)}>{database.name}</h2>
+            <div {...stylex.props(styles.openActions)}>{actions}</div>
+          </>
+        )
+      }
+      action={
+        <Button
+          variant="primary"
+          icon={<IconPlus size={20} />}
+          onClick={openNewForm}
+        >
+          New database
+        </Button>
+      }
+    >
+      {panes}
+    </Page>
+  );
 }
+
+const styles = stylex.create({
+  // A block state that fills the space it stands in, centred by its own
+  // placement.
+  fillState: { flex: 1, minHeight: 0 },
+  fillPane: { flex: 1, paddingInline: space.s32 },
+  emptyBody: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    paddingInline: space.s32,
+    paddingBottom: space.s32,
+  },
+  panes: { display: "flex", minHeight: 0, flex: 1 },
+  // The open database on the pane's gutter: what it is, how to look at it,
+  // then the grid card filling the rest.
+  detailBody: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s12,
+    paddingInline: { default: space.s16, [media.phone]: space.s12 },
+    paddingTop: { default: space.s12, [media.phone]: space.s4 },
+    paddingBottom: { default: space.s16, [media.phone]: space.s12 },
+  },
+  openTitle: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  openActions: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  emptyAlert: { marginTop: space.s8, maxWidth: reportsScale.alertMax },
+  faint: { color: color.faint },
+  chevron: { marginTop: space.s2, flexShrink: 0, color: color.faint },
+  alertListed: { margin: space.s12 },
+  alertPane: { margin: space.s16 },
+  phoneBar: {
+    display: "block",
+    flexShrink: 0,
+    paddingInline: space.s12,
+    paddingTop: space.s8,
+    paddingBottom: space.s12,
+  },
+  back: { marginInlineStart: `-${space.s4}` },
+  // On a phone the picker takes its own line rather than truncating the
+  // table name beside the download button.
+  tablePicker: {
+    minWidth: 0,
+    maxWidth: { default: databasesScale.tableMax, [media.phone]: "none" },
+    flex: 1,
+    order: { default: null, [media.phone]: 9999 },
+    flexBasis: { default: null, [media.phone]: "100%" },
+  },
+  download: { marginInlineStart: "auto", flexShrink: 0 },
+  noShrink: { flexShrink: 0 },
+  databasesStack: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+    padding: space.s16,
+  },
+  databasesHeading: {
+    margin: 0,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  databasesLabel: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  databasesRow2: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+  databasesStack2: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  databasesStack3: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    paddingInline: space.s32,
+    paddingBottom: space.s32,
+  },
+  databasesRow3: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+  },
+  databasesText: {
+    minWidth: 0,
+    flex: 1,
+  },
+  databasesStack4: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    backgroundColor: color.page,
+  },
+  // The open database's name with its actions at the end of the same line.
+  databasesHeading2: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.sectionTitle,
+    lineHeight: leading.snug,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  databasesRow4: {
+    marginTop: space.s4,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s4,
+  },
+  databasesHeading3: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  databasesBox: {
+    margin: 0,
+    marginBottom: space.s4,
+    color: color.fg,
+  },
+  databasesRow7: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  databasesStack5: {
+    display: "flex",
+    flexShrink: 0,
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  databasesRow8: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  databasesMeta: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  databasesMuted: {
+    fontSize: text.label,
+    color: color.dim,
+  },
+});

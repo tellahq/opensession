@@ -61,6 +61,12 @@ import { useAgentName } from "../hooks/useAgentName";
 import { PageCommentCard } from "./PageCommentCard";
 import { parseBrowserComment } from "../lib/browser-annotation";
 import {
+  parseSlackThreadPrompt,
+  placeThreadVideos,
+  stripSlackDeliveryNotes,
+} from "../lib/slack-thread-prompt";
+import { SlackThreadCard } from "./SlackThreadCard";
+import {
   agentDeliveryStatus,
   outgoingAgentMessage,
 } from "../lib/agent-message";
@@ -319,6 +325,7 @@ const styles = stylex.create({
     position: "absolute",
     display: "block",
     color: color.dim,
+    // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", reasoningRowMarker)]: {
@@ -935,7 +942,7 @@ function MsgTime({ ts }: { ts?: string }) {
 function TeammateAvatar({ name }: { name: string }) {
   return (
     <span {...stylex.props(styles.inlineFlex)} aria-hidden="true">
-      <UserAvatar name={name} size={16} />
+      <UserAvatar name={name} size={12} />
     </span>
   );
 }
@@ -1554,14 +1561,18 @@ export const MessageBubble = function MessageBubble({
         data-eid={e.id}
       >
         <div {...sx(msgStyles.label, "msg-label")}>
-          <TeammateAvatar name={e.sender} />
           {e.sender} · via Slack
           <MsgTime ts={e.timestamp} />
+          <TeammateAvatar name={e.sender} />
         </div>
         <EntryImages images={e.images} sessionId={sessionId} right above />
         <ClampedBody
           className={bubbleClass(msgStyles.bubbleOther)}
-          content={displayContent}
+          content={
+            e.contentClamped
+              ? displayContent
+              : stripSlackDeliveryNotes(displayContent)
+          }
           entry={e}
           sessionId={sessionId}
         />
@@ -1610,6 +1621,22 @@ export const MessageBubble = function MessageBubble({
         : null;
     const commentShot =
       pageComment && e.images?.length === 1 ? e.images[0] : undefined;
+    // A Slack mention arrives as the thread it was asked in plus the ask:
+    // the thread shows as a card over the bubble, which keeps only the ask.
+    // The attachment note is for the agent; the files show under the bubble.
+    const slackThread =
+      !pageComment && displayContent && !e.contentClamped
+        ? parseSlackThreadPrompt(displayContent)
+        : null;
+    const threadVideos = slackThread
+      ? placeThreadVideos(slackThread, e.videos)
+      : null;
+    const bubbleText =
+      pageComment?.text ??
+      slackThread?.request ??
+      (displayContent && !e.contentClamped
+        ? stripSlackDeliveryNotes(displayContent)
+        : displayContent);
     // Your own settled messages skip the label entirely — the right-aligned
     // bubble already says "you". Turns sent by someone else keep the
     // attribution label.
@@ -1633,17 +1660,16 @@ export const MessageBubble = function MessageBubble({
       >
         {fromOther && (
           <div {...sx(msgStyles.label, "msg-label")}>
-            <TeammateAvatar name={fromOther} />
             {fromOther}
-            <MsgTime ts={e.timestamp} />
+            <TeammateAvatar name={fromOther} />
           </div>
         )}
         {/* One stack anchors the quiet actions below both the bubble and attachments. */}
         <div {...stylex.props(styles.bubbleStack)}>
-          {/* A teammate's turn shows its time in the label and offers
-              Comment out front: copy and edit stay with your own words. */}
+          {/* Every turn's time sits under it. A teammate's offers Comment
+              out front: copy and edit stay with your own words. */}
           <BubbleMeta
-            ts={fromOther ? undefined : e.timestamp}
+            ts={e.timestamp}
             onEdit={!fromOther && onEdit ? () => onEdit(e) : undefined}
             pending={
               !fromOther && pendingDelivery && onDeletePending
@@ -1686,17 +1712,24 @@ export const MessageBubble = function MessageBubble({
             right
             above
           />
-          {displayContent && (
+          {slackThread ? (
+            <SlackThreadCard
+              thread={slackThread}
+              sessionId={sessionId}
+              videos={threadVideos?.placed}
+            />
+          ) : null}
+          {bubbleText && (
             <ClampedBody
               // Only your own words wear the accent; a teammate's stay neutral.
               className={bubbleClass(!!fromOther && msgStyles.bubbleOther)}
               pillWhenSingleLine
-              content={pageComment?.text ?? displayContent}
+              content={bubbleText}
               entry={bodyEntry}
               sessionId={sessionId}
             />
           )}
-          <EntryVideos videos={e.videos} right />
+          <EntryVideos videos={threadVideos?.rest ?? e.videos} right />
           <EntryFiles files={e.files} right />
           <EntryPastedTexts entry={e} sessionId={sessionId} right />
           {!optimistic && (

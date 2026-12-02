@@ -1,9 +1,32 @@
-/** .automation-form label */
-export const FIELD_LABEL =
-  "flex flex-1 flex-col gap-1.5 text-label font-medium text-dim";
+import * as stylex from "@stylexjs/stylex";
+import { color, media, space, text, weight } from "../ui/tokens.stylex";
 
-/** .automation-form-row */
-export const FORM_ROW = "flex gap-3.5 phone:flex-col";
+/** The automation form's shared parts: the create/edit form and the data
+ *  flow editor inside it. */
+export const automationFormStyles = stylex.create({
+  /** A field: its label over the control. */
+  fieldLabel: {
+    display: "flex",
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  /** A field that takes a whole wrapped row on a desktop. */
+  fieldLabelFullRow: {
+    width: { default: null, [media.desktop]: "100%" },
+    flex: { default: 1, [media.desktop]: "none" },
+  },
+  /** Fields side by side, stacked on a phone. */
+  formRow: {
+    display: "flex",
+    gap: space.s14,
+    flexDirection: { default: null, [media.phone]: "column" },
+  },
+  formRowWrap: { flexWrap: { default: null, [media.desktop]: "wrap" } },
+});
 
 export function sandboxProviderLabel(id: string): string {
   if (id === "daytona") return "Daytona";

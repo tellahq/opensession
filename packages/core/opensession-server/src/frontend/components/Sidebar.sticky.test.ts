@@ -52,8 +52,8 @@ describe("sidebar sticky headings", () => {
   });
 
   test("reveals keyboard-selected rows below the sticky caption", () => {
-    expect(sidebarSource).toContain(
-      '"desktop:scroll-pt-[var(--sidebar-cap-h)]"',
+    expect(sidebarSource).toMatch(
+      /scrollPaddingTop: \{\s*default: null,\s*\[media\.desktop\]: sidebarScale\.captionVar,?\s*\}/,
     );
   });
 

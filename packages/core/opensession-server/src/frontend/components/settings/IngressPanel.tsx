@@ -28,7 +28,6 @@ import {
   type SetupController,
 } from "../../hooks/useSetupStatus";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { CopyCheck, useCopy } from "../../ui/copy";
 import { Input } from "../../ui/input";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
@@ -54,6 +53,24 @@ import { toast } from "../../ui/toast";
 import { BrandMark } from "../BrandTile";
 import { IconCopy, IconGlobe, IconServer, IconX } from "../icons";
 import { SetupRestart } from "../SetupRestart";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  font,
+  geometry,
+  layer,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
+import { sx } from "../../ui/sx";
 
 const EMPTY_DRAFTS: Record<IngressExposure, string> = {
   cloudflare: "",
@@ -63,10 +80,8 @@ const EMPTY_DRAFTS: Record<IngressExposure, string> = {
 function CodeBlock({ children }: { children: string }) {
   const { copied, copy } = useCopy();
   return (
-    <div className="flex min-w-0 items-center gap-1 rounded-control bg-surface py-1 pr-1 pl-3">
-      <code className="min-w-0 flex-1 select-all overflow-x-auto whitespace-pre-wrap font-mono text-meta text-fg">
-        {children}
-      </code>
+    <div {...stylex.props(styles.copyField)}>
+      <code {...stylex.props(styles.copyValue)}>{children}</code>
       <Button
         variant="ghost"
         size="sm"
@@ -74,7 +89,7 @@ function CodeBlock({ children }: { children: string }) {
         icon={
           <CopyCheck copied={copied} size={15} idle={<IconCopy size={20} />} />
         }
-        className="shrink-0"
+        xstyle={styles.noShrink}
         onClick={() => copy(children, { toast: "Copied" })}
       />
     </div>
@@ -86,30 +101,30 @@ function CodeBlock({ children }: { children: string }) {
 function ConfigCodeBlock({ code }: { code: string }) {
   const { copied, copy } = useCopy();
   return (
-    <div className="relative overflow-hidden rounded-xl border border-code-well-line bg-code-well py-2.5 pr-10 pl-3.5 text-code-well-ink">
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={copied ? "Copied" : "Copy configuration"}
-        icon={
-          <CopyCheck copied={copied} size={15} idle={<IconCopy size={20} />} />
-        }
-        className="absolute top-1 right-1"
-        onClick={() => copy(code, { toast: "Copied" })}
-      />
-      <pre className="m-0 overflow-x-auto font-mono text-meta whitespace-pre-wrap [overflow-wrap:anywhere]">
-        {code}
-      </pre>
+    <div {...stylex.props(styles.codeWell)}>
+      {/* Pinned to the corner: a Button only takes layout through xstyle. */}
+      <span {...stylex.props(styles.codeCopy)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={copied ? "Copied" : "Copy configuration"}
+          icon={
+            <CopyCheck
+              copied={copied}
+              size={15}
+              idle={<IconCopy size={20} />}
+            />
+          }
+          onClick={() => copy(code, { toast: "Copied" })}
+        />
+      </span>
+      <pre {...stylex.props(styles.codeText)}>{code}</pre>
     </div>
   );
 }
 
 function SetupSteps({ children }: { children: React.ReactNode }) {
-  return (
-    <ol className="m-0 grid list-none divide-y divide-line p-0 text-supporting text-dim">
-      {children}
-    </ol>
-  );
+  return <ol {...stylex.props(styles.steps)}>{children}</ol>;
 }
 
 function SetupStep({
@@ -124,25 +139,22 @@ function SetupStep({
   controls?: React.ReactNode;
 }) {
   return (
-    <li className="grid grid-cols-[24px_minmax(0,1fr)] gap-2.5 py-4 first:pt-0 last:pb-0">
-      <span className="flex size-6 items-center justify-center rounded-full bg-fg text-meta font-semibold text-bg">
-        {number}
-      </span>
+    <li {...stylex.props(styles.step)}>
+      <span {...stylex.props(styles.stepNumber)}>{number}</span>
       <div
-        className={cn(
-          "min-w-0 pt-0.5",
-          controls &&
-            "desktop:grid desktop:grid-cols-[minmax(0,1fr)_18rem] desktop:items-start desktop:gap-6",
+        {...stylex.props(
+          styles.stepBody,
+          !!controls && styles.stepWithControls,
         )}
       >
-        <div className="min-w-0">
-          <div className="font-medium text-fg">{title}</div>
+        <div {...stylex.props(styles.stepText)}>
+          <div {...stylex.props(styles.strong)}>{title}</div>
           {children && (
-            <div className="mt-1 grid gap-2 leading-relaxed">{children}</div>
+            <div {...stylex.props(styles.stepContent)}>{children}</div>
           )}
         </div>
         {controls && (
-          <div className="mt-3 grid min-w-0 gap-3 desktop:mt-0">{controls}</div>
+          <div {...stylex.props(styles.stepControls)}>{controls}</div>
         )}
       </div>
     </li>
@@ -221,11 +233,11 @@ function PrivateAppSetup({
   return (
     <>
       {!onboarding && savedDomain && (
-        <SettingCard className="bg-raised desktop:bg-panel">
+        <SettingCard xstyle={styles.ingressCard}>
           <SettingRow>
             <SettingRowText>
               <SettingRowTitle>Current address</SettingRowTitle>
-              <div className="selectable mt-1 break-all font-mono text-supporting text-dim">
+              <div {...sx([styles.address], "selectable")}>
                 {settings.app.publicBaseUrl}
               </div>
             </SettingRowText>
@@ -249,13 +261,13 @@ function PrivateAppSetup({
         </SettingCard>
       )}
       <SettingsForm
-        className={cn(
-          "bg-raised desktop:bg-panel",
-          onboarding ? "mt-0" : "mt-3",
-        )}
+        xstyle={[
+          styles.ingressCard,
+          onboarding ? styles.formFlush : styles.formSpaced,
+        ]}
       >
         {status === "ready" && !settings.app.domain.credentialConfigured && (
-          <SettingsHint className="m-0">
+          <SettingsHint xstyle={styles.flush}>
             This address is already working. Its certificate is managed outside
             Open Session.
           </SettingsHint>
@@ -265,7 +277,7 @@ function PrivateAppSetup({
             number={1}
             title="Choose the app domain"
             controls={
-              <SettingsField className="mb-0">
+              <SettingsField xstyle={styles.fieldFlush}>
                 Domain
                 <Input
                   value={domain}
@@ -278,7 +290,7 @@ function PrivateAppSetup({
               </SettingsField>
             }
           >
-            <p className="m-0">
+            <p {...stylex.props(styles.flush)}>
               Keep it different from the public callback domain.
             </p>
           </SetupStep>
@@ -287,10 +299,8 @@ function PrivateAppSetup({
             title="Authorize the DNS provider"
             controls={
               <>
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <div className="text-label font-medium text-dim">
-                    DNS provider
-                  </div>
+                <div {...stylex.props(styles.modeField)}>
+                  <div {...stylex.props(styles.fieldLabel)}>DNS provider</div>
                   <Segmented
                     label="Private domain DNS provider"
                     value={provider}
@@ -299,31 +309,35 @@ function PrivateAppSetup({
                         onProviderChange(value);
                       }
                     }}
-                    className="w-full"
+                    {...stylex.props(styles.modeSwitch)}
                   >
                     <SegmentedOption
                       value="cloudflare"
                       disabled={busy}
-                      className="flex-1 justify-center phone:min-h-11"
+                      xstyle={styles.modeOption}
                     >
                       <BrandMark
                         name="cloudflare"
                         size={16}
-                        className="shrink-0"
+                        {...stylex.props(styles.noShrink)}
                       />
                       Cloudflare
                     </SegmentedOption>
                     <SegmentedOption
                       value="vercel"
                       disabled={busy}
-                      className="flex-1 justify-center phone:min-h-11"
+                      xstyle={styles.modeOption}
                     >
-                      <BrandMark name="vercel" size={15} className="shrink-0" />
+                      <BrandMark
+                        name="vercel"
+                        size={15}
+                        {...stylex.props(styles.noShrink)}
+                      />
                       Vercel
                     </SegmentedOption>
                   </Segmented>
                 </div>
-                <SettingsField className="mb-0">
+                <SettingsField xstyle={styles.fieldFlush}>
                   Certificate email
                   <Input
                     type="email"
@@ -340,7 +354,7 @@ function PrivateAppSetup({
                     onChange={(event) => onEmailChange(event.target.value)}
                   />
                 </SettingsField>
-                <SettingsField className="mb-0">
+                <SettingsField xstyle={styles.fieldFlush}>
                   {provider === "cloudflare" ? "Cloudflare" : "Vercel"} API
                   token
                   <Input
@@ -357,9 +371,9 @@ function PrivateAppSetup({
                   />
                 </SettingsField>
                 {provider === "vercel" && (
-                  <SettingsField className="mb-0">
+                  <SettingsField xstyle={styles.fieldFlush}>
                     Team ID{" "}
-                    <span className="font-normal text-faint">Optional</span>
+                    <span {...stylex.props(styles.optional)}>Optional</span>
                     <Input
                       value={teamId}
                       placeholder="team_…"
@@ -373,13 +387,15 @@ function PrivateAppSetup({
               </>
             }
           >
-            <p className="m-0">
+            <p {...stylex.props(styles.flush)}>
               {provider === "cloudflare" ? (
                 <>
                   Create a token with{" "}
-                  <strong className="font-medium text-fg">Zone:DNS Edit</strong>{" "}
+                  <strong {...stylex.props(styles.strong)}>
+                    Zone:DNS Edit
+                  </strong>{" "}
                   and{" "}
-                  <strong className="font-medium text-fg">
+                  <strong {...stylex.props(styles.strong)}>
                     Zone:Zone Read
                   </strong>{" "}
                   for this zone.
@@ -394,7 +410,7 @@ function PrivateAppSetup({
               returns it to the browser.
             </p>
             <a
-              className="w-fit text-link hover:underline"
+              {...stylex.props(styles.link)}
               href={
                 provider === "cloudflare"
                   ? "https://dash.cloudflare.com/profile/api-tokens"
@@ -407,7 +423,7 @@ function PrivateAppSetup({
             </a>
           </SetupStep>
           <SetupStep number={3} title="Set up and verify">
-            <p className="m-0">
+            <p {...stylex.props(styles.flush)}>
               Open Session creates the DNS-only A record, requests a Let’s
               Encrypt certificate with DNS-01, configures Caddy, and checks the
               private address. It checks renewal daily.
@@ -441,11 +457,11 @@ function PrivateAppSetup({
               Verify Caddy and the certificate, then try again.
             </InlineAlert>
           )}
-        <SettingsFormActions className="absolute inset-x-0 bottom-0 z-sticky m-0 border-t border-line bg-raised px-5 py-4 phone:flex-col-reverse phone:bg-surface phone:px-4">
+        <SettingsFormActions xstyle={styles.stickyActions}>
           <Button
             variant="soft"
             disabled={busy || !savedDomain}
-            className="phone:w-full"
+            xstyle={styles.actionPhoneFull}
             onClick={onVerify}
           >
             {action === "verify" ? "Checking…" : "Verify address"}
@@ -459,7 +475,7 @@ function PrivateAppSetup({
               !settings.custom.caddyInstalled ||
               !settings.app.domain.legoInstalled
             }
-            className="phone:w-full"
+            xstyle={styles.actionPhoneFull}
             onClick={onSetup}
           >
             {action === "setup"
@@ -469,14 +485,14 @@ function PrivateAppSetup({
                 : "Set up private domain"}
           </Button>
         </SettingsFormActions>
-        <details className="rounded-lg bg-surface p-3 text-meta text-dim">
-          <summary className="cursor-pointer font-medium text-fg">
+        <details {...stylex.props(styles.details)}>
+          <summary {...stylex.props(styles.summary)}>
             Use an externally managed certificate
           </summary>
-          <div className="mt-3 grid gap-4">
+          <div {...stylex.props(styles.detailsBody)}>
             <SetupSteps>
               <SetupStep number={1} title="Choose the app domain">
-                <SettingsField className="mb-0">
+                <SettingsField xstyle={styles.fieldFlush}>
                   Domain
                   <Input
                     value={domain}
@@ -489,7 +505,7 @@ function PrivateAppSetup({
                 </SettingsField>
               </SetupStep>
               <SetupStep number={2} title="Point DNS to Tailscale">
-                <p className="m-0">
+                <p {...stylex.props(styles.flush)}>
                   Add this DNS-only record at your provider. Only devices on
                   your tailnet can connect.
                 </p>
@@ -503,7 +519,7 @@ function PrivateAppSetup({
                 )}
               </SetupStep>
               <SetupStep number={3} title="Install existing TLS files">
-                <p className="m-0">
+                <p {...stylex.props(styles.flush)}>
                   Only use this path when your infrastructure already issues and
                   renews the certificate.
                 </p>
@@ -511,24 +527,24 @@ function PrivateAppSetup({
                 <CodeBlock>{`/etc/opensession/tls/${ingressHostname(domain, "os.example.com")}.key`}</CodeBlock>
               </SetupStep>
               <SetupStep number={4} title="Configure Caddy">
-                <p className="m-0">
+                <p {...stylex.props(styles.flush)}>
                   Bind Caddy only to the Tailscale address and forward the app
                   to loopback.
                 </p>
               </SetupStep>
             </SetupSteps>
-            <details className="text-meta text-dim">
-              <summary className="cursor-pointer font-medium text-fg">
+            <details {...stylex.props(styles.detailsQuiet)}>
+              <summary {...stylex.props(styles.summary)}>
                 Generated Caddy configuration
               </summary>
-              <div className="mt-2">
+              <div {...stylex.props(styles.detailsContent)}>
                 <ConfigCodeBlock
                   code={privateAppCaddyConfig(settings, domain)}
                 />
               </div>
             </details>
-            <div className="grid gap-2">
-              <div className="text-label font-medium text-dim">Apply Caddy</div>
+            <div {...stylex.props(styles.caddy)}>
+              <div {...stylex.props(styles.fieldLabel)}>Apply Caddy</div>
               <CodeBlock>
                 sudo caddy validate --config /etc/caddy/Caddyfile
               </CodeBlock>
@@ -544,7 +560,7 @@ function PrivateAppSetup({
                   !dnsRecord ||
                   !settings.custom.caddyInstalled
                 }
-                className="phone:w-full"
+                xstyle={styles.actionPhoneFull}
                 onClick={onSaveManual}
               >
                 {action === "save" ? "Saving…" : "Save app domain"}
@@ -816,7 +832,7 @@ export function IngressPanel({
     : pendingStatus;
 
   return (
-    <SettingsPanel className={onboarding ? "mx-auto max-w-280" : "relative"}>
+    <SettingsPanel xstyle={onboarding ? styles.onboardingPanel : styles.panel}>
       {!onboarding && !embedded && <SettingsHeader title="Domains" />}
 
       {error && !surface && (
@@ -830,11 +846,11 @@ export function IngressPanel({
             <SettingRow>
               <SettingRowText>
                 <SettingRowTitle>Domain</SettingRowTitle>
-                <SettingRowDescription className="selectable break-all font-mono">
+                <SettingRowDescription {...sx([styles.mono], "selectable")}>
                   {domainUrl || "None"}
                 </SettingRowDescription>
               </SettingRowText>
-              <SettingRowControl className="flex items-center gap-2">
+              <SettingRowControl xstyle={styles.rowActions}>
                 {domainSet && <StatusChip {...domainStatus} />}
                 <Button
                   size="sm"
@@ -848,11 +864,11 @@ export function IngressPanel({
             <SettingRow>
               <SettingRowText>
                 <SettingRowTitle>Public callback</SettingRowTitle>
-                <SettingRowDescription className="selectable break-all font-mono">
+                <SettingRowDescription {...sx([styles.mono], "selectable")}>
                   {callbackUrl || "None"}
                 </SettingRowDescription>
               </SettingRowText>
-              <SettingRowControl className="flex items-center gap-2">
+              <SettingRowControl xstyle={styles.rowActions}>
                 {callbackSet && <StatusChip {...callbackStatus} />}
                 <Button
                   size="sm"
@@ -875,19 +891,19 @@ export function IngressPanel({
                   ? "Configure domain"
                   : "Configure public callback"
               }
-              modalClassName="h-[min(840px,calc(100dvh-32px))] max-h-[calc(100dvh-32px)] w-[min(760px,calc(100vw-32px))] max-w-page-narrow"
-              sheetClassName="h-[94dvh]"
+              modalXstyle={styles.wizardDialog}
+              sheetXstyle={styles.wizardSheet}
             >
               {(dismiss) => (
                 <>
-                  <header className="flex shrink-0 items-start gap-3 border-b border-line px-5 py-4 phone:px-4">
-                    <div className="min-w-0 flex-1">
-                      <h2 className="m-0 text-dialog-title font-semibold text-fg">
+                  <header {...stylex.props(styles.wizardHeader)}>
+                    <div {...stylex.props(styles.wizardTitleBox)}>
+                      <h2 {...stylex.props(styles.wizardTitle)}>
                         {surface === "domain"
                           ? "Configure domain"
                           : "Configure public callback"}
                       </h2>
-                      <p className="m-0 mt-1 text-supporting leading-relaxed text-dim">
+                      <p {...stylex.props(styles.wizardCopy)}>
                         {surface === "domain"
                           ? "Give your team a memorable private address."
                           : "Connect the public endpoint used by webhooks and remote services."}
@@ -901,10 +917,9 @@ export function IngressPanel({
                     />
                   </header>
                   <div
-                    className={cn(
-                      "min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 phone:p-4",
-                      surface === "domain" &&
-                        "pb-pinned-actions phone:pb-pinned-actions-stacked",
+                    {...stylex.props(
+                      styles.wizardBody,
+                      surface === "domain" && styles.wizardBodyClearance,
                     )}
                   >
                     {error && (
@@ -972,9 +987,9 @@ export function IngressPanel({
                         }
                       />
                     ) : (
-                      <div className="grid items-start gap-4">
-                        <SettingsForm className="m-0 min-w-0 gap-4 bg-raised p-6 desktop:flex-row desktop:bg-panel desktop:items-center desktop:justify-between phone:p-4">
-                          <div className="px-1 text-item-title font-semibold text-fg">
+                      <div {...stylex.props(styles.surfaces)}>
+                        <SettingsForm xstyle={styles.surfaceRow}>
+                          <div {...stylex.props(styles.surfaceTitle)}>
                             Connection method
                           </div>
                           <Segmented
@@ -985,31 +1000,31 @@ export function IngressPanel({
                                 setMethod(next);
                               }
                             }}
-                            className="flex w-52 shrink-0 phone:w-full"
+                            {...stylex.props(styles.surfaceMode)}
                           >
                             <SegmentedOption
                               value="custom"
                               disabled={!!busy}
-                              className="flex flex-1 justify-center"
+                              xstyle={styles.surfaceModeOption}
                             >
                               <IconServer size={20} /> Caddy
                             </SegmentedOption>
                             <SegmentedOption
                               value="cloudflare"
                               disabled={!!busy}
-                              className="flex flex-1 justify-center"
+                              xstyle={styles.surfaceModeOption}
                             >
                               <IconGlobe size={20} /> Cloudflare
                             </SegmentedOption>
                           </Segmented>
                         </SettingsForm>
 
-                        <SettingsForm className="m-0 min-w-0 gap-4 bg-raised p-6 desktop:bg-panel phone:p-4">
-                          <div className="flex items-center justify-between gap-4">
-                            <div className="min-w-0 text-item-title font-semibold text-fg">
+                        <SettingsForm xstyle={styles.surfaceCard}>
+                          <div {...stylex.props(styles.surfaceHead)}>
+                            <div {...stylex.props(styles.surfaceName)}>
                               {method === "custom" ? "Caddy" : "Cloudflare"}
                             </div>
-                            <div className="shrink-0">
+                            <div {...stylex.props(styles.noShrink)}>
                               <StatusChip
                                 label={
                                   busy === "apply"
@@ -1024,14 +1039,16 @@ export function IngressPanel({
                               />
                             </div>
                           </div>
-                          <div className="grid min-w-0 content-start gap-3.5">
+                          <div {...stylex.props(styles.surfaceFields)}>
                             {method === "cloudflare" && (
                               <>
                                 {!settings.cloudflare.installed && (
                                   <InlineAlert>
                                     Install cloudflared first, then reload this
                                     page.
-                                    <div className="mt-2">
+                                    <div
+                                      {...stylex.props(styles.detailsContent)}
+                                    >
                                       <CodeBlock>
                                         {
                                           "curl -fsSL https://raw.githubusercontent.com/tellahq/opensession/main/install.sh | bash -s -- --cloudflare --no-onboard"
@@ -1045,23 +1062,23 @@ export function IngressPanel({
                                     number={1}
                                     title="Create a remotely managed tunnel"
                                   >
-                                    <p className="m-0">
+                                    <p {...stylex.props(styles.flush)}>
                                       In Cloudflare Zero Trust, open{" "}
-                                      <strong className="font-medium text-fg">
+                                      <strong {...stylex.props(styles.strong)}>
                                         Networks → Connectors → Cloudflare
                                         Tunnels
                                       </strong>{" "}
                                       and create a Cloudflared tunnel.
                                     </p>
                                     <a
-                                      className="w-fit text-link hover:underline"
+                                      {...stylex.props(styles.link)}
                                       href="https://one.dash.cloudflare.com/"
                                       target="_blank"
                                       rel="noreferrer"
                                     >
                                       Open Cloudflare Zero Trust
                                     </a>
-                                    <p className="m-0">
+                                    <p {...stylex.props(styles.flush)}>
                                       Use the dashboard rather than{" "}
                                       <code>cloudflared tunnel create</code>.
                                       Connector tokens require a remotely
@@ -1072,7 +1089,7 @@ export function IngressPanel({
                                     number={2}
                                     title="Add the callback route"
                                   >
-                                    <SettingsField className="mb-0">
+                                    <SettingsField xstyle={styles.fieldFlush}>
                                       Public URL
                                       <Input
                                         key={method}
@@ -1089,28 +1106,32 @@ export function IngressPanel({
                                       />
                                     </SettingsField>
                                     {privateDomain && (
-                                      <p className="m-0">
+                                      <p {...stylex.props(styles.flush)}>
                                         Use a hostname separate from the private
                                         app address. Cloudflare’s free
                                         certificate covers only one level below
                                         your domain, so a name like{" "}
-                                        <strong className="font-medium text-fg">
+                                        <strong
+                                          {...stylex.props(styles.strong)}
+                                        >
                                           ingress.example.com
                                         </strong>{" "}
                                         works where{" "}
-                                        <strong className="font-medium text-fg">
+                                        <strong
+                                          {...stylex.props(styles.strong)}
+                                        >
                                           ingress.os.example.com
                                         </strong>{" "}
                                         does not.
                                       </p>
                                     )}
-                                    <p className="m-0">
+                                    <p {...stylex.props(styles.flush)}>
                                       Under{" "}
-                                      <strong className="font-medium text-fg">
+                                      <strong {...stylex.props(styles.strong)}>
                                         Published application routes
                                       </strong>
                                       , add{" "}
-                                      <strong className="font-medium text-fg">
+                                      <strong {...stylex.props(styles.strong)}>
                                         {ingressHostname(url)}
                                       </strong>{" "}
                                       and point its HTTP service to:
@@ -1118,7 +1139,7 @@ export function IngressPanel({
                                     <CodeBlock>
                                       {settings.cloudflare.connectorTarget}
                                     </CodeBlock>
-                                    <p className="m-0">
+                                    <p {...stylex.props(styles.flush)}>
                                       Cloudflare creates the DNS route. Never
                                       point this public hostname at the private
                                       app port.
@@ -1128,25 +1149,25 @@ export function IngressPanel({
                                     number={3}
                                     title="Connect this server"
                                   >
-                                    <p className="m-0">
+                                    <p {...stylex.props(styles.flush)}>
                                       Copy the tunnel ID and connector token
                                       from that same tunnel. Open Session
                                       protects the token on this server and
                                       starts cloudflared for you.
                                     </p>
-                                    <SettingsField className="mb-0">
+                                    <SettingsField xstyle={styles.fieldFlush}>
                                       Tunnel ID
                                       <Input
                                         value={tunnelId}
                                         placeholder="00000000-0000-0000-0000-000000000000"
                                         disabled={!!busy}
-                                        className="font-mono"
+                                        xstyle={styles.monoInput}
                                         onChange={(event) =>
                                           setTunnelId(event.target.value)
                                         }
                                       />
                                     </SettingsField>
-                                    <SettingsField className="mb-0">
+                                    <SettingsField xstyle={styles.fieldFlush}>
                                       Tunnel token
                                       <Input
                                         type="password"
@@ -1181,7 +1202,7 @@ export function IngressPanel({
                                     number={1}
                                     title="Choose a separate public domain"
                                     controls={
-                                      <SettingsField className="mb-0">
+                                      <SettingsField xstyle={styles.fieldFlush}>
                                         Domain
                                         <Input
                                           key={method}
@@ -1201,7 +1222,7 @@ export function IngressPanel({
                                       </SettingsField>
                                     }
                                   >
-                                    <p className="m-0">
+                                    <p {...stylex.props(styles.flush)}>
                                       Do not use the private app hostname. HTTPS
                                       is added automatically.
                                     </p>
@@ -1210,7 +1231,7 @@ export function IngressPanel({
                                     number={2}
                                     title="Open ports 80 and 443"
                                   >
-                                    <p className="m-0">
+                                    <p {...stylex.props(styles.flush)}>
                                       Allow inbound TCP traffic from the public
                                       internet to ports 80 and 443 in the server
                                       firewall and your cloud security group.
@@ -1223,7 +1244,9 @@ export function IngressPanel({
                                     title="Add DNS records at your provider"
                                     controls={
                                       <>
-                                        <SettingsField className="mb-0">
+                                        <SettingsField
+                                          xstyle={styles.fieldFlush}
+                                        >
                                           Public IPv4 or IPv6 address
                                           <Input
                                             value={publicAddress}
@@ -1254,14 +1277,14 @@ export function IngressPanel({
                                       </>
                                     }
                                   >
-                                    <p className="m-0">
+                                    <p {...stylex.props(styles.flush)}>
                                       Point the domain to this server’s public
                                       IP address, not its private or Tailscale
                                       address.
                                     </p>
                                   </SetupStep>
                                   <SetupStep number={4} title="Configure Caddy">
-                                    <p className="m-0">
+                                    <p {...stylex.props(styles.flush)}>
                                       Open Session adds this dedicated site to
                                       /etc/caddy/Caddyfile, binds it to the
                                       public-facing network interface, and
@@ -1278,16 +1301,16 @@ export function IngressPanel({
                                     )}
                                   </SetupStep>
                                 </SetupSteps>
-                                <details className="text-meta text-dim">
-                                  <summary className="cursor-pointer font-medium text-fg">
+                                <details {...stylex.props(styles.detailsQuiet)}>
+                                  <summary {...stylex.props(styles.summary)}>
                                     Caddy route preview
                                   </summary>
-                                  <div className="mt-2">
+                                  <div {...stylex.props(styles.detailsContent)}>
                                     <ConfigCodeBlock
                                       code={customCaddyConfig(url)}
                                     />
                                   </div>
-                                  <p className="mt-2 mb-0">
+                                  <p {...stylex.props(styles.detailsNote)}>
                                     Automatic setup also adds the detected local
                                     interface bind.
                                   </p>
@@ -1323,7 +1346,7 @@ export function IngressPanel({
                               </InlineAlert>
                             )}
 
-                          <SettingsFormActions className="phone:flex-col-reverse">
+                          <SettingsFormActions xstyle={styles.formActions}>
                             <Button
                               variant="soft"
                               disabled={
@@ -1331,7 +1354,7 @@ export function IngressPanel({
                                 settings.exposure !== method ||
                                 !settings.publicBaseUrl
                               }
-                              className="phone:w-full"
+                              xstyle={styles.actionPhoneFull}
                               onClick={() =>
                                 void run("test", testPublicIngress, (next) =>
                                   next.health === "ready"
@@ -1349,7 +1372,7 @@ export function IngressPanel({
                             <Button
                               variant="primary"
                               disabled={!!busy || !!missingTool || invalidInput}
-                              className="phone:w-full"
+                              xstyle={styles.actionPhoneFull}
                               onClick={() => void applyMethod()}
                             >
                               {busy === "apply"
@@ -1361,11 +1384,11 @@ export function IngressPanel({
                                   : "Start tunnel"}
                             </Button>
                           </SettingsFormActions>
-                          <div className="border-t border-line pt-3.5">
-                            <div className="text-item-title font-medium text-fg">
+                          <div {...stylex.props(styles.advanced)}>
+                            <div {...stylex.props(styles.advancedTitle)}>
                               Private by default
                             </div>
-                            <p className="mt-1 mb-0 text-supporting leading-relaxed text-dim">
+                            <p {...stylex.props(styles.advancedCopy)}>
                               Unknown methods and paths return 404. This
                               endpoint never serves sessions, APIs, or the app
                               UI.
@@ -1385,3 +1408,466 @@ export function IngressPanel({
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  wizardDialog: {
+    height: settingsSize.wizardHeight,
+    maxHeight: settingsSize.wizardMaxHeight,
+    width: settingsSize.wizardWidth,
+    maxWidth: geometry.pageNarrow,
+  },
+  wizardSheet: { height: geometry.sheetMaxHeight },
+  copyField: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.control,
+    backgroundColor: color.page,
+    paddingBlock: space.s4,
+    paddingRight: space.s4,
+    paddingLeft: space.s12,
+    ["cornerShape"]: corner.squircle,
+  },
+  copyValue: {
+    minWidth: 0,
+    flex: 1,
+    overflowX: "auto",
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    whiteSpace: "pre-wrap",
+    color: color.fg,
+    WebkitUserSelect: "all",
+    userSelect: "all",
+  },
+  noShrink: {
+    flexShrink: 0,
+  },
+  codeWell: {
+    position: "relative",
+    overflow: "hidden",
+    borderRadius: radius.xl,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: "var(--code-well-line)",
+    backgroundColor: "var(--code-well)",
+    paddingBlock: space.s10,
+    paddingRight: space.s40,
+    paddingLeft: space.s14,
+    color: "var(--code-well-ink)",
+    ["cornerShape"]: corner.squircle,
+  },
+  codeCopy: {
+    position: "absolute",
+    top: space.s4,
+    right: space.s4,
+    display: "flex",
+  },
+  codeText: {
+    margin: 0,
+    overflowX: "auto",
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    overflowWrap: "anywhere",
+    whiteSpace: "pre-wrap",
+  },
+  steps: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    display: "grid",
+    listStyleType: "none",
+    padding: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  step: {
+    display: "grid",
+    gridTemplateColumns: `${space.s24} minmax(0, 1fr)`,
+    gap: space.s10,
+    paddingBlock: space.s16,
+    // The rule between steps (the list's divide-y).
+    borderBottomStyle: "solid",
+    borderBottomWidth: { default: stroke.hairline, ":last-child": 0 },
+    borderColor: color.line,
+    paddingTop: {
+      default: null,
+      ":first-child": 0,
+    },
+    paddingBottom: {
+      default: null,
+      ":last-child": 0,
+    },
+  },
+  stepNumber: {
+    display: "flex",
+    width: space.s24,
+    height: space.s24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.fg,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.page,
+  },
+  stepBody: {
+    minWidth: 0,
+    paddingTop: space.s2,
+  },
+  stepWithControls: {
+    display: {
+      default: null,
+      [media.desktop]: "grid",
+    },
+    gridTemplateColumns: {
+      default: null,
+      [media.desktop]: `minmax(0, 1fr) ${settingsSize.ingressControls}`,
+    },
+    alignItems: {
+      default: null,
+      [media.desktop]: "flex-start",
+    },
+    gap: {
+      default: null,
+      [media.desktop]: space.s24,
+    },
+  },
+  stepText: {
+    minWidth: 0,
+  },
+  strong: {
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  stepContent: {
+    marginTop: space.s4,
+    display: "grid",
+    gap: space.s8,
+    lineHeight: leading.relaxed,
+  },
+  stepControls: {
+    marginTop: {
+      default: space.s12,
+      [media.desktop]: 0,
+    },
+    display: "grid",
+    minWidth: 0,
+    gap: space.s12,
+  },
+  ingressCard: {
+    backgroundColor: {
+      default: color.raised,
+      [media.desktop]: color.panel,
+    },
+  },
+  address: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s4,
+    fontFamily: font.mono,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    wordBreak: "break-all",
+    color: color.dim,
+  },
+  formFlush: {
+    marginTop: 0,
+  },
+  formSpaced: {
+    marginTop: space.s12,
+  },
+  flush: {
+    margin: 0,
+    marginTop: 0,
+  },
+  fieldFlush: {
+    marginBottom: 0,
+  },
+  modeField: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s6,
+  },
+  fieldLabel: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  modeSwitch: {
+    width: "100%",
+  },
+  modeOption: {
+    flex: 1,
+    display: "flex",
+    minHeight: {
+      default: null,
+      [media.phone]: controlHeight.touch,
+    },
+  },
+  optional: {
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  link: {
+    width: "fit-content",
+    color: color.link,
+    textDecorationLine: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: "underline",
+      },
+    },
+  },
+  stickyActions: {
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    zIndex: layer.sticky,
+    margin: 0,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: {
+      default: color.raised,
+      [media.phone]: color.page,
+    },
+    paddingInline: {
+      default: space.s20,
+      [media.phone]: space.s16,
+    },
+    paddingBlock: space.s16,
+    flexDirection: {
+      default: null,
+      [media.phone]: "column-reverse",
+    },
+    marginTop: 0,
+  },
+  actionPhoneFull: {
+    width: {
+      default: null,
+      [media.phone]: "100%",
+    },
+  },
+  details: {
+    borderRadius: radius.lg,
+    backgroundColor: color.page,
+    padding: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  summary: {
+    cursor: "pointer",
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  detailsBody: {
+    marginTop: space.s12,
+    display: "grid",
+    gap: space.s16,
+  },
+  detailsQuiet: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  detailsContent: {
+    marginTop: space.s8,
+  },
+  caddy: {
+    display: "grid",
+    gap: space.s8,
+  },
+  onboardingPanel: {
+    marginInline: "auto",
+    maxWidth: settingsSize.onboardingWide,
+  },
+  panel: {
+    position: "relative",
+  },
+  mono: {
+    fontFamily: font.mono,
+    wordBreak: "break-all",
+  },
+  rowActions: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  wizardHeader: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "flex-start",
+    gap: space.s12,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: {
+      default: space.s20,
+      [media.phone]: space.s16,
+    },
+    paddingBlock: space.s16,
+  },
+  wizardTitleBox: {
+    minWidth: 0,
+    flex: 1,
+  },
+  wizardTitle: {
+    margin: 0,
+    fontSize: text.dialogTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  wizardCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  wizardBody: {
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    padding: {
+      default: space.s20,
+      [media.phone]: space.s16,
+    },
+  },
+  wizardBodyClearance: {
+    paddingBottom: {
+      default: settingsSize.ingressActionsClearance,
+      [media.phone]: settingsSize.ingressActionsClearancePhone,
+    },
+  },
+  surfaces: {
+    display: "grid",
+    alignItems: "flex-start",
+    gap: space.s16,
+  },
+  surfaceRow: {
+    margin: 0,
+    minWidth: 0,
+    // Restated, not null: in xstyle a null unsets SettingsForm's column.
+    flexDirection: {
+      default: "column",
+      [media.desktop]: "row",
+    },
+    alignItems: {
+      default: null,
+      [media.desktop]: "center",
+    },
+    justifyContent: {
+      default: null,
+      [media.desktop]: "space-between",
+    },
+    marginBottom: 0,
+    gap: space.s16,
+    backgroundColor: {
+      default: color.raised,
+      [media.desktop]: color.panel,
+    },
+    padding: { default: space.s24, [media.phone]: space.s16 },
+  },
+  surfaceTitle: {
+    lineHeight: leading.title,
+    paddingInline: space.s4,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  surfaceMode: {
+    width: {
+      default: settingsSize.ingressMode,
+      [media.phone]: "100%",
+    },
+    flexShrink: 0,
+    // Over Segmented's own value (settingsMedia.over).
+    display: { default: null, [settingsMedia.over]: "flex" },
+  },
+  surfaceModeOption: {
+    flex: 1,
+    display: "flex",
+  },
+  surfaceCard: {
+    margin: 0,
+    minWidth: 0,
+    marginBottom: 0,
+    gap: space.s16,
+    backgroundColor: {
+      default: color.raised,
+      [media.desktop]: color.panel,
+    },
+    padding: { default: space.s24, [media.phone]: space.s16 },
+  },
+  surfaceHead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s16,
+  },
+  surfaceName: {
+    lineHeight: leading.title,
+    minWidth: 0,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  surfaceFields: {
+    display: "grid",
+    minWidth: 0,
+    alignContent: "flex-start",
+    gap: space.s14,
+  },
+  monoInput: {
+    fontFamily: font.mono,
+  },
+  detailsNote: {
+    marginTop: space.s8,
+    marginBottom: 0,
+  },
+  formActions: {
+    flexDirection: {
+      default: null,
+      [media.phone]: "column-reverse",
+    },
+  },
+  advanced: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingTop: space.s14,
+  },
+  advancedTitle: {
+    lineHeight: leading.title,
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  advancedCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s4,
+    marginBottom: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+});

@@ -568,11 +568,8 @@ export const ToolCallBlock = function ToolCallBlock({
             <IconChevronRight
               size={20}
               className={
-                stylex.props(
-                  // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
-                  styles.chevron,
-                  expanded && styles.chevronOpen,
-                ).className
+                stylex.props(styles.chevron, expanded && styles.chevronOpen)
+                  .className
               }
             />
           </span>
@@ -603,17 +600,9 @@ export const ToolCallBlock = function ToolCallBlock({
                     {shimmer && !context ? (
                       // The leaf is never part 0 of a scoped Open Session
                       // call (that takes three parts), so it never hides.
-                      // `shimmer-truncate`: base-global.css truncates the
-                      // band's copy of the words too.
                       <TextShimmer
-                        className={cn(
-                          "shimmer-truncate",
-                          stylex.props(
-                            styles.truncate,
-                            styles.mcpLeaf,
-                            msgStyles.activityShimmer,
-                          ).className,
-                        )}
+                        truncate
+                        xstyle={[styles.mcpLeaf, msgStyles.activityShimmer]}
                       >
                         {part}
                       </TextShimmer>
@@ -1203,6 +1192,7 @@ const styles = stylex.create({
     position: "absolute",
     display: "block",
     color: color.dim,
+    // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", toolRowMarker)]: {
