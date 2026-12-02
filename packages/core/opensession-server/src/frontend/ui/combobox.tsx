@@ -215,6 +215,9 @@ function Item({ className, children, ...props }: ItemProps) {
 export const Combobox = {
   Root,
   Trigger,
+  /** The bare trigger, for a control that is not a field: pass the
+   *  `Button` (a filter chip, say) as `render`, as with `Menu.Trigger`. */
+  ButtonTrigger: BaseCombobox.Trigger,
   Value: BaseCombobox.Value,
   Popup,
   Item,

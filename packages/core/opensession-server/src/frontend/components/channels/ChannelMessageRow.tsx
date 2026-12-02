@@ -1086,7 +1086,21 @@ const styles = stylex.create({
     borderRadius: radius.lg,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popupGlass,
-    backdropFilter: "var(--popup-blur)",
+    // Blurred only while it shows. A backdrop filter makes its own GPU
+    // layer even at opacity 0, every row carries a bar, and inside the
+    // workspace's squircle clip each layer also gets a mask as large as the
+    // panel. A long conversation ran past the GPU's tile budget, and in the
+    // Mac app whole areas of the window blinked out while hovering.
+    backdropFilter: {
+      default: "none",
+      ":has([data-popup-open])": "var(--popup-blur)",
+      [stylex.when.ancestor(":focus-within", channelMessageMarker)]:
+        "var(--popup-blur)",
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: "none",
+        [media.hover]: "var(--popup-blur)",
+      },
+    },
     "--smooth-ring-color": color.floatingRing,
     boxShadow: shadow.ringSm,
     padding: space.s4,

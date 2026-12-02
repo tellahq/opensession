@@ -6,7 +6,7 @@ import type { Route } from "../lib/app-route";
 import { docTitle } from "../lib/brand";
 import { errorMessage } from "../lib/error-message";
 import { Page } from "../ui/page";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import type { Styles } from "../ui/sx";
 import { color, space } from "../ui/tokens.stylex";
 import { MeetingNotePanel, MeetingRows } from "./channels/MeetingsTab";
@@ -79,7 +79,7 @@ export function Meetings({
             {error}
           </InlineAlert>
         ) : !notes ? (
-          <LoadingState className={cls(styles.state)} />
+          <ListSkeleton variant="bare" rows={4} lines={2} />
         ) : !notes.length ? (
           <EmptyState
             placement="page"

@@ -232,14 +232,16 @@ function PlaceButton({
   );
 }
 
-// The places the Bubbly minibar icons setting draws as bubbles. Pinned
-// pages keep their stroked glyphs.
+// The places the Bubbly minibar icons setting draws as bubbles, and the
+// pinned pages that have bubble artwork. Other pinned pages keep their
+// stroked glyphs.
 const BUBBLE_PLACES: ReadonlySet<string> = new Set<BubbleGlyphId>([
   "sessions",
   "channels",
   "team",
   "support",
   "library",
+  "meetings",
 ]);
 
 function isBubblePlace(id: string): id is BubbleGlyphId {
