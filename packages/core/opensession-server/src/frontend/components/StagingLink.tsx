@@ -207,7 +207,7 @@ export function StagingLink({
       <span {...stylex.props(styles.globe)}>
         {spinning && (
           <span {...stylex.props(styles.ring)}>
-            <Spinner size="lg" weight={1} />
+            <Spinner size="lg" weight={1} track={false} />
           </span>
         )}
         {restingIcon(size)}
@@ -408,8 +408,8 @@ const styles = stylex.create({
   },
   /* Spinning arc around the globe while the preview environment builds. It
      picks up the amber/green icon tone and sits just outside the thin globe
-     circle at a hairline weight, so it reads as a halo, not a second
-     outline: the 20px spinner grown to 22px. */
+     circle at a hairline weight with no track, so it reads as a halo, not a
+     second outline: the 20px spinner grown to 22px. */
   ring: {
     pointerEvents: "none",
     position: "absolute",

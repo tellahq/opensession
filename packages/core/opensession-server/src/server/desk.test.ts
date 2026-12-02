@@ -41,7 +41,7 @@ describe("Desk session", () => {
 
     expect(session).toMatchObject({
       id: sessionId,
-      title: "Desk",
+      title: "Hub",
       mode: "ask",
       desk: true,
       repoLess: true,
@@ -77,5 +77,20 @@ describe("Desk session", () => {
       attachedRepos: [],
     });
     expect(session).not.toHaveProperty("repo");
+  });
+
+  test("renames the old fixed title, never a chosen one", () => {
+    const { sessionId } = ensureDesk();
+    const write = (title: string) =>
+      writeFileSync(
+        join(sessionsDir, `${sessionId}.json`),
+        JSON.stringify({ ...readSession(sessionId), title }),
+      );
+    write("Desk");
+    ensureDesk();
+    expect(readSession(sessionId).title).toBe("Hub");
+    write("My coordinator");
+    ensureDesk();
+    expect(readSession(sessionId).title).toBe("My coordinator");
   });
 });

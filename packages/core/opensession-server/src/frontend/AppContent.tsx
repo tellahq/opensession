@@ -496,7 +496,8 @@ export function AppContent({
     startNewSessionCreate(draft);
   };
 
-  // The Desk heads the sessions list; ⌘J and the command menu open it too.
+  // The Hub (the Desk in code) heads the sessions list; ⌘J and the command
+  // menu open it too.
   const openDesk = () => {
     ensureDesk().then(
       // The list leaves the Desk out, so drop in the server's copy first;
@@ -505,7 +506,7 @@ export function AppContent({
         if (desk.session) inject(desk.session, { sticky: true });
         navigate({ view: "session", id: desk.id });
       },
-      () => showToast("Couldn't open the Desk"),
+      () => showToast("Couldn't open the Hub"),
     );
   };
   const copyLinkPathRef = useAppGlobalHotkeys({

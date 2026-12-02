@@ -230,6 +230,8 @@ export const SETTINGS_KEYWORDS = {
     "disk",
   ],
   deploys: ["releases", "restart", "version"],
+  machines: ["compute", "where sessions run", "hosts"],
+  server: ["server", "instance", "admin", "operator"],
   papercuts: ["friction", "annoyances"],
   audit: ["history", "events", "who did what"],
 };
@@ -238,13 +240,24 @@ const SETTINGS_KEYWORD_LOOKUP = new Map<string, string[]>(
   Object.entries(SETTINGS_KEYWORDS),
 );
 
-export type SectionLike = { key: string; label: string; group?: string };
+export type SectionLike = {
+  key: string;
+  label: string;
+  group?: string;
+  /** The parts shown on this section's page (Keychain on Account): a
+   *  query that finds one finds the page, named under it. */
+  parts?: SectionPart[];
+};
+
+type SectionPart<K extends string = string> = { key: K; label: string };
 
 export type SectionHit<T extends SectionLike> = {
   item: T;
   /** The keyword that matched, when the label itself did not — shown under
    *  the row so a result that looks unrelated explains itself. */
   hint?: string;
+  /** The part of the page the query found, which a click opens. */
+  part?: T["key"];
 };
 
 /**
@@ -269,7 +282,29 @@ export function matchSections<T extends SectionLike>(
     const hint = SETTINGS_KEYWORD_LOOKUP.get(item.key)?.find((keyword) =>
       keyword.includes(q),
     );
-    if (hint) hits.push({ item, hint });
+    if (hint) {
+      hits.push({ item, hint });
+      continue;
+    }
+    const part = partHit(item.parts ?? [], q);
+    if (part) hits.push({ item, ...part });
   }
   return hits;
+}
+
+/** The part of a page a query names, by its label or one of its keywords
+ *  ("Keychain · api keys"). */
+function partHit<K extends string>(
+  parts: SectionPart<K>[],
+  q: string,
+): { hint: string; part: K } | undefined {
+  for (const part of parts) {
+    if (part.label.toLowerCase().includes(q))
+      return { hint: part.label, part: part.key };
+    const keyword = SETTINGS_KEYWORD_LOOKUP.get(part.key)?.find((entry) =>
+      entry.includes(q),
+    );
+    if (keyword) return { hint: `${part.label} · ${keyword}`, part: part.key };
+  }
+  return undefined;
 }

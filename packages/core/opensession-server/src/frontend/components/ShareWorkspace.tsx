@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { personKey } from "../lib/review-queue";
@@ -7,6 +8,13 @@ import { Button } from "../ui/button";
 import { CopyCheck } from "../ui/copy";
 import { Menu } from "../ui/menu";
 import { Popover } from "../ui/popover";
+import {
+  SplitButton,
+  SplitButtonEnd,
+  SplitButtonMain,
+} from "../ui/split-button";
+import { Tooltip } from "../ui/tooltip";
+import { isApple } from "../lib/platform";
 import { ResponsiveDialog, SheetBody, SheetIconButton } from "../ui/sheet";
 import { InlineAlert } from "../ui/state";
 import {
@@ -301,30 +309,53 @@ function SharePanel({
 
 /**
  * The session header's Share: a labelled button that opens who is in this
- * workspace and how to add more, with the link at the bottom. It replaced an
- * icon that only copied a link while adding people hid in the ⋯ menu.
+ * workspace and how to add more, with the link at the bottom. Its link end
+ * copies the link in one click, as the header's old link icon did, and so
+ * does a ⌘-click (Ctrl-click) on Share itself.
  */
 export function ShareButton(props: ShareProps) {
+  // The popup hangs from the whole pill, so its edge lines up with the link
+  // end rather than with the Share half.
+  const pill = useRef<HTMLDivElement>(null);
   return (
-    <Popover.Root>
-      <Popover.Trigger
-        render={<Button variant="default" size="sm" />}
-        title="Share this workspace"
-      >
-        Share
-      </Popover.Trigger>
-      <Popover.Popup
-        side="bottom"
-        align="end"
-        sideOffset={8}
-        elevation="lg"
-        aria-label="Share"
-        xstyle={styles.popover}
-      >
-        <h2 {...stylex.props(styles.popoverTitle)}>Share “{props.title}”</h2>
-        <SharePanel {...props} />
-      </Popover.Popup>
-    </Popover.Root>
+    <SplitButton ref={pill} aria-label="Share">
+      <Popover.Root>
+        <Popover.Trigger
+          render={<SplitButtonMain variant="default" size="sm" />}
+          title={`Share this workspace (${isApple ? "⌘" : "Ctrl"}-click to copy the link)`}
+          onClick={(event) => {
+            if (!(isApple ? event.metaKey : event.ctrlKey)) return;
+            event.preventBaseUIHandler();
+            props.onCopyLink();
+          }}
+        >
+          Share
+        </Popover.Trigger>
+        <Popover.Popup
+          side="bottom"
+          align="end"
+          sideOffset={8}
+          anchor={pill}
+          elevation="lg"
+          aria-label="Share"
+          xstyle={styles.popover}
+        >
+          <h2 {...stylex.props(styles.popoverTitle)}>Share “{props.title}”</h2>
+          <SharePanel {...props} />
+        </Popover.Popup>
+      </Popover.Root>
+      <Tooltip label={props.copied ? "Copied" : "Copy link"}>
+        <SplitButtonEnd
+          variant="default"
+          size="sm"
+          icon={
+            <CopyCheck copied={props.copied} idle={<IconLink size={20} />} />
+          }
+          aria-label="Copy link"
+          onClick={props.onCopyLink}
+        />
+      </Tooltip>
+    </SplitButton>
   );
 }
 

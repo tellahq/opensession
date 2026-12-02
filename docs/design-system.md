@@ -258,6 +258,10 @@ and keep the newest wording when a later ruling replaces an older one.
   under `SettingsAsPage`, and its `SettingsHeader` becomes the page's header
   row, with a sub-page's Back as a chevron before the title. Signal:
   `components/shell/place-nav-model.test.tsx`. (2026-12-02)
+- A page names what is open with at most one secondary action beside it;
+  the rest (rename, download, delete) wait in one More menu, with a
+  destructive one last and in red there, not as a row of grey and red
+  pills in the header. (2026-12-02)
 
 ### Empty
 
@@ -287,7 +291,9 @@ and keep the newest wording when a later ruling replaces an older one.
   through; show it once the view has settled.
 - A running row shimmers its words; it does not trail a spinner that reads
   as a separate control.
-- The spinner is the shared arc in the theme's ink, sized by placement.
+- The spinner is the shared arc in the theme's ink, sized by placement,
+  over a faint full track so it always reads as one circle. A halo around
+  another glyph drops the track. (2026-12-02)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 
@@ -362,6 +368,18 @@ and keep the newest wording when a later ruling replaces an older one.
   and bar helpers outside `components/viz/` and `lib/viz.ts`;
   `stat-outside-kit` counts a figure set in the stat type (`text.stat`,
   `text-stat`) outside the kit.
+
+### Tables
+
+- Owner: `DataGrid` (`ui/data-grid.tsx`).
+- Rows a person scans are a `DataGrid`, and a grid is a card: the dashboard
+  card's material (`[data-viz-card]`, glass under Glass), inset on the
+  page's gutter, hugging its rows and scrolling inside its own corners
+  once they outgrow the column. Its pager or count is the card's foot
+  (`footer`), and the header row is small faint labels on the card's paper.
+  A table never runs edge to edge under the page header. (2026-12-02)
+- Guard: none in source; `DataGrid` draws its own card, so a caller cannot
+  get the bare sheet back without leaving the primitive.
 
 ### Fitting in
 
