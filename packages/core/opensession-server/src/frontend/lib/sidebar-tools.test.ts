@@ -139,6 +139,7 @@ describe("sidebar tool order", () => {
       "issues",
       "chartmogul",
       "meetings",
+      "roadmap",
     ]);
   });
 });

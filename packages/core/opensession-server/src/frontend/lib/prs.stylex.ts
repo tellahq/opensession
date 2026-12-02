@@ -135,9 +135,6 @@ export const prListScale = stylex.defineConsts({
   rowColumns: "22px 24px minmax(0, 1fr) 130px 44px",
   /** A phone drops the size column. */
   rowColumnsPhone: "22px 24px minmax(0, 1fr) 44px",
-  /** Where a feed row's separator starts: past the 32px picture, at the
-   *  text (Tailwind's `inbox-rule`). */
-  feedRule: "56px",
 });
 
 /** A check row: its outbound arrow brightens with the row's hover. */

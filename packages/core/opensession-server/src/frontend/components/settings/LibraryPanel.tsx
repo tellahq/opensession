@@ -12,6 +12,7 @@ import {
   IconBolt,
   IconChart,
   IconDollarCircle,
+  IconFlag,
   IconCheckCircle,
   type IconComponent,
   IconInbox,
@@ -107,6 +108,7 @@ const TOOL_GLYPHS = new Map<string, Glyph>([
   ["reports", { icon: IconStack, tone: "indigo" }],
   ["analytics", { icon: IconChart, tone: "sky" }],
   ["chartmogul", { icon: IconDollarCircle, tone: "green" }],
+  ["roadmap", { icon: IconFlag, tone: "violet" }],
 ]);
 
 /**
