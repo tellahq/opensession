@@ -5,7 +5,11 @@ import { unseenCount } from "../../lib/channel-activity-model";
 import { mentionCounts } from "../../lib/channel-notify-model";
 import { unreadConversations } from "../../lib/channel-unreads-model";
 import { useReadMarks } from "../../lib/channel-read-marks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { SlackMentionUser } from "../../../shared/slack-mentions";
+import { fetchSlackUsers } from "../../lib/api/shipped-changes";
+import { startConversation } from "../../lib/channel-open";
+import { pickCandidates } from "../../lib/new-message-model";
 import { markConversationsRead } from "../../lib/channel-mark-read";
 import { toast } from "../../ui/toast";
 import { Input } from "../../ui/input";
@@ -820,6 +824,18 @@ export function ConversationList({
   const [newMessage, setNewMessage] = useState(false);
   // Slack's "Jump to": type part of a name to narrow the list to it.
   const [jump, setJump] = useState("");
+  // Slack's switcher finds people too: anyone without a DM yet, loaded the
+  // first time something is typed.
+  const [everyone, setEveryone] = useState<SlackMentionUser[] | null>(null);
+  const typing = !!jump.trim();
+  useEffect(() => {
+    if (!typing || everyone) return;
+    let alive = true;
+    void fetchSlackUsers().then((users) => alive && setEveryone(users));
+    return () => {
+      alive = false;
+    };
+  }, [typing, everyone]);
   const sort = useSidebarSort();
   // Mentions of you: Activity's count and each channel's badge.
   const activity = useChannelActivity();
@@ -873,6 +889,16 @@ export function ConversationList({
     setJump("");
     onOpen(id);
   };
+  const withDm = new Set(conversations.flatMap((c) => c.userId ?? []));
+  const personMatches =
+    typing && everyone && !jump.trim().startsWith("#")
+      ? pickCandidates(everyone, jump, withDm, 5)
+      : [];
+  const openPerson = async (person: SlackMentionUser) => {
+    setJump("");
+    const id = await startConversation([person.id]);
+    if (id) onOpen(id);
+  };
   const commit = () => {
     if (!naming?.draft.trim()) return;
     if (naming.mode === "new") createSection(naming.draft, naming.channelId);
@@ -901,6 +927,9 @@ export function ConversationList({
             } else if (event.key === "Enter" && matches[0]) {
               event.preventDefault();
               openMatch(matches[0].id);
+            } else if (event.key === "Enter" && personMatches[0]) {
+              event.preventDefault();
+              void openPerson(personMatches[0]);
             }
           }}
         />
@@ -930,8 +959,36 @@ export function ConversationList({
                   }
                 />
               ))
-          ) : (
+          ) : personMatches.length ? null : (
             <p {...stylex.props(styles.sectionHint)}>No conversations match</p>
+          )}
+          {personMatches.length > 0 && (
+            <>
+              <p {...stylex.props(styles.sectionHint)}>People</p>
+              {personMatches.map((person) => (
+                <ListRow
+                  key={person.id}
+                  onClick={() => void openPerson(person)}
+                  className={cn(
+                    sidebarToolRowClass(false),
+                    classString(styles.toolRow),
+                  )}
+                >
+                  <SidebarToolRowBody
+                    icon={
+                      <UserAvatar
+                        name={person.name}
+                        image={person.image}
+                        size={20}
+                        style={{ borderRadius: radius.sm }}
+                      />
+                    }
+                    label={person.realName || person.name}
+                    active={false}
+                  />
+                </ListRow>
+              ))}
+            </>
           )}
         </div>
       ) : null}
