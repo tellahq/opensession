@@ -9,6 +9,7 @@ import {
   SIGNAL_SOURCE_LABELS,
   ideaSessionPrompt,
   initiativeSessionPrompt,
+  productName,
   type Idea,
   type Initiative,
   type InitiativeHealth,
@@ -70,7 +71,7 @@ import {
 } from "../icons";
 import { MarkdownBody } from "../MarkdownBody";
 import { UserAvatar } from "../UserAvatar";
-import { IdeaDialog, InitiativeDialog } from "./RoadmapDialogs";
+import { IdeaDialog, InitiativeDialog, productOptions } from "./RoadmapDialogs";
 
 const styles = stylex.create({
   panel: { display: "flex", minHeight: 0, flexDirection: "column" },
@@ -386,7 +387,13 @@ export function InitiativeDetail({
   const start = () =>
     navigation.openPrefilledSession({
       mode: "code",
-      prompt: initiativeSessionPrompt(initiative, ideas),
+      prompt: initiativeSessionPrompt(
+        initiative,
+        ideas,
+        initiative.product
+          ? productName(roadmap, initiative.product)
+          : undefined,
+      ),
     });
 
   return (
@@ -407,6 +414,22 @@ export function InitiativeDetail({
     >
       <h2 {...stylex.props(styles.title)}>{initiative.title}</h2>
       <div {...stylex.props(styles.props)}>
+        {roadmap.products.length > 0 && (
+          <>
+            <span {...stylex.props(styles.propLabel)}>Product</span>
+            <span {...stylex.props(styles.propValue)}>
+              <OptionSelect<string>
+                label="Product"
+                size="sm"
+                value={initiative.product ?? "company"}
+                options={productOptions(roadmap.products)}
+                onChange={(product) =>
+                  patch({ product: product === "company" ? null : product })
+                }
+              />
+            </span>
+          </>
+        )}
         <span {...stylex.props(styles.propLabel)}>When</span>
         <span {...stylex.props(styles.propValue)}>
           <OptionSelect<RoadmapHorizon>
@@ -675,6 +698,7 @@ export function InitiativeDetail({
         open={editing}
         onOpenChange={setEditing}
         horizon={initiative.horizon}
+        products={roadmap.products}
         initiative={initiative}
         onSaved={onChanged}
       />
@@ -737,6 +761,22 @@ export function IdeaDetail({
       <h2 {...stylex.props(styles.title)}>{idea.title}</h2>
       {idea.problem && <p {...stylex.props(styles.sub)}>{idea.problem}</p>}
       <div {...stylex.props(styles.props)}>
+        {roadmap.products.length > 0 && (
+          <>
+            <span {...stylex.props(styles.propLabel)}>Product</span>
+            <span {...stylex.props(styles.propValue)}>
+              <OptionSelect<string>
+                label="Product"
+                size="sm"
+                value={idea.product ?? "company"}
+                options={productOptions(roadmap.products)}
+                onChange={(product) =>
+                  patch({ product: product === "company" ? null : product })
+                }
+              />
+            </span>
+          </>
+        )}
         <span {...stylex.props(styles.propLabel)}>Demand</span>
         <span {...stylex.props(styles.propValue)}>{asksLabel(idea)}</span>
         <span {...stylex.props(styles.propLabel)}>Status</span>
@@ -760,7 +800,10 @@ export function IdeaDetail({
           onClick={() =>
             navigation.openPrefilledSession({
               mode: "code",
-              prompt: ideaSessionPrompt(idea),
+              prompt: ideaSessionPrompt(
+                idea,
+                idea.product ? productName(roadmap, idea.product) : undefined,
+              ),
             })
           }
           trailing={<IconArrowRight size={20} />}

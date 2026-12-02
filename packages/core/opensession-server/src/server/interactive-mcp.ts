@@ -625,7 +625,16 @@ export function interactiveMcpServers(
           // progress. Interactive-only: automation input does not get to
           // change the company's plan.
           "opensession-roadmap": () =>
-            createRoadmapMcpServer({ sessionId, user: createdBy }),
+            createRoadmapMcpServer({
+              sessionId,
+              user: createdBy,
+              // The default product: the one this session's repository
+              // belongs to. A scratch session works in none.
+              repos: async () => {
+                const s = findSession(sessionId);
+                return s && s.mode !== "scratch" ? await sessionRepoIds(s) : [];
+              },
+            }),
           // "Check back on this later": a durable kernel-timer prompt delivered
           // to THIS session (scheduled-prompts.ts). Interactive-only: it
           // authors a future turn in a human's session.

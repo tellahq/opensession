@@ -2,16 +2,20 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { renderRoadmap } from "../agents/slack/roadmap-tools";
 import {
   ideaDemand,
   ideaSessionPrompt,
   initiativeSessionPrompt,
   rankIdeas,
+  productsForRepos,
   roadmapContextNote,
 } from "../shared/roadmap";
 import {
   createInitiative,
+  createProduct,
   deleteInitiative,
+  deleteProduct,
   getRoadmap,
   linkWork,
   postInitiativeUpdate,
@@ -19,6 +23,7 @@ import {
   suggestIdea,
   updateIdea,
   updateInitiative,
+  updateProduct,
 } from "./roadmap";
 import {
   __resetRoadmapNotesForTest,
@@ -44,7 +49,7 @@ describe("roadmap store", () => {
     const roadmap = await getRoadmap();
     expect(roadmap.initiatives).toEqual([]);
     expect(roadmapContextNote(roadmap)).toBe("");
-    expect(await roadmapNoteForTurn("os-a")).toBe("");
+    expect(await roadmapNoteForTurn("os-a", [])).toBe("");
   });
 
   test("initiatives move between horizons and keep their health", async () => {
@@ -153,11 +158,11 @@ describe("roadmap context", () => {
 
   test("reaches a session once, then again only when it changed", async () => {
     await setDirection("North star");
-    expect(await roadmapNoteForTurn("os-a")).toContain("North star");
-    expect(await roadmapNoteForTurn("os-a")).toBe("");
-    expect(await roadmapNoteForTurn("os-b")).toContain("North star");
+    expect(await roadmapNoteForTurn("os-a", [])).toContain("North star");
+    expect(await roadmapNoteForTurn("os-a", [])).toBe("");
+    expect(await roadmapNoteForTurn("os-b", [])).toContain("North star");
     await setDirection("New north star");
-    expect(await roadmapNoteForTurn("os-a")).toContain("New north star");
+    expect(await roadmapNoteForTurn("os-a", [])).toContain("New north star");
   });
 
   test("session prompts carry the initiative and the evidence", async () => {
@@ -176,5 +181,111 @@ describe("roadmap context", () => {
     expect(prompt).toContain(`title="Say 'hi'"`);
     expect(prompt).toContain("- Wave: People feel ignored. (1 ask)");
     expect(ideaSessionPrompt(idea)).toContain("Customer (Acme): Nobody waves");
+  });
+});
+
+describe("products", () => {
+  test("a session reads the company and its own product's plan", async () => {
+    await setDirection("One company direction.");
+    const video = await createProduct({
+      name: "Acme Video",
+      repos: ["acme-video-app"],
+    });
+    const os = await createProduct({
+      name: "Open Session",
+      repos: ["opensession", "opensession"],
+    });
+    expect(video.id).toBe("acme-video");
+    expect(os.id).toBe("open-session");
+    expect(os.repos).toEqual(["opensession"]);
+    await expect(createProduct({ name: "acme video" })).rejects.toThrow(
+      "already",
+    );
+
+    await setDirection("Video that explains itself.", "Ada", "Acme Video");
+    await createInitiative({ title: "Shared billing", horizon: "now" });
+    await createInitiative({
+      title: "Faster exports",
+      horizon: "now",
+      product: "acme-video",
+    });
+    await createInitiative({
+      title: "Agent factory",
+      horizon: "now",
+      product: "Open Session",
+    });
+
+    const roadmap = await getRoadmap();
+    expect(roadmap.direction.text).toBe("One company direction.");
+    expect(roadmap.products[0]!.direction.text).toBe(
+      "Video that explains itself.",
+    );
+
+    const inVideo = roadmapContextNote(
+      roadmap,
+      productsForRepos(roadmap, ["acme-video-app"]),
+    );
+    expect(inVideo).toContain("Direction: One company direction.");
+    expect(inVideo).toContain("Now: Shared billing");
+    expect(inVideo).toContain("Acme Video (product this session works on):");
+    expect(inVideo).toContain("Direction: Video that explains itself.");
+    expect(inVideo).toContain("Now: Faster exports");
+    expect(inVideo).not.toContain("Agent factory");
+
+    // No product's repository: the company level, and the products named.
+    const scratch = roadmapContextNote(roadmap, []);
+    expect(scratch).toContain("Now: Shared billing");
+    expect(scratch).not.toContain("Faster exports");
+    expect(scratch).toContain(
+      "Products: Acme Video (acme-video), Open Session (open-session)",
+    );
+
+    // A session across both products reads both.
+    const both = roadmapContextNote(
+      roadmap,
+      productsForRepos(roadmap, ["acme-video-app", "opensession"]),
+    );
+    expect(both).toContain("Faster exports");
+    expect(both).toContain("Agent factory");
+
+    expect(await roadmapNoteForTurn("os-t", ["acme-video-app"])).toContain(
+      "Faster exports",
+    );
+
+    const tools = renderRoadmap(roadmap, "acme-video");
+    expect(tools).toContain("# Acme Video");
+    expect(tools).toContain("Company direction: One company direction.");
+    expect(tools).not.toContain("Agent factory");
+  });
+
+  test("items follow their product, and fall back to the company", async () => {
+    const video = await createProduct({ name: "Acme Video", repos: [] });
+    await expect(
+      createInitiative({ title: "x", product: "nope" }),
+    ).rejects.toThrow("unknown product");
+    const i = await createInitiative({
+      title: "Exports",
+      product: "Acme Video",
+    });
+    expect(i.product).toBe("acme-video");
+
+    // An idea planned into an initiative takes its product.
+    const { idea } = await suggestIdea({ title: "GIF", initiativeId: i.id });
+    expect(idea.product).toBe("acme-video");
+    const moved = await updateIdea(idea.id, { product: null });
+    expect(moved.product).toBeUndefined();
+    await updateIdea(idea.id, { product: "acme-video" });
+
+    await updateProduct(video.id, { name: "Acme Clips", repos: ["a", "b"] });
+    expect((await getRoadmap()).products[0]).toMatchObject({
+      name: "Acme Clips",
+      repos: ["a", "b"],
+    });
+
+    await deleteProduct(video.id);
+    const after = await getRoadmap();
+    expect(after.products).toEqual([]);
+    expect(after.initiatives[0]!.product).toBeUndefined();
+    expect(after.ideas[0]!.product).toBeUndefined();
   });
 });
