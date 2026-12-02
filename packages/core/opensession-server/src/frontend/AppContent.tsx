@@ -90,7 +90,7 @@ import { buildAppCommandActions } from "./components/app-command-actions";
 import {
   parseRoute,
   routePath,
-  isToolView,
+  isLibraryPageRoute,
   settingsRoute,
   settingsSectionOf,
   type Route,
@@ -1605,7 +1605,7 @@ export function AppContent({
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
-                  ) : !settingsActive && isToolView(route.view) ? (
+                  ) : !settingsActive && isLibraryPageRoute(route) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage route={route} navigate={navigate} pane />
                   ) : route.view === "feed" ? (

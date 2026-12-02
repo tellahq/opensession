@@ -612,6 +612,7 @@ export const PAGE_VIEWS: ReadonlySet<Route["view"]> = new Set<Route["view"]>([
   "archived",
   "inbox",
   "tasks",
+  "meetings",
   "new",
 ]);
 

@@ -52,6 +52,7 @@ import {
 import { matchSections, type SectionHit } from "../lib/settings-search";
 import {
   SECTIONS,
+  LIBRARY_PAGE_SECTIONS,
   TOOL_SECTIONS,
   scopeLabel,
   type SettingsSectionKey,
@@ -356,11 +357,11 @@ export function Settings({
   children?: React.ReactNode;
 }) {
   const isPhone = useIsPhone();
-  // On desktop Automations, Goals and Security are pages of the app, so
+  // On desktop the sections Library lists are pages of the app, so
   // Settings stops listing them there.
-  const toolPages = !isPhone;
+  const libraryPages = !isPhone;
   const offered = SECTIONS.filter(
-    (entry) => !(toolPages && TOOL_SECTIONS.has(entry.key)),
+    (entry) => !(libraryPages && LIBRARY_PAGE_SECTIONS.has(entry.key)),
   );
 
   const [query, setQuery] = useState("");
