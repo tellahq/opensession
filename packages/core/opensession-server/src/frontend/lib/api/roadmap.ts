@@ -2,6 +2,7 @@ import type {
   Idea,
   IdeaStatus,
   RoadmapDirection,
+  RoadmapProduct,
   Initiative,
   InitiativeHealth,
   Roadmap,
@@ -18,6 +19,8 @@ import { request } from "./request";
 // by the server.
 
 export interface InitiativeFields {
+  /** A product id; null for the company level. */
+  product?: string | null;
   title?: string;
   summary?: string;
   horizon?: RoadmapHorizon;
@@ -27,6 +30,8 @@ export interface InitiativeFields {
 }
 
 export interface IdeaFields {
+  /** A product id; null for the company level. */
+  product?: string | null;
   title?: string;
   problem?: string;
   status?: IdeaStatus;
@@ -36,6 +41,8 @@ export interface IdeaFields {
 
 export interface NewIdeaFields {
   title: string;
+  /** A product id; absent for the company level. */
+  product?: string;
   /** Add the evidence to this idea instead of filing a new one. */
   ideaId?: string;
   problem?: string;
@@ -48,7 +55,21 @@ export interface InitiativeUpdateFields {
   health?: InitiativeHealth;
 }
 
+export interface ProductFields {
+  name?: string;
+  /** Registered repository ids. */
+  repos?: string[];
+}
+
+interface DirectionFields {
+  text: string;
+  /** A product id for that product's direction. */
+  product?: string;
+}
+
 type WriteBody =
+  | ProductFields
+  | DirectionFields
   | InitiativeFields
   | IdeaFields
   | NewIdeaFields
@@ -71,10 +92,31 @@ export function fetchRoadmap(): Promise<Roadmap> {
   return request("/roadmap", { label: "Couldn't load the roadmap" });
 }
 
+/** The company's direction, or `product`'s. */
 export function saveDirection(
   text: string,
+  product?: string,
 ): Promise<{ direction: RoadmapDirection }> {
-  return send("/direction", "PUT", { text });
+  const body: DirectionFields = { text };
+  if (product) body.product = product;
+  return send("/direction", "PUT", body);
+}
+
+export function createProductApi(
+  fields: ProductFields,
+): Promise<{ product: RoadmapProduct }> {
+  return send("/products", "POST", fields);
+}
+
+export function updateProductApi(
+  id: string,
+  fields: ProductFields,
+): Promise<{ product: RoadmapProduct }> {
+  return send(`/products/${encodeURIComponent(id)}`, "PATCH", fields);
+}
+
+export function deleteProductApi(id: string): Promise<Done> {
+  return send(`/products/${encodeURIComponent(id)}`, "DELETE");
 }
 
 export function createInitiativeApi(

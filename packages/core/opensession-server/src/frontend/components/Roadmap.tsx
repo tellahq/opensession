@@ -4,15 +4,19 @@ import {
   HEALTH_LABELS,
   HORIZON_LABELS,
   IDEA_STATUS_LABELS,
-  ROADMAP_DIRECTION_PROMPT,
-  ROADMAP_SCOUT_PROMPT,
   initiativesIn,
   lastSignalAt,
+  productName,
   rankIdeas,
+  roadmapDirectionPrompt,
+  roadmapScoutPrompt,
   type IdeaStatus,
   type Initiative,
+  type ProductScope,
   type Roadmap as RoadmapData,
+  type RoadmapDirection,
   type RoadmapHorizon,
+  type RoadmapProduct,
 } from "../../shared/roadmap";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { fetchRoadmap, saveDirection } from "../lib/api/roadmap";
@@ -26,6 +30,11 @@ import {
   asksLabel,
   ideasOf,
   plainText,
+  readRoadmapScope,
+  saveRoadmapScope,
+  scopeLabel,
+  scopeProduct,
+  scopedRoadmap,
   selectionKind,
   sourcesLine,
   type RoadmapTab,
@@ -38,6 +47,7 @@ import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Textarea } from "../ui/input";
 import { ListRow } from "../ui/list-row";
+import { Menu } from "../ui/menu";
 import { Page } from "../ui/page";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
@@ -65,7 +75,11 @@ import {
 import { MarkdownBody } from "./MarkdownBody";
 import { PinToSidebarButton } from "./PinToSidebarButton";
 import { IdeaDetail, InitiativeDetail } from "./roadmap/RoadmapDetail";
-import { IdeaDialog, InitiativeDialog } from "./roadmap/RoadmapDialogs";
+import {
+  IdeaDialog,
+  InitiativeDialog,
+  ProductDialog,
+} from "./roadmap/RoadmapDialogs";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -81,6 +95,7 @@ const styles = stylex.create({
     backgroundColor: color.page,
   },
   actions: { display: "flex", alignItems: "center", gap: space.s8 },
+  grow: { flex: 1 },
   state: { marginInline: "auto", marginTop: space.s48 },
   empty: { marginInline: "auto", maxWidth: roadmapGeometry.emptyWidth },
   emptyActions: {
@@ -232,6 +247,7 @@ const styles = stylex.create({
     fontSize: text.label,
     color: color.dim,
   },
+  product: { fontWeight: weight.strong, color: color.dim },
   doneMark: { display: "flex", flexShrink: 0, color: color.green },
   doneWhen: {
     flexShrink: 0,
@@ -330,6 +346,14 @@ export function Roadmap({
   const [ideaFilter, setIdeaFilter] = useState<IdeaStatus>("new");
   const [creating, setCreating] = useState<RoadmapHorizon | null>(null);
   const [newIdea, setNewIdea] = useState(false);
+  const [scope, setScopeState] = useState<ProductScope>(readRoadmapScope);
+  const [productDialog, setProductDialog] = useState<
+    RoadmapProduct | "new" | null
+  >(null);
+  const setScope = (next: ProductScope) => {
+    setScopeState(next);
+    saveRoadmapScope(next);
+  };
 
   const load = () =>
     fetchRoadmap()
@@ -360,7 +384,22 @@ export function Roadmap({
     navigate(route, { replace: nextTab === tab && !!selected && !!id });
   };
 
-  const findIdeas = () => onAsk({ prompt: ROADMAP_SCOUT_PROMPT });
+  // A product picked here that has since been deleted reads as All.
+  const active: ProductScope =
+    roadmap &&
+    scope !== "all" &&
+    scope !== "company" &&
+    !roadmap.products.some((p) => p.id === scope)
+      ? "all"
+      : scope;
+  const view = roadmap ? scopedRoadmap(roadmap, active) : null;
+  const product = roadmap ? scopeProduct(roadmap, active) : undefined;
+  // Under All, each card says which product it is for.
+  const productOf =
+    roadmap && active === "all" && roadmap.products.length
+      ? (id?: string) => productName(roadmap, id)
+      : undefined;
+  const findIdeas = () => onAsk({ prompt: roadmapScoutPrompt(product) });
   const kind = selectionKind(selected);
   const initiative =
     kind === "initiative"
@@ -368,28 +407,41 @@ export function Roadmap({
       : undefined;
   const idea =
     kind === "idea" ? roadmap?.ideas.find((i) => i.id === selected) : undefined;
+  // An open initiative or idea narrows the header: its actions go short.
+  const compact = phone || !!initiative || !!idea;
 
   return (
     <div {...stylex.props(styles.page)}>
       <Page
         title="Roadmap"
         controls={
-          <Segmented
-            label="Roadmap view"
-            size="sm"
-            value={tab}
-            onValueChange={(value) =>
-              open(value === "ideas" ? "ideas" : "plan")
-            }
-          >
-            <SegmentedOption value="plan">Plan</SegmentedOption>
-            <SegmentedOption value="ideas">
-              Ideas
-              {roadmap
-                ? ` ${roadmap.ideas.filter((i) => i.status === "new").length || ""}`
-                : ""}
-            </SegmentedOption>
-          </Segmented>
+          <div {...stylex.props(styles.actions)}>
+            {roadmap && (
+              <ProductMenu
+                roadmap={roadmap}
+                scope={active}
+                onScope={setScope}
+                onNew={() => setProductDialog("new")}
+                onEdit={setProductDialog}
+              />
+            )}
+            <Segmented
+              label="Roadmap view"
+              size="sm"
+              value={tab}
+              onValueChange={(value) =>
+                open(value === "ideas" ? "ideas" : "plan")
+              }
+            >
+              <SegmentedOption value="plan">Plan</SegmentedOption>
+              <SegmentedOption value="ideas">
+                Ideas
+                {view
+                  ? ` ${view.ideas.filter((i) => i.status === "new").length || ""}`
+                  : ""}
+              </SegmentedOption>
+            </Segmented>
+          </div>
         }
         action={
           <div {...stylex.props(styles.actions)}>
@@ -399,10 +451,14 @@ export function Roadmap({
                 icon={<IconSparkle size={20} />}
                 onClick={findIdeas}
               >
-                {phone ? "Find" : "Find ideas"}
+                {compact ? "Find" : "Find ideas"}
               </Button>
             </Tooltip>
-            <PinToSidebarButton page="roadmap" name="Roadmap" />
+            <PinToSidebarButton
+              page="roadmap"
+              name="Roadmap"
+              compact={compact}
+            />
           </div>
         }
       >
@@ -410,20 +466,33 @@ export function Roadmap({
           <InlineAlert appearance="plain" xstyle={styles.state}>
             {error}
           </InlineAlert>
-        ) : !roadmap ? (
+        ) : !roadmap || !view ? (
           <ListSkeleton rows={6} />
         ) : tab === "plan" ? (
           <Plan
-            roadmap={roadmap}
+            roadmap={view}
+            direction={product ? product.direction : roadmap.direction}
+            directionLabel={
+              product
+                ? `${product.name} direction`
+                : roadmap.products.length
+                  ? "Company direction"
+                  : "Direction"
+            }
+            directionProduct={product}
+            productOf={productOf}
             selected={selected}
             onOpen={(id) => open("plan", id)}
             onCreate={setCreating}
-            onDraftDirection={() => onAsk({ prompt: ROADMAP_DIRECTION_PROMPT })}
+            onDraftDirection={() =>
+              onAsk({ prompt: roadmapDirectionPrompt(product) })
+            }
             onSaved={load}
           />
         ) : (
           <Ideas
-            roadmap={roadmap}
+            roadmap={view}
+            productOf={productOf}
             filter={ideaFilter}
             onFilter={setIdeaFilter}
             selected={selected}
@@ -456,6 +525,8 @@ export function Roadmap({
       <InitiativeDialog
         open={creating !== null}
         horizon={creating ?? "next"}
+        products={roadmap?.products ?? []}
+        defaultProduct={product?.id}
         onOpenChange={(next) => !next && setCreating(null)}
         onSaved={(saved) => {
           void load();
@@ -465,17 +536,105 @@ export function Roadmap({
       <IdeaDialog
         open={newIdea}
         onOpenChange={setNewIdea}
+        products={roadmap?.products ?? []}
+        defaultProduct={product?.id}
         onSaved={(saved) => {
           void load();
           open("ideas", saved.id);
+        }}
+      />
+      <ProductDialog
+        open={productDialog !== null}
+        product={
+          productDialog === "new" ? undefined : (productDialog ?? undefined)
+        }
+        onOpenChange={(next) => !next && setProductDialog(null)}
+        onSaved={(saved) => {
+          void load();
+          setScope(saved.id);
+        }}
+        onDeleted={() => {
+          void load();
+          setScope("all");
         }}
       />
     </div>
   );
 }
 
+/** Which part of the roadmap the page shows: every product, the company
+ *  level, or one product, with a way to add or edit a product. */
+function ProductMenu({
+  roadmap,
+  scope,
+  onScope,
+  onNew,
+  onEdit,
+}: {
+  roadmap: RoadmapData;
+  scope: ProductScope;
+  onScope: (scope: ProductScope) => void;
+  onNew: () => void;
+  onEdit: (product: RoadmapProduct) => void;
+}) {
+  const label = scopeLabel(roadmap, scope);
+  const current = scopeProduct(roadmap, scope);
+  const choices: { value: ProductScope; label: string }[] = [
+    { value: "all", label: "All products" },
+    { value: "company", label: "Company" },
+    ...roadmap.products.map((p) => ({ value: p.id, label: p.name })),
+  ];
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            caret
+            aria-label={`Product, ${label}`}
+          >
+            {label}
+          </Button>
+        }
+      />
+      <Menu.Popup align="start">
+        <Menu.RadioGroup
+          value={scope}
+          onValueChange={(next) => {
+            const pick = choices.find((c) => c.value === next);
+            if (pick) onScope(pick.value);
+          }}
+        >
+          {choices.map((choice) => (
+            <Menu.RadioItem
+              key={choice.value}
+              value={choice.value}
+              closeOnClick
+            >
+              <span {...stylex.props(styles.grow)}>{choice.label}</span>
+              <Menu.Check on={scope === choice.value} />
+            </Menu.RadioItem>
+          ))}
+        </Menu.RadioGroup>
+        <Menu.Separator />
+        {current && (
+          <Menu.Item onClick={() => onEdit(current)}>
+            Edit {current.name}…
+          </Menu.Item>
+        )}
+        <Menu.Item onClick={onNew}>New product…</Menu.Item>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
 function Plan({
   roadmap,
+  direction,
+  directionLabel,
+  directionProduct,
+  productOf,
   selected,
   onOpen,
   onCreate,
@@ -483,6 +642,12 @@ function Plan({
   onSaved,
 }: {
   roadmap: RoadmapData;
+  direction: RoadmapDirection;
+  directionLabel: string;
+  /** Set when the direction shown is this product's. */
+  directionProduct?: RoadmapProduct;
+  /** Names an item's product, when the page shows every product. */
+  productOf?: (id?: string) => string;
   selected?: string;
   onOpen: (id: string) => void;
   onCreate: (horizon: RoadmapHorizon) => void;
@@ -493,9 +658,13 @@ function Plan({
   return (
     <>
       <Direction
-        text={roadmap.direction.text}
-        updatedBy={roadmap.direction.updatedBy}
-        updatedAt={roadmap.direction.updatedAt}
+        // A different direction starts out of edit mode.
+        key={directionProduct?.id ?? "company"}
+        label={directionLabel}
+        product={directionProduct}
+        text={direction.text}
+        updatedBy={direction.updatedBy}
+        updatedAt={direction.updatedAt}
         onDraft={onDraftDirection}
         onSaved={onSaved}
       />
@@ -505,6 +674,7 @@ function Plan({
             key={horizon}
             horizon={horizon}
             roadmap={roadmap}
+            productOf={productOf}
             selected={selected}
             onOpen={onOpen}
             onCreate={() => onCreate(horizon)}
@@ -548,12 +718,16 @@ function Plan({
 }
 
 function Direction({
+  label,
+  product,
   text: value,
   updatedBy,
   updatedAt,
   onDraft,
   onSaved,
 }: {
+  label: string;
+  product?: RoadmapProduct;
   text: string;
   updatedBy?: string;
   updatedAt?: string;
@@ -565,7 +739,7 @@ function Direction({
   const save = async () => {
     if (draft === null) return;
     setSaving(true);
-    await saveDirection(draft)
+    await saveDirection(draft, product?.id)
       .then(() => {
         setDraft(null);
         onSaved();
@@ -579,10 +753,10 @@ function Direction({
   };
 
   return (
-    <section aria-label="Direction" {...stylex.props(styles.direction)}>
+    <section aria-label={label} {...stylex.props(styles.direction)}>
       <div {...stylex.props(styles.directionHead)}>
         <span {...stylex.props(styles.label)}>
-          Direction
+          {label}
           {value && updatedBy && updatedAt && draft === null
             ? ` · ${updatedBy}, ${shortTime(updatedAt)}`
             : ""}
@@ -596,11 +770,15 @@ function Direction({
       {draft !== null ? (
         <>
           <Textarea
-            aria-label="Direction"
+            aria-label={label}
             autoFocus
             rows={6}
             value={draft}
-            placeholder="Where the company is going, who it serves, and what it will and won't focus on."
+            placeholder={
+              product
+                ? `Where ${product.name} is going, who it serves, and what it will and won't focus on.`
+                : "Where the company is going, who it serves, and what it will and won't focus on."
+            }
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void save();
@@ -631,8 +809,9 @@ function Direction({
       ) : (
         <>
           <p {...stylex.props(styles.directionEmpty)}>
-            Write where the company is going. Every session reads it, so agents
-            can weigh their work against it.
+            {product
+              ? `Write where ${product.name} is going. Sessions in its repositories read it beside the company direction.`
+              : "Write where the company is going. Every session reads it, so agents can weigh their work against it."}
           </p>
           <div {...stylex.props(styles.directionActions)}>
             <Button variant="primary" onClick={() => setDraft("")}>
@@ -655,12 +834,14 @@ function Direction({
 function Column({
   horizon,
   roadmap,
+  productOf,
   selected,
   onOpen,
   onCreate,
 }: {
   horizon: RoadmapHorizon;
   roadmap: RoadmapData;
+  productOf?: (id?: string) => string;
   selected?: string;
   onOpen: (id: string) => void;
   onCreate: () => void;
@@ -689,6 +870,7 @@ function Column({
               <InitiativeCard
                 initiative={item}
                 ideas={ideasOf(roadmap, item.id).length}
+                product={productOf?.(item.product)}
                 selected={item.id === selected}
                 onOpen={() => onOpen(item.id)}
               />
@@ -705,11 +887,14 @@ function Column({
 function InitiativeCard({
   initiative,
   ideas,
+  product,
   selected,
   onOpen,
 }: {
   initiative: Initiative;
   ideas: number;
+  /** The product's name, under All. */
+  product?: string;
   selected: boolean;
   onOpen: () => void;
 }) {
@@ -724,11 +909,13 @@ function InitiativeCard({
     >
       <span {...stylex.props(styles.cardTitle)}>{initiative.title}</span>
       {gist && <span {...stylex.props(styles.gist)}>{gist}</span>}
-      {(!!initiative.health ||
+      {(!!product ||
+        !!initiative.health ||
         !!initiative.target ||
         ideas > 0 ||
         sessions > 0) && (
         <span {...stylex.props(styles.meta)}>
+          {product && <span {...stylex.props(styles.product)}>{product}</span>}
           {initiative.health && (
             <Badge tone={HEALTH_TONE[initiative.health]} dot>
               {HEALTH_LABELS[initiative.health]}
@@ -749,6 +936,7 @@ function InitiativeCard({
 
 function Ideas({
   roadmap,
+  productOf,
   filter,
   onFilter,
   selected,
@@ -757,6 +945,8 @@ function Ideas({
   onFind,
 }: {
   roadmap: RoadmapData;
+  /** Names an idea's product, when the page shows every product. */
+  productOf?: (id?: string) => string;
   filter: IdeaStatus;
   onFilter: (status: IdeaStatus) => void;
   selected?: string;
@@ -847,6 +1037,7 @@ function Ideas({
                   )}
                   <span {...stylex.props(styles.meta)}>
                     {[
+                      productOf?.(idea.product),
                       sourcesLine(idea),
                       plannedIn ? `In ${plannedIn}` : null,
                       shortTime(when),

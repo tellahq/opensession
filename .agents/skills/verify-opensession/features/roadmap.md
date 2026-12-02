@@ -1,10 +1,11 @@
 # Roadmap
 
-Library → Roadmap holds where the company is going. A direction heads the plan, initiatives sit on Now, Next and Later (and Done), and ideas collect customer, team, agent and data evidence. Interactive sessions read the direction and the Now and Next initiatives as fenced `roadmap` context, and the `opensession-roadmap` tools read and write the same store.
+Library → Roadmap holds where the company is going. A direction heads the plan, initiatives sit on Now, Next and Later (and Done), and ideas collect customer, team, agent and data evidence. Products (each a name, its repositories and its own direction) split the plan below the company level; initiatives and ideas belong to one product or to the company. Interactive sessions read the company direction and Now and Next initiatives, plus those of each product whose repositories they work in, as fenced `roadmap` context, and the `opensession-roadmap` tools read and write the same store.
 
 ## Sub-features
 
 - `roadmap-direction` writes, edits, or drafts the direction with an agent.
+- `roadmap-products` switches the page between All products (the default, remembered per browser), Company and one product, and adds, edits or deletes a product with its repositories.
 - `roadmap-plan` shows initiatives by horizon with health, target, idea and link counts.
 - `roadmap-initiative` opens one initiative beside the plan: horizon, health, updates, planned ideas, linked work, Start session, delete.
 - `roadmap-ideas` lists ideas by status, most asked first, and opens one with its evidence, plan-into, dismiss, and Start session.
@@ -28,6 +29,7 @@ Preconditions:
 - **Create an initiative.** Run `verify-opensession browser "$RUN_ID" click --role button --name "New initiative in Next"`, fill `Title`, then click `Create initiative`. The dialog closes and the new initiative opens beside the plan.
 - **Confirm stored state.** Run `verify-opensession api "$RUN_ID" /api/roadmap | jq '.initiatives[] | {title, horizon}'`.
 - **Start a session.** In an open initiative or idea, click `Start session`. The new-session palette opens with the initiative or idea and its evidence in the prompt.
+- **Add a product.** Open the `Product, All products` menu, choose `New product…`, fill `Name`, tick a repository, then click `Add product`. The page switches to that product, with its own direction card. Seed one instead with `curl -s -X POST "$APP_URL/api/roadmap/products" -H 'content-type: application/json' -d '{"name":"Acme","repos":["<repo-id>"]}'`.
 - **Check phone layout.** Open `/roadmap` and `/roadmap/<ini-id>` at 390x844. The columns stack, and the detail covers the list with the top bar's Back.
 
 ## Gotchas
