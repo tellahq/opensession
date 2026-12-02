@@ -73,8 +73,10 @@ import {
   animateEmptyTabClose,
   animateEmptyTabOpen,
   prepareEmptyTabOpen,
-  settleNewTabControl,
+  settleTabSlide,
+  TAB_SLIDE_LAYOUT,
 } from "./session-tabs/empty-tab-morph";
+import { duration } from "../ui/motion";
 import { useTabReorder } from "./session-tabs/useTabReorder";
 import { SessionDraftIndicator } from "./session-tabs/SessionDraftIndicator";
 import { shouldShowTabStrip } from "../lib/split-tabs";
@@ -120,6 +122,7 @@ function ReorderTabItem({
   nextActive,
   draggable,
   dragging,
+  sliding,
   attached,
   tabColor,
   onPointerDown,
@@ -132,6 +135,8 @@ function ReorderTabItem({
   nextActive: boolean;
   draggable: boolean;
   dragging: boolean;
+  /** A tab is opening or closing, and this one slides with it. */
+  sliding: boolean;
   attached?: boolean;
   /** The tab's swatch, which an attached tab's flares take their fill from. */
   tabColor?: string | null;
@@ -154,6 +159,7 @@ function ReorderTabItem({
       onDragStart={() => onDragStart(tabKey)}
       onDragEnd={() => onDragEnd(tabKey)}
       whileDrag={{ scale: 1.02, zIndex: 3 }}
+      transition={sliding ? TAB_SLIDE_LAYOUT : undefined}
       onClickCapture={onClickCapture}
       className={cn(
         attached ? TAB_ITEM_ATTACHED : TAB_ITEM,
@@ -276,8 +282,20 @@ export function SessionTabs({
   const isPhone = useIsPhone();
   const ctrlIconSize = isPhone ? 24 : 20;
   // After every commit, before paint: a tab that just opened or closed has
-  // moved the +, which slides from where it was (empty-tab-morph).
-  useLayoutEffect(() => settleNewTabControl());
+  // moved the tabs after it and the +, which slide from where they were
+  // (empty-tab-morph).
+  useLayoutEffect(() => settleTabSlide());
+  // Meanwhile the tabs skip their own layout animation, which would move
+  // them again on another curve. Only for the slide: a drag still uses it.
+  const [tabsSliding, setTabsSliding] = useState(false);
+  useEffect(() => {
+    if (!tabsSliding) return;
+    const timer = setTimeout(
+      () => setTabsSliding(false),
+      duration.large * 1000,
+    );
+    return () => clearTimeout(timer);
+  }, [tabsSliding]);
 
   // A lone unsplit tab has nowhere to move. Split bars remain draggable so their
   // final tab can cross into the other column.
@@ -445,7 +463,10 @@ export function SessionTabs({
     button: HTMLButtonElement,
     session: UnifiedSession,
   ) {
-    if (!reducedMotion && !isPhone) animateEmptyTabClose(button);
+    if (!reducedMotion && !isPhone) {
+      setTabsSliding(true);
+      animateEmptyTabClose(button);
+    }
     onClose(session);
   }
 
@@ -480,7 +501,10 @@ export function SessionTabs({
               const rect = animate
                 ? event.currentTarget.getBoundingClientRect()
                 : null;
-              if (animate) prepareEmptyTabOpen(event.currentTarget);
+              if (animate) {
+                setTabsSliding(true);
+                prepareEmptyTabOpen(event.currentTarget);
+              }
               onNewSession(
                 "share",
                 rect
@@ -626,6 +650,7 @@ export function SessionTabs({
                   nextActive={nextActive}
                   draggable={tabDragEnabled && editKey !== key}
                   dragging={dropSlot?.key === key}
+                  sliding={tabsSliding}
                   attached={attached}
                   onPointerDown={handleItemPointerDown}
                   onDragStart={handleItemDragStart}
@@ -761,6 +786,7 @@ export function SessionTabs({
                 nextActive={nextActive}
                 draggable={tabDragEnabled && editKey !== key}
                 dragging={dropSlot?.key === key}
+                sliding={tabsSliding}
                 attached={attached}
                 tabColor={hex}
                 onPointerDown={handleItemPointerDown}
