@@ -15,7 +15,7 @@
 	   inset in the other.
 
 	     L0  --bg                                   the page
-	     L1  --bg-raised / --sidebar-bg / --topbar-bg   chrome behind the content
+	     L1  --bg-raised / --sidebar-bg                chrome behind the content
 	     L2  --bg-panel                             cards, bubbles, tool rows
 	     L3  --control-surface                      controls/popups on top
 
@@ -46,9 +46,6 @@
 	   content, with no change of surface to help it. */
   --split-edge-shadow:
     -1px 0 2px rgba(0, 0, 0, 0.4), -6px 0 22px rgba(0, 0, 0, 0.55);
-  /* Level with the sidebar in both themes: a top bar that sits between the
-	   page and the sidebar reads as a third surface across one row of chrome. */
-  --topbar-bg: var(--sidebar-bg);
   /* Clean control chips (header Share, PR chip), the composer, popups: the top
 	   of the ramp, so they read as lifted off whatever they sit on, with a
 	   whisper of shadow. Codex-style. */
@@ -281,7 +278,6 @@
 	   it cannot follow is the vibrancy sidebar — see the material block for
 	   what was measured there and why it still takes this. */
   --row-chip: color-mix(in srgb, #ffffff 11%, var(--sidebar-bg));
-  --row-chip-hover: color-mix(in srgb, #ffffff 7%, var(--row-chip));
   --border: #333333;
   --border-strong: #464646;
   /* The seams of the app chrome: the hairline under a top bar, the sidebar
@@ -393,15 +389,8 @@
   --diff-del: var(--red);
   --diff-del-soft: var(--red-soft);
   --purple: #a371f7;
-  /* Tool-family hues (transcript timeline icons + detail accents) */
-  --tool-run: #3fb950;
-  --tool-file: #58a6ff;
-  --tool-edit: #e3b341;
-  --tool-find: #f0883e;
+  /* The cyan ANSI output reads (blocks/ansi.css). */
   --tool-web: #39c5cf;
-  --tool-agent: #f778ba;
-  --tool-mcp: #a371f7;
-  --tool-skill: #2dd4bf;
   /* The well a tool call's input and output sit in. It is a code colour
 	   scheme (GitHub's), not a step of the chrome ramp, which is why it is its
 	   own group rather than another --bg-*: the surface has to read as sunk
@@ -533,14 +522,9 @@
 	   shell and the controls inside it move together whatever it is set to. */
   --rf: 0.771;
   --cs: round;
-  /* Lengths and faces other code reads by name (--font-*, --radius-*,
-	   --spacing-*, --container-*). */
+  /* Faces other code reads by name. */
   --font-sans: var(--sans);
   --font-mono: var(--mono);
-  --radius-tab: calc(14px * var(--rf));
-  --spacing-collapsed-nav: 148px;
-  --spacing-summary-card: 300px;
-  --container-page-wide: 920px;
   /* The same correction for a radius written as a PERCENTAGE of its box,
 	   which --rf cannot scale because the percentage is already relative: the
 	   32% avatar tile, and nothing else. Percentages are authored at the value
@@ -610,7 +594,7 @@
 /* In the Mac app the panel sits inside the window's own corner (a ~30px
    squircle on macOS 26) with a 4px gap, and the tab's corner is too tight
    beside it. There it takes the window's corner less the gap, the xl step,
-   so the two curves run parallel. The tab keeps its own (--radius-tab). */
+   so the two curves run parallel. */
 html.desktop-shell {
   --pane-r: calc(18px * var(--rf));
 }
@@ -636,7 +620,7 @@ html[data-theme="light"] {
 	   edge, so the fill only has to be a shade cooler than the page, not a tier
 	   below it. Codex sets its sidebar two units off white, which was the first
 	   answer here and came out too faint to hold the column at all; this is the
-	   step in between. --topbar-bg follows it, and --bg-raised keeps the full
+	   step in between. --bg-raised keeps the full
 	   step for the cards and panels that need a fill of their own. */
   --sidebar-bg: #fafafa;
   --sidebar-material: rgba(250, 250, 250, 0.72);
@@ -786,7 +770,6 @@ html[data-theme="light"] {
     var(--sidebar-bg)
   );
   --row-chip: color-mix(in srgb, #000000 9.5%, var(--sidebar-bg));
-  --row-chip-hover: color-mix(in srgb, #000000 5.5%, var(--row-chip));
   --border: #e2e2e2;
   --border-strong: #d0d0d0;
   /* See the note on the dark token. A touch more ink for the same reason the
@@ -825,14 +808,7 @@ html[data-theme="light"] {
   --red: #de3334;
   --red-soft: rgba(222, 51, 52, 0.1);
   --purple: #8250df;
-  --tool-run: #1a7f37;
-  --tool-file: #0969da;
-  --tool-edit: #9a6700;
-  --tool-find: #bc4c00;
   --tool-web: #1b7c83;
-  --tool-agent: #bf3989;
-  --tool-mcp: #8250df;
-  --tool-skill: #0f766e;
   --code-well: var(--code-well-light);
   --code-well-line: #d8dee4;
   --code-well-ink: #57606a;

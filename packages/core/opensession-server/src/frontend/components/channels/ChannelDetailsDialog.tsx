@@ -43,6 +43,9 @@ import { ChannelMessageRow } from "./ChannelMessageRow";
 import { UserAvatar } from "../UserAvatar";
 import { ConversationGlyph } from "./ConversationList";
 import { PersonPopover } from "./PersonCard";
+import { usePeopleStatus } from "../../hooks/usePeopleStatus";
+import { MAX_STATUS_IDS } from "../../../shared/slack-person";
+import { Dot } from "../../ui/status";
 
 export type DetailsTab = "about" | "pins" | "members" | "files";
 
@@ -84,9 +87,13 @@ export function ChannelDetailsDialog({
   const [reloadKey, setReloadKey] = useState(0);
   const open = tab !== null;
   const dm = scope !== undefined;
-  // A direct or group message has no About or Members: it opens on its pins.
+  // A direct or group message has no About, and only a group has Members:
+  // they open on their pins.
+  const hasMembers = !dm || conversation.kind === "group";
   const shown: DetailsTab | null =
-    dm && (tab === "about" || tab === "members") ? "pins" : tab;
+    dm && (tab === "about" || (tab === "members" && !hasMembers))
+      ? "pins"
+      : tab;
   const [pins, setPins] = useState<ChannelPins | null>(null);
   const [pinsError, setPinsError] = useState<string | null>(null);
   useEffect(() => {
@@ -103,7 +110,7 @@ export function ChannelDetailsDialog({
     };
   }, [channelId, open, reloadKey]);
   useEffect(() => {
-    if (!open || dm) return;
+    if (!open || !hasMembers) return;
     let alive = true;
     setError(null);
     void fetchChannelDetails(channelId)
@@ -115,7 +122,7 @@ export function ChannelDetailsDialog({
     return () => {
       alive = false;
     };
-  }, [channelId, open, dm, reloadKey]);
+  }, [channelId, open, hasMembers, reloadKey]);
 
   async function save(field: "topic" | "purpose", value: string) {
     const ok = await setChannelText(channelId, { field, value })
@@ -172,7 +179,7 @@ export function ChannelDetailsDialog({
         <UnderlineTabs.Tab value="pins" count={pins?.pins.length || undefined}>
           Pinned
         </UnderlineTabs.Tab>
-        {!dm && (
+        {hasMembers && (
           <UnderlineTabs.Tab value="members" count={details?.memberCount}>
             Members
           </UnderlineTabs.Tab>
@@ -339,6 +346,10 @@ function TextBlock({
 function MemberList({ details }: { details: ChannelDetails }) {
   const [filter, setFilter] = useState("");
   const shown = filterMembers(details.members, filter);
+  // Presence and status for the first screenful, as Slack's list shows.
+  const statuses = usePeopleStatus(
+    details.members.slice(0, MAX_STATUS_IDS).map((member) => member.id),
+  );
   return (
     <div {...stylex.props(styles.members)}>
       <Input
@@ -349,24 +360,57 @@ function MemberList({ details }: { details: ChannelDetails }) {
         onChange={(event) => setFilter(event.target.value)}
       />
       <div {...stylex.props(styles.memberList)}>
-        {shown.map((member) => (
-          <PersonPopover
-            key={member.id}
-            userId={member.id}
-            name={member.name}
-            avatarUrl={member.image}
-            trigger={<ListRow align="center" />}
-          >
-            <UserAvatar
+        {shown.map((member) => {
+          const status = statuses.get(member.id);
+          return (
+            <PersonPopover
+              key={member.id}
+              userId={member.id}
               name={member.name}
-              image={member.image}
-              size={32}
-              xstyle={styles.shrink0}
-              style={{ borderRadius: radius.md }}
-            />
-            <span {...stylex.props(styles.memberName)}>{member.name}</span>
-          </PersonPopover>
-        ))}
+              avatarUrl={member.image}
+              trigger={<ListRow align="center" />}
+            >
+              <span {...stylex.props(styles.memberAvatar)}>
+                <UserAvatar
+                  name={member.name}
+                  image={member.image}
+                  size={32}
+                  style={{ borderRadius: radius.md }}
+                />
+                {status?.presence && (
+                  <Dot
+                    size="sm"
+                    tone={status.presence === "active" ? "green" : "faint"}
+                    hollow={status.presence !== "active"}
+                    title={status.presence === "active" ? "Active" : "Away"}
+                    xstyle={[
+                      styles.memberPresence,
+                      status.presence !== "active" && styles.memberAway,
+                    ]}
+                  />
+                )}
+              </span>
+              <span {...stylex.props(styles.memberName)}>{member.name}</span>
+              {status?.statusEmoji && (
+                <span
+                  title={status.statusText}
+                  aria-label={status.statusText || "Status"}
+                  {...stylex.props(styles.shrink0)}
+                >
+                  {status.statusEmoji.startsWith("http") ? (
+                    <img
+                      src={status.statusEmoji}
+                      alt=""
+                      {...stylex.props(styles.memberStatusImage)}
+                    />
+                  ) : (
+                    status.statusEmoji
+                  )}
+                </span>
+              )}
+            </PersonPopover>
+          );
+        })}
         {!shown.length && (
           <p {...stylex.props(styles.noMatch)}>No one by that name</p>
         )}
@@ -527,6 +571,21 @@ const styles = stylex.create({
     overflowY: "auto",
   },
   shrink0: { flexShrink: 0 },
+  memberAvatar: { position: "relative", display: "flex", flexShrink: 0 },
+  /** Whether they are around, cut out of the dialog's panel. */
+  memberPresence: {
+    position: "absolute",
+    right: channelScale.presenceBleed,
+    bottom: channelScale.presenceBleed,
+    boxShadow: {
+      default: channelScale.presenceRingRaised,
+      [media.phone]: channelScale.presenceRingPage,
+    },
+  },
+  memberAway: {
+    backgroundColor: { default: color.raised, [media.phone]: color.page },
+  },
+  memberStatusImage: { width: space.s16, height: space.s16 },
   memberName: {
     minWidth: 0,
     overflow: "hidden",

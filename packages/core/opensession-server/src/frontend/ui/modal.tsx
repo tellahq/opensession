@@ -225,7 +225,15 @@ const styles = stylex.create({
   },
   backdropSheet: {
     backgroundColor: { default: color.scrim, [media.phone]: color.scrimSheet },
-    backdropFilter: { default: blur.scrim, [media.phone]: "none" },
+    backdropFilter: {
+      default: blur.scrim,
+      [media.phone]: "none",
+      // A palette over the desktop shell's see-through chrome (below).
+      [media.desktop]: {
+        default: blur.scrim,
+        ":is(html.material-backdrop *):is(.palette-backdrop)": "none",
+      },
+    },
     transitionDuration: {
       default: motion.standard,
       [media.phone]: motion.long,
@@ -245,7 +253,17 @@ const styles = stylex.create({
   backdropPalette: {
     zIndex: layer.paletteScrim,
     backgroundColor: color.scrimLight,
-    backdropFilter: blur.paletteScrim,
+    // Over the desktop shell's see-through chrome a backdrop-filter paints
+    // the blurred page over the page rather than in its place, so the
+    // sidebar's titles stayed sharp under it. The page itself is blurred
+    // there instead (base-platform.css).
+    backdropFilter: {
+      default: blur.paletteScrim,
+      [media.desktop]: {
+        default: blur.paletteScrim,
+        ":is(html.material-backdrop *)": "none",
+      },
+    },
     transitionDuration: motion.micro,
   },
   backdropModal: {
@@ -518,9 +536,9 @@ function Content({
 			    chords keep working while it is open (lib/blocking-overlay). */}
       {!floating && (
         <BaseDialog.Backdrop
-          // `palette-backdrop` is a runtime marker. The Mac shell styles it
-          // (base-platform.css: the page is blurred instead of the scrim's
-          // backdrop), and the window-level chords (archive, pin, tab
+          // `palette-backdrop` is a runtime marker. The Mac shell blurs the
+          // page while one is open (base-platform.css), and the window-level
+          // chords (archive, pin, tab
           // switching, open pull request) decline a keystroke while one is
           // open, via `blockingOverlayOpen()` in lib/blocking-overlay. That
           // helper qualifies every marker with `:not([hidden])`, which is

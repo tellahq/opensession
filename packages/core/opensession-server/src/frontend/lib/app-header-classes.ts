@@ -274,9 +274,9 @@ export const MOBILE_TOP_BAR_CONTROL = sx(
 /** The glyph inside one: ui/top-bar hands it to the control's icon. */
 export const MOBILE_TOP_BAR_GLYPH = sx(styles.controlGlyph);
 
-/** Back adds only its PWA hook (base-platform.css) and the chevron's size
- *  and optical left nudge. */
-export const MOBILE_BACK = cn("pwa-header-back", MOBILE_TOP_BAR_CONTROL);
+/** Back is the plain control; its chevron (below) takes the size and the
+ *  optical left nudge. */
+export const MOBILE_BACK = MOBILE_TOP_BAR_CONTROL;
 export const MOBILE_BACK_GLYPH = sx(styles.backGlyph);
 
 /**

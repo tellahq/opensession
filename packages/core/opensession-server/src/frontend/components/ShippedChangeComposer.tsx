@@ -523,12 +523,8 @@ export function ShippedChangeComposer({
           </Tooltip>
         )}
       </div>
-      {/* `pwa-composer-edge` keeps this card aligned with the shared composer. */}
       <div
-        className={`pwa-composer-edge ${
-          stylex.props(composerBoxStyles.box, composerBoxStyles.expanded)
-            .className ?? ""
-        }`}
+        {...stylex.props(composerBoxStyles.box, composerBoxStyles.expanded)}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();

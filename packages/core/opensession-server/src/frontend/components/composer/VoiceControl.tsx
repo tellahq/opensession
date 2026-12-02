@@ -3,11 +3,24 @@ import { sessionVoice } from "../../lib/session-voice-runtime";
 import { motion } from "motion/react";
 import { composerMorph } from "../../ui/motion";
 import * as stylex from "@stylexjs/stylex";
-import { space } from "../../ui/tokens.stylex";
+import { media, space } from "../../ui/tokens.stylex";
 import { VoiceInput, type VoiceInputControl } from "../VoiceInput";
 
 const styles = stylex.create({
-  wrap: { display: "inline-flex", flexShrink: 0, alignItems: "center" },
+  // The installed phone app leaves dictation to the browser view, where its
+  // recording APIs are reliable; the composer there still shows model
+  // selection once it expands.
+  wrap: {
+    display: {
+      default: "inline-flex",
+      [media.standalonePhone]: {
+        default: "inline-flex",
+        ":is(.app *)": "none",
+      },
+    },
+    flexShrink: 0,
+    alignItems: "center",
+  },
   /** In the resting pill the mic follows the field. */
   minimized: { order: 3 },
   /** Phone dictation: the live pill fills the toolbar row. */
@@ -49,15 +62,13 @@ export function VoiceControl({
       layout="position"
       transition={composerMorph}
       layoutDependency={minimized}
-      // The class below is a hook: the installed phone app hides
-      // dictation from base-platform.css.
-      className={`pwa-composer-dictation ${
+      className={
         stylex.props(
           styles.wrap,
           minimized && styles.minimized,
           wide && styles.wide,
-        ).className ?? ""
-      }`}
+        ).className
+      }
     >
       {/* The mic is one of the resting pill's circles, so it takes the
           round variant with the "+". Recording swaps it for a compact live

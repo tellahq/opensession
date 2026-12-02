@@ -12,6 +12,14 @@ import { color, motion, space, text, weight } from "../../ui/tokens.stylex";
 import { threadStyles } from "./thread-classes";
 import { useThreadActivity } from "./useThreadActivity";
 
+/** The live breath the run-status flap, the plan checklist and the workers
+ *  flap share. */
+const agentsPulse = stylex.keyframes({
+  "0%": { opacity: 1 },
+  "50%": { opacity: 0.35 },
+  "100%": { opacity: 1 },
+});
+
 const styles = stylex.create({
   flap: { width: "100%", gap: 0 },
   more: {
@@ -32,10 +40,9 @@ const styles = stylex.create({
     fontSize: text.label,
     fontWeight: weight.medium,
   },
-  /** Breathes on the run-status flap's rhythm (`composer-agents-pulse`,
-   *  base-keyframes.css). */
+  /** Breathes on the run-status flap's rhythm. */
   dot: {
-    animationName: "composer-agents-pulse",
+    animationName: agentsPulse,
     animationDuration: motion.pulse,
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",

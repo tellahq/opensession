@@ -2,6 +2,7 @@ import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { createPortal } from "react-dom";
 import { ModalBackButton } from "./modal";
+import { linkRowMarker } from "./markers.stylex";
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
 import { markTileClass } from "../lib/mark-tile";
@@ -593,7 +594,7 @@ export function SettingLinkRow({
     <button
       type={type}
       {...props}
-      {...sx([styles.linkRow, focusStyles.ringInset], className)}
+      {...sx([linkRowMarker, styles.linkRow, focusStyles.ringInset], className)}
     >
       {leading}
       <span {...stylex.props(styles.rowText)}>
@@ -893,22 +894,42 @@ const styles = stylex.create({
     paddingInline: space.s20,
     paddingBlock: space.s16,
     borderWidth: 0,
-    backgroundColor: {
-      default: color.transparent,
-      ":hover": { default: null, [media.hover]: color.rowHover },
-    },
+    // No fill on hover, as macOS System Settings draws it: the chevron and
+    // the value beside it darken instead (linkRowMarker).
+    backgroundColor: color.transparent,
     color: color.fg,
     textAlign: "left",
     cursor: "pointer",
-    transitionProperty: "background-color",
+  },
+  linkChevron: {
+    flexShrink: 0,
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":hover", linkRowMarker)]: {
+        default: null,
+        [media.hover]: color.fg,
+      },
+    },
+    transitionProperty: "color",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
-  linkChevron: { flexShrink: 0, color: color.faint },
+  // The value a row shows (an email, a time zone) is dim at rest and full
+  // ink on hover; a trailing chip that sets its own colour keeps it.
   linkTrailing: {
     display: { default: "flex", [media.phone]: "none" },
     flexShrink: 0,
     alignItems: "center",
+    color: {
+      default: color.dim,
+      [stylex.when.ancestor(":hover", linkRowMarker)]: {
+        default: null,
+        [media.hover]: color.fg,
+      },
+    },
+    transitionProperty: "color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
   },
   linkTrailingPhone: {
     display: { default: "none", [media.phone]: "flex" },

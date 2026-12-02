@@ -48,3 +48,6 @@ export const messageMarker = stylex.defineMarker();
 /** An agent answer: the action row right after it (its TurnFooter) shows
  *  with the answer's hover, through `when.ancestor(":hover + *", …)`. */
 export const answerMarker = stylex.defineMarker();
+/** A settings link row: its chevron and trailing value darken with the
+ *  row's hover, in place of a fill (ui/settings SettingLinkRow). */
+export const linkRowMarker = stylex.defineMarker();

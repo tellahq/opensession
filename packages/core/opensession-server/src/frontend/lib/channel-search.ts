@@ -182,13 +182,17 @@ export function joinSearchQuery(text: string, filters: readonly string[]) {
   return [...tokens(text), ...filters].join(" ");
 }
 
+/** A conversation the In filter names: a channel by its name, or a group
+ *  message by its people. */
+export type SearchPlaceName = { channel: string } | { people: string };
+
 /** A past search as the Recent list reads it: its words, then the person
  *  and conversation filters by name ("launch in #design from Ada", "plan
- *  with Ada"). An id with
- *  no name yet reads as "someone" or "a channel". */
+ *  with Ada", "plan with Ada, Grace" for a group message). An id with no
+ *  name yet reads as "someone" or "a channel". */
 export function searchLabel(
   query: string,
-  channelName: (id: string) => string | undefined,
+  channelName: (id: string) => SearchPlaceName | undefined,
   personName: (id: string) => string | undefined,
 ): string {
   const parts = splitSearchQuery(query);
@@ -207,7 +211,13 @@ export function searchLabel(
     const channel = IN_CHANNEL.exec(filter)?.[1];
     if (channel) {
       const name = channelName(channel.toUpperCase());
-      words.push(name ? `in #${name}` : "in a channel");
+      words.push(
+        name === undefined
+          ? "in a channel"
+          : "channel" in name
+            ? `in #${name.channel}`
+            : `with ${name.people}`,
+      );
     }
   }
   return words.join(" ");

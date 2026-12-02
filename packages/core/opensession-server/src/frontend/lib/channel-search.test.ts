@@ -105,7 +105,10 @@ test("a past search reads with names, not ids", () => {
   const label = (q: string) =>
     searchLabel(
       q,
-      (id) => channels.get(id),
+      (id) => {
+        const channel = channels.get(id);
+        return channel === undefined ? undefined : { channel };
+      },
       (id) => people.get(id),
     );
   expect(label("launch from:<@U1> in:<#C2>")).toBe(
@@ -138,4 +141,14 @@ test("the In filter keeps to a direct message by the other person", () => {
       (id) => (id === "U123" ? "Ada" : undefined),
     ),
   ).toBe("plan with Ada");
+});
+
+test("a past search in a group message reads with its people", () => {
+  expect(
+    searchLabel(
+      "plan in:<#G1>",
+      (id) => (id === "G1" ? { people: "Ada, Grace" } : undefined),
+      () => undefined,
+    ),
+  ).toBe("plan with Ada, Grace");
 });

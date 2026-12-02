@@ -27,7 +27,7 @@ import {
 
 /**
  * The session tab strip's vocabulary, in StyleX. This used to be the
- * `session-tab*` family in legacy.css, and then utility strings.
+ * `session-tab*` family in the old global stylesheet, and then utility strings.
  *
  * Two things shape everything here.
  *
@@ -73,6 +73,28 @@ const hover = <T>(rest: T, value: T) => ({
 const LONE_STRIP =
   ":not(:has(.session-tab-view)):not(:has(.session-tab-reorder ~ .session-tab-reorder))";
 const SELECTED_CHILD = ":has(> [aria-selected=true])";
+
+/** The strip's edge fades, driven by its own scroll timeline. The two widths
+ *  are registered with @property (base-theme.css) so they interpolate. */
+// StyleX compiles a custom property in keyframes; its types only list the
+// standard ones.
+const fadeStart = stylex.keyframes({
+  // @ts-expect-error -- a registered custom property, see above
+  from: { "--tabs-fade-start": "0px" },
+  // @ts-expect-error -- a registered custom property, see above
+  to: { "--tabs-fade-start": "24px" },
+});
+const fadeEnd = stylex.keyframes({
+  // @ts-expect-error -- a registered custom property, see above
+  from: { "--tabs-fade-end": "24px" },
+  // @ts-expect-error -- a registered custom property, see above
+  to: { "--tabs-fade-end": "0px" },
+});
+/** A drop slot fades in where the dragged tab would land. */
+const dropSlotIn = stylex.keyframes({
+  from: { opacity: 0 },
+  to: { opacity: 1 },
+});
 
 export const tabStyles = stylex.create({
   /* ── The strip ──────────────────────────────────────────────────────── */
@@ -156,8 +178,7 @@ export const tabStyles = stylex.create({
     pointerEvents: phone("auto"),
     animationName: {
       default: null,
-      "@supports (animation-timeline: scroll())":
-        "session-tabs-fade-start, session-tabs-fade-end",
+      "@supports (animation-timeline: scroll())": `${fadeStart}, ${fadeEnd}`,
     },
     animationDuration: {
       default: null,
@@ -411,7 +432,7 @@ export const tabStyles = stylex.create({
     insetBlock: space.s8,
     zIndex: 5,
     animationName: {
-      default: "tab-drop-slot-in",
+      default: dropSlotIn,
       [media.reducedMotion]: "none",
     },
     animationDuration: motion.micro,

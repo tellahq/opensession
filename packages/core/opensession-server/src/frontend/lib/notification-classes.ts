@@ -11,6 +11,13 @@ import {
   stroke,
 } from "../ui/tokens.stylex";
 import { notice } from "./viewer.stylex";
+import { updateToastScale } from "./sidebar.stylex";
+
+/** A persistent card slides up into place, as the update control does. */
+const cardIn = stylex.keyframes({
+  from: { opacity: 0, transform: updateToastScale.from },
+  to: { opacity: 1, transform: updateToastScale.to },
+});
 
 /**
  * Screen-level notification lanes, as StyleX class strings: ui/toast.tsx,
@@ -81,9 +88,8 @@ const styles = stylex.create({
     paddingBlock: space.s6,
     paddingRight: space.s6,
     paddingLeft: space.s12,
-    // `update-toast-in`, base-keyframes.css.
     animationName: {
-      default: notice.cardInName,
+      default: cardIn,
       [media.reducedMotion]: "none",
     },
     animationDuration: motion.long,

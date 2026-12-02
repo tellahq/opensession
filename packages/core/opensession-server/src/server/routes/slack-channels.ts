@@ -470,6 +470,22 @@ function demoPins(channelId: string) {
 
 /** A demo channel's details panel. */
 function demoDetails(channelId: string): ChannelDetails | undefined {
+  // The group message: you, Alan and Grace.
+  if (channelId === "GDEMO0001")
+    return {
+      topic: "",
+      purpose: "",
+      members: sortMembers(
+        [
+          { id: "UDEMOYOU", name: "You" },
+          { id: "UDEMOALAN", name: "Alan Turing" },
+          { id: "UDEMOGRACE", name: "Grace Hopper" },
+        ],
+        "UDEMOYOU",
+      ),
+      memberCount: 3,
+      truncated: false,
+    };
   const channel = demoBrowse().find((c) => c.id === channelId);
   if (!channel) return undefined;
   const members: ChannelMember[] = [

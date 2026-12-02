@@ -167,7 +167,7 @@ function ProfileDetails({
         title="Mentioned as"
         desc="Changes with the first word of your name."
         control={
-          <span {...stylex.props(styles.detailValue)}>
+          <span {...stylex.props(styles.detailValue, styles.detailValueDim)}>
             @{profile.shortName}
           </span>
         }
@@ -181,7 +181,7 @@ function ProfileDetails({
               : "You can change the workspace's settings."
           }
           control={
-            <span {...stylex.props(styles.detailValue)}>
+            <span {...stylex.props(styles.detailValue, styles.detailValueDim)}>
               {ROLE_LABEL[role]}
             </span>
           }
@@ -545,11 +545,13 @@ const styles = stylex.create({
   firstLabel: {
     marginTop: 0,
   },
+  // Colour comes from the link row (dim, full ink on hover); the plain
+  // rows beside them set their own.
   detailValue: {
     flexShrink: 0,
     fontSize: text.label,
-    color: color.dim,
   },
+  detailValueDim: { color: color.dim },
   profileCard: {
     alignItems: "center",
     paddingBlock: space.s32,
