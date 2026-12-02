@@ -288,8 +288,11 @@ and keep the newest wording when a later ruling replaces an older one.
 - A running row shimmers its words; it does not trail a spinner that reads
   as a separate control.
 - The spinner is the shared arc in the theme's ink, sized by placement,
-  over a faint full track so it always reads as one circle. A halo around
-  another glyph drops the track. (2026-12-02)
+  over a faint full track so it always reads as one circle. (2026-12-02)
+- A header glyph that starts something keeps its place while it starts:
+  `SpinnerHalo` turns a hairline arc around it, with no track, instead of
+  swapping it for a spinner (the preview globe, the Portal play button).
+  (2026-12-02)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 
