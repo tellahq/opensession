@@ -1138,10 +1138,14 @@ const styles = stylex.create({
   channelGlyph: { flexShrink: 0, color: color.faint },
   // The first row starts as far under the title as a session list's does,
   // and Jump to follows the rows at their own pitch.
+  // 2px between rows, as in the session list, so a hover pill never
+  // touches the open row's plate; Jump to follows at the same step.
   pages: {
     display: "flex",
     flexDirection: "column",
+    gap: space.s2,
     paddingTop: space.s4,
+    paddingBottom: space.s2,
   },
   /**
    * The rows wear the sidebar's tool-row look (`sidebarToolRow`, still
@@ -1254,8 +1258,8 @@ const styles = stylex.create({
   },
   groupChevronClosed: { rotate: "-90deg" },
   danger: { color: color.red },
-  // Slack's rows touch: no air between them, the pill is the row.
-  rows: { display: "flex", flexDirection: "column" },
+  // The session list's 2px between rows: pills stand apart.
+  rows: { display: "flex", flexDirection: "column", gap: space.s2 },
   /** Jump to: the field's text on the rows' rail. */
   /** Jump to: a tool row's box (rail, gap, pad, corner) holding a bare
    *  field, so its words sit on the labels' edge. */
