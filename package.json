@@ -73,7 +73,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^3.11.3",
-    "sharp": "0.35.4",
+    "sharp": "0.35.5",
     "shiki": "3.23.0",
     "swr": "^2.3.6",
     "typescript": "^5.7.0",
@@ -93,6 +93,14 @@
     "oxc-transform-react": "^0.147.0",
     "oxfmt": "^0.65.0",
     "oxlint": "^1.80.0"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.0",
+    "tar": "8.0.2",
+    "tinypool": "2.1.2",
+    "undici": "8.12.2",
+    "ws": "8.23.0",
+    "zod": "4.6.6"
   },
   "packageManager": "bun@1.4.3",
   "patchedDependencies": {
