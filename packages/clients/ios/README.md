@@ -283,7 +283,7 @@ passed`, the whole message and nothing else) draws as one compact row per
   the body column widths and scroll with the rows when the table overflows.
   On iOS, a Markdown table of three or more columns that would only fit as
   narrow wrapped columns scrolls sideways instead, its prose wrapping at a
-  readable width and the table running out to the screen edges.
+  readable width; on a phone the scroll area spans the screen edge to edge.
 
   ```
 - **Workspace details**: tapping the session title pushes a native overview

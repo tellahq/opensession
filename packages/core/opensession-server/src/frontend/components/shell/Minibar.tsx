@@ -67,6 +67,8 @@ import { UsageLimitsTile } from "./UsageLimits";
 
 /** Inside the desktop shell, whose traffic lights reach past the rail. */
 const SHELL = ":is(html.wco *)";
+/** A shell that cannot move its traffic lights keeps the 48px window row. */
+const SHELL_FIXED_ROW = ":is(html.wco:not(.titlebar-follows-row) *)";
 
 /** The status glyph slides up into place, as the update control does. */
 const statusIn = stylex.keyframes({
@@ -85,11 +87,11 @@ const styles = stylex.create({
   },
   /**
    * The rail. In the desktop shell the places start under the traffic
-   * lights (12px, centred on a 44px row, so they end at 28px): 40px puts the
-   * first glyph 20px under them, the same step as from one glyph to the
-   * next. A hairline divides it from the sidebar, stopping short of
-   * the window's bottom edge by the workspace panel's own 4px gap, so the
-   * two end on one line; in the shell it starts under the lights' row. With
+   * lights, and the first one is centred on the sidebar's place title: 40px
+   * under the 44px row a shell that moves its lights uses, 44px under the
+   * 48px row an older shell keeps (its title sits 4px lower). A hairline
+   * divides it from the sidebar, stopping short of the window's bottom edge
+   * by the workspace panel's own 4px gap, so the two end on one line; in the shell it starts under the lights' row. With
    * the sidebar closed there is nothing to divide: the panel sits right
    * beside the rail.
    */
@@ -101,7 +103,11 @@ const styles = stylex.create({
     flexDirection: "column",
     alignItems: "center",
     gap: space.s4,
-    paddingTop: { default: space.s8, [SHELL]: space.s40 },
+    paddingTop: {
+      default: space.s8,
+      [SHELL]: space.s40,
+      [SHELL_FIXED_ROW]: minibarScale.shellTopFixedRow,
+    },
     paddingBottom: space.s8,
     "::after": {
       content: '""',
