@@ -615,7 +615,7 @@ export async function completeMcpOauthFlow(
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body,
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
       })
     ).json()) as any;
     const tok = preset.extract(res);
@@ -657,7 +657,7 @@ export async function completeMcpOauthFlow(
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body,
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
     })
   ).json()) as {
     access_token?: string;
@@ -729,13 +729,23 @@ const REFRESH_BACKOFF_MS = 60_000;
 /** Relay response header naming the personal grant a request carried. */
 export const MCP_RELAY_GRANT_HEADER = "x-opensession-grant-user";
 
+/** Resends of a refresh that got no definite answer, right after it. AuthKit
+ *  answers a refresh token replayed within 30 s of its exchange with the same
+ *  rotated tokens, so a reply lost to a timeout or a proxy error is recovered
+ *  here; a resend after that window is refused with invalid_grant. */
+const IN_DOUBT_RESENDS = 2;
+const IN_DOUBT_RESEND_PAUSE_MS = 500;
+const REFRESH_TIMEOUT_MS = 8_000;
+
 /**
  * What a grant's lock file records between attempts. `inDoubt` is the hash
  * of a refresh token whose request went out without a definite answer
  * (timeout, dropped connection, crash): the provider may have rotated it and
- * lost the reply, and presenting it again would revoke the grant. It is
- * written before the request and cleared once one comes back, so a crash
- * mid-request leaves it set too.
+ * lost the reply. It is written before the request and cleared once one
+ * comes back, so a crash mid-request leaves it set too. Such a token is
+ * presented again only once the grant's access token has expired: a provider
+ * that revokes a grant whose spent token is replayed can then take nothing
+ * that still works, and one that rotated nothing answers normally.
  */
 interface RefreshRecord {
   failedAt?: number;
@@ -809,15 +819,14 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
       const ref = grantRef(auth, slot);
       if (!auth || !ref || !needsRefresh(ref.grant)) return;
       const spent = ref.grant.tokens.refreshToken!;
-      if (record.inDoubt === tokenHash(spent)) {
-        // Never replayed: reconnecting stores a new refresh token.
-        console.error(
-          `[mcp-oauth] refresh skipped for ${name}/${slotLabel(slot)}: an earlier attempt with this refresh token got no answer; reconnect to restore it`,
-        );
-        return;
-      }
+      const inDoubt = record.inDoubt === tokenHash(spent);
+      if (inDoubt && !isExpired(ref.grant)) return;
       if (record.failedAt && Date.now() - record.failedAt < REFRESH_BACKOFF_MS)
         return;
+      if (inDoubt)
+        console.error(
+          `[mcp-oauth] retrying refresh for ${name}/${slotLabel(slot)}: an earlier attempt with this refresh token got no answer and the access token has expired`,
+        );
       if (lock) {
         // Sync the directory before replacing the guard. The store read above
         // may be a rename a crashed process never synced: overwriting an
@@ -827,22 +836,22 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
         await syncStoreDir();
         await writeRefreshRecord(lock, { inDoubt: tokenHash(spent) });
       }
-      let outcome: RefreshOutcome;
-      try {
-        outcome = await requestRefresh(name, auth, ref);
-      } catch (e) {
-        const code = (e as { code?: unknown }).code;
-        outcome =
-          typeof code === "string" && NOT_SENT_ERRORS.has(code)
-            ? { kind: "rejected" }
-            : { kind: "unknown" };
-        console.error(
-          `[mcp-oauth] refresh request failed for ${name}/${slotLabel(slot)}:`,
-          e instanceof Error ? e.message : e,
-        );
+      let outcome = await attemptRefresh(name, slot, auth, ref);
+      for (
+        let resend = 0;
+        outcome.kind === "unknown" && resend < IN_DOUBT_RESENDS;
+        resend++
+      ) {
+        await Bun.sleep(IN_DOUBT_RESEND_PAUSE_MS);
+        outcome = await attemptRefresh(name, slot, auth, ref);
       }
       if (lock && outcome.kind === "rejected")
         await writeRefreshRecord(lock, { failedAt: Date.now() });
+      if (lock && outcome.kind === "unknown")
+        await writeRefreshRecord(lock, {
+          inDoubt: tokenHash(spent),
+          failedAt: Date.now(),
+        });
       if (outcome.kind !== "ok") return;
       const next = outcome.grant;
       const saved = await updateStore((fresh) => {
@@ -873,6 +882,26 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
     .finally(() => refreshing.delete(key));
   refreshing.set(key, run);
   return run;
+}
+
+async function attemptRefresh(
+  name: string,
+  slot: GrantSlot,
+  auth: ServerAuth,
+  ref: GrantRef,
+): Promise<RefreshOutcome> {
+  try {
+    return await requestRefresh(name, auth, ref);
+  } catch (e) {
+    const code = (e as { code?: unknown }).code;
+    console.error(
+      `[mcp-oauth] refresh request failed for ${name}/${slotLabel(slot)}:`,
+      e instanceof Error ? e.message : e,
+    );
+    return typeof code === "string" && NOT_SENT_ERRORS.has(code)
+      ? { kind: "rejected" }
+      : { kind: "unknown" };
+  }
 }
 
 /** RFC 6749 section 5.2 token endpoint error codes. */
@@ -908,7 +937,7 @@ async function requestRefresh(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
   });
   const res = (await response.json().catch(() => ({}))) as {
     access_token?: string;
@@ -1083,22 +1112,43 @@ export async function mcpRelayGrant(
   return undefined;
 }
 
-/** Connection status for the UI: who's connected on each grant. */
+/** How long a refreshable grant may sit expired before the UI asks for a
+ *  reconnect. The ticker renews tokens before they expire and retries a
+ *  failed refresh within minutes, so one expired this long has failed every
+ *  attempt since. */
+const RECONNECT_AFTER_MS = 5 * 60_000;
+
+function needsReconnect(grant: Grant): boolean {
+  const { expiresAt, refreshToken } = grant.tokens;
+  return (
+    !!expiresAt &&
+    expiresAt < Date.now() - (refreshToken ? RECONNECT_AFTER_MS : 0)
+  );
+}
+
+/** Connection status for the UI: who's connected on each grant, and which
+ *  of those grants no longer work until someone reconnects them. */
 export function mcpOauthStatus(name: string): {
-  shared?: { connectedBy?: string; updatedAt: string };
+  shared?: { connectedBy?: string; updatedAt: string; expired?: true };
   users: string[];
+  expiredUsers: string[];
 } {
   const auth = readStore()[name];
+  const users = Object.entries(auth?.users || {});
   return {
     ...(auth?.shared
       ? {
           shared: {
             connectedBy: auth.shared.connectedBy,
             updatedAt: auth.shared.updatedAt,
+            ...(needsReconnect(auth.shared) ? { expired: true as const } : {}),
           },
         }
       : {}),
-    users: Object.keys(auth?.users || {}),
+    users: users.map(([teamName]) => teamName),
+    expiredUsers: users
+      .filter(([, grant]) => needsReconnect(grant))
+      .map(([teamName]) => teamName),
   };
 }
 

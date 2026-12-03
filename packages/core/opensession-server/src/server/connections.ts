@@ -467,6 +467,17 @@ async function checkServer(name: string, cfg: any): Promise<McpConnection> {
       if (!cfg.headers?.Authorization) {
         try {
           const st = mcpOauthStatus(name);
+          if (st.shared?.expired) {
+            return {
+              name,
+              transport: "http",
+              target,
+              envKeys: Object.keys(cfg.env || {}),
+              status: "needs-auth",
+              detail:
+                "Workspace sign-in expired — Reconnect from this card's menu",
+            };
+          }
           if (!st.shared && st.users.length === 0) {
             if (supportsManualToken(name)) {
               return {

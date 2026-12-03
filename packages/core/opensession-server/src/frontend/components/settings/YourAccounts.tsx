@@ -127,6 +127,7 @@ export function YourAccounts() {
         <SettingCard>
           {oauthServers.map((s) => {
             const mine = s.users.some(isMe);
+            const expired = mine && !!s.expiredUsers?.some(isMe);
             const slack = s.name.toLowerCase() === "slack";
             return (
               <SettingRow key={s.name} xstyle={styles.serviceRow}>
@@ -134,16 +135,18 @@ export function YourAccounts() {
                 <SettingRowText>
                   <SettingRowTitle>{displayName(s.name)}</SettingRowTitle>
                   <SettingRowDescription>
-                    {slack
-                      ? "Channels and sessions act as you"
-                      : mine
-                        ? // Not "Connected as you": the chip beside it already
-                          // says connected, so the description says what that
-                          // buys instead of repeating the state.
-                          "Sessions use your account"
-                        : s.shared
-                          ? "Using the workspace account"
-                          : "Using the workspace key"}
+                    {expired
+                      ? "Sign-in expired. Sessions can't use it until you reconnect"
+                      : slack
+                        ? "Channels and sessions act as you"
+                        : mine
+                          ? // Not "Connected as you": the chip beside it already
+                            // says connected, so the description says what that
+                            // buys instead of repeating the state.
+                            "Sessions use your account"
+                          : s.shared
+                            ? "Using the workspace account"
+                            : "Using the workspace key"}
                   </SettingRowDescription>
                 </SettingRowText>
                 <SettingRowControl xstyle={styles.serviceControl}>
@@ -153,7 +156,13 @@ export function YourAccounts() {
                     // exactly where an unconnected row shows "Connect", in the
                     // same neutral style, so the two states read alike.
                     <>
-                      <StatusChip label="Connected" dot="var(--green)" />
+                      {expired ? (
+                        <Button size="sm" onClick={() => connect(s.name)}>
+                          Reconnect
+                        </Button>
+                      ) : (
+                        <StatusChip label="Connected" dot="var(--green)" />
+                      )}
                       <Menu.Root>
                         <Menu.Trigger
                           aria-label={`Manage ${displayName(s.name)}`}

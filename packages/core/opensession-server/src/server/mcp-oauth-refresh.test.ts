@@ -15,6 +15,7 @@ import {
   loadMcpOauthStore,
   mcpFreshGrantHeader,
   mcpGrantExists,
+  mcpOauthStatus,
   mcpRelayGrant,
   mcpSharedGrantHeader,
   refreshExpiringMcpGrants,
@@ -257,9 +258,51 @@ test("the relay grant names no person when it falls back to the shared grant", a
   });
 });
 
-test("a refresh with no definite answer is never replayed with the same token", async () => {
+/** Let a grant's next refresh go out at once, as after the backoff. */
+function endBackoff() {
+  const dir = dirname(storePath);
+  for (const f of readdirSync(dir))
+    if (f.startsWith(`${basename(storePath)}.`) && f.endsWith(".lock")) {
+      const path = join(dir, f);
+      const record = JSON.parse(readFileSync(path, "utf8") || "{}");
+      if (record.failedAt) record.failedAt = 0;
+      writeFileSync(path, JSON.stringify(record) + "\n");
+    }
+}
+
+test("a refresh whose reply is lost is resent at once and recovers", async () => {
   await seed(310_000);
-  // A success status with an unreadable body: the provider may have rotated.
+  // AuthKit: the exchange goes through but the reply is lost, and a replay
+  // inside the grace period returns the same rotated tokens.
+  endpoint.server.reload({
+    async fetch(req) {
+      const body = new URLSearchParams(await req.text());
+      endpoint.state.posts++;
+      if (body.get("refresh_token") !== "rt-0")
+        return Response.json({ error: "invalid_grant" }, { status: 400 });
+      if (endpoint.state.posts === 1)
+        return new Response("Bad gateway", { status: 502 });
+      return Response.json({
+        access_token: "at-1",
+        refresh_token: "rt-1",
+        expires_in: 300,
+      });
+    },
+  });
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBe("Bearer at-1");
+  } finally {
+    error.mockRestore();
+  }
+  expect(endpoint.state.posts).toBe(2);
+  expect(storedTokens().refreshToken).toBe("rt-1");
+  expect(grantRecords().map((r) => r.trim())).toEqual(["{}"]);
+});
+
+test("a refresh still in doubt waits for the access token to expire, then retries", async () => {
+  // Fifty seconds left: inside the refresh window, still usable.
+  await seed(250_000);
   endpoint.server.reload({
     async fetch() {
       endpoint.state.posts++;
@@ -268,31 +311,41 @@ test("a refresh with no definite answer is never replayed with the same token", 
   });
   const error = spyOn(console, "error").mockImplementation(() => {});
   try {
-    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
     await refreshExpiringMcpGrants();
-    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
-    expect(endpoint.state.posts).toBe(1);
-    expect(error.mock.calls.map((c) => c.join(" ")).join("\n")).toContain(
-      "reconnect to restore it",
-    );
+    expect(endpoint.state.posts).toBe(3);
+    // While the access token works, the doubtful refresh token is not resent.
+    endBackoff();
+    await refreshExpiringMcpGrants();
+    expect(endpoint.state.posts).toBe(3);
+    expect(mcpSharedGrantHeader("Acme")).toBe("Bearer at-0");
+    expect(mcpOauthStatus("Acme").shared?.expired).toBeUndefined();
   } finally {
     error.mockRestore();
   }
-  // Reconnecting stores a new refresh token, which refreshes normally.
+  // Once it has expired, the same refresh token is tried again.
   endpoint.server.stop(true);
   endpoint = rotatingTokenEndpoint();
-  const store = storeWith(endpoint.url, 310_000);
-  store.Acme.shared.tokens.refreshToken = "rt-0";
-  writeFileSync(storePath, JSON.stringify(store));
+  writeFileSync(storePath, JSON.stringify(storeWith(endpoint.url, 310_000)));
   await loadMcpOauthStore();
-  // Same refresh token as the doubtful attempt: still held back.
-  expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
-  expect(endpoint.state.posts).toBe(0);
-  endpoint.state.current = "rt-new";
-  store.Acme.shared.tokens.refreshToken = "rt-new";
-  writeFileSync(storePath, JSON.stringify(store));
-  await loadMcpOauthStore();
+  endBackoff();
   expect(await mcpFreshGrantHeader("Acme")).toBe("Bearer at-1");
+  expect(endpoint.state.posts).toBe(1);
+});
+
+test("a grant that stays expired is reported as needing a reconnect", async () => {
+  // Expired four minutes ago, then ten: only the second is past saving.
+  await seed(540_000);
+  endpoint.state.current = "rt-other";
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+    expect(mcpOauthStatus("Acme").shared?.expired).toBeUndefined();
+    writeFileSync(storePath, JSON.stringify(storeWith(endpoint.url, 900_000)));
+    await loadMcpOauthStore();
+    expect(mcpOauthStatus("Acme").shared?.expired).toBe(true);
+  } finally {
+    error.mockRestore();
+  }
 });
 
 test("a refresh that finds the grant reconnected keeps the spent token's guard", async () => {
@@ -313,12 +366,14 @@ test("a refresh that finds the grant reconnected keeps the spent token's guard",
   });
   expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
   expect(storedTokens().refreshToken).toBe("rt-new");
-  // Should the reconnect be lost, rt-0 is still never presented again.
-  writeFileSync(storePath, JSON.stringify(storeWith(endpoint.url, 310_000)));
+  // Should the reconnect be lost, rt-0 is not presented again while its
+  // access token still works.
+  writeFileSync(storePath, JSON.stringify(storeWith(endpoint.url, 250_000)));
   await loadMcpOauthStore();
   const error = spyOn(console, "error").mockImplementation(() => {});
   try {
-    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+    await refreshExpiringMcpGrants();
+    expect(mcpSharedGrantHeader("Acme")).toBe("Bearer at-0");
   } finally {
     error.mockRestore();
   }
@@ -365,13 +420,13 @@ test("a 5xx from the token endpoint is in doubt, not a rejection", async () => {
   const error = spyOn(console, "error").mockImplementation(() => {});
   try {
     expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
-    // Recorded as in doubt (never resent), not as a rejection that retries.
+    // Resent at once, then recorded as in doubt with a backoff.
+    expect(endpoint.state.posts).toBe(3);
     const records = grantRecords();
     expect(records).toHaveLength(1);
     expect(records[0]).toContain("inDoubt");
-    expect(records[0]).not.toContain("failedAt");
     await refreshExpiringMcpGrants();
-    expect(endpoint.state.posts).toBe(1);
+    expect(endpoint.state.posts).toBe(3);
   } finally {
     error.mockRestore();
   }
