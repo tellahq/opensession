@@ -204,7 +204,7 @@ property, like the side panel plate) keep working unchanged.
      a stream, `full` for a whole-screen phone palette. There is no width
      class. A count in a row's text that wants you (new mentions, a
      conversation's unread) is `<CountBadge inline label=…>`, including a
-     sidebar tool row's (`SidebarToolRowBody count`): one 18px circle for
+     sidebar tool row's (`SidebarToolRowBody count`): one 20px circle for
      one digit or two (only a capped `99+` widens), digits cap-centred; a
      plain tally (how
      many unread, how many drafts, Needs you) is a faint meta numeral

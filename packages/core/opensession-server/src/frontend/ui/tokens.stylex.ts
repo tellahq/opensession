@@ -569,9 +569,9 @@ export const geometry = stylex.defineConsts({
   countBadge: "16px",
   countBadgePhone: "18px",
   countBadgeOffset: "-2px",
-  /** A count in a row's text: one 18px circle at every width, wide enough
+  /** A count in a row's text: one 20px circle at every width, wide enough
    *  for two digits, so 3 and 12 wear the same badge. */
-  countBadgeInline: "18px",
+  countBadgeInline: "20px",
   /** SpinnerHalo: the 20px spinner grown to 22px, so its arc clears a 20px
    *  glyph's own outline. */
   spinnerHaloScale: "1.1",
