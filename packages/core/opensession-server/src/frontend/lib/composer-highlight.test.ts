@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  composerHighlightHtml,
+  composerHighlightHtml as composerHighlightHtmlStyled,
   SESSION_GLYPH_SLOT,
   SESSION_PILL_MARGIN,
   composerMentionRanges,
@@ -10,6 +10,13 @@ import {
   needsComposerHighlight,
   widenMentionSpaces,
 } from "./composer-highlight";
+import { stripStylexClasses } from "./strip-stylex-classes";
+
+// The assertions pin the `cmp-*` hooks; the tints' StyleX classes beside them
+// are lib/markdown-chip-classes.ts's business.
+const composerHighlightHtml = (
+  ...args: Parameters<typeof composerHighlightHtmlStyled>
+) => stripStylexClasses(composerHighlightHtmlStyled(...args));
 
 const TEAM = [
   { name: "Michiel", fullName: "Michiel Westerbeek" },

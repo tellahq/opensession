@@ -20,10 +20,6 @@ import { panelGapScale } from "./pane-gap.stylex";
 /** The side panel's edge is being dragged (useSidePanel sets the class on
  *  <body>, which React never renders). */
 const RESIZING = ":is(body.resizing-panel *)";
-/** Where the chrome is see-through (the desktop shell's window material) or
- *  a gradient (Glass), the gap is cut out of the panel (WORKSPACE_SHELL). */
-const SEE_THROUGH =
-  ":is(html:is(.material-backdrop, [data-material=glass]) [data-new-layout] *)";
 /** `value` under the pointer and for the whole drag, `rest` otherwise. */
 const lit = <T>(rest: T, value: T) => ({
   default: rest,
@@ -125,9 +121,10 @@ export const paneGapStyles = stylex.create({
    * split is dragged by its divider. The grab strip spills 4px over both
    * pages, so the middle of the gap is the middle of what takes the press,
    * and it runs the whole height of the workspace. From the row's bottom
-   * line down the gap lights in the accent under the pointer and stays lit
-   * for the whole drag, wherever the pointer goes. Where the gap is cut out
-   * of the panel (see-through chrome) its edges light instead.
+   * line down a line lights in the accent down the gap's middle under the
+   * pointer, and stays lit for the whole drag wherever the pointer goes.
+   * Where the gap is cut out of the panel (see-through chrome) the cut
+   * leaves that line standing (`--panel-hole-line`, WORKSPACE_SHELL).
    */
   panelGapHandle: {
     pointerEvents: "auto",
@@ -141,13 +138,13 @@ export const paneGapStyles = stylex.create({
       position: "absolute",
       top: paneScale.rowLine,
       bottom: 0,
-      insetInline: space.s4,
+      left: panelGapScale.handleLineCenter,
+      width: panelGapScale.handleLine,
       backgroundColor: lit(color.transparent, color.accent),
-      boxShadow: {
-        default: null,
-        [SEE_THROUGH]: lit(null, splitScale.edgesLit),
-      },
-      transitionProperty: "background-color, box-shadow",
+      // Lights at once and fades out. Where the gap is cut out, the cut
+      // opens for the line in the same frame, and a fade in showed the
+      // gap's own fill there first: a white flash before the accent.
+      transitionProperty: lit("background-color", "none"),
       transitionDuration: motion.micro,
       transitionTimingFunction: motion.ease,
     },

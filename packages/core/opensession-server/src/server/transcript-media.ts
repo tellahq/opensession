@@ -1,3 +1,4 @@
+import { mediaSizeParam, readImageSize, type MediaSize } from "./media-size";
 import { pathExists } from "./shared/path-exists";
 import type { TranscriptEntry } from "./types";
 
@@ -99,7 +100,15 @@ const COMPARE_MARKER = new RegExp(
 export function mediaUrlFor(path: string): string {
   return `/media?path=${encodeURIComponent(path)
     .replace(/\(/g, "%28")
-    .replace(/\)/g, "%29")}`;
+    .replace(/\)/g, "%29")}${mediaSizeSuffix(path)}`;
+}
+
+/** `&size=WxH` for a local still whose header the enclosing parse read
+ *  (resolveLocalMedia), so the page reserves its box before it downloads;
+ *  empty for anything else. */
+function mediaSizeSuffix(path: string): string {
+  const size = resolvedLocalMedia?.sizes.get(path);
+  return size ? `&size=${mediaSizeParam(size)}` : "";
 }
 
 function markerPaths(text: string, marker: RegExp): string[] {
@@ -312,7 +321,15 @@ const IMPLICIT_MEDIA_CAP = 6;
 // cannot happen inside them: their asynchronous callers first stat every
 // candidate path (resolveLocalMedia) and run the parse inside withLocalMedia.
 // Outside such a scope no local file counts as present.
-let resolvedLocalMedia: ReadonlySet<string> | undefined;
+let resolvedLocalMedia: ResolvedLocalMedia | undefined;
+
+/** The local media a transcript names that exists on disk, with the pixel
+ *  size of each still whose header could be read. */
+export type ResolvedLocalMedia = ReadonlySet<string> & {
+  readonly sizes: ReadonlyMap<string, MediaSize>;
+};
+
+const NO_SIZES: ReadonlyMap<string, MediaSize> = new Map();
 
 function localMediaExists(path: string): boolean {
   return resolvedLocalMedia?.has(path) ?? false;
@@ -320,11 +337,14 @@ function localMediaExists(path: string): boolean {
 
 /** Run a synchronous build with `existing` as the local files on disk. */
 export function withLocalMedia<T>(
-  existing: ReadonlySet<string>,
+  existing: ReadonlySet<string> | ResolvedLocalMedia,
   build: () => T,
 ): T {
   const previous = resolvedLocalMedia;
-  resolvedLocalMedia = existing;
+  resolvedLocalMedia =
+    "sizes" in existing
+      ? existing
+      : Object.assign(new Set(existing), { sizes: NO_SIZES });
   try {
     return build();
   } finally {
@@ -366,10 +386,17 @@ export function localMediaCandidates(text: string): string[] {
 
 const RESOLVE_BATCH = 32;
 
-/** The candidate paths in `texts` that exist, stat'ed asynchronously. */
+/** Stills whose header resolveLocalMedia reads; SVG has no fixed pixels. */
+const SIZED_IMAGE_EXT = /\.(?:png|jpe?g|gif|webp)$/i;
+/** Headers read per transcript; a log of thousands of screenshots keeps its
+ *  first ones sized and the rest render as before. */
+const SIZE_READ_CAP = 400;
+
+/** The candidate paths in `texts` that exist, stat'ed asynchronously, with
+ *  the size of each still among them. */
 export async function resolveLocalMedia(
   texts: Iterable<string>,
-): Promise<ReadonlySet<string>> {
+): Promise<ResolvedLocalMedia> {
   const candidates = new Set<string>();
   let scanned = 0;
   for (const text of texts) {
@@ -378,14 +405,20 @@ export async function resolveLocalMedia(
     if (++scanned % 1000 === 0) await Bun.sleep(0);
   }
   const existing = new Set<string>();
+  const sizes = new Map<string, MediaSize>();
   const paths = [...candidates];
+  let sizeReads = 0;
   for (let i = 0; i < paths.length; i += RESOLVE_BATCH)
     await Promise.all(
       paths.slice(i, i + RESOLVE_BATCH).map(async (path) => {
-        if (await pathExists(path)) existing.add(path);
+        if (!(await pathExists(path))) return;
+        existing.add(path);
+        if (!SIZED_IMAGE_EXT.test(path) || ++sizeReads > SIZE_READ_CAP) return;
+        const size = await readImageSize(path);
+        if (size) sizes.set(path, size);
       }),
     );
-  return existing;
+  return Object.assign(existing, { sizes });
 }
 
 /** resolveLocalMedia over `texts`, then `build` inside that scope. */
@@ -421,7 +454,7 @@ export function extractImplicitMedia(text: string): {
   for (const m of text.matchAll(LOCAL_MEDIA_RE)) {
     const p = m[1];
     if (!localMediaExists(p)) continue;
-    add(`/media?path=${encodeURIComponent(p)}`, p);
+    add(`/media?path=${encodeURIComponent(p)}${mediaSizeSuffix(p)}`, p);
   }
   // Reserved documentation/testing names serve nothing, wherever they turn up.
   for (const m of text.matchAll(REMOTE_MEDIA_RE))

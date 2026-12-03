@@ -2,20 +2,32 @@ import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useState } from "react";
 import {
   fetchInstanceIdentity,
+  removeAgentIcon,
   saveInstanceIdentity,
+  uploadAgentIcon,
   type InstanceIdentityDto,
 } from "../lib/api";
-import { AGENT_NAME, PRODUCT_NAME } from "../lib/brand";
+import { AGENT_NAME, DEFAULT_AGENT_ICON_URL, PRODUCT_NAME } from "../lib/brand";
+import { pngFromImageFile } from "../lib/icon-image";
+import { PictureEditor } from "./settings/PictureEditor";
 import { errorMessage } from "../lib/error-message";
 import { Field, Input } from "../ui/input";
 import {
   SettingRow,
+  SettingRowControl,
   SettingRowDescription,
   SettingRowText,
   SettingRowTitle,
 } from "../ui/settings";
 import { toast } from "../ui/toast";
-import { color, geometry, text, weight } from "../ui/tokens.stylex";
+import {
+  color,
+  geometry,
+  leading,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 
 // What this instance and its agent are called. These rows sit inside the
 // organization card, so Setup and Workspace > General both show one section.
@@ -57,9 +69,8 @@ function IdentityInput({
   };
   const input = (
     <Input
-      // data-setup-field: FirstMile's onboarding wrapper promotes these to
-      // its large full-width field (base-global.css); settings ignores it.
-      data-setup-field="identity"
+      // Onboarding's large full-width field, over the step's own 36px.
+      xstyle={wide ? styles.inputLarge : undefined}
       value={draft}
       disabled={saving}
       onChange={(e) => setDraft(e.target.value)}
@@ -123,6 +134,24 @@ export function IdentityRows({
     }
   };
 
+  const [pictureBusy, setPictureBusy] = useState(false);
+  const changePicture = async (
+    work: () => Promise<InstanceIdentityDto>,
+    message: string,
+  ) => {
+    if (pictureBusy) return;
+    setPictureBusy(true);
+    try {
+      setIdentity(await work());
+      toast(message, { variant: "success" });
+    } catch (error) {
+      toast(errorMessage(error, "Couldn’t save the agent picture"), {
+        variant: "error",
+      });
+    }
+    setPictureBusy(false);
+  };
+
   if (compact) {
     return (
       <Field label={<span {...stylex.props(styles.label)}>Agent name</span>}>
@@ -133,7 +162,7 @@ export function IdentityRows({
           onSave={(next) => save({ personaName: next })}
           wide
         />
-        <span data-onboarding-caption="" {...stylex.props(styles.caption)}>
+        <span {...stylex.props(styles.caption, styles.captionOnboarding)}>
           Shown in prompts, Slack messages, and the app.
         </span>
       </Field>
@@ -155,6 +184,31 @@ export function IdentityRows({
           placeholder="Assistant"
           onSave={(next) => save({ personaName: next })}
         />
+      </SettingRow>
+      <SettingRow className={rowClassName}>
+        <SettingRowText>
+          <SettingRowTitle>Agent picture</SettingRowTitle>
+          <SettingRowDescription>
+            Shown on the agent’s pull requests and reviews.
+          </SettingRowDescription>
+        </SettingRowText>
+        <SettingRowControl>
+          <PictureEditor
+            src={identity?.agentIconUrl || DEFAULT_AGENT_ICON_URL}
+            noun="agent picture"
+            removable={!!identity?.agentIconUrl}
+            busy={pictureBusy || !identity}
+            onPick={(file) =>
+              void changePicture(
+                async () => uploadAgentIcon(await pngFromImageFile(file)),
+                "Agent picture updated.",
+              )
+            }
+            onRemove={() =>
+              void changePicture(removeAgentIcon, "Agent picture removed.")
+            }
+          />
+        </SettingRowControl>
       </SettingRow>
       {showProductName && (
         <SettingRow className={rowClassName}>
@@ -180,10 +234,18 @@ const styles = stylex.create({
   /** The width every name field in a settings row takes (the organization
    *  name beside these is the same), so their edges line up down the card. */
   input: { width: geometry.popupMinWidth, maxWidth: "100%" },
+  inputLarge: {
+    height: space.s48,
+    minHeight: space.s48,
+    width: "100%",
+    paddingInline: space.s14,
+  },
   label: { color: color.fg },
   caption: {
     fontSize: text.label,
     fontWeight: weight.regular,
     color: color.dim,
   },
+  // Compact is first run's step, where the caption opens up.
+  captionOnboarding: { lineHeight: leading.body },
 });

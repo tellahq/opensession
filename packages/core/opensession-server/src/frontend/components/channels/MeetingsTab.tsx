@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { markdownStyles } from "../../lib/markdown-classes";
 import { useEffect, useState } from "react";
 import {
   actionItems,
@@ -13,7 +14,7 @@ import {
   fetchMeetingNote,
   fetchMeetingNotes,
 } from "../../lib/api/meeting-notes";
-import { dayLabel, peopleLine, shortWhen } from "../../lib/channel-messages";
+import { dayLabel, shortWhen } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { renderMarkdown } from "../../lib/markdown";
 import { meetingsGeometry } from "../../lib/meetings.stylex";
@@ -46,6 +47,7 @@ import {
   IconX,
 } from "../icons";
 import { MarkdownBody } from "../MarkdownBody";
+import { MeetingFaces } from "../MeetingFaces";
 import { UserAvatar } from "../UserAvatar";
 
 const styles = stylex.create({
@@ -63,7 +65,14 @@ const styles = stylex.create({
     width: "100%",
     maxWidth: geometry.pageNarrow,
   },
-  days: { display: "flex", flexDirection: "column", gap: space.s20 },
+  // The rows' hover padding hangs outside the column, so the tiles and day
+  // labels start on the page title's edge.
+  days: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s20,
+    marginInline: `calc(-1 * ${space.s8})`,
+  },
   dayLabel: {
     margin: 0,
     marginBottom: space.s4,
@@ -120,6 +129,7 @@ const styles = stylex.create({
     fontSize: text.meta,
     color: color.faint,
   },
+
   rowTime: {
     flexShrink: 0,
     fontSize: text.meta,
@@ -363,11 +373,12 @@ export function MeetingRows({
                   <span {...stylex.props(styles.rowText)}>
                     <span {...stylex.props(styles.rowTitle)}>{note.title}</span>
                     <span {...stylex.props(styles.rowSub)}>
-                      {[showPlace ? note.place : "", peopleLine(note.attendees)]
+                      {[showPlace ? note.place : "", duration(note)]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
                   </span>
+                  <MeetingFaces note={note} />
                   <span {...stylex.props(styles.rowTime)}>
                     {clock(note.startedAt)}
                   </span>
@@ -515,7 +526,11 @@ export function MeetingNotePanel({
           <div {...stylex.props(styles.people)}>
             {note.attendees.map((name) => (
               <span key={name} {...stylex.props(styles.person)}>
-                <UserAvatar name={name} size={20} />
+                <UserAvatar
+                  name={name}
+                  image={note.avatars?.[name]}
+                  size={20}
+                />
                 {name}
               </span>
             ))}
@@ -549,7 +564,7 @@ export function MeetingNotePanel({
           <MarkdownBody
             html={renderMarkdown(withoutActionItems(note.summary))}
             // `markdown` is the prose stylesheet's hook (styles/base.css).
-            className={cn("markdown", cls(styles.summary))}
+            className={cn("markdown", cls(markdownStyles.root, styles.summary))}
           />
           {items.length > 0 && (
             <section

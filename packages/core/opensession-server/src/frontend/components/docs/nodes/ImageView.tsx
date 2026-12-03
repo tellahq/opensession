@@ -1,3 +1,4 @@
+import { docsEditorStyles } from "../../../lib/docs-editor/editor-styles";
 import { numberAttr, stringAttr } from "../../../lib/docs-editor/attrs";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { useRef, useState } from "react";
@@ -18,6 +19,8 @@ import {
 const MIN_WIDTH = 80;
 
 const styles = stylex.create({
+  /** An image sits in the flow like a paragraph of the page. */
+  block: { marginTop: space.s4, marginBottom: space.s20 },
   /** The image's frame: centred, sized by its width attribute. */
   frame: { position: "relative", marginInline: "auto", maxWidth: "100%" },
   missing: {
@@ -112,14 +115,16 @@ export function ImageView({
   };
 
   return (
-    // `docs-image-block` and `docs-node-selected` are hooks for
-    // styles/blocks/docs-editor.css (block spacing, the selection ring).
-    <NodeViewWrapper className="docs-image-block" data-drag-handle="">
+    <NodeViewWrapper {...stylex.props(styles.block)} data-drag-handle="">
       <div
         ref={frame}
         {...sx(
-          [docsImageMarker, styles.frame],
-          selected ? "docs-node-selected" : undefined,
+          [
+            docsImageMarker,
+            styles.frame,
+            selected && docsEditorStyles.selected,
+          ],
+          undefined,
           width ? { width: `${width}px` } : undefined,
         )}
       >

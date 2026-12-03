@@ -10,6 +10,7 @@ import {
   JSON_TREE_MIN_LINES,
   type JsonContainer,
   jsonAtPath,
+  jsonTreeClass as c,
   jsonTreeUpgrader,
   jsonWorthFolding,
   parseJsonPath,
@@ -146,14 +147,12 @@ describe("renderJsonTreeHtml", () => {
       tree({ name: "x", n: 1.5, ok: true, none: null, "a key": 1 }),
     );
     expect(html).toContain(
-      '<span class="md-json-key">name</span><span class="md-json-punct">: </span><span class="md-json-string">&quot;x&quot;</span>',
+      `<span class="${c.key}">name</span><span class="${c.punct}">: </span><span class="${c.string}">&quot;x&quot;</span>`,
     );
-    expect(html).toContain('<span class="md-json-number">1.5</span>');
-    expect(html).toContain('<span class="md-json-keyword">true</span>');
-    expect(html).toContain('<span class="md-json-keyword">null</span>');
-    expect(html).toContain(
-      '<span class="md-json-key">&quot;a key&quot;</span>',
-    );
+    expect(html).toContain(`<span class="${c.constant}">1.5</span>`);
+    expect(html).toContain(`<span class="${c.constant}">true</span>`);
+    expect(html).toContain(`<span class="${c.constant}">null</span>`);
+    expect(html).toContain(`<span class="${c.key}">&quot;a key&quot;</span>`);
   });
 
   it("opens the root and its children and folds deeper containers", () => {
@@ -168,7 +167,7 @@ describe("renderJsonTreeHtml", () => {
     expect(html).toContain(
       'data-lazy data-path="[&quot;a&quot;,&quot;b&quot;]"',
     );
-    expect(html).not.toContain('<span class="md-json-key">c</span>');
+    expect(html).not.toContain(`<span class="${c.key}">c</span>`);
     expect(html).toContain('aria-expanded="false" aria-label="Expand"');
     expect(html).toContain('aria-expanded="true" aria-label="Collapse"');
   });
@@ -189,17 +188,17 @@ describe("renderJsonTreeHtml", () => {
     expect(containerSummary(tree({ a: 1 }))).toBe("1 key");
     expect(containerSummary(tree([1, 2, 3]))).toBe("3 items");
     const html = renderJsonTreeHtml(tree({ list: [1], empty: [], none: {} }));
-    expect(html).toContain('<span class="md-json-count">1 item</span>');
-    expect(html).toContain('<span class="md-json-punct">[]</span>');
-    expect(html).toContain('<span class="md-json-punct">{}</span>');
+    expect(html).toContain(`<span class="${c.count}">1 item</span>`);
+    expect(html).toContain(`<span class="${c.punct}">[]</span>`);
+    expect(html).toContain(`<span class="${c.punct}">{}</span>`);
     expect(html.match(/md-json-caret/g)?.length).toBe(2);
   });
 
   it("indexes array rows and closes with the matching bracket", () => {
     const html = renderJsonNodeHtml(tree([1]), null, [], 0);
-    expect(html).toContain('<span class="md-json-index">0</span>');
+    expect(html).toContain(`<span class="${c.index}">0</span>`);
     expect(html).toContain(
-      '<div class="md-json-end"><span class="md-json-punct">]</span></div>',
+      `<div class="${c.end}"><span class="${c.punct}">]</span></div>`,
     );
   });
 
@@ -226,7 +225,7 @@ describe("renderJsonTreeHtml", () => {
     const html = renderJsonHeadHtml(tree({ a: 1, b: 2 }));
     expect(html).toContain('data-view="tree" aria-pressed="true">Tree<');
     expect(html).toContain('data-view="raw" aria-pressed="false">Raw<');
-    expect(html).toContain('<span class="md-json-summary">2 keys</span>');
+    expect(html).toContain(`<span class="${c.summary}">2 keys</span>`);
   });
 });
 
@@ -237,19 +236,14 @@ describe("registration", () => {
   });
 });
 
-describe("json-tree.css", () => {
-  const css = Bun.file(
-    new URL("../styles/blocks/json-tree.css", import.meta.url),
-  ).text();
+describe("jsonInk", () => {
+  const css = Bun.file(new URL("./blocks.stylex.ts", import.meta.url)).text();
 
+  /** `json-key` in `dark` reads `keyDark: "#…"` from lib/blocks.stylex.ts. */
   function token(sheet: string, scope: string, name: string): string {
-    const block =
-      scope === "light"
-        ? /html\[data-theme="light"\] \{([^}]*)\}/.exec(sheet)?.[1]
-        : /:root \{([^}]*)\}/.exec(sheet)?.[1];
-    return (
-      new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(block ?? "")?.[1] ?? ""
-    );
+    const role = name.replace(/^json-/, "");
+    const key = `${role}${scope === "light" ? "Light" : "Dark"}`;
+    return new RegExp(`\\b${key}: "(#[0-9a-f]{6})"`).exec(sheet)?.[1] ?? "";
   }
 
   function shikiInk(theme: typeof githubDark, scope: string): string {

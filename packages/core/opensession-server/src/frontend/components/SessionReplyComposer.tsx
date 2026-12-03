@@ -38,11 +38,18 @@ export function SessionReplyComposer({
   catalog,
   placeholder = "Reply…",
   onReplied,
+  answer,
+  restAsPill = false,
 }: {
   target: UnifiedSession;
   catalog: ReplyComposerCatalog;
   placeholder?: string;
   onReplied?: () => void;
+  /** The session waits on a question: typed text answers it instead of
+   *  arriving as a new message. Attachments still go as a message. */
+  answer?: (text: string) => void;
+  /** One quiet line until focused (ComposerConfig.restAsPill). */
+  restAsPill?: boolean;
 }) {
   const { connected, models, defaultModel, accounts, send } = catalog;
   const currentUser = useCurrentUser();
@@ -94,6 +101,17 @@ export function SessionReplyComposer({
     )
       return false;
     if (!connected) return false;
+    if (
+      answer &&
+      text &&
+      images.length === 0 &&
+      files.length === 0 &&
+      pastedTexts.length === 0
+    ) {
+      answer(text);
+      onReplied?.();
+      return true;
+    }
     // Prefer the staged disk path (HTTP upload); fall back to inline dataUrl.
     const filePayload = files.map((f) =>
       f.path
@@ -155,6 +173,7 @@ export function SessionReplyComposer({
       config={{
         draftKey,
         placeholder: connected ? placeholder : "Not connected",
+        restAsPill,
         disabled: !connected,
         sendDisabled: (text) =>
           !text.trim() && images.length === 0 && files.length === 0,

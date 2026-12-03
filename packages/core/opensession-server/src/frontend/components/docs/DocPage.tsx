@@ -38,7 +38,6 @@ import { useConfirm } from "../../ui/confirm";
 import { Menu, MENU_ICON } from "../../ui/menu";
 import { ListRow } from "../../ui/list-row";
 import { EmptyState } from "../../ui/state";
-import { sx } from "../../ui/sx";
 import { toast } from "../../ui/toast";
 import {
   color,
@@ -547,9 +546,7 @@ export function DocPage({
             aria-label="Page title"
             spellCheck={false}
             data-placeholder="Untitled"
-            // `docs-title` is the hook for the empty title's placeholder
-            // (styles/blocks/docs-editor.css).
-            {...sx(styles.title, "docs-title")}
+            {...stylex.props(styles.title)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
@@ -733,6 +730,11 @@ const styles = stylex.create({
     fontWeight: weight.title,
     color: color.fg,
     outline: "none",
+    "::before": {
+      content: { default: null, ":is(:empty)": "attr(data-placeholder)" },
+      color: { default: null, ":is(:empty)": color.faint },
+      pointerEvents: { default: null, ":is(:empty)": "none" },
+    },
   },
   editor: {
     opacity: 1,

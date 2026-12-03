@@ -6,6 +6,7 @@
 
 import { beforeAll, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { stripStylexClasses } from "../lib/strip-stylex-classes";
 
 const store = new Map<string, string>();
 Object.assign(globalThis, {
@@ -65,7 +66,7 @@ test("options are native radios inside the question's fieldset", () => {
     />,
   );
 
-  expect(html).toContain("<strong>this change</strong>");
+  expect(stripStylexClasses(html)).toContain("<strong>this change</strong>");
   expect(html).toContain("<fieldset");
   expect(html).toContain('type="radio"');
   expect(html).toContain('value="Ship it"');

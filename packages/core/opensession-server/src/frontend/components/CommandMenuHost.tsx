@@ -193,6 +193,8 @@ export const CommandMenuHost = React.forwardRef<CommandMenuHandle, Props>(
       category: "Navigate",
       keywords: entry.keywords,
       icon: entry.label.startsWith("#") ? HASH_GLYPH : MESSAGE_GLYPH,
+      tone: "pink",
+      hint: "Slack",
       run: () => onOpenConversation(entry.id),
     }));
 

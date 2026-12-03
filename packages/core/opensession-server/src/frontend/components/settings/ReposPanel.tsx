@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useSetupStatus } from "../../hooks/useSetupStatus";
 import { errorMessage } from "../../lib/error-message";
 import {
   SettingCard,
   SettingCardSkeleton,
   SettingsGroupLabel,
+  SettingsAsPage,
   SettingsHeader,
   SettingsHint,
   SettingsPanel,
@@ -13,6 +14,7 @@ import { Select, SettingRow } from "./shared";
 import { InlineAlert } from "../../ui/state";
 import { ReposSection } from "../SetupRepos";
 import {
+  cachedRepos,
   configuredNewSessionRepo,
   fetchRepos,
   fetchWorktreeSettings,
@@ -139,8 +141,12 @@ export function SharedCheckoutSetting() {
  * (Settings → Preferences overrides this).
  */
 export function DefaultRepoRow() {
-  const [repos, setRepos] = useState<RepoInfo[]>([]);
-  const [value, setValue] = useState("");
+  // Start from the list and choice this browser saw last, so the menu shows
+  // its repository at its width from the first paint. An empty menu here
+  // widened when the list arrived, which on a phone moved it onto a line of
+  // its own under the row's words.
+  const [repos, setRepos] = useState<RepoInfo[]>(cachedRepos);
+  const [value, setValue] = useState(configuredNewSessionRepo);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     // fetchRepos carries the setting alongside the list, so one load fills
@@ -205,9 +211,12 @@ export function ReposPanel({
   onOpenRepo?: (id: string) => void;
 }) {
   const { status, failed, refetch, applyRepo } = useSetupStatus();
+  const asPage = useContext(SettingsAsPage);
   return (
     <SettingsPanel>
-      <SettingsHeader title="Repositories" />
+      {/* As a Library page the list heads itself, with the count and Add
+          repository in the header row. */}
+      {!(asPage && status) && <SettingsHeader title="Repositories" />}
       {!status ? (
         // A failure is an alert, not a quiet label under a spinner: it used
         // to render in the loading register, so the sentence saying the
@@ -234,6 +243,17 @@ export function ReposPanel({
             onChanged={refetch}
             onRepoUpdated={applyRepo}
             onOpenRepo={onOpenRepo}
+            head={
+              asPage
+                ? (count, add) => (
+                    <SettingsHeader
+                      title="Repositories"
+                      count={count}
+                      actions={add}
+                    />
+                  )
+                : undefined
+            }
           />
         </>
       )}
@@ -274,7 +294,7 @@ const styles = stylex.create({
       default: null,
       ":hover": {
         default: null,
-        [media.hover]: color.hover,
+        [media.hover]: color.rowHover,
       },
     },
   },

@@ -7,17 +7,23 @@ import {
 } from "../icons";
 
 /** The glyph of a callout kind: the same ones the chat's callouts draw. */
-export function CalloutGlyph({ kind }: { kind: string }) {
+export function CalloutGlyph({
+  kind,
+  className,
+}: {
+  kind: string;
+  className?: string;
+}) {
   switch (kind) {
     case "tip":
-      return <IconLightbulb size={16} dense />;
+      return <IconLightbulb size={16} dense className={className} />;
     case "important":
-      return <IconReport size={16} dense />;
+      return <IconReport size={16} dense className={className} />;
     case "warning":
-      return <IconWarningTriangle size={16} dense />;
+      return <IconWarningTriangle size={16} dense className={className} />;
     case "caution":
-      return <IconOctagonAlert size={16} dense />;
+      return <IconOctagonAlert size={16} dense className={className} />;
     default:
-      return <IconInfoCircle size={16} dense />;
+      return <IconInfoCircle size={16} dense className={className} />;
   }
 }

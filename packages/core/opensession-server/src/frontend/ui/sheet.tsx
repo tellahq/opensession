@@ -1,4 +1,7 @@
 import * as React from "react";
+import { ControlScaleReset } from "./control-scale-scope";
+import { IconStyle } from "./control-scale";
+import { sheetGlyph } from "./sheet-glyph";
 import { createPortal } from "react-dom";
 import * as stylex from "@stylexjs/stylex";
 import { sx, type Styles } from "./sx";
@@ -390,61 +393,63 @@ export function ResponsiveDialog({
   const parked = phase === "closed";
 
   return createPortal(
-    <div
-      {...stylex.props(styles.root, parked && styles.parked)}
-      role="dialog"
-      aria-modal={parked ? undefined : "true"}
-      aria-label={label}
-      aria-hidden={parked || undefined}
-    >
-      {!phonePage && (
+    <ControlScaleReset>
+      <div
+        {...stylex.props(styles.root, parked && styles.parked)}
+        role="dialog"
+        aria-modal={parked ? undefined : "true"}
+        aria-label={label}
+        aria-hidden={parked || undefined}
+      >
+        {!phonePage && (
+          <div
+            {...sx(
+              [
+                styles.backdrop,
+                animated && [
+                  styles.fade,
+                  phone ? styles.fadePhone : styles.fadeDesktop,
+                  !shown && styles.hidden,
+                ],
+              ],
+              backdropClassName,
+            )}
+            onClick={onClose}
+          />
+        )}
         <div
+          ref={panelRef}
+          tabIndex={-1}
+          // Radii are authored the way base.css authors every corner in the
+          // app, `calc(<px> * var(--rf))`, so they follow the squircle bump and
+          // its circular fallback with everything else.
           {...sx(
             [
-              styles.backdrop,
-              animated && [
-                styles.fade,
-                phone ? styles.fadePhone : styles.fadeDesktop,
-                !shown && styles.hidden,
-              ],
+              styles.panel,
+              phone ? (phonePage ? styles.page : styles.sheet) : styles.dialog,
+              phone ? sheetXstyle : modalXstyle,
+              animated &&
+                (phone
+                  ? [styles.slide, !shown && styles.slidOut]
+                  : [styles.pop, !shown && styles.poppedOut]),
             ],
-            backdropClassName,
+            phone ? sheetClassName : modalClassName,
           )}
-          onClick={onClose}
-        />
-      )}
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        // Radii are authored the way base.css authors every corner in the
-        // app, `calc(<px> * var(--rf))`, so they follow the squircle bump and
-        // its circular fallback with everything else.
-        {...sx(
-          [
-            styles.panel,
-            phone ? (phonePage ? styles.page : styles.sheet) : styles.dialog,
-            phone ? sheetXstyle : modalXstyle,
-            animated &&
-              (phone
-                ? [styles.slide, !shown && styles.slidOut]
-                : [styles.pop, !shown && styles.poppedOut]),
-          ],
-          phone ? sheetClassName : modalClassName,
-        )}
-      >
-        {phone && !phonePage && showPhoneGrabber && (
-          <div
-            {...stylex.props(styles.grabberRow)}
-            onTouchStart={onTouchStart}
-            onTouchMove={onTouchMove}
-            onTouchEnd={onTouchEnd}
-          >
-            <div {...stylex.props(styles.grabber)} />
-          </div>
-        )}
-        {children instanceof Function ? children(onClose) : children}
+        >
+          {phone && !phonePage && showPhoneGrabber && (
+            <div
+              {...stylex.props(styles.grabberRow)}
+              onTouchStart={onTouchStart}
+              onTouchMove={onTouchMove}
+              onTouchEnd={onTouchEnd}
+            >
+              <div {...stylex.props(styles.grabber)} />
+            </div>
+          )}
+          {children instanceof Function ? children(onClose) : children}
+        </div>
       </div>
-    </div>,
+    </ControlScaleReset>,
     document.body,
   );
 }
@@ -503,8 +508,8 @@ export function SheetSeparator({ className }: { className?: string }) {
  *
  * `tone` exists instead of a colour className because the row colours its icon
  * as well as its label, so each variant names both of its colours in one
- * place. The icon is the caller's child, which StyleX cannot reach, so
- * base-global.css colours it off `data-sheet-item`.
+ * place. The icon is the caller's child: the row hands its glyph style to the
+ * icons in it (`IconStyle`), and a hand-drawn `<svg>` spreads `sheetGlyph`.
  */
 export type SheetItemTone =
   | "default"
@@ -522,11 +527,14 @@ export function SheetItem({
   return (
     <button
       type="button"
-      data-sheet-item={tone}
       {...sx([styles.item, styles[tone]], className)}
       {...rest}
     >
-      {children}
+      <IconStyle
+        value={tone === "danger" ? sheetGlyph.danger : sheetGlyph.default}
+      >
+        {children}
+      </IconStyle>
     </button>
   );
 }

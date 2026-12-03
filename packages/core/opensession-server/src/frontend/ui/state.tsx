@@ -10,6 +10,7 @@ import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
 import { focusStyles } from "./focus-styles";
 import { emptyArtMarker } from "./markers.stylex";
+import { SettingsAsPage } from "./settings-as-page";
 import { PageLoader } from "./page-loader";
 import { Spinner } from "./spinner";
 import { sx, type LayoutStyles, type Styles } from "./sx";
@@ -74,6 +75,11 @@ const ink = (c: string, pct: number) =>
   `color-mix(in oklab, ${c} ${pct}%, transparent)`;
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
+
+// A ghost holds its place before it shows itself: `both` keeps it at 0%
+// opacity through the delay, so the shape reserves its height from the first
+// paint and only a wait long enough to notice ever shows it.
+const ghostIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 // A page's empty sheets arrive as one stack and fan apart, so the picture
 // lands as a small gesture rather than appearing whole.
@@ -367,12 +373,13 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
+  loadingLabelFit: { maxWidth: "100%" },
   dim: { color: color.dim },
 
   // The delay sits on the outside and the breath on the inside: both
   // animate opacity, so they cannot share an element.
   ghostFrame: {
-    animationName: "ghost-in",
+    animationName: ghostIn,
     animationDuration: motion.standard,
     animationTimingFunction: motion.ease,
     animationDelay: motion.ghostDelay,
@@ -703,6 +710,10 @@ export function EmptyState({
    *  by argument order. Never pass StyleX through `className`. */
   xstyle?: Styles;
 }) {
+  // A Library page's list has one empty state, the page's: an empty row in
+  // a Settings panel shown as a page takes it.
+  if (React.useContext(SettingsAsPage) && placement === "row")
+    placement = "page";
   if (placement === "page" || placement === "popup")
     return (
       <div
@@ -749,6 +760,7 @@ export function EmptyState({
 export function LoadingState({
   placement = "block",
   spinner = true,
+  fit = false,
   className,
   xstyle,
   style,
@@ -757,6 +769,9 @@ export function LoadingState({
 }: React.ComponentPropsWithoutRef<"div"> & {
   placement?: StatePlacement;
   spinner?: boolean;
+  /** The label keeps to the host's column, so a long one wraps instead of
+   *  widening it (a repository's name while it is being added). */
+  fit?: boolean;
   /** StyleX merged last in the primitive's own stylex.props call, so it wins
    *  by argument order. Never pass StyleX through `className`. */
   xstyle?: Styles;
@@ -779,7 +794,12 @@ export function LoadingState({
       {block && spinner && (
         <PageLoader className={stylex.props(styles.dim).className} />
       )}
-      <div {...sx(styles.loadingLabel, SELECTABLE)}>
+      <div
+        {...sx(
+          [styles.loadingLabel, fit && styles.loadingLabelFit],
+          SELECTABLE,
+        )}
+      >
         {!block && spinner && <Spinner />}
         {children}
       </div>
@@ -795,7 +815,7 @@ export function LoadingState({
  * The hold-back is the part worth stating. Most of what these stand in for
  * arrives fast enough that a placeholder would flash and go, which is more
  * distracting than the gap it filled, so only a wait long enough to notice
- * gets stood in for. It is spelled as a delayed CSS fade (`ghost-in`, base.css)
+ * gets stood in for. It is spelled as a delayed CSS fade (`ghostIn`)
  * rather than a mounted-later component, which is what keeps the shape in
  * layout from the first paint: the height is reserved while the ghost is still
  * invisible, so real rows replace it in place instead of dropping the page

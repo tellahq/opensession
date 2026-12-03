@@ -22,6 +22,7 @@ import {
   finalizeFenceUpgrades,
 } from "../lib/fence-upgraders";
 import type { MarkdownContext } from "../lib/markdown";
+import { MD } from "../lib/markdown-classes";
 import { observeSingleLine } from "../lib/single-line-bubble";
 import {
   claimVideoSlots,
@@ -302,9 +303,14 @@ export function MarkdownBody({
         tpl.innerHTML = out;
         const shikiPre = tpl.content.firstElementChild;
         if (shikiPre instanceof HTMLElement) {
-          shikiPre.classList.add("md-code");
+          // Shiki's pre and code wear the fence's own look (lib/markdown.ts
+          // gives marked's the same classes).
+          shikiPre.classList.add("md-code", ...MD.pre.split(" "));
+          shikiPre
+            .querySelector(":scope > code")
+            ?.classList.add(...MD.blockCode.split(" "));
           // Shiki writes its theme's editor background inline, which beats
-          // `.markdown pre`'s well: in light that's #ffffff, so a
+          // the fence's well: in light that's #ffffff, so a
           // highlighted fence read as a white card on the page while an
           // un-highlighted one read as sunk. (Dark hid it — #0d1117 against
           // #0c0c10.) The surface is the well's; keep only shiki's ink.

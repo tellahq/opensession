@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { composerBox as box } from "./composer.stylex";
-import { classString } from "../ui/sx";
 import {
   color,
   corner,
@@ -18,9 +17,9 @@ import {
  * (ui/composer-flap), the send disc (ui/send-disc) and the file chips
  * (ui/file-chip).
  *
- * `.composer` stays on the session composer's markup as a hook: the Glass
- * material repaints the box from base-material.css, and a phone gives it round
- * ends from base-platform.css.
+ * `.composer` stays on the session composer's markup as a hook: toasts, the
+ * huddle dock and the media viewer find the box by it. The boxes that carry
+ * it also wear `material` (below), last.
  */
 export const composerBoxStyles = stylex.create({
   /** The box. Its desktop edge is the soft ring tier tinted to the
@@ -64,8 +63,8 @@ export const composerBoxStyles = stylex.create({
    *
    *  Motion animates the radius between this and the expanded box; the value
    *  is here so a first paint (and any non-animated host) lands on the same
-   *  shape. A squircle capsule; at phone width base-platform.css rounds the
-   *  ends of the session composer's `.composer` like an iOS field. */
+   *  shape. A squircle capsule; at phone width `material` rounds the ends
+   *  of a `.composer` box like an iOS field. */
   minimized: {
     marginInline: space.s14,
     display: "flex",
@@ -99,10 +98,36 @@ export const composerBoxStyles = stylex.create({
     },
   },
   washOn: { "::before": { opacity: 1 } },
+  /**
+   * The `.composer` boxes' material, after their shape: Glass repaints the
+   * box, and a phone gives it round ends. The phone composer is a native-feeling capsule rather than the
+   * desktop squircle, as on iOS: a squircle at a pill's radius flattens the
+   * ends into a slab, and keeping one curve while the resting pill opens
+   * into the box means the morph never snaps between shapes. Restates the
+   * box's own values as defaults, since it replaces them.
+   */
+  material: {
+    ["cornerShape"]: {
+      default: corner.squircle,
+      [media.phone]: { default: corner.squircle, ":is(.app *)": "round" },
+    },
+    borderColor: {
+      default: color.composerLine,
+      [media.desktop]: color.transparent,
+      ":is(html[data-material=glass] *)": color.transparent,
+    },
+    backgroundColor: {
+      default: box.surface,
+      ":is(html[data-material=glass] *)": box.glassFill,
+    },
+    backgroundImage: {
+      default: null,
+      ":is(html[data-material=glass] *)": box.glassSheen,
+    },
+    boxShadow: {
+      default: box.shadow,
+      [media.desktop]: box.ringSoft,
+      ":is(html[data-material=glass] *)": box.glassShadow,
+    },
+  },
 });
-
-/** The box as class strings, for a host outside this area that still
- *  composes it with its own classes (the Plain reply panel). */
-export const composerBox = classString(composerBoxStyles.box);
-export const composerBoxExpanded = classString(composerBoxStyles.expanded);
-export const composerBoxMinimized = classString(composerBoxStyles.minimized);

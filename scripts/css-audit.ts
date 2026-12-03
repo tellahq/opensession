@@ -1,12 +1,15 @@
 #!/usr/bin/env bun
 /**
- * Reports (and optionally deletes) rules in styles/legacy.css that nothing can
- * reach any more — the garbage-collection half of the Tailwind migration.
+ * Reports (and optionally deletes) rules in one global stylesheet under
+ * frontend/styles/ that nothing can reach any more.
  *
- *   bun scripts/css-audit.ts            # report
- *   bun scripts/css-audit.ts --prune    # rewrite legacy.css without them
- *   bun scripts/css-audit.ts --list     # just the unreachable class names
- *   bun scripts/css-audit.ts --loose    # names that match only incidentally
+ *   bun scripts/css-audit.ts <sheet>            # report
+ *   bun scripts/css-audit.ts <sheet> --prune    # rewrite the sheet without them
+ *   bun scripts/css-audit.ts <sheet> --list     # just the unreachable class names
+ *   bun scripts/css-audit.ts <sheet> --loose    # names that match only incidentally
+ *
+ * <sheet> is a path such as
+ * packages/core/opensession-server/src/frontend/styles/base-global.css.
  *
  * A selector can never match if any class in it appears nowhere in the source,
  * so the rule is dead weight. The subtlety is deciding "appears nowhere":
@@ -38,10 +41,14 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..");
-const SHEET = join(
-  ROOT,
-  "packages/core/opensession-server/src/frontend/styles/legacy.css",
-);
+const sheetArg = process.argv.slice(2).find((a) => !a.startsWith("--"));
+if (!sheetArg) {
+  console.error(
+    "usage: bun scripts/css-audit.ts <sheet.css> [--prune|--list|--loose]",
+  );
+  process.exit(2);
+}
+const SHEET = join(process.cwd(), sheetArg);
 /** Scanned for identifiers — deliberately wide, so a class referenced from
  *  anywhere at all keeps its rule. Being wrong here deletes a live rule. */
 const SCAN_DIRS = [

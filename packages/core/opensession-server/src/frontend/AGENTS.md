@@ -138,9 +138,15 @@ The UI is StyleX primitives and feature styles on closed scales; read
   Geometry only one area measures goes in that area's `lib/<area>.stylex.ts`.
   There are no utility classes: `utility-class` in `bun scripts/ui-audit.ts`
   counts any that come back, at a budget of 0.
-- `styles/legacy.css` is empty and stays that way. A class name left on the
-  markup is a hook for something else (base.css, a `closest()` call, a test)
-  — say which, in a comment, or drop the name.
+- Global CSS (`styles/`) is only for what StyleX cannot express: the token
+  definitions in `base-theme.css`, resets on bare elements, and DOM the app
+  cannot put a class on (third-party widgets). Markup built as an HTML string
+  still takes StyleX classes (`stylex.props(...).className`), and a condition
+  on `<html>` or `<body>` state is a StyleX key such as
+  `":is(html.wco *)"`. `global-css-line` in `bun scripts/ui-audit.ts`
+  holds the sheet's size and only comes down. A class name left on the markup is a hook for something
+  else (a `closest()` call, a test) — say which, in a comment, or drop the
+  name.
 - Use the semantic colour tokens (`color.panel`, `color.fg`, `color.dim`,
   `color.line` in `ui/tokens.stylex.ts`). Never add raw colour values to
   product UI.
@@ -202,13 +208,9 @@ The UI is StyleX primitives and feature styles on closed scales; read
 - Match the surrounding surface before adding visual emphasis. Accent colors,
   raised surfaces, shadows, and animation should communicate meaning, not make
   a new feature louder than its neighbors.
-- Add rules to `styles/base.css` only when they are truly global or
-  theme-level — tokens, resets, platform chrome, and the keyframes and
-  `@property` registrations that have no element to hang a style on, and the
-  few rules a primitive lays over its caller's children, keyed on a data
-  attribute with `:where()`. Never add to `styles/legacy.css`: it is empty on
-  purpose. Component styling belongs with the component, in StyleX or a
-  primitive in `ui/`.
+- Add a rule to `styles/` only when StyleX cannot express it (see Styling).
+  Component styling, platform chrome, keyframes and string-built markup
+  belong with the component, in StyleX or a primitive in `ui/`.
 
 ## Interaction and accessibility
 

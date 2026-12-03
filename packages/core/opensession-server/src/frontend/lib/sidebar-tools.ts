@@ -28,6 +28,7 @@ export const SIDEBAR_TOOL_IDS = [
   "chartmogul",
   "meetings",
   "roadmap",
+  "mcpanalytics",
 ] as const;
 
 export type SidebarToolId = (typeof SIDEBAR_TOOL_IDS)[number];
@@ -49,6 +50,8 @@ export const SIDEBAR_TOOL_LABELS: Record<SidebarToolId, string> = {
   chartmogul: "ChartMogul",
   meetings: "Meetings",
   roadmap: "Roadmap",
+  // The id predates the name: kept so stored sidebar choices still apply.
+  mcpanalytics: "PostHog",
 };
 
 /**

@@ -9,6 +9,7 @@ import {
   setThinkingMessagesPref,
   setTurnPrefs,
 } from "./TranscriptBlocks.test-setup";
+import { stripStylexClasses } from "../lib/strip-stylex-classes";
 
 const { TranscriptBlocks } = await import("./TranscriptBlocks");
 
@@ -822,7 +823,7 @@ describe("TranscriptBlocks compact tool runs", () => {
     setTurnPrefs(null);
     // The duration leads the row, right before the copy button.
     const footerDuration =
-      /TurnFooter__styles.duration"[^>]*>3s<\/span><div[^>]*><button[^>]*aria-label="Copy message"/;
+      /TurnFooter__styles.duration[^"]*"[^>]*>3s<\/span><div[^>]*><button[^>]*aria-label="Copy message"/;
     const answer: TranscriptEntry = {
       id: "answer",
       type: "assistant",
@@ -1399,7 +1400,7 @@ describe("TranscriptBlocks turn work and tool call preferences", () => {
       />,
     );
 
-    expect(html).toContain("<strong>All good</strong>");
+    expect(stripStylexClasses(html)).toContain("<strong>All good</strong>");
     expect(html).not.toContain("The repository is clean.");
     setTurnPrefs(null);
   });

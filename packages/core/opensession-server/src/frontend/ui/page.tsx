@@ -6,7 +6,7 @@ import { cn } from "./cn";
 import { PageTitle } from "./page-header";
 import { sx } from "./sx";
 import { appBodyMarker } from "./markers.stylex";
-import { paneScale } from "../lib/shell.stylex";
+import { paneScale, platform } from "../lib/shell.stylex";
 import {
   color,
   geometry,
@@ -31,7 +31,8 @@ import {
  * Two widths. A list (`width="column"`) reads in one centred column, the same
  * column on every list page, with the title on the rows' left edge. A
  * workspace (`width="full"`: Analytics, Databases, a conversation) spans the
- * panel under the same header row.
+ * panel under the same header row. `width="narrow"` is the column at reading
+ * width, for a list of documents you open and read (Meetings).
  *
  * The row draws a hairline only once content has scrolled under it.
  *
@@ -40,7 +41,7 @@ import {
  * (hooks/useLargeTitle.ts), with the action beside it and the controls under
  * it.
  */
-export type PageWidth = "column" | "full";
+export type PageWidth = "column" | "narrow" | "full";
 
 const styles = stylex.create({
   root: {
@@ -63,6 +64,12 @@ const styles = stylex.create({
       default: null,
       [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
         paneScale.collapsedNav,
+      // In the desktop shell the pane starts under the traffic lights, so
+      // it clears them too (what the minibar leaves of them).
+      ":is(html.wco .app-body.sidebar-collapsed *):not(:is([data-minibar] ~ * *))":
+        platform.collapsedInset,
+      ":is(html.wco .app-body.sidebar-collapsed [data-minibar] ~ * *)":
+        platform.collapsedInsetMinibar,
     },
     // The hairline that only shows once something is under it.
     "::after": {
@@ -94,6 +101,7 @@ const styles = stylex.create({
     maxWidth: geometry.pageWide,
     paddingInline: space.s24,
   },
+  columnNarrow: { maxWidth: geometry.pageNarrow },
   titleGroup: {
     display: "flex",
     minWidth: 0,
@@ -208,10 +216,10 @@ const styles = stylex.create({
   },
 });
 
-/** The header row's hooks: the desktop shell's drag region (`wco-chrome`)
- *  and the window-controls inset (`page-header`, base-platform.css). The
- *  hairline answers `data-scrolled`, set by useScrollEdge. */
-const HEADER_HOOKS = "page-header wco-chrome";
+/** The header row's hook: the desktop shell's drag region (`wco-chrome`,
+ *  base-platform.css). The hairline answers `data-scrolled`, set by
+ *  useScrollEdge. */
+const HEADER_HOOKS = "wco-chrome";
 
 export interface PageProps {
   /** Left out by a page whose content names itself: a Settings panel shown
@@ -245,7 +253,7 @@ export function Page({
   children,
 }: PageProps) {
   const isPhone = useIsPhone();
-  const column = width === "column";
+  const column = width !== "full";
   const hasCount = count !== undefined && count !== null && count !== "";
 
   if (isPhone) {
@@ -302,6 +310,7 @@ export function Page({
               column
                 ? [
                     styles.column,
+                    width === "narrow" && styles.columnNarrow,
                     styles.columnBody,
                     title === undefined && styles.columnBodyHeaded,
                   ]
@@ -345,7 +354,7 @@ export function PageHeaderRow({
 }: PageHeaderRowProps) {
   const [bar, setBar] = React.useState<HTMLElement | null>(null);
   useScrollEdge(bar, "[data-page-scroll]");
-  const column = width === "column" && !sticky;
+  const column = width !== "full" && !sticky;
   const hasCount = count !== undefined && count !== null && count !== "";
   return (
     <header
@@ -359,7 +368,13 @@ export function PageHeaderRow({
         HEADER_HOOKS,
       )}
     >
-      <div {...stylex.props(styles.row, column && styles.column)}>
+      <div
+        {...stylex.props(
+          styles.row,
+          column && styles.column,
+          column && width === "narrow" && styles.columnNarrow,
+        )}
+      >
         {leading}
         <div {...stylex.props(styles.titleGroup)}>
           <h1 {...stylex.props(styles.title)}>{title}</h1>

@@ -26,6 +26,9 @@ export interface MeetingNoteSummary {
   gist: string;
   /** Where the call ran, as it was named then: `#design`, a session title. */
   place: string;
+  /** Attendees' pictures by name, when the source has them (Slack). Others
+   *  are Open Session people, whose pictures the app already knows. */
+  avatars?: Record<string, string>;
   /** Set when the notes came from somewhere else: Slack's own huddle notes. */
   source?: MeetingNoteSource;
 }

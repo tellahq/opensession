@@ -42,6 +42,27 @@ export const docsScale = stylex.defineConsts({
   /** A page link's underline, and its icon's drop to the text's baseline. */
   chipUnderlineOffset: "3px",
   chipIconDrop: "-3px",
+  /** An empty page still offers room to click into. */
+  editorMin: "40vh",
+  /** Another person's caret: a 2px bar that overlaps the text by its
+   *  middle, and its name tag's leading and inset. */
+  caretHang: "-1px",
+  caretLabelLeading: "1.4",
+  caretLabelPadBlock: "1px",
+  caretLabelLeft: "-2px",
+  caretSelection: "color-mix(in srgb, var(--caret) 22%, transparent)",
+  /** A task's checkbox, centred on its first line (a 1.7 line, 16px box). */
+  taskBoxDrop: "calc((1.7em - 16px) / 2)",
+  /** A toggle's arrow button: a line tall, hung a little into the margin,
+   *  with a 9px by 6px triangle. */
+  toggleHeight: "1.7em",
+  toggleHang: "-4px",
+  toggleArrowHalf: "4.5px",
+  toggleArrow: "6px",
+  toggleOpen: "rotate(90deg)",
+  /** A table cell's least width, and the wash over selected cells. */
+  cellMin: "80px",
+  cellSelected: "color-mix(in srgb, var(--accent) 14%, transparent)",
 });
 
 /** The outline at a page's right edge: its list opens with its hover or

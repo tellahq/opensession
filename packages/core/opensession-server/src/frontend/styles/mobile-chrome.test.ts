@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { expect, test } from "bun:test";
 import { readBaseCss } from "./base-css-test-support";
 import {
@@ -8,7 +9,7 @@ import {
   MOBILE_CONTROL_GLASS,
   MOBILE_SEARCH_BTN,
   MOBILE_TOP_BAR_CONTROL,
-  MOBILE_TOP_BAR_GLYPH,
+  mobileTopBarGlyph,
   appHeader,
   mobileFilterBtn,
 } from "../lib/app-header-classes";
@@ -56,7 +57,9 @@ test("phone transcript chrome never changes the scroll viewport", () => {
 });
 
 test("phone top-bar actions use neutral ink", () => {
-  expect(MOBILE_TOP_BAR_GLYPH).toContain(own("controlGlyph"));
+  expect(stylex.props(mobileTopBarGlyph).className).toContain(
+    own("controlGlyph"),
+  );
   expect(MOBILE_BACK).toContain(style("control"));
   expect(MOBILE_BACK_GLYPH).toContain(own("backGlyph"));
   // The control, Search and an active Filter take the foreground; a resting

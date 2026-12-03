@@ -135,7 +135,7 @@ body:has(.palette-backdrop:not([hidden])) .app {
    nav, headers, tabs and status text behave like a native app — no
    accidental blue highlight when you drag across the UI. Genuine
    content (session messages + the names in them, code, diffs, inputs,
-   and anything tagged .selectable) opts back in just below. */
+   and anything `SELECTABLE`) opts back in on its own element. */
 body {
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -179,49 +179,21 @@ body {
   background: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
-/* Text the user may legitimately want to select and copy: supporting copy,
-   message rows and their prose, names, system text, code, diffs, inputs. The
-   row wrapper is included on purpose — a drag has to be able to start in a
-   bubble's padding or the gutter beside it (see the transcript rule below) —
-   and the highlight still hugs the words because .msg and .msg-body are flex
-   columns, which is what stopped WebKit painting full-width bands across the
-   gaps. */
+/* Text the user may legitimately want to select and copy opts back in on
+   the element that owns it, in StyleX (`userSelect: "text"`): message rows
+   and their prose (lib/msg-classes.ts, lib/markdown-classes.ts), supporting
+   copy (`SELECTABLE`, ui/dialog-styles.ts), and the whole transcript, whose
+   gutters and gaps select too so a drag can start a few pixels off a glyph
+   (VIEWER_MESSAGES). Their children compute `auto`, which selects as the
+   owner does. What stays here are bare elements and the editable attribute,
+   which no component owns. */
 input,
 textarea,
 select,
 [contenteditable],
 [contenteditable] *,
-.msg,
-.msg *,
-.msg-label,
-.msg-body,
-.msg-body *,
-.msg-system-text,
-.markdown,
-.markdown *,
 code,
-pre,
-.selectable,
-.selectable * {
-  -webkit-user-select: text;
-  -moz-user-select: text;
-  user-select: text;
-  -webkit-touch-callout: default;
-}
-
-/* The transcript is a document, not chrome: the whole reading area selects —
-   row gutters, bubble padding and the space between messages included.
-   Opting in only the text leaves (above) wasn't enough, because a browser
-   refuses to START a selection inside a `user-select: none` region and won't
-   extend out of one: a drag that began a few pixels off a glyph — in the
-   gutter beside a right-aligned user bubble, in the bubble's own 10/14px
-   padding, or between two messages — selected nothing at all, which reads as
-   "messages can't be selected" (reported on the desktop shell). The
-   full-width "gap band" painting that made us narrow this in the first place
-   is handled structurally now: .viewer-messages, .msg and .msg-body are flex
-   columns, which WebKit doesn't band-paint. */
-.viewer-messages,
-.viewer-messages * {
+pre {
   -webkit-user-select: text;
   -moz-user-select: text;
   user-select: text;
@@ -229,9 +201,9 @@ pre,
 }
 
 /* Interactive controls stay unselectable even inside selectable content
-   (e.g. the hover fork button on a message). :is() lifts these to the same
-   specificity as the .viewer-messages opt-in above, so — coming later — they
-   still win inside the transcript. */
+   (e.g. the hover fork button on a message). A StyleX `userSelect` on an
+   element inside a button still wins, which a title that is a button uses.
+   Global: every button, whoever draws it, and everything inside one. */
 :is(button, [role="button"]),
 :is(button, [role="button"]) * {
   -webkit-user-select: none;
@@ -300,13 +272,6 @@ button {
     --pane-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M0 1L0 0L.001 .256L.004 .361L.01 .442L.017 .509L.027 .567L.039 .619L.053 .665L.069 .707L.088 .745L.109 .78L.133 .812L.159 .841L.188 .867L.22 .891L.255 .912L.293 .931L.335 .947L.381 .961L.433 .973L.491 .983L.558 .99L.639 .996L.744 .999L1 1Z'/%3E%3C/svg%3E");
     --pane-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M1 1L1 0L.999 .256L.996 .361L.99 .442L.983 .509L.973 .567L.961 .619L.947 .665L.931 .707L.912 .745L.891 .78L.867 .812L.841 .841L.812 .867L.78 .891L.745 .912L.707 .931L.665 .947L.619 .961L.567 .973L.509 .983L.442 .99L.361 .996L.256 .999L0 1Z'/%3E%3C/svg%3E");
   }
-
-  /* Hook classes whose radius comes from this sheet rather than StyleX (a
-	   StyleX corner sets its own `cornerShape`). */
-  .session-link,
-  .sidebar-reopen {
-    corner-shape: squircle;
-  }
 }
 
 input,
@@ -319,184 +284,44 @@ a {
   color: var(--link);
 }
 
-/* ── Primitives that style their caller's children ───────────────────────
-   StyleX styles only the elements a component renders. These primitives
-   lay a rule over children the caller passes in, so the rule is keyed on a
-   data attribute the primitive sets, and lives here. */
-
-/* `CardList` (ui/card.tsx): a hairline between rows. */
-[data-card-list] > * + * {
-  border-top: 1px solid var(--border);
-}
-
-/* `SheetItem` (ui/sheet.tsx): the row's glyph stays its size, a step behind
-   the label, red on a destructive row. */
-[data-sheet-item] svg {
-  flex-shrink: 0;
-  color: var(--text-faint);
-}
-[data-sheet-item="danger"] svg {
-  color: var(--red);
-}
-
-/* ── First run hosting settings sections ─────────────────────────────────
-   FirstMile (components/FirstMile.tsx) hosts settings sections that other
-   components render, and restyles them for the larger onboarding step. It
-   marks its content box `data-first-mile-content="<step>"`; these rules reach
-   the hooks the settings primitives set (ui/settings.tsx). */
-
-/* Row titles step up one heading size (back to body on a phone), group
-   labels read as body text, hints settle to faint, captions open up. */
-[data-first-mile-content] [data-setting-title] {
-  font-size: var(--type-dialog-title);
-}
-@media (max-width: 720px) {
-  [data-first-mile-content] [data-setting-title] {
-    font-size: var(--type-body);
-  }
-}
-[data-first-mile-content] [data-settings-group-label] {
-  font-size: var(--type-body);
-  color: var(--text);
-}
-[data-first-mile-content] [data-settings-hint] {
-  line-height: 1.5;
-  color: var(--text-faint);
-}
-[data-first-mile-content] [data-onboarding-caption] {
-  line-height: 1.5;
-}
-
-/* The panel is already the surface, so the plates inside it go flat. The
-   personal GitHub card keeps one (below). These selectors out-rank the
-   plate's own one-class StyleX rules. */
-[data-first-mile-content]:not([data-first-mile-content="github-account"])
-  [data-settings-surface]:not(.personal-github-card) {
-  border-width: 0;
-  background-color: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
-/* The personal GitHub card, and its loading stand-in, sit on a button
-   plate with a control's edge. */
-[data-first-mile-content] .personal-github-card,
-[data-first-mile-skeleton] [data-settings-surface] {
-  border-color: var(--border);
-  background-color: var(--button-surface);
-}
-[data-first-mile-content] .personal-github-card {
-  box-shadow:
-    0 1px 2px -1px color-mix(in srgb, black 5%, transparent),
-    0 2px 5px -3px color-mix(in srgb, black 7%, transparent);
-}
-[data-first-mile-skeleton] [data-settings-surface] {
-  min-height: 72px;
-}
-
-/* Fields are 36px at body size here, on a phone too; the agent name is the
-   step's large 48px field. */
-[data-first-mile-content] input {
-  height: 36px;
-  min-height: 36px;
-  padding-inline: 12px;
-  font-size: var(--type-body);
-  line-height: 1.5;
-}
-[data-first-mile-content] select,
-[data-first-mile-content] textarea {
-  min-height: 36px;
-}
-[data-first-mile-content] input[data-setup-field="identity"] {
-  height: 48px;
-  min-height: 48px;
-  width: 100%;
-  padding-inline: 14px;
-}
+/* ── Rules over children their owner does not render ─────────────────────
+   StyleX styles only an element that carries its class. Every rule below
+   reaches children their owner does not draw and that share no primitive
+   to carry the style themselves. Each is keyed on a data attribute (or hook)
+   the owner sets, and lives here. */
 
 /* A media lightbox diagram (components/MediaLightboxViewer.tsx): the SVG is
-   mermaid's own markup, so it fills its box from here. */
+   mermaid's own markup, so it fills its box from here. Global: third-party
+   DOM. */
 [data-lightbox-diagram] > svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* Adding a repository (components/SetupRepos.tsx): the pending label keeps
-   to its column, so a long name wraps instead of widening the dialog. */
-[data-setup-pending] > div {
-  max-width: 100%;
-}
-
-/* The session viewer's reaches into children it does not draw
-   (lib/session-viewer-classes.ts). StyleX styles an element only from itself,
-   and these children are other components' markup: the transcript's rows, the
-   composer, the header's buttons, the info page's sections.
-
-   The transcript's rows take the column's full width: auto side margins centre
-   them, and in a flex column auto cross-axis margins disable stretching. */
+/* The transcript column's rows (lib/session-viewer-classes.ts VIEWER_MESSAGES)
+   take its full width: auto side margins centre them, and in a flex column
+   auto cross-axis margins disable stretching. Global: the rows are a dozen
+   components' roots (the transcript, notices, ask cards, busy rows), with no
+   row primitive to carry it. */
 .viewer-messages > * {
   width: 100%;
   flex-shrink: 0;
 }
 /* While the workspace summary card is up, the transcript and the composer step
    aside by `--ws-summary-step` (`workspaceSummaryShift`). The step moves the
-   children, not the scroller, so the scroll container keeps its own box. */
+   children, not the scroller, so the scroll container keeps its own box.
+   Global: the same rows as above, and the composer band's. */
 @media (min-width: 721px) {
   :is(.viewer-messages, .viewer-input)[data-summary-step] > * {
     translate: var(--ws-summary-step, 0px) 0;
   }
 }
-/* An open media viewer keeps the composer (with its queue flaps) above its
-   scrim; the composer band drops its own stacking context to let it out. */
-html[data-lightbox-composer] .viewer-input > :has(.composer) {
-  position: relative;
-  z-index: var(--layer-lightbox-composer);
-}
-/* The phone scroll arrow beside Next: a 44px touch target. */
-.viewer-scroll-touch > button {
-  width: 44px;
-  height: 44px;
-}
-/* The new layout's 40px window row: its controls are 30px with 20px glyphs,
-   the window row's sidebar controls' box. Keyed off the row because they are a
-   mix of shared primitives and one-off plates (the PR chip, Merge, the preview
-   link). The workspace summary card is portaled into the row (`[data-side]` is
-   Base UI's positioner and popup), so its own tiles are left alone; a glyph
-   drawn on another grid (the PR state octicon) sizes itself. */
-[data-new-layout] .viewer-header :is(button, a):not([data-side] *) {
-  height: 30px;
-  min-height: 30px;
-}
-[data-new-layout]
-  .viewer-header
-  :is(button, a):not([data-side] *):is(
-    :has(> svg:only-child),
-    :has(> :only-child svg)
-  ) {
-  width: 30px;
-}
-[data-new-layout] .viewer-header svg:not([data-side] *):not([data-own-size]) {
-  width: 20px;
-  height: 20px;
-}
-@media (max-width: 720px) {
-  /* Phones give every control in the session header a 44px touch target. */
-  .viewer-header-actions button {
-    min-height: 44px;
-    padding: 8px 12px;
-    font-size: var(--type-label);
-  }
-}
-/* The phone info page: its sections keep their own height and the page
-   scrolls, rather than squeezing them to fit. */
-.session-info-page > * {
-  flex-shrink: 0;
-}
 
-/* `ProgressStatusRow` (components/ProgressStatusRow.tsx): opened, the work
-   under a status row is the caller's blocks, and the last one drops its own
-   bottom margin so the row's margin alone closes the section. */
+/* `ProgressStatusRow` and `ReviewLoopBlock`: opened, the work under a status
+   row is the transcript's own blocks, and the last one drops its bottom
+   margin so the row's margin alone closes the section. Global: the blocks
+   are every kind the transcript renders, each spaced by its own component. */
 [data-progress-work] > :last-child {
   margin-bottom: 0;
 }
@@ -504,8 +329,9 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
 /* `SettingCard` (ui/settings.tsx): an inset rule between its direct children,
    starting where a row's title starts (SettingRow's 20px inline padding). A
    child spreading `FULL_RULE` takes the card's full width. Zero specificity
-   (`:where`), so a caller's own StyleX on the child always wins, as it did
-   when this was a layered utility. */
+   (`:where`), so a caller's own StyleX on the child always wins. Global: the
+   rows are any markup a caller sets in the card (a list of sandboxes, a log,
+   a budget bar), dozens with no row primitive to carry it. */
 :where([data-setting-card] > * + *) {
   position: relative;
 }
@@ -522,46 +348,11 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
   inset-inline: 0;
 }
 
-/* `GlyphTile` (components/GlyphTile.tsx): a white glyph on a bright plate
-   draws a weight up from the app's 1.5 stroke, which reads thinner there than
-   on paper. The icons set their stroke on each path, so only a rule on the
-   tile's descendants reaches it; any rule beats a presentation attribute,
-   even at `:where` weight. */
-:where([data-glyph-tile]) svg * {
-  stroke-width: 2;
-}
-
-/* `SettingRowControl`: on a phone its children cap at the row's width. */
+/* `SettingRowControl`: on a phone its children cap at the row's width.
+   Global: the children are any control a caller sets there (key chips,
+   pickers, hidden form inputs), with no shared primitive. */
 @media (max-width: 720px) {
   :where([data-setting-control] > *) {
     max-width: 100%;
   }
-}
-
-/* The composer's flaps (components/Composer.tsx): each flap under another
-   squares its top, so a stack of them reads as one panel. */
-[data-composer-flaps] > :not(:first-child) {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-
-/* `IconArrowDown arrowDrop` (UpdatePill): the arrow drops out of its box
-   and lands again while the button holding it is hovered. The arrow is
-   the icon's own markup; the hover is the button's. */
-@media (prefers-reduced-motion: no-preference) {
-  button:hover:not(:disabled) [data-arrow-drop] {
-    animation: update-arrow-drop 0.6s;
-  }
-}
-
-/* A minibar tile holding a bubble (components/shell/BubbleGlyph.tsx): the
-   bubble is its own plate, so the tile's square wash (and Glass's raised
-   plate, base-material.css) would put a box behind a ball. Drop it; the
-   open bubble rings itself in a halo of its own colour instead, and hover
-   gives way to the bubble's own scale. */
-html
-  [data-minibar]
-  [data-bubble-host]:is([aria-current="page"], :hover):not(:focus-visible) {
-  background: none;
-  box-shadow: none;
 }

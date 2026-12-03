@@ -13,10 +13,9 @@ import {
 
 /**
  * Styles Docs (components/docs/) shares across its files. The page's prose
- * itself is `.markdown.markdown-doc` (styles/markdown-doc.css), the same
- * document scale a Markdown file opened on its own reads at; what only an
- * editor has (carets, placeholders, handles, selected nodes) is in
- * styles/blocks/docs-editor.css.
+ * carries the classes a Markdown file opened on its own reads with, and
+ * what only an editor has (carets, placeholders, task boxes, selected
+ * nodes) is in lib/docs-editor/editor-styles.ts.
  */
 export const docsStyles = stylex.create({
   /** The reading column every page and the home page share. */

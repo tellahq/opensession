@@ -14,6 +14,7 @@ function listedSections(): SettingsSectionKey[] {
       if (section) opened.push(section);
     },
     openDocs: () => {},
+    openLibrary: () => {},
   };
   for (const place of PLACES)
     for (const run of placeNavGroups(place, [], navigation) ?? [])

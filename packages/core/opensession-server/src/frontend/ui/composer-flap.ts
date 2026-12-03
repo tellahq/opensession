@@ -11,7 +11,12 @@ import { color, corner, geometry, radius, space } from "./tokens.stylex";
  *
  * The edge is the composer's own, its border at 35%, so the two layers keep
  * one line. There is no bottom border: the composer's hairline continues it.
+ *
+ * Stacked in the composer's flap column (`data-composer-flaps`), each flap
+ * under another squares its top, so a stack of them reads as one panel.
  */
+const STACKED = ":where([data-composer-flaps] > :not(:first-child))";
+
 export const composerFlap = stylex.create({
   flap: {
     position: "relative",
@@ -19,8 +24,8 @@ export const composerFlap = stylex.create({
     flexDirection: "column",
     gap: space.s8,
     marginBottom: `calc(-1 * ${space.s14})`,
-    borderTopLeftRadius: radius.composer,
-    borderTopRightRadius: radius.composer,
+    borderTopLeftRadius: { default: radius.composer, [STACKED]: 0 },
+    borderTopRightRadius: { default: radius.composer, [STACKED]: 0 },
     ["cornerShape"]: corner.squircle,
     borderWidth: geometry.hairline,
     borderBottomWidth: 0,

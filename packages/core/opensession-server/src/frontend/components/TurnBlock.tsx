@@ -1,4 +1,5 @@
 import { agentMessageText } from "../lib/agent-message";
+import { MARKDOWN, markdownStyles, mediaStyles } from "../lib/markdown-classes";
 import React, { useState, useEffect, useRef } from "react";
 import type { TranscriptEntry } from "../lib/types";
 import {
@@ -765,13 +766,17 @@ function RunImages({
             aria-label="Open image"
             className={cn(
               "md-image-link",
-              stylex.props(runImages.link).className,
+              stylex.props(mediaStyles.imageLink, runImages.link).className,
             )}
           >
             <img
               className={cn(
                 "md-image",
-                stylex.props(runImages.thumb).className,
+                stylex.props(
+                  mediaStyles.image,
+                  mediaStyles.zoom,
+                  runImages.thumb,
+                ).className,
               )}
               src={src}
               alt=""
@@ -993,10 +998,11 @@ function NarrationMessage({
     >
       <ClampedBody
         // `msg-body` and `markdown` are hooks: base.css's selection policy
-        // and base-markdown.css's prose rules.
+        // and the markdown container's first/last child trim.
         className={cn(
           "msg-body markdown",
-          stylex.props(msgStyles.body, msgStyles.fg).className,
+          stylex.props(markdownStyles.root, msgStyles.body, msgStyles.fg)
+            .className,
         )}
         content={entry.content}
         entry={entry}
@@ -1044,7 +1050,7 @@ function StepNotice({ entry }: { entry: TranscriptEntry }) {
               className={cn(SELECTABLE, stylex.props(styles.recap).className)}
             >
               <ClampedBody
-                className="markdown"
+                className={MARKDOWN}
                 content={entry.content}
                 entry={entry}
               />

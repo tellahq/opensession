@@ -37,6 +37,9 @@ export const color = stylex.defineConsts({
   floatingRing: "var(--floating-ring)",
   // Interaction washes: translucent ink, so one value reads on any surface.
   hover: "var(--hover)",
+  /** A whole row of a settings card lit on hover: half the wash, since the
+   *  row spans the card and the full one reads as a grey band. */
+  rowHover: "color-mix(in oklab, var(--hover) 50%, transparent)",
   /** The solid grey a hover wash lands on (a chip resting on a field). */
   hoverSolid: "var(--bg-hover)",
   /** The person's own message bubble (and the pill that quotes it). */
@@ -400,6 +403,9 @@ export const motion = stylex.defineConsts({
   breath: "2s",
   breathEase: "cubic-bezier(0.4, 0, 0.6, 1)",
   ghostDelay: "180ms",
+  /** How long the pointer rests on a message before its action row fades
+   *  in: sweeping across the transcript lights nothing up. */
+  hoverIntent: "120ms",
   /** A toast settling into its stack: a long, soft ease-out. */
   toastEase: "cubic-bezier(0.23, 1, 0.32, 1)",
   /** How far a toast rises and grows as it arrives and leaves. */
@@ -484,6 +490,26 @@ export const shadow = stylex.defineConsts({
  * fill, because a custom property defined on <html> resolves its var()s
  * there: `--glass-glow` is only the strength, 0% when flat.
  */
+/** A dashboard card under Glass (Card `surface="dashboard"`): the
+ *  composer's paper, thinner, and a softer shadow, since a page holds a dozen
+ *  of them. The dots on a chart ring in the same paper (`--viz-card-fill`). */
+export const glassCard = stylex.defineConsts({
+  fill: "var(--composer-surface)",
+  paper:
+    "color-mix(in srgb, var(--composer-surface) var(--glass-card-alpha), transparent)",
+  sheen: "var(--glass-composer-sheen)",
+  shadow: "var(--glass-card-shadow)",
+});
+
+/** The place you are in, under Glass: the selected sidebar row or tool row
+ *  stands up off the chrome as a plate rather than sitting in a grey wash.
+ *  A translucent white in dark, which takes the chrome's colour under it. */
+export const glassRow = stylex.defineConsts({
+  plate: "var(--glass-row-plate)",
+  gloss: "var(--glass-control-gloss)",
+  shadow: "var(--glass-control-shadow)",
+});
+
 export const material = stylex.defineConsts({
   /** Light caught on a filled plate: primary, send, stop, a switch that is
    *  on. Flat keeps the plate's quiet sheen. */
@@ -664,6 +690,9 @@ export const geometry = stylex.defineConsts({
   /** A Page's first line on a phone: under the app's top bar where it
    *  floats over the pane (`--pane-header-h`), then 16px of air. */
   pagePhoneTop: "calc(var(--pane-header-h, 0px) + 16px)",
+  /** A search field in a Page's header row: wide enough for a phrase, not
+   *  the row's whole free width. */
+  pageSearch: "320px",
   /** A page's empty state (EmptyState placement="page"): the plate its 40px
    *  glyph sits on, and the air above it, so an empty page reads as resting
    *  rather than as a list that failed to arrive. */
@@ -676,9 +705,6 @@ export const geometry = stylex.defineConsts({
   codeTrackingBack: "-0.14em",
   /** Half a pixel down: a word reads a touch high at the geometric centre. */
   opticalNudge: "0 0.5px",
-  /** Half a pixel up: a mostly lowercase label with its caps centred on a
-   *  glyph tile beside it reads low, its letters' mass under the middle. */
-  tileLabelLift: "0 -0.5px",
   /** A data grid's widest header label and widest cell before truncating. */
   gridHeaderMax: "320px",
   gridCellMax: "420px",
@@ -1010,6 +1036,7 @@ export const tint = stylex.defineConsts({
   faint10: "color-mix(in oklab, var(--text-faint) 10%, transparent)",
   faint35: "color-mix(in oklab, var(--text-faint) 35%, transparent)",
   faint60: "color-mix(in oklab, var(--text-faint) 60%, transparent)",
+  faint75: "color-mix(in oklab, var(--text-faint) 75%, transparent)",
   tooltipFg60: "color-mix(in oklab, var(--tooltip-fg) 60%, transparent)",
   tooltipFg70: "color-mix(in oklab, var(--tooltip-fg) 70%, transparent)",
   tooltipFg75: "color-mix(in oklab, var(--tooltip-fg) 75%, transparent)",
@@ -1039,6 +1066,12 @@ export const media = stylex.defineConsts({
   /** Where a two-column form folds to one. */
   small: "@media (width < 40rem)",
   reducedMotion: "@media (prefers-reduced-motion: reduce)",
+  /** Someone who asked for solid surfaces over see-through ones. */
+  reducedTransparency: "@media (prefers-reduced-transparency: reduce)",
+  /** The installed phone app (a home-screen PWA). */
+  standalonePhone: "@media (display-mode: standalone) and (max-width: 720px)",
+  /** Motion that only plays for someone who has not asked for less. */
+  motionOk: "@media (prefers-reduced-motion: no-preference)",
   /** A strip that is itself a size container (`containerType: inline-size`)
    *  narrower than its actions' labels: Button `collapseLabel` folds to its
    *  icon here (the PR bar's strip). */

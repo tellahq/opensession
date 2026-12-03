@@ -1,4 +1,5 @@
 import { Toast as BaseToast } from "@base-ui/react/toast";
+import { ControlScaleReset } from "./control-scale-scope";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
@@ -273,24 +274,26 @@ function ToastViewport({ container }: { container?: HTMLElement | null }) {
   }, []);
 
   return (
-    <BaseToast.Portal container={container ?? undefined}>
-      <BaseToast.Viewport
-        ref={viewportRef}
-        // `toast-viewport` is the hook ToastProgress finds its stack by.
-        className={cn(
-          stylex.props(
-            styles.viewport,
-            container ? styles.inContainer : styles.onScreen,
-          ).className,
-          "toast-viewport",
-          TOAST_NOTICE_LANE,
-        )}
-      >
-        {items.map((item) => (
-          <ToastCard key={item.id} toast={item} />
-        ))}
-      </BaseToast.Viewport>
-    </BaseToast.Portal>
+    <ControlScaleReset>
+      <BaseToast.Portal container={container ?? undefined}>
+        <BaseToast.Viewport
+          ref={viewportRef}
+          // `toast-viewport` is the hook ToastProgress finds its stack by.
+          className={cn(
+            stylex.props(
+              styles.viewport,
+              container ? styles.inContainer : styles.onScreen,
+            ).className,
+            "toast-viewport",
+            TOAST_NOTICE_LANE,
+          )}
+        >
+          {items.map((item) => (
+            <ToastCard key={item.id} toast={item} />
+          ))}
+        </BaseToast.Viewport>
+      </BaseToast.Portal>
+    </ControlScaleReset>
   );
 }
 

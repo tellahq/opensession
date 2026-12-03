@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useRememberedHeight } from "../../hooks/useRememberedHeight";
 import type {
   SandboxConnectionInfo,
   SandboxHostSetting,
@@ -1117,6 +1118,8 @@ export function SandboxesPanel() {
     [],
   );
   const [loading, setLoading] = useState(true);
+  const { ref: providersRef, reserved: providersReserved } =
+    useRememberedHeight("settings-sandbox-providers", !loading);
   const [connectionsError, setConnectionsError] = useState<string | null>(null);
   const [environmentsError, setEnvironmentsError] = useState<string | null>(
     null,
@@ -1234,25 +1237,36 @@ export function SandboxesPanel() {
       {connectionsError && <InlineAlert>{connectionsError}</InlineAlert>}
       {environmentsError && <InlineAlert>{environmentsError}</InlineAlert>}
       <SettingsGroupLabel>Providers</SettingsGroupLabel>
-      {loading && (
-        <SettingCardSkeleton
-          rows={3}
-          icon={40}
-          label="Loading sandbox connections"
-        />
-      )}
-      {connections.length > 0 && (
-        <SettingCard>
-          {connections.map((connection) => (
-            <ConnectionCard
-              key={connection.provider}
-              connection={connection}
-              operations={operations}
-              onChanged={apply}
-            />
-          ))}
-        </SettingCard>
-      )}
+      {/* The skeleton takes the room the providers took last time, so the
+          sections under it do not drop when they arrive. */}
+      <div
+        ref={providersRef}
+        style={
+          loading && providersReserved
+            ? { minHeight: providersReserved }
+            : undefined
+        }
+      >
+        {loading && (
+          <SettingCardSkeleton
+            rows={3}
+            icon={40}
+            label="Loading sandbox connections"
+          />
+        )}
+        {connections.length > 0 && (
+          <SettingCard>
+            {connections.map((connection) => (
+              <ConnectionCard
+                key={connection.provider}
+                connection={connection}
+                operations={operations}
+                onChanged={apply}
+              />
+            ))}
+          </SettingCard>
+        )}
+      </div>
       <SandboxSleepSettings />
       {reusableEnvironments.length > 0 && (
         <>

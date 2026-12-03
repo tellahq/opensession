@@ -41,8 +41,9 @@ its odd values. A rule in a document does not stop that. A type does.
    counts any other z-index of 10 or more.
    Motion is named the same way: `motion.micro/standard/long`, `motion.ease`,
    `motion.pressScale` (a control), `material.pressScale` (a card), the
-   desk's pop, and named keyframes in `base-keyframes.css`. Every spinner is
-   the `Spinner` primitive, one turn a second, reduced motion included.
+   desk's pop, and `stylex.keyframes` beside the component that runs them.
+   Every spinner is the `Spinner` primitive, one turn a second, reduced
+   motion included.
    Radius is the `--rf` scale (`radius.xs` to `radius.xxl`, `control`,
    `popup`) plus named shapes: `radius.capsule` (a squircled pill),
    `composer`, `sheet`, the new layout's round, unscaled `tab`, and `pane`,
@@ -262,6 +263,22 @@ and keep the newest wording when a later ruling replaces an older one.
   under `SettingsAsPage`, and its `SettingsHeader` becomes the page's header
   row, with a sub-page's Back as a chevron before the title. Signal:
   `components/shell/place-nav-model.test.tsx`. (2026-12-02)
+- A Library list is rows on the page, never plates: rows divided by inset
+  hairlines, the row text on the page title's edge, groups under the quiet
+  faint label with a count (`SettingsGroupLabel count`), search in the
+  header's controls, the add action in the header, and an empty list is
+  the page's empty state. Settings panels get there under `SettingsAsPage`
+  (plates flatten, row empties become the page's); Pull requests and Issues
+  draw the same rows from `lib/pr-list-classes.ts`. (2026-12-02)
+- A plan is that list too, not a board of grey cards. Roadmap's Now, Next,
+  Later and Done are sections headed like Pull requests' Open and Merged
+  (`prListStyles.sectionLabel`, a faint count, the section's add at the far
+  end), each item one `prListStyles.row`: a glyph in its health's ink, the
+  owner's face, the title over a one-line gist, and only the target and
+  health at the end. A page's lead prose (the direction) sits on the page
+  under its own section heading, clamped to its first lines with Show more,
+  never on a `color.panel` plate. Guard: none in source; `/roadmap` is in
+  `scripts/css-shots.ts`. (2026-12-03)
 - A list-and-detail page (Databases, Reports) keeps its header row for the
   page alone: title, count, the one primary action. The open item heads its
   own pane in Review's shape: its name large with its actions on that line
@@ -269,6 +286,16 @@ and keep the newest wording when a later ruling replaces an older one.
   More menu, a destructive one last and in red), what it is under that,
   then its views as `UnderlineTabs` on a hairline running the pane's full
   width, with the open view's controls at the line's far end. (2026-12-02)
+- A home that gathers other pages (Library's home, `LibraryHome.tsx`) spans
+  the panel like a dashboard (`width="full"`, capped so it never runs four
+  cards across): its charts side by side, then its cards flowing three
+  across on a wide window, two on a narrower one, one on a phone. Its
+  figures are the dashboards' `StatTile`s; each source is a `VizCard`
+  whose name with a chevron opens its page, over rows that open the thing:
+  the title at `text.body` over where it is from a step down in faint
+  `text.itemTitle` (a pull request's repo and number, a
+  meeting's channel), then who was there (`MeetingFaces`, shared with
+  Meetings) and when. No tiles repeating the sidebar. (2026-12-02)
 - On a phone the app bar's Back steps from an open item to its list
   (`useAppRoute` goBack); the page draws no back button of its own.
   (2026-12-02)
@@ -338,6 +365,40 @@ and keep the newest wording when a later ruling replaces an older one.
   flickers or clips the content next to it.
 - A row's own action is always shown; hover does not reveal it
   (`hover-reveal`).
+- A settings link row (`SettingLinkRow`) takes no fill on hover: its
+  chevron and trailing value darken to full ink, as macOS System Settings
+  does. Other full-width rows inside a settings card hover with
+  `color.rowHover`, half the standard wash; the full `color.hover` across
+  a card reads as a grey band.
+- Something still going in a session (builds, scripts, workers, a
+  repeating loop) is one line on the flap behind the composer
+  (`composerFlap`), not a banner under the header: glyph, title, short
+  status, and its own close or stop. The strip under the header holds only
+  a pinned `/goal`. (2026-12-02)
+- Guard: none in source; check a session with a running loop in the
+  visual check.
+- Settings, Appearance, Style picks how much shine the app wears: Glass
+  (glossy plates, gradient chrome with grain, bubbly minibar), Calm (the
+  same tint and cards, flat controls, one even tint on the chrome, flat
+  minibar glyphs, plain glyphs instead of the coloured `GlyphTile`
+  plates in Settings) or Plain (neutral greys). Calm is `data-calm` over
+  Glass in `styles/base-material.css`: it unsets the shine variables so
+  `material.*` falls back to the flat look. A new glossy effect reads a
+  `--glass-*` variable that Calm can unset, never `data-material` alone.
+  (2026-12-02)
+
+### Transcript messages
+
+- Owner: `BubbleMeta` (`components/MessageBubble.tsx`), `TurnFooter`,
+  `messageMarker` / `answerMarker` (`ui/markers.stylex.ts`).
+- A settled message's action row (a person's time, copy, edit and ⋯; an
+  answer's duration, copy, react, comment and ⋯) shows with the message's
+  hover, as in ChatGPT. It fades in after the pointer rests for
+  `motion.hoverIntent` (120ms), so a sweep down the transcript lights
+  nothing, and fades out a step slower; its time or duration is
+  `tint.faint75`, a shade under the icons. Keyboard focus and an open menu
+  keep it up; touch screens always show it. An unsent message's edit and delete, an answer's
+  file and asset chips, and reactions stay on the page. (2026-12-02)
 
 ### Popups and overlays
 
@@ -347,6 +408,16 @@ and keep the newest wording when a later ruling replaces an older one.
 - A popover's rows follow the menu's look: avatars where a person is the
   subject, actions in the header.
 - A dialog's close is the round grey glass bubble.
+- A palette (the command menu, the new-session card) takes the sheet's
+  rounder corner and draws no hairline seams: the field and its filters sit
+  on the glass, the header grows a divider only once results scroll under
+  it (`useScrollEdge`), and the footer has no rule. Filters are soft pills.
+  A result row is one line: a `text.itemTitle` name with a short faint
+  hint after it, never a sentence under it (only a conversation hit keeps
+  its matched line). Colour does the finding: actions lead with a
+  `GlyphTile` in their own tone (Settings sections reuse the nav's),
+  statuses are coloured words, and the lit row is a soft accent wash. Not
+  detectable in source; check `/` with the command menu open. (2026-12-03)
 
 ### Charts
 
@@ -494,11 +565,28 @@ Values and conditions:
   `(":is([data-sidebar-collapsed])", appBodyMarker)`. The app body carries
   both attributes and `data-mobile-detail` (`ui/markers.stylex.ts`).
 - There are no descendant selectors: give the child its own style, and
-  space a stack with a flex column's `gap`. A reach into markup the
-  component does not render (markdown output, a third-party widget, a
-  caller's children) is the one case that stays CSS, keyed on a data
-  attribute with zero-specificity `:where()`, in the stylesheet that styles
-  that markup.
+  space a stack with a flex column's `gap`. A container that shapes its
+  children (2026-12-02) does it through the children, never a rule over
+  them:
+  - a row draws its own part of the container's look, keyed on its parent's
+    data attribute as a condition on itself (`cardListChild` in
+    `ui/card-list-styles.ts`: the rule above every later row of a
+    `CardList`; `composerFlap` squares a stacked flap's top). Each row
+    spreads it first in its `stylex.props`;
+  - a strip that sizes the controls other components draw into it sets a
+    context they read (`ControlScale` and `IconStyle` in
+    `ui/control-scale.ts`: the window row's 30px controls, the session
+    header's, the phone capsule's glyphs). Popups clear it
+    (`ControlScaleReset`), and so must a portal out of the strip;
+  - a host that restyles the primitives it hosts sets a mode they read
+    (`SettingsOnboarding`: first run's larger titles, fields and flat
+    plates).
+
+  What stays CSS is DOM no component renders (mermaid's SVG, markdown
+  output), and children that are any markup a caller sets, with no row
+  primitive to carry the style (`.viewer-messages > *`, a `SettingCard`'s
+  rows, a `SettingRowControl`'s controls).
+
 - `!important` does not exist; settle the conflict by argument order.
 
 Global CSS that styles a component by class name moves into the
@@ -560,8 +648,12 @@ closeHidden: {
 Not everything can or should become StyleX:
 
 - the token substrate (`base-theme.css`), until tokens move to `defineVars`;
-- the reset, the scroll model, and platform chrome (Electron drag regions,
-  safe areas, standalone PWA rules);
+- the reset, the scroll model, and platform chrome that keys on `<html>`,
+  `<body>` or an ancestor's `:has()` (Electron drag regions over any
+  interactive descendant, safe areas);
+- the text selection policy's default: `<body>` is unselectable and bare
+  fields and code opt back in; content opts in on its own element in StyleX
+  (`userSelect: "text"`, `SELECTABLE`);
 - keyframes and `@property` registrations with no element to hang on;
 - styling for HTML that is not rendered by React components, chiefly markdown
   output (`base-markdown.css`, `styles/blocks/`). That moves only if markdown is

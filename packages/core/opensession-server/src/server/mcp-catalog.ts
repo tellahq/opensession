@@ -66,6 +66,7 @@ import { createGpuMcpServer } from "./gpu-mcp";
 import { createPortalsMcpServer } from "./portals-mcp";
 import { createChartsMcpServer } from "./charts-mcp";
 import { createChartMogulMcpServer } from "./chartmogul-mcp";
+import { createMcpAnalyticsMcpServer } from "./mcp-analytics-mcp";
 import { createRoadmapMcpServer } from "../agents/slack/roadmap-tools";
 import { createHtmlMcpServer } from "./html-mcp";
 import { createCommentsMcpServer } from "./comments-mcp";
@@ -624,14 +625,44 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     build: () => createChartMogulMcpServer(),
   },
   {
+    name: "opensession-mcp-analytics",
+    summary: INTERNAL_MCP_CAPABILITIES["opensession-mcp-analytics"].summary,
+    source: "packages/core/opensession-server/src/server/mcp-analytics-mcp.ts",
+    wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
+    runClasses: ["interactive"],
+    condition:
+      "Only once the instance has a PostHog connection (the PostHog page in Library connects one).",
+    note: "Queries are read-only HogQL with the instance key, which the agent never sees. Saved charts land on the PostHog page; people add them to its dashboard. Interactive-only because product analytics are company data.",
+    build: () =>
+      createMcpAnalyticsMcpServer({ sessionId: SESSION_ID, user: USER }),
+  },
+  {
     name: "opensession-roadmap",
     summary: INTERNAL_MCP_CAPABILITIES["opensession-roadmap"].summary,
     source:
       "packages/core/opensession-server/src/agents/slack/roadmap-tools.ts",
-    wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
-    runClasses: ["interactive"],
-    note: "Interactive-only: it writes the shared company plan, so untrusted automation input does not get to change it. Workflow scripts may read it and file ideas, nothing else.",
+    wiring: [
+      "packages/core/opensession-server/src/server/interactive-mcp.ts",
+      "packages/core/opensession-server/src/server/automations.ts",
+    ],
+    runClasses: ["interactive", "automation"],
+    condition:
+      "Automations get it only when their MCP allowlist names it, and then the automation build below.",
+    note: "It writes the shared company plan, so an automation's build cannot change a direction, an initiative's shape or a product: it reads the plan and meeting notes, files ideas, links work and posts progress. Workflow scripts may read it and file ideas, nothing else.",
     build: () => createRoadmapMcpServer({ sessionId: SESSION_ID, user: USER }),
+    variants: [
+      {
+        label:
+          "automation opted in by its allowlist (reads, meetings, suggest_idea, link_work, post_initiative_update)",
+        runClasses: ["automation"],
+        build: () =>
+          createRoadmapMcpServer({
+            sessionId: SESSION_ID,
+            automation: AUTOMATION,
+            repos: () => ["example"],
+          }),
+      },
+    ],
   },
   {
     name: "opensession-turn",

@@ -8,24 +8,26 @@ import { focusStyles } from "./focus-styles";
  * hover wash and press, and the focus ring. `kind` picks the form: `pill`
  * (Load all, Scroll to the bottom), `icon` (the 32px circle) or `chip` (a
  * reply suggestion). `render` puts the same optics on an anchor, for a pill
- * that navigates.
+ * that navigates. `touch` grows the `icon` circle to a 44px target.
  */
 export const FloatingPillButton = React.forwardRef<
   HTMLButtonElement,
   Omit<React.ComponentPropsWithoutRef<"button">, "className" | "style"> & {
     kind?: "pill" | "icon" | "chip";
+    touch?: boolean;
     render?: React.ReactElement<
       React.HTMLAttributes<HTMLElement> & { ref?: React.Ref<HTMLButtonElement> }
     >;
   }
 >(function FloatingPillButton(
-  { kind = "pill", render, type = "button", ...props },
+  { kind = "pill", touch = false, render, type = "button", ...props },
   ref,
 ) {
   const optics = stylex.props(
     floatingPill.pressable,
     kind === "icon" && floatingPill.pressableWide,
     floatingPill[kind],
+    touch && kind === "icon" && floatingPill.iconTouch,
     focusStyles.ring,
   );
   if (render) return React.cloneElement(render, { ...props, ref, ...optics });

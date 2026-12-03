@@ -3,7 +3,7 @@
  * with node views, menus, placeholders, co-editing and file handling on top.
  */
 
-import { Extension, type AnyExtension, type Editor } from "@tiptap/core";
+import { Extension, Node, type AnyExtension, type Editor } from "@tiptap/core";
 import type { LinkRequests } from "./link-requests";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
@@ -28,6 +28,7 @@ import { RawBlockView } from "../../components/docs/nodes/RawBlockView";
 import { WikiLinkView } from "../../components/docs/nodes/WikiLinkView";
 import { caretInk, type DocsCollabProvider } from "../docs-collab";
 import { caretUser } from "./attrs";
+import { DOCS_NODE_CLASS as C } from "./editor-styles";
 import {
   filterBlocks,
   applyBlock,
@@ -104,6 +105,98 @@ const MarkdownPaste = Extension.create({
   },
 });
 
+/** A class for each type, by the node's or mark's attributes. */
+const LOOK: Array<[string[], (attrs: { level?: unknown }) => string]> = [
+  [["paragraph"], () => C.paragraph],
+  [
+    ["heading"],
+    ({ level }) =>
+      C.headings[Math.min(4, Math.max(1, Number(level) || 1)) - 1] ??
+      C.headings[3],
+  ],
+  [["bulletList", "orderedList"], () => C.list],
+  [["listItem"], () => C.listItem],
+  [["taskList"], () => C.taskList],
+  [["taskItem"], () => C.taskItem],
+  [["blockquote"], () => C.quote],
+  [["horizontalRule"], () => C.rule],
+  [["table"], () => C.table],
+  [["tableHeader"], () => C.th],
+  [["tableCell"], () => C.td],
+  [["details"], () => C.toggle],
+  [["detailsSummary"], () => C.toggleSummary],
+  [["bold"], () => C.bold],
+  [["link"], () => C.link],
+  [["code"], () => C.code],
+];
+
+/**
+ * The page's look on the DOM Tiptap renders: a class per node and mark
+ * (lib/docs-editor/editor-styles.ts). The attribute is rendered only: it is
+ * never parsed or stored, so the page's Markdown and its shared state carry
+ * none of it.
+ */
+const DocsLook = Extension.create({
+  name: "docsLook",
+  addGlobalAttributes() {
+    return LOOK.map(([types, look]) => ({
+      types,
+      attributes: {
+        docsLook: {
+          default: null,
+          parseHTML: () => null,
+          keepOnSplit: false,
+          renderHTML: (attrs: { level?: unknown }) => ({ class: look(attrs) }),
+        },
+      },
+    }));
+  },
+});
+
+/** Add classes to the parts of a node view Tiptap builds by hand. */
+function decorateView(
+  extension: AnyExtension,
+  decorate: (dom: HTMLElement) => void,
+): AnyExtension {
+  if (!(extension instanceof Node)) return extension;
+  return extension.extend({
+    addNodeView() {
+      const base = this.parent?.();
+      if (!base) return null;
+      return (props) => {
+        const view = base(props);
+        if (view.dom instanceof HTMLElement) decorate(view.dom);
+        return view;
+      };
+    },
+  });
+}
+
+const addClass = (el: Element | null | undefined, classes: string) =>
+  el?.classList.add(...classes.split(" ").filter(Boolean));
+
+const VIEW_PARTS = new Map<string, (dom: HTMLElement) => void>([
+  // li > label > (input, a hidden label), then the text's div.
+  [
+    "taskItem",
+    (dom) => {
+      addClass(dom.children[0], C.taskLabel);
+      addClass(dom.querySelector("input"), C.taskBox);
+      addClass(dom.children[1], C.taskText);
+    },
+  ],
+  // The arrow button, then the summary and content's div.
+  [
+    "details",
+    (dom) => {
+      addClass(dom.children[0], C.toggleButton);
+      addClass(dom.children[1], C.toggleBody);
+    },
+  ],
+  ["inlineMath", (dom) => addClass(dom, C.inlineMath)],
+  ["blockMath", (dom) => addClass(dom, C.blockMath)],
+]);
+
 /** Cmd/Ctrl+S does nothing harmful: pages save themselves. */
 const SaveShortcut = Extension.create({
   name: "saveShortcut",
@@ -174,7 +267,11 @@ export function docEditorExtensions(options: DocEditorOptions): AnyExtension[] {
   });
 
   return [
-    ...docsSchemaExtensions(overrides),
+    ...docsSchemaExtensions(overrides).map((extension) => {
+      const parts = VIEW_PARTS.get(extension.name);
+      return parts ? decorateView(extension, parts) : extension;
+    }),
+    DocsLook,
     Track,
     Placeholder.configure({
       includeChildren: false,
@@ -197,16 +294,16 @@ export function docEditorExtensions(options: DocEditorOptions): AnyExtension[] {
       render: (raw) => {
         const user = caretUser.parse(raw);
         const caret = document.createElement("span");
-        caret.className = "docs-caret";
+        caret.className = C.caret;
         caret.style.setProperty("--caret", caretInk(user.color));
         const label = document.createElement("span");
-        label.className = "docs-caret-label";
+        label.className = C.caretLabel;
         label.textContent = user.name;
         caret.append(label);
         return caret;
       },
       selectionRender: (raw) => ({
-        class: "docs-caret-selection",
+        class: C.caretSelection,
         style: `--caret: ${caretInk(caretUser.parse(raw).color)}`,
         nodeName: "span",
       }),

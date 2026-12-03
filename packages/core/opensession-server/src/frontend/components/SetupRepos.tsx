@@ -99,6 +99,7 @@ export function ReposSection({
   onOpenRepo,
   compact = false,
   showLifecycleStatus = true,
+  head,
 }: {
   repos: SetupStatus["repos"];
   onChanged: () => void | Promise<void>;
@@ -110,6 +111,10 @@ export function ReposSection({
   onOpenRepo?: (id: string) => void;
   compact?: boolean;
   showLifecycleStatus?: boolean;
+  /** Heads the list with the caller's own header instead of the count
+   *  label: a Library page puts the count and Add repository in its header
+   *  row, as every page there does. */
+  head?: (count: number, add: React.ReactNode) => React.ReactNode;
 }) {
   // A Member sees the repositories; adding and changing them is an admin's.
   const manages = useManagesOrganization();
@@ -135,6 +140,16 @@ export function ReposSection({
   useEffect(() => {
     loadAppearance();
   }, [loadAppearance, repoIds]);
+  const addButton = manages && (
+    <Button
+      size="sm"
+      variant="primary"
+      disabled={pendingRepo !== null}
+      onClick={() => setPickerOpen(true)}
+    >
+      {pendingRepo ? PENDING_VERB[pendingRepo.action] : "Add repository"}
+    </Button>
+  );
   return (
     <>
       {/* The label is the count: the page and the wizard step are both
@@ -144,28 +159,17 @@ export function ReposSection({
           how it opens the setup wizard's repos step; there FirstMile also
           sets its type (base-global.css). On the settings page it follows
           the default-repository card and keeps the group's own gap. */}
-      <SettingsGroupLabel
-        actions={
-          manages && (
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={pendingRepo !== null}
-              onClick={() => setPickerOpen(true)}
-            >
-              {pendingRepo
-                ? PENDING_VERB[pendingRepo.action]
-                : "Add repository"}
-            </Button>
-          )
-        }
-      >
-        {repos.length === 0
-          ? "No repositories"
-          : repos.length === 1
-            ? "1 repository"
-            : `${repos.length} repositories`}
-      </SettingsGroupLabel>
+      {head ? (
+        head(repos.length, addButton)
+      ) : (
+        <SettingsGroupLabel actions={addButton}>
+          {repos.length === 0
+            ? "No repositories"
+            : repos.length === 1
+              ? "1 repository"
+              : `${repos.length} repositories`}
+        </SettingsGroupLabel>
+      )}
       {/* On top rather than inline: the picker is a list of its own, and
 			    pushing the registered repos down the page to browse a second
 			    list made the two read as one. Adding stays a detour. */}
@@ -1038,8 +1042,8 @@ function AddRepoPicker({
       {pendingRepo && (
         <div {...stylex.props(styles.pending)}>
           <LoadingState
-            // Its label line keeps to the column (base-global.css).
-            data-setup-pending=""
+            // Its label line keeps to the column.
+            fit
             className={stylex.props(styles.fullWidth).className}
           >
             <span {...stylex.props(styles.pendingName)}>
@@ -1642,8 +1646,8 @@ const styles = stylex.create({
     fontSize: text.itemTitle,
     fontWeight: weight.bold,
   },
-  letterFill: (background: string, ink: string) => ({
-    background,
+  letterFill: (fill: string, ink: string) => ({
+    backgroundImage: fill,
     color: ink,
   }),
   pick: {

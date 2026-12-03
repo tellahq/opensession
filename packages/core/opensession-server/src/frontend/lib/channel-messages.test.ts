@@ -3,6 +3,7 @@ import type { ChannelMessage } from "./api/slack-channels";
 import {
   firstUnread,
   layoutMessages,
+  alsoJoined,
   peopleLine,
   shortWhen,
   toggledReactions,
@@ -169,4 +170,70 @@ test("the unread bar counts others' messages from the New line", () => {
   expect(unreadBannerLabel(messages, yesterday, now)).toMatch(
     /^3 new messages since \D*1\D*$/,
   );
+});
+
+test("a run of joins folds into one line that never heads a group", () => {
+  const at = (ts: number, userName: string, joined = false) => ({
+    ts: `${ts}.000100`,
+    userName,
+    text: joined ? "" : "hi",
+    isBot: false,
+    joined,
+  });
+  const heads = layoutMessages(
+    [
+      at(100, "Ada", true),
+      at(110, "Grace", true),
+      at(120, "Ada"),
+      at(130, "Ada"),
+    ],
+    new Date(200_000),
+  ).flatMap((item) => (item.kind === "message" ? [item.head] : []));
+  expect(heads).toEqual([false, true, false]);
+});
+
+test("a run of joins folds its names into the first", () => {
+  const join = (ts: number, userName: string) => ({
+    ts: `${ts}.000100`,
+    userName,
+    text: "",
+    isBot: false,
+    joined: true,
+  });
+  const items = layoutMessages(
+    [join(100, "Ada"), join(110, "Grace"), join(120, "Sam")],
+    new Date(200_000),
+  ).flatMap((item) => (item.kind === "message" ? [item.message] : []));
+  expect(items).toHaveLength(1);
+  expect(items[0]?.joinedOthers).toEqual(["Grace", "Sam"]);
+});
+
+test("the folded joins read like Slack's", () => {
+  expect(alsoJoined([])).toBe("");
+  expect(alsoJoined(["Grace"])).toBe("Also, Grace joined.");
+  expect(alsoJoined(["Grace", "Sam"])).toBe("Also, Grace and Sam joined.");
+  expect(alsoJoined(["Grace", "Sam", "Alan"])).toBe(
+    "Also, Grace, Sam and Alan joined.",
+  );
+  expect(alsoJoined(["Grace", "Sam", "Alan", "Morgan", "Jamie"])).toBe(
+    "Also, Grace, Sam and 3 others joined.",
+  );
+});
+
+test("a channel event is one line that never heads a group", () => {
+  const heads = layoutMessages(
+    [
+      { ts: "100.000100", userName: "Ada", text: "hi", isBot: false },
+      {
+        ts: "110.000100",
+        userName: "Ada",
+        text: "",
+        isBot: false,
+        event: "renamed the channel",
+      },
+      { ts: "120.000100", userName: "Ada", text: "again", isBot: false },
+    ],
+    new Date(200_000),
+  ).flatMap((item) => (item.kind === "message" ? [item.head] : []));
+  expect(heads).toEqual([true, false, true]);
 });

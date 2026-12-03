@@ -18,8 +18,10 @@ export const pageMedia = stylex.defineConsts({
 
 /** Analytics: the dashboard column, and the caps on its table columns. */
 export const analyticsScale = stylex.defineConsts({
-  /** Wider than a reading page, so four stat cards sit on one row. */
-  column: "1080px",
+  /** Wider than a reading page, so four stat cards sit on one row and
+   *  two charts side by side keep room to read. Analytics, ChartMogul and
+   *  PostHog share it. */
+  column: "1320px",
   /** A person's name beside their bar, never narrower than this. */
   personMin: "112px",
   repoCellMax: "128px",
@@ -109,8 +111,21 @@ export const catchUpScale = stylex.defineConsts({
   deckColumn: "640px",
 });
 
-/** Needs you: where a thread's text starts inside its card, past the row's
- *  16px inset, the 36px faces and their 8px gap (SessionThread). */
+/** Needs you: how much of a message a thread shows before "Show more".
+ *  The ask that started a session is context, so it gets less room than
+ *  the latest answer, which is what you came to read. */
 export const needsYouScale = stylex.defineConsts({
-  textInset: "60px",
+  askMax: "8lh",
+  answerMax: "18lh",
+});
+
+/** Board: the tile columns' cap, and a single picture's frame in a tile. */
+export const boardScale = stylex.defineConsts({
+  /** Three 360px tiles and their gaps, centred on a wide window. */
+  column: "1160px",
+  /** The width a tile column is dealt at (lib/agent-tiles columnCount). */
+  tileMin: "320px",
+  /** A lone picture or video: wide, not the full square a strip cell is. */
+  heroAspect: "16 / 10",
+  cellAspect: "4 / 3",
 });

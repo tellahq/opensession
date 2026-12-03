@@ -14,9 +14,26 @@ import { Tooltip } from "../../ui/tooltip";
 import { IconCopy, IconGripVertical, IconPlus, IconTrash } from "../icons";
 import { BlockGlyph } from "./BlockGlyph";
 import * as stylex from "@stylexjs/stylex";
-import { color, space, text, weight } from "../../ui/tokens.stylex";
+import {
+  color,
+  media,
+  motion,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { classString } from "../../ui/sx";
 
 const styles = stylex.create({
+  /** The handle fades out between blocks; touch has none (blocks move by
+   *  the `/` menu there). */
+  handle: {
+    display: { default: null, [media.touch]: "none" },
+    opacity: { default: 1, ":empty": 0, ":is([data-hidden])": 0 },
+    transitionProperty: "opacity",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
   bar: {
     display: "flex",
     alignItems: "center",
@@ -101,8 +118,7 @@ export function BlockHandle({
   return (
     <DragHandle
       editor={editor}
-      // Hook for styles/blocks/docs-editor.css, which places the handle.
-      className="docs-block-handle"
+      className={classString(styles.handle)}
       onNodeChange={({ node, pos }) => {
         if (menuOpen) return;
         target.current = { node, pos };

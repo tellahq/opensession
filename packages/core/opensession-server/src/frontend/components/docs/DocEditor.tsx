@@ -1,3 +1,4 @@
+import { DOCS_EDITOR_CLASS } from "../../lib/docs-editor/editor-styles";
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import * as stylex from "@stylexjs/stylex";
@@ -245,7 +246,7 @@ export function DocEditor({
       }),
       editorProps: {
         attributes: {
-          class: "markdown markdown-doc docs-editor",
+          class: DOCS_EDITOR_CLASS,
           spellcheck: "true",
         },
         handleClickOn: (_view, _pos, _node, _nodePos, event) => {
@@ -345,7 +346,7 @@ export function DocEditor({
   return (
     <DocContext.Provider value={context}>
       {/* `docs-editor-root` is the hook styles/blocks/docs-editor.css positions. */}
-      <EditorContent editor={editor} className="docs-editor-root" />
+      <EditorContent editor={editor} {...stylex.props(styles.content)} />
       {editor && (
         <>
           <FormatBubble
@@ -446,6 +447,8 @@ const truncate = {
 } as const;
 
 const styles = stylex.create({
+  /** The editor's box: the block handle and toolbars place against it. */
+  content: { position: "relative" },
   /** The glyph tile at the start of a suggestion row. */
   tile: {
     display: "flex",

@@ -114,9 +114,19 @@ interface SettingsSection {
   /** The organization's to change, so only an Owner or Admin sees it
    *  (server/roles.ts; routes/admin-gate.ts refuses a Member's writes). */
   adminOnly?: true;
+  /** With `page`: a page of its own, opened from a row on `page` rather
+   *  than shown on it. The nav still lights `page` while it is open. */
+  subpage?: true;
 }
 
 export const SECTIONS: SettingsSection[] = [
+  {
+    key: "preferences",
+    label: "Preferences",
+    scope: "personal",
+    icon: <IconSliders />,
+    tone: "indigo",
+  },
   {
     key: "myAccounts",
     label: "Account",
@@ -160,13 +170,6 @@ export const SECTIONS: SettingsSection[] = [
     tone: "gray",
   },
   {
-    key: "preferences",
-    label: "Preferences",
-    scope: "personal",
-    icon: <IconSliders />,
-    tone: "indigo",
-  },
-  {
     key: "appearance",
     label: "Appearance",
     scope: "personal",
@@ -185,6 +188,7 @@ export const SECTIONS: SettingsSection[] = [
     label: "Shortcuts",
     scope: "personal",
     page: "preferences",
+    subpage: true,
     icon: <IconKeyboard />,
     tone: "gray",
   },
@@ -361,10 +365,18 @@ export function isAdminOnlySection(key: SettingsSectionKey): boolean {
 export function pageParts(page: SettingsSectionKey): SettingsSectionKey[] {
   return [
     ...(PART_ONLY_PAGES.has(page) ? [] : [page]),
-    ...SECTIONS.filter((entry) => entry.page === page).map(
+    ...SECTIONS.filter((entry) => entry.page === page && !entry.subpage).map(
       (entry) => entry.key,
     ),
   ];
+}
+
+/** The page that renders for a section: a sub-page is its own, a part
+ *  renders as its page. */
+export function shownPage(key: SettingsSectionKey): SettingsSectionKey {
+  return SECTIONS.find((entry) => entry.key === key)?.subpage
+    ? key
+    : pageOf(key);
 }
 
 /** Palette icons are drawn a size up from the nav's, so the element stored in
@@ -378,6 +390,9 @@ export type SettingsPaletteAction = {
   category: "Navigate";
   keywords: string[];
   icon: React.ReactElement;
+  /** The section's own nav colour, so the palette row matches the nav. */
+  tone: MarkTone;
+  hint: string;
   /** The section to open. The caller owns navigation, so it stays data here. */
   section: SettingsSectionKey;
 };
@@ -407,6 +422,8 @@ export function settingsPaletteActions(
     category: "Navigate" as const,
     keywords: SETTINGS_KEYWORDS[section.key] ?? [],
     icon: React.cloneElement(section.icon, { size: PALETTE_ICON_SIZE }),
+    tone: section.tone,
+    hint: "Settings",
     section: section.key,
   }));
 }

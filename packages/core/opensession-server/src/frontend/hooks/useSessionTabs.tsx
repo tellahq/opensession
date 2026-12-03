@@ -394,9 +394,17 @@ export function useSessionTabs({
    * where you are and how to get back up.
    */
   const viewingWorker = !!currentSession && !takesTab(currentSession);
+  // The list is the live slice. A session archived while it is open (a review
+  // run archives itself once its PR merges) drops out of it and stays on
+  // screen only as the hydrated copy, so `liveTab` alone never gave it the tab
+  // it promises and the strip showed no open tab.
+  const tabCandidates: UnifiedSession[] =
+    currentSession && !sessions.some((s) => s.id === currentSession.id)
+      ? [...sessions, currentSession]
+      : sessions;
   // The strip's natural order (createdAt asc), before any user reordering.
   const naturalSessions: UnifiedSession[] = activeWorkspaceId
-    ? sessions
+    ? tabCandidates
         .filter(
           (s) =>
             liveTab(s) &&
@@ -409,7 +417,7 @@ export function useSessionTabs({
         )
         .sort(byCreated)
     : currentSession?.worktreeDir?.includes("/worktrees/")
-      ? sessions
+      ? tabCandidates
           .filter(
             (s) =>
               liveTab(s) &&
@@ -896,36 +904,11 @@ export function useSessionTabs({
             : undefined,
           selectView: selectViewTab,
           moveToPanel: !isPhone && currentSession ? moveViewToPanel : undefined,
-          closeView: (id) => {
-            // Closing the tab on screen lands back in the chat: put the caret
-            // in its composer, as picking the session tab does. Otherwise
-            // focus stays on whatever opened the tab (an asset card), and
-            // the Enter meant to send a message opens it again.
-            if (barViews.some((tab) => tab.id === id && tab.active))
-              setFocusComposerOnOpen(true);
-            if (id.startsWith("subagent:"))
-              closeSubagentTab(id.slice("subagent:".length));
-            else if (id.startsWith("staging:")) closeStagingTab();
-            else if (id.startsWith("assets:")) closeAssetsTab();
-            else if (id.startsWith("terminal:")) closeTerminalTab();
-            else if (id.startsWith("desktop:")) closeDesktopTab();
-            else if (id.startsWith("portal:")) closePortalTab();
-            else {
-              const closingTab = id.startsWith("conversation:")
-                ? ("conversation" as const)
-                : id.startsWith("video:")
-                  ? ("video" as const)
-                  : ("review" as const);
-              if (closingTab === "conversation") closeConversationTab();
-              else if (closingTab === "video") closeVideoTab();
-              else closeReviewTab();
-              // A workspace always shows something: closing its last pane
-              // while every session is closed reopens one, and its
-              // navigation stands in for dropping the tab suffix.
-              if (!reopenSessionAfterPaneClose(closingTab))
-                dropPaneUrlSuffix(closingTab);
-            }
-          },
+          closeView: (id) =>
+            closeViewTab(
+              id,
+              barViews.some((tab) => tab.id === id && tab.active),
+            ),
           newSession: barSessions.some((session) => session.desk)
             ? undefined
             : (mode, origin) => handleNewSession(mode, side, origin),
@@ -1438,6 +1421,53 @@ export function useSessionTabs({
     if (id === focusedTopTabId) return true;
     return activateStripTab(id);
   }
+  /**
+   * Close a view tab (a pane, an asset, a Portal, a sub-agent). Shared by the
+   * tab's × and ⌘W, so the keyboard closes the tab in front rather than
+   * archiving the session behind it.
+   */
+  function closeViewTab(id: string, wasActive: boolean) {
+    // Closing the tab on screen lands back in the chat: put the caret in its
+    // composer, as picking the session tab does. Otherwise focus stays on
+    // whatever opened the tab (an asset card), and the Enter meant to send a
+    // message opens it again.
+    if (wasActive) setFocusComposerOnOpen(true);
+    if (id.startsWith("subagent:"))
+      closeSubagentTab(id.slice("subagent:".length));
+    else if (id.startsWith("staging:")) closeStagingTab();
+    else if (id.startsWith("assets:")) closeAssetsTab();
+    else if (id.startsWith("terminal:")) closeTerminalTab();
+    else if (id.startsWith("desktop:")) closeDesktopTab();
+    else if (id.startsWith("portal:")) closePortalTab();
+    else {
+      const closingTab = id.startsWith("conversation:")
+        ? ("conversation" as const)
+        : id.startsWith("video:")
+          ? ("video" as const)
+          : ("review" as const);
+      if (closingTab === "conversation") closeConversationTab();
+      else if (closingTab === "video") closeVideoTab();
+      else closeReviewTab();
+      // A workspace always shows something: closing its last pane while
+      // every session is closed reopens one, and its navigation stands in
+      // for dropping the tab suffix.
+      if (!reopenSessionAfterPaneClose(closingTab))
+        dropPaneUrlSuffix(closingTab);
+    }
+  }
+  /** ⌘W on a view tab closes it. False when the session's own tab is in front. */
+  function closeFocusedViewTab(): boolean {
+    if (!activeViewTabShown || !focusedTopTabId) return false;
+    const tab = viewTabs.find((view) => view.id === focusedTopTabId);
+    if (!tab || tab.closable === false) return false;
+    closeViewTab(tab.id, true);
+    return true;
+  }
+  const closeFocusedViewTabRef = useRef(closeFocusedViewTab);
+  useLayoutEffect(() => {
+    closeFocusedViewTabRef.current = closeFocusedViewTab;
+  });
+
   const tabNavRef = useRef({ stepStripTab, jumpStripTab });
   useLayoutEffect(() => {
     tabNavRef.current = { stepStripTab, jumpStripTab };
@@ -1488,7 +1518,8 @@ export function useSessionTabs({
   }, []);
 
   // Tab shortcuts matching the strip's context-menu hints: ⌘⌥C copies the
-  // concise transcript, ⌘W closes (archives) the tab, ⌘⌥N opens a new tab
+  // concise transcript, ⌘W closes the tab in front (archiving the session
+  // when that is the session's own tab), ⌘⌥N opens a new tab
   // (sibling session) in the workspace, and ⌘Z (or the legacy ⌘⇧T) reopens what
   // you just archived — a session, or a whole workspace row.
   // Refs keep this mount-once listener reading fresh state. A browser that
@@ -1533,6 +1564,9 @@ export function useSessionTabs({
         void copySessionTranscript(s, "concise", showToast);
       } else if (matchesShortcut(e, "session-close")) {
         e.preventDefault();
+        // The tab in front closes first: a Review, asset or Portal tab goes
+        // and the session stays. Only the session's own tab archives it.
+        if (closeFocusedViewTabRef.current()) return;
         if (!closeSessionTabRef.current(s)) void closeSessionRef.current(s);
       } else if (!s.desk && matchesShortcut(e, "session-new-sibling")) {
         e.preventDefault();

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { getCurrentUser } from "../components/UserPicker";
 import { request } from "./api/request";
 import { DeskTextNavigationClient } from "./desk-text-navigation-client";
+import { loadNeedsYouThreads } from "./needs-you-threads";
 
 // One navigation client per Desk for the page's life. It connects on the first
 // send and lets the Desk's show_in_app open another session in this browser.
@@ -130,9 +131,12 @@ export type DeskBoardState = z.infer<typeof deskStateSchema>;
  *  and running (server desk-state.ts). */
 export async function fetchDeskState(
   signal?: AbortSignal,
+  /** Rows per bucket; the server's glance when left out. */
+  limit?: number,
 ): Promise<DeskBoardState> {
   const user = encodeURIComponent(getCurrentUser());
-  const body = await request<unknown>(`/desk/state?user=${user}`, {
+  const rows = limit ? `&limit=${limit}` : "";
+  const body = await request<unknown>(`/desk/state?user=${user}${rows}`, {
     signal,
     label: "Couldn't load your sessions",
   });
@@ -153,6 +157,8 @@ export async function fetchNeedsYou(
   });
   const state = deskStateSchema.parse(body);
   setNeedsYou(needsYouItems(state));
+  // Each card's conversation loads now, before the page opens.
+  loadNeedsYouThreads(lastNeedsYou!.items);
   return lastNeedsYou!.items;
 }
 
@@ -221,4 +227,17 @@ let lastState: { user: string; state: DeskBoardState } | null = null;
  *  once while the fresh copy loads. */
 export function lastDeskState(): DeskBoardState | null {
   return lastState?.user === getCurrentUser() ? lastState.state : null;
+}
+
+/** Answer an ask a session put to you (ask_human) here rather than in
+ *  Slack; the server checks you are the person it was asked of. */
+export async function answerHumanAsk(
+  askId: string,
+  answer: string,
+): Promise<void> {
+  await request<unknown>(`/human-asks/${encodeURIComponent(askId)}/answer`, {
+    method: "POST",
+    body: { answer, user: getCurrentUser() },
+    label: "Couldn't send the answer",
+  });
 }

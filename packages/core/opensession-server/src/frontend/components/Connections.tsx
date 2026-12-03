@@ -1353,7 +1353,7 @@ export function GithubAccounts({
   loadingFallback = null,
   onConnectRequest,
   onContentSizeChange,
-  cardClassName,
+  cardAppearance,
   cancelOutside = false,
 }: {
   personal?: boolean;
@@ -1365,7 +1365,8 @@ export function GithubAccounts({
   onConnectRequest?: () => void;
   /** Notify an embedding modal after async account or device-flow content changes. */
   onContentSizeChange?: () => void;
-  cardClassName?: string;
+  /** The account card's plate during first run (ui/settings SettingCard). */
+  cardAppearance?: "plate" | "control";
   /** Put device-flow cancellation below the card on focused onboarding steps. */
   cancelOutside?: boolean;
 } = {}) {
@@ -1666,7 +1667,7 @@ export function GithubAccounts({
         {error && (
           <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
         )}
-        <SettingCard className={cardClassName}>
+        <SettingCard appearance={cardAppearance}>
           <SettingRow
             className={stylex.props(styles.row, styles.rowTop).className}
           >
@@ -1907,7 +1908,7 @@ export function GithubAccounts({
       {error && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}
-      <SettingCard className={cardClassName}>
+      <SettingCard appearance={cardAppearance}>
         {/* The shared row primitives, not a local flex row: their `flex-wrap`
             plus the text column's min width is what drops the chip and button
             to their own line on a phone instead of squeezing the description

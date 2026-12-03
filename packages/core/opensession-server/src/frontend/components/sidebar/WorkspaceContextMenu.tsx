@@ -51,6 +51,8 @@ interface WorkspaceContextMenuProps {
   onHide: (row: WsRow, hidden: boolean) => void;
   onArchive: (row: WsRow, source: HTMLButtonElement) => void;
   onDeleteDraft: (workspace: Workspace) => void;
+  /** Delete the workspace and its sessions, after a confirmation. */
+  onDelete: (workspace: Workspace) => void;
   onClose: () => void;
 }
 
@@ -74,6 +76,7 @@ export function WorkspaceContextMenu({
   onHide,
   onArchive,
   onDeleteDraft,
+  onDelete,
   onClose,
 }: WorkspaceContextMenuProps) {
   const sessions = row?.sessions ?? [];
@@ -232,6 +235,15 @@ export function WorkspaceContextMenu({
       label: "Archive",
       onClick: () => onArchive(row, menu.source),
     });
+    if (workspace) {
+      entries.push({
+        kind: "item",
+        icon: <IconTrash size={20} />,
+        danger: true,
+        label: "Delete",
+        onClick: () => onDelete(workspace),
+      });
+    }
   } else if (workspace) {
     entries.push({ kind: "sep" });
     entries.push({

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
 import { isGitHubAttribution } from "@tellahq/opensession-protocol/notices";
 import { pastedTextLineLabel } from "@tellahq/opensession-protocol/pasted-text";
 import { Reorder } from "motion/react";
@@ -253,9 +254,9 @@ function QueueContent({
           />
         )
       )}
-      {/* Genuine user content: `.selectable` opts it back in from the app
+      {/* Genuine user content: `SELECTABLE` opts it back in from the app
           chrome's global selection block. */}
-      <div {...sx([styles.body, dim && styles.bodyDim], "selectable")}>
+      <div {...sx([styles.body, dim && styles.bodyDim], SELECTABLE)}>
         {lead && <span {...stylex.props(styles.lead)}>Queued</span>}
         {from && <span {...stylex.props(styles.from)}>{from}</span>}
         {github && !isReview && (

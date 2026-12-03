@@ -5,6 +5,7 @@
 // is COLOR/BACKGROUND ONLY, plus the mention pill's outline, which paints
 // outside the box. The markup here never adds padding, font, or size changes.
 
+import { CMP } from "./markdown-chip-classes";
 import type { Person } from "./people";
 import { UUIDV7 } from "./session-url";
 
@@ -252,7 +253,7 @@ function syntaxText(text: string, sessions: SessionRange[]): string {
  * pixel of width, so there is nowhere to PUT a picture — the pill is exactly
  * as wide as `@Michiel` is in the field behind it. So the face is painted, not
  * laid out: it replaces the `@`, which goes transparent and hands over its
- * slot, and it leans left into the space before the name (base.css). An
+ * slot, and it leans left into the space before the name (CMP.at). An
  * `<img>` would be wrong here for a second reason: this HTML is rewritten on
  * every keystroke, so the element would be destroyed and re-decoded sixty
  * times a minute; a background image is fetched once and stays painted.
@@ -263,11 +264,12 @@ function syntaxText(text: string, sessions: SessionRange[]): string {
 function mentionHtml(text: string, range: MentionRange): string {
   const at = esc(text.slice(range.start, range.start + 1));
   const name = esc(text.slice(range.start + 1, range.end));
-  if (!range.github) return `<span class="cmp-mention">${at}${name}</span>`;
+  if (!range.github)
+    return `<span class="cmp-mention ${CMP.mention}">${at}${name}</span>`;
   const face = `https://github.com/${encodeURIComponent(range.github)}.png?size=48`;
   return (
-    `<span class="cmp-mention cmp-faced" style="--cmp-face:url(&quot;${face}&quot;)">` +
-    `<span class="cmp-at">${at}</span>${name}</span>`
+    `<span class="cmp-mention cmp-faced ${CMP.mention}" style="--cmp-face:url(&quot;${face}&quot;)">` +
+    `<span class="cmp-at ${CMP.at}">${at}</span>${name}</span>`
   );
 }
 
@@ -281,7 +283,7 @@ function imageAttachmentHtml(
   text: string,
   range: ImageAttachmentRange,
 ): string {
-  return `<span class="cmp-image-attachment">${esc(text.slice(range.start, range.end))}</span>`;
+  return `<span class="cmp-image-attachment ${CMP.imageAttachment}">${esc(text.slice(range.start, range.end))}</span>`;
 }
 
 function sessionHtml(text: string, range: SessionRange): string {
@@ -304,9 +306,9 @@ function sessionHtml(text: string, range: SessionRange): string {
       : 0;
     return (
       before +
-      `<span class="cmp-session cmp-session-named${range.kind === "workspace" ? " cmp-workspace" : ""}${range.archived ? " cmp-archived" : ""}">` +
+      `<span class="cmp-session cmp-session-named${range.kind === "workspace" ? " cmp-workspace" : ""}${range.archived ? " cmp-archived" : ""} ${range.archived ? CMP.sessionArchived : CMP.session}">` +
       (slot
-        ? `<span class="cmp-sglyph">${esc(token.slice(0, slot))}</span>`
+        ? `<span class="cmp-sglyph ${CMP.titleGlyph}">${esc(token.slice(0, slot))}</span>`
         : "") +
       `${esc(token.slice(slot))}</span>` +
       after
@@ -315,7 +317,7 @@ function sessionHtml(text: string, range: SessionRange): string {
   if (range.kind === "workspace") {
     return (
       before +
-      `<span class="cmp-session cmp-workspace">${esc(token)}</span>` +
+      `<span class="cmp-session cmp-workspace ${CMP.session}">${esc(token)}</span>` +
       after
     );
   }
@@ -324,7 +326,7 @@ function sessionHtml(text: string, range: SessionRange): string {
   const rest = esc(token.slice(prefixEnd));
   return (
     before +
-    `<span class="cmp-session"><span class="cmp-sid">${prefix}</span>` +
+    `<span class="cmp-session ${CMP.session}"><span class="cmp-sid ${CMP.sid}">${prefix}</span>` +
     `${rest}</span>` +
     after
   );
@@ -371,7 +373,7 @@ function inlineCode(
   while ((m = re.exec(seg))) {
     const at = from + m.index;
     out += chips(text, last, at, ranges);
-    out += `<span class="cmp-code">${esc(text.slice(at, at + m[0].length))}</span>`;
+    out += `<span class="cmp-code ${CMP.code}">${esc(text.slice(at, at + m[0].length))}</span>`;
     last = at + m[0].length;
   }
   return out + chips(text, last, to, ranges);
@@ -404,7 +406,7 @@ function quoteLines(
     if (marker) {
       const body = at + marker[1].length;
       out +=
-        `<span class="cmp-quote"><span class="cmp-quote-mark">${esc(text.slice(at, body))}</span>` +
+        `<span class="cmp-quote ${CMP.quote}"><span class="cmp-quote-mark ${CMP.quoteMark}">${esc(text.slice(at, body))}</span>` +
         `${inlineCode(text, syntax, body, end, ranges)}</span>`;
     } else {
       out += inlineCode(text, syntax, at, end, ranges);
@@ -437,7 +439,7 @@ export function composerHighlightHtml(
   let m: RegExpExecArray | null;
   while ((m = re.exec(syntax))) {
     out += quoteLines(text, syntax, last, m.index, ranges);
-    out += `<span class="cmp-fence">${esc(text.slice(m.index, m.index + m[0].length))}</span>`;
+    out += `<span class="cmp-fence ${CMP.fence}">${esc(text.slice(m.index, m.index + m[0].length))}</span>`;
     last = m.index + m[0].length;
   }
   out += quoteLines(text, syntax, last, text.length, ranges);

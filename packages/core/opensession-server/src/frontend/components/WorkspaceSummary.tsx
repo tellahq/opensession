@@ -33,35 +33,28 @@ import {
 } from "react";
 import {
   cancelPrReviewApi,
-  fetchCommit,
   setSessionReviewerApi,
   sessionAssetPreviewUrl,
   triggerPrActionApi,
-  type CommitDetails,
-  type WorkspaceCommit,
   type WorkspaceMediaItem,
 } from "../lib/api";
 import {
   useSessionAssetsResource,
   useSessionDiffResource,
   useSessionGitResource,
-  useSessionPrDiffResource,
   useSessionPrResource,
   useWorkspaceOverviewResource,
 } from "../hooks/useApiResources";
 import { useSessionPendingCreation } from "../hooks/useSessionPendingCreation";
 import { useDrawsNothing } from "../hooks/useDrawsNothing";
-import { PatchDiffs, PatchFileDiff } from "./DeferredDiff";
-import { patchFileNames } from "../lib/patch-file-names";
 import { assetPreviewKind, isVisualAsset } from "../lib/asset-preview";
 import { useAssetViewMode } from "../lib/asset-view-mode";
 import { AssetViewToggle } from "./AssetViewToggle";
-import { useResolvedTheme } from "./CodeHighlight";
 import { openLightbox } from "../lib/media-lightbox";
 import { fullTime } from "../lib/time";
 import { commitPrompt } from "../lib/commit-prompt";
 import { errorMessage } from "../lib/error-message";
-import { AGENT_NAME, GITHUB_BOT_LOGINS } from "../lib/brand";
+import { AGENT_NAME } from "../lib/brand";
 import { sessionHasConnectedPr } from "../lib/session-prs";
 import { getCurrentUser } from "./UserPicker";
 import { PR_WEBHOOK_FALLBACK_POLL_MS } from "../lib/poll";
@@ -87,13 +80,7 @@ import { MediaButton } from "../ui/media-button";
 import { Menu } from "../ui/menu";
 import { Tooltip } from "../ui/tooltip";
 import { cn } from "../ui/cn";
-import type {
-  PrCommit,
-  PrDetails,
-  PrReviewer,
-  UnifiedSession,
-  WSClientMessage,
-} from "../lib/types";
+import type { UnifiedSession, WSClientMessage } from "../lib/types";
 import {
   type TextTone,
   toneText,
@@ -113,7 +100,6 @@ import {
   IconChevronRight,
   IconClock,
   IconFile,
-  IconGitCommit,
   IconListCircles,
   IconPlay,
   IconPlayRectangle,
@@ -238,6 +224,9 @@ interface Props {
   /** Leave out Collaborators, where the page around it already shows the
    *  workspace's people (a thread opened in the coordinator's panel). */
   hideCollaborators?: boolean;
+  /** Leave out the uncommitted-files row, where the diff under the summary
+   *  already lists those files (the side panel's Changes page). */
+  hideUncommitted?: boolean;
   /** Media already visible in the live transcript, before the overview catches up. */
   liveMedia?: WorkspaceMediaItem[];
   /**
@@ -257,8 +246,8 @@ interface Props {
 
 /**
  * One identity per reviewer, merged across the two ways a review lands on
- * someone. Human identities are collected under one labelled band; bots and
- * teams keep their own status rows.
+ * someone. Only people and teams get rows; bots stay off the card, where the
+ * automated review row already stands for the agent's own.
  *
  * The pull request has reviewers, and Open Session has its own "please review
  * this" pointed at a teammate. They are not alternatives: the picker mirrors
@@ -276,24 +265,6 @@ interface Props {
  * already on, so the latest state wins per login before any of this.
  */
 const REVIEWERS_SHOWN = 4;
-
-type OpenCommitDetails =
-  | { sha: string; status: "loading" }
-  | { sha: string; status: "ready"; details: CommitDetails }
-  | { sha: string; status: "unavailable" };
-
-type CommitRowTarget =
-  | { kind: "workspace"; commit: WorkspaceCommit }
-  | { kind: "pr"; commit: PrCommit };
-
-type SummaryChangeFile = {
-  key: string;
-  path: string;
-  additions: number;
-  deletions: number;
-  /** The patch carrying this file's diff, when one does. */
-  patch?: string;
-};
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
@@ -563,6 +534,7 @@ export function WorkspaceSummaryBody({
   close,
   embedded = false,
   hideCollaborators = false,
+  hideUncommitted = false,
   reviewMode = false,
   liveMedia = NO_LIVE_MEDIA,
   prGroupRef,
@@ -582,11 +554,6 @@ export function WorkspaceSummaryBody({
   // Pictures or rows. One preference, shared with the Workspace panel's own
   // Assets section, so the same folder is not drawn two ways in one window.
   const [assetView, setAssetView] = useAssetViewMode();
-  // One "Changes" row. Open, it lists the changed files, or the commits when
-  // there is no file diff to show.
-  const [workOpen, setWorkOpen] = useState(false);
-  const [openCommit, setOpenCommit] = useState<OpenCommitDetails | null>(null);
-  const diffTheme = useResolvedTheme();
   // `session` follows the session-list poll; the viewer's explicit value follows
   // the workspace_status socket event and wins when it is available.
   const workspaceIsPreparing =
@@ -638,23 +605,11 @@ export function WorkspaceSummaryBody({
     revision: refreshTick,
   });
   const pr = prResource.data ?? null;
-  // File names come with the PR summary. Its much larger patch waits until the
-  // person opens Changes, when it can power the per-file hover previews.
-  const prDiffResource = useSessionPrDiffResource(
-    session.id,
-    session.repo || undefined,
-    undefined,
-    {
-      enabled: (workOpen || Boolean(openCommit)) && Boolean(pr),
-      revision: `${pr?.headRefOid || ""}\0${refreshTick || 0}`,
-    },
-  );
   const hasConnectedPr = sessionHasConnectedPr(session);
   const git = gitResource.data ?? null;
   const assets = assetsResource.data ?? [];
   const commits = overviewResource.data?.commits ?? [];
-  const prCommits = pr?.commits ?? [];
-  const commitCount = prCommits.length || commits.length;
+  const commitCount = (pr?.commits ?? []).length || commits.length;
   const hasCommitDetails = commitCount > 0;
   const media = (() => {
     const seen = new Set<string>();
@@ -696,43 +651,15 @@ export function WorkspaceSummaryBody({
   const deletions = pr ? pr.deletions : (diff?.deletions ?? 0);
   const changedFiles = pr ? pr.changedFiles : (diff?.files ?? 0);
   const dirty = git?.uncommittedFiles ?? 0;
+  // Edits mid-turn are work in progress, not something to act on. The row is
+  // for what a finished turn left behind, and only where no diff shows it.
+  const leftover = dirty > 0 && !running && !hideUncommitted;
   // A shared checkout can have different local and remote commit hashes after
   // a cherry-pick even when their files are identical. Once provenance names
   // the session's commits, that branch diff is a duplicate rather than another
   // state to show. Keep a real PR or feature-branch diff unchanged.
   const showDiffChanges =
     changedFiles > 0 && !(git?.sharedCheckout && commits.length > 0);
-  const changeFiles = (() => {
-    if (pr) {
-      const patchIsCurrent =
-        !pr.headRefOid || prDiffResource.data?.headRefOid === pr.headRefOid;
-      const patch = patchIsCurrent ? prDiffResource.data?.patch || "" : "";
-      const inPatch = patchFileNames(patch);
-      return (pr.files ?? []).map((file) => ({
-        key: file.path,
-        path: file.path,
-        additions: file.additions,
-        deletions: file.deletions,
-        patch: inPatch.has(file.path) ? patch : undefined,
-      }));
-    }
-
-    const files: SummaryChangeFile[] = [];
-    for (const repo of diffResource.data?.repos ?? []) {
-      const inPatch = patchFileNames(repo.diff.rawPatch);
-      for (const file of repo.diff.files) {
-        files.push({
-          key: `${repo.repo}\0${file.path}`,
-          path: file.path,
-          additions: file.additions,
-          deletions: file.deletions,
-          patch: inPatch.has(file.path) ? repo.diff.rawPatch : undefined,
-        });
-      }
-    }
-    return files;
-  })();
-
   /** Route somewhere else and get out of the way. A card that stayed open
    *  over the thing it just opened would have to be dismissed by hand. */
   function go(open?: () => void) {
@@ -810,18 +737,10 @@ export function WorkspaceSummaryBody({
         : osScore
           ? "red"
           : "dim";
+  // People only. A bot's "Commented" says nothing the review row above does
+  // not, and the instance's own App would be a second row for that review.
   const humanReviewers = reviewers
     .filter((reviewer) => reviewer.human)
-    .slice(0, REVIEWERS_SHOWN);
-  const otherReviewers = reviewers
-    .filter(
-      (reviewer) =>
-        !reviewer.human &&
-        (!showOsReview ||
-          !GITHUB_BOT_LOGINS.has(
-            (reviewer.login || reviewer.key).toLowerCase(),
-          )),
-    )
     .slice(0, REVIEWERS_SHOWN);
   // The picker belongs to the request, not to whoever reviewed first. A bot
   // or teammate that merely commented is a status to read; hanging the menu
@@ -835,8 +754,7 @@ export function WorkspaceSummaryBody({
   );
   // With no automated review and nobody asked, Review is one add row rather
   // than a heading with nothing under it.
-  const reviewEmpty =
-    !showOsReview && otherReviewers.length === 0 && humanReviewers.length === 0;
+  const reviewEmpty = !showOsReview && humanReviewers.length === 0;
 
   // A capture is shown, not listed: `contact-dark.png` names a file without
   // saying what is in it. A report or a data file is the other way round, and
@@ -958,290 +876,11 @@ export function WorkspaceSummaryBody({
       .finally(() => setReviewBusy(false));
   }
 
-  function fileChangeRow(file: SummaryChangeFile) {
-    const slash = file.path.lastIndexOf("/");
-    const directory = slash >= 0 ? file.path.slice(0, slash + 1) : "";
-    const filename = slash >= 0 ? file.path.slice(slash + 1) : file.path;
-    const path = (
-      <span {...stylex.props(styles.filePath)}>
-        {directory && (
-          <span {...stylex.props(styles.fileDir)}>{directory}</span>
-        )}
-        <span {...stylex.props(styles.fileName)}>{filename}</span>
-      </span>
-    );
-    const stats = (
-      <span {...stylex.props(styles.fileStats)}>
-        {file.additions > 0 && (
-          <span {...stylex.props(styles.added)}>+{file.additions}</span>
-        )}
-        {file.deletions > 0 && (
-          <span {...stylex.props(styles.removed)}>−{file.deletions}</span>
-        )}
-      </span>
-    );
-    const options = {
-      diffStyle: "unified" as const,
-      disableFileHeader: true,
-      overflow: "scroll" as const,
-      enableLineSelection: false,
-      theme: diffTheme === "light" ? "pierre-light" : "pierre-dark",
-      themeType: diffTheme,
-    };
-
-    return (
-      <Popover.Root key={file.key} exclusive={false}>
-        <Popover.Trigger
-          openOnHover={Boolean(file.patch)}
-          delay={200}
-          closeDelay={90}
-          onClick={() => go(() => onOpenPanelTab("changes"))}
-          aria-label={`${file.path} · open in Changes`}
-          // A file under Changes: the card's row, a step shorter, so the
-          // list reads as the Changes row's children.
-          render={<WorkspaceSummaryRow kind="file" />}
-        >
-          <span {...stylex.props(wsSummary.rail)} aria-hidden />
-          {path}
-          {stats}
-        </Popover.Trigger>
-        {file.patch && (
-          <Popover.Popup
-            portalContainer={
-              typeof document !== "undefined" ? document.body : undefined
-            }
-            side={embedded ? "top" : "left"}
-            align="start"
-            sideOffset={10}
-            elevation="lg"
-            xstyle={[styles.diffPopup, styles.filePopup]}
-          >
-            {/* The panel fill sits on a box of its own: the popup's surface
-                is glass, and this one reads as a page of code. */}
-            <div {...stylex.props(styles.filePopupBody)}>
-              <div {...stylex.props(styles.fileDiff)}>
-                <div {...stylex.props(styles.fileDiffHead)}>
-                  {path}
-                  {stats}
-                </div>
-                <div {...stylex.props(styles.fileDiffBody)}>
-                  <PatchFileDiff
-                    patch={file.patch}
-                    path={file.path}
-                    options={options}
-                  />
-                </div>
-              </div>
-            </div>
-          </Popover.Popup>
-        )}
-      </Popover.Root>
-    );
-  }
-
-  function setCommitDetailsOpen(open: boolean, sha: string, repo?: string) {
-    if (!open) {
-      setOpenCommit((current) => (current?.sha === sha ? null : current));
-      return;
-    }
-    setOpenCommit({ sha, status: "loading" });
-    fetchCommit(sha, repo, { includeChanges: true })
-      .then((details) => {
-        setOpenCommit((current) => {
-          if (current?.sha !== sha) return current;
-          return details
-            ? { sha, status: "ready", details }
-            : { sha, status: "unavailable" };
-        });
-      })
-      .catch(() => {
-        setOpenCommit((current) =>
-          current?.sha === sha ? { sha, status: "unavailable" } : current,
-        );
-      });
-  }
-
-  function commitDetailsPopup(target: CommitRowTarget) {
-    const sha =
-      target.kind === "workspace" ? target.commit.sha : target.commit.oid;
-    const details =
-      openCommit?.sha === sha && openCommit.status === "ready"
-        ? openCommit.details
-        : null;
-    const title =
-      details?.title ||
-      (target.kind === "workspace"
-        ? target.commit.title
-        : target.commit.messageHeadline);
-    const body =
-      details?.body ||
-      (target.kind === "pr" ? target.commit.messageBody : undefined);
-    const author =
-      details?.author ||
-      (target.kind === "pr" ? target.commit.author : undefined);
-    const committedAt =
-      details?.committedAt ||
-      (target.kind === "workspace"
-        ? target.commit.committedAt
-        : target.commit.authoredDate);
-    const repo =
-      details?.repo ||
-      (target.kind === "workspace" ? target.commit.repo : session.repo);
-    const shortSha = details?.shortSha || sha.slice(0, 8);
-    const prPatchIsCurrent =
-      target.kind === "pr" &&
-      prCommits.length === 1 &&
-      (!pr?.headRefOid || prDiffResource.data?.headRefOid === pr.headRefOid);
-    const rawPatch =
-      details?.rawPatch ||
-      (prPatchIsCurrent ? prDiffResource.data?.patch : undefined);
-    const commitDiffOptions = {
-      diffStyle: "unified" as const,
-      overflow: "scroll" as const,
-      enableLineSelection: false,
-      theme: diffTheme === "light" ? "pierre-light" : "pierre-dark",
-      themeType: diffTheme,
-    };
-
-    return (
-      <Popover.Popup
-        portalContainer={
-          typeof document !== "undefined" ? document.body : undefined
-        }
-        side={embedded ? "top" : "left"}
-        align="start"
-        sideOffset={10}
-        xstyle={[styles.diffPopup, styles.commitPopup]}
-      >
-        <div {...stylex.props(styles.commitHead)}>
-          <span {...stylex.props(styles.commitKicker)}>Commit</span>
-          <code {...stylex.props(styles.commitSha)}>{shortSha}</code>
-        </div>
-        {openCommit?.sha === sha && openCommit.status === "loading" ? (
-          <div {...stylex.props(styles.commitLoading)} role="status">
-            Loading commit…
-          </div>
-        ) : (
-          <div {...stylex.props(styles.commitBody)}>
-            <div {...stylex.props(styles.commitText)}>
-              <div {...stylex.props(styles.commitTitle)}>{title}</div>
-              {body && (
-                <div {...stylex.props(styles.commitMessage)}>{body}</div>
-              )}
-              <div {...stylex.props(styles.commitMeta)}>
-                {author && <span>{author}</span>}
-                {repo && <span>{repo}</span>}
-                {committedAt && <span>{fullTime(committedAt)}</span>}
-                {details && (
-                  <span {...stylex.props(styles.commitStats)}>
-                    <span>
-                      {details.filesChanged} file
-                      {details.filesChanged === 1 ? "" : "s"}
-                    </span>
-                    <span {...stylex.props(styles.added)}>
-                      +{details.additions}
-                    </span>
-                    <span {...stylex.props(styles.removed)}>
-                      −{details.deletions}
-                    </span>
-                  </span>
-                )}
-              </div>
-            </div>
-            {rawPatch?.trim() && (
-              <PatchDiffs
-                key={diffTheme}
-                patch={rawPatch}
-                options={commitDiffOptions}
-                className={stylex.props(styles.commitPatch).className ?? ""}
-                header={
-                  <div {...stylex.props(styles.commitPatchHead)}>Changes</div>
-                }
-              />
-            )}
-            {details?.patchTruncated && (
-              <div {...stylex.props(styles.commitTruncated)}>
-                Some large changes aren’t shown.
-              </div>
-            )}
-          </div>
-        )}
-      </Popover.Popup>
-    );
-  }
-
-  function committedRow(commit: WorkspaceCommit) {
-    const expanded = openCommit?.sha === commit.sha;
-    return (
-      <Popover.Root
-        key={commit.sha}
-        open={expanded}
-        onOpenChange={(open) =>
-          setCommitDetailsOpen(open, commit.sha, commit.repo)
-        }
-        exclusive={false}
-      >
-        {/* The card's row, like every other row in it: the trigger renders
-            its own button. */}
-        <Popover.Trigger
-          render={<WorkspaceSummaryRow />}
-          title="Show commit details"
-        >
-          <span {...stylex.props(wsSummary.rail)}>
-            <IconGitCommit size={20} {...stylex.props(wsSummary.icon)} />
-          </span>
-          <span {...stylex.props(wsSummary.label)}>{commit.title}</span>
-          <span {...stylex.props(wsSummary.state, styles.commitRowStats)}>
-            <span>
-              {commit.filesChanged} file
-              {commit.filesChanged === 1 ? "" : "s"}
-            </span>
-            <span {...stylex.props(styles.added)}>+{commit.additions}</span>
-            <span {...stylex.props(styles.removed)}>−{commit.deletions}</span>
-          </span>
-        </Popover.Trigger>
-        {commitDetailsPopup({ kind: "workspace", commit })}
-      </Popover.Root>
-    );
-  }
-
-  function prCommittedRow(commit: PrCommit) {
-    const expanded = openCommit?.sha === commit.oid;
-    return (
-      <Popover.Root
-        key={commit.oid}
-        open={expanded}
-        onOpenChange={(open) =>
-          setCommitDetailsOpen(open, commit.oid, session.repo)
-        }
-        exclusive={false}
-      >
-        {/* The card's row, like every other row in it: the trigger renders
-            its own button. */}
-        <Popover.Trigger
-          render={<WorkspaceSummaryRow />}
-          title="Show commit details"
-        >
-          <span {...stylex.props(wsSummary.rail)}>
-            <IconGitCommit size={20} {...stylex.props(wsSummary.icon)} />
-          </span>
-          <span {...stylex.props(wsSummary.label)}>
-            {commit.messageHeadline}
-          </span>
-          <code {...stylex.props(styles.commitRowSha)}>
-            {commit.oid.slice(0, 7)}
-          </code>
-        </Popover.Trigger>
-        {commitDetailsPopup({ kind: "pr", commit })}
-      </Popover.Root>
-    );
-  }
-
   /** Files edited but not yet committed, with the ask to commit them. It
    *  belongs to Changes, so it sits in that group under the Changes row rather
    *  than under a heading of its own, which only said "uncommitted" twice. */
   function uncommittedRow() {
-    if (dirty <= 0) return null;
+    if (!leftover) return null;
     return (
       <div {...stylex.props(wsSummary.splitRow)}>
         <WorkspaceSummaryRow
@@ -1272,24 +911,24 @@ export function WorkspaceSummaryBody({
   }
 
   /** Everything this work changed, in one row: "Changes" and the line totals.
-   *  Open, it lists the files, or the commits when there is no file diff. */
+   *  The files and their diffs live in the side panel's Changes page, so the
+   *  row opens that rather than unfolding a second file list in the card. */
   function workRow() {
     if (!hasCommitDetails && !showDiffChanges) return null;
     const commitStats = commits.reduce(
       (sum, commit) => ({
-        files: sum.files + commit.filesChanged,
         additions: sum.additions + commit.additions,
         deletions: sum.deletions + commit.deletions,
       }),
-      { files: 0, additions: 0, deletions: 0 },
+      { additions: 0, deletions: 0 },
     );
     const added = showDiffChanges ? additions : commitStats.additions;
     const removed = showDiffChanges ? deletions : commitStats.deletions;
     return (
       <div {...stylex.props(group)}>
         <WorkspaceSummaryRow
-          onClick={() => setWorkOpen((open) => !open)}
-          aria-expanded={workOpen}
+          onClick={() => go(() => onOpenPanelTab("changes"))}
+          title="Open Changes"
         >
           <span {...stylex.props(wsSummary.rail)}>
             <IconFile size={20} {...stylex.props(wsSummary.icon)} />
@@ -1301,22 +940,9 @@ export function WorkspaceSummaryBody({
               <span {...stylex.props(styles.removed)}>−{removed}</span>
             </span>
           )}
-          <IconChevronRight
-            size={20}
-            {...stylex.props(styles.chevron, workOpen && styles.chevronOpen)}
-          />
+          <IconChevronRight size={20} {...stylex.props(styles.chevron)} />
         </WorkspaceSummaryRow>
         {uncommittedRow()}
-        {workOpen &&
-          (showDiffChanges ? (
-            <div {...stylex.props(styles.fileList)}>
-              {changeFiles.map(fileChangeRow)}
-            </div>
-          ) : prCommits.length > 0 ? (
-            prCommits.map(prCommittedRow)
-          ) : (
-            commits.map(committedRow)
-          ))}
       </div>
     );
   }
@@ -1610,21 +1236,6 @@ export function WorkspaceSummaryBody({
               )}
             </>
           )}
-          {otherReviewers.map((reviewer) => (
-            <WorkspaceSummaryRow
-              key={reviewer.key}
-              onClick={() => go(onOpenPr)}
-              title={`${reviewer.name} · ${reviewer.state}`}
-            >
-              <span {...stylex.props(wsSummary.rail)}>
-                <ReviewerAvatar reviewer={reviewer} />
-              </span>
-              <span {...stylex.props(wsSummary.label)}>{reviewer.name}</span>
-              <span {...stylex.props(wsSummary.state, reviewTone(reviewer))}>
-                {reviewer.state}
-              </span>
-            </WorkspaceSummaryRow>
-          ))}
 
           {pickerReviewer && (
             <Menu.Root>
@@ -1689,7 +1300,7 @@ export function WorkspaceSummaryBody({
         )}
 
         {workRow() ??
-          (dirty > 0 && <div {...stylex.props(group)}>{uncommittedRow()}</div>)}
+          (leftover && <div {...stylex.props(group)}>{uncommittedRow()}</div>)}
 
         {/* The live page, right under the work it shows and above the
 				    screenshots and assets: those strips can run to a hundred frames,
@@ -1925,31 +1536,6 @@ const styles = stylex.create({
   cardCorner: { borderRadius: radius.xl },
   invisible: { visibility: "hidden" },
   hidden: { display: "none" },
-  // A file's diff, or a commit's, beside the card.
-  diffPopup: {
-    display: "flex",
-    flexDirection: "column",
-    maxHeight: summaryCard.diffMaxHeight,
-    overflow: "hidden",
-  },
-  filePopup: { width: summaryCard.fileDiffWidth },
-  filePopupBody: {
-    display: "flex",
-    flex: "1",
-    minHeight: 0,
-    flexDirection: "column",
-    backgroundColor: color.panel,
-    paddingInline: space.s12,
-    paddingBlock: space.s10,
-  },
-  commitPopup: { width: summaryCard.commitDiffWidth, padding: space.s0 },
-  commitPatch: {
-    borderTopStyle: "solid",
-    borderTopWidth: stroke.hairline,
-    borderColor: color.divider,
-    backgroundColor: workspaceColor.codeWell,
-    fontSize: text.label,
-  },
   clearRequest: { color: color.dim },
   // On a phone every group under the PR band shares one card.
   groupEmbedded: {
@@ -2008,167 +1594,15 @@ const styles = stylex.create({
     flexShrink: 0,
     color: color.dim,
   },
-  filePath: {
-    display: "flex",
-    minWidth: 0,
-    flex: 1,
-    alignItems: "baseline",
-    textAlign: "left",
-    fontSize: text.label,
-  },
-  fileDir: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    color: color.dim,
-  },
-  fileName: {
-    maxWidth: "100%",
-    flexShrink: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    color: color.fg,
-  },
-  fileStats: {
-    display: "inline-flex",
-    flexShrink: 0,
-    alignItems: "center",
-    gap: space.s4,
-    fontSize: text.meta,
-    fontWeight: weight.strong,
-    fontVariantNumeric: "tabular-nums",
-  },
   added: {
     color: color.green,
   },
   removed: {
     color: color.red,
   },
-  fileDiff: {
-    display: "flex",
-    minHeight: 0,
-    flex: 1,
-    flexDirection: "column",
-    overflow: "hidden",
-  },
-  fileDiffHead: {
-    marginBottom: space.s8,
-    display: "flex",
-    minWidth: 0,
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: space.s8,
-  },
-  fileDiffBody: {
-    minHeight: 0,
-    flex: 1,
-    overflow: "auto",
-    fontSize: text.label,
-  },
-  commitHead: {
-    display: "flex",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: space.s10,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderColor: color.divider,
-    backgroundColor: color.page,
-    paddingInline: space.s12,
-    paddingBlock: space.s10,
-  },
-  commitKicker: {
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  commitSha: {
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.faint,
-  },
-  commitLoading: {
-    padding: space.s12,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.faint,
-  },
-  commitBody: {
-    overflowY: "auto",
-  },
-  commitText: {
-    padding: space.s12,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
-  commitTitle: {
-    fontSize: text.label,
-    lineHeight: leading.relaxed,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  commitMessage: {
-    marginTop: space.s8,
-    lineHeight: leading.relaxed,
-    whiteSpace: "pre-wrap",
-  },
-  commitMeta: {
-    marginTop: space.s12,
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "baseline",
-    columnGap: space.s8,
-    rowGap: space.s4,
-  },
-  commitStats: {
-    display: "inline-flex",
-    gap: space.s6,
-    fontVariantNumeric: "tabular-nums",
-  },
-  commitPatchHead: {
-    paddingInline: space.s12,
-    paddingBlock: space.s8,
-    fontSize: text.meta,
-    fontWeight: weight.strong,
-    color: color.dim,
-  },
-  commitTruncated: {
-    borderTopStyle: "solid",
-    borderTopWidth: stroke.hairline,
-    borderColor: color.divider,
-    backgroundColor: color.page,
-    padding: space.s12,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.faint,
-  },
-  commitRowStats: {
-    display: "flex",
-    alignItems: "baseline",
-    gap: space.s8,
-    color: color.dim,
-    fontVariantNumeric: "tabular-nums",
-  },
-  commitRowSha: {
-    flexShrink: 0,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.faint,
-  },
   chevron: {
     flexShrink: 0,
     color: color.faint,
-    transitionProperty: {
-      default: "transform, translate, scale, rotate",
-      [media.reducedMotion]: "none",
-    },
-    transitionTimingFunction: motion.ease,
-    transitionDuration: motion.micro,
-  },
-  fileList: {
-    paddingBottom: space.s4,
   },
   menuLabel: {
     minWidth: 0,
@@ -2271,8 +1705,5 @@ const styles = stylex.create({
   },
   osStateQuiet: {
     color: color.dim,
-  },
-  chevronOpen: {
-    rotate: "90deg",
   },
 });

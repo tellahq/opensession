@@ -41,10 +41,15 @@ test("full-width flaps stack as one panel", async () => {
   expect(component).toContain(
     '<div {...stylex.props(styles.flaps)} data-composer-flaps="">\n          {usageBar}\n          {attached}',
   );
-  const css = await Bun.file(
-    new URL("../styles/base-global.css", import.meta.url),
+  const flap = await Bun.file(
+    new URL("../ui/composer-flap.ts", import.meta.url),
   ).text();
-  expect(css).toContain("[data-composer-flaps] > :not(:first-child) {");
+  expect(flap).toContain(
+    'const STACKED = ":where([data-composer-flaps] > :not(:first-child))";',
+  );
+  expect(flap).toContain(
+    "borderTopLeftRadius: { default: radius.composer, [STACKED]: 0 }",
+  );
 });
 
 test("a consumed draft clears persistence before clearing React state", async () => {

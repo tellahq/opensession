@@ -1,10 +1,10 @@
+import { docsEditorStyles } from "../../../lib/docs-editor/editor-styles";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import useSWR from "swr";
 import { useDocContext } from "../../../lib/docs-editor/context";
 import * as stylex from "@stylexjs/stylex";
 import { docsScale } from "../../../lib/docs.stylex";
 import { pageTitle } from "../../../../shared/docs/paths";
-import { sx } from "../../../ui/sx";
 import {
   color,
   corner,
@@ -72,11 +72,10 @@ export function WikiLinkView({ node, selected }: ReactNodeViewProps) {
   return (
     <NodeViewWrapper
       as="span"
-      // `docs-node-selected` is the hook styles/blocks/docs-editor.css draws
-      // the selection ring by.
-      {...sx(
-        [styles.chip, resolved === null && styles.missing],
-        selected ? "docs-node-selected" : undefined,
+      {...stylex.props(
+        styles.chip,
+        resolved === null && styles.missing,
+        selected && docsEditorStyles.selected,
       )}
       onClick={(event: React.MouseEvent) => {
         if (!resolved) return;

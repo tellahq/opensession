@@ -142,6 +142,7 @@ describe("sidebar tool order", () => {
       "chartmogul",
       "meetings",
       "roadmap",
+      "mcpanalytics",
     ]);
   });
 });

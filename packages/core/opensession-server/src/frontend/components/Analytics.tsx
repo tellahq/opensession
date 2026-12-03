@@ -4,7 +4,6 @@ import {
   color,
   controlHeight,
   corner,
-  geometry,
   media,
   motion,
   opacity,
@@ -394,6 +393,21 @@ const PR_STATE = new Map([
   ["CLOSED", { label: "Closed", color: "var(--viz-8)" }],
 ]);
 
+/** The figures across the top, in order: the loading grid shows the same
+ *  tiles so the numbers land where they will stay. */
+const STAT_TILE_LABELS = [
+  "Active sessions",
+  "Turns",
+  "Tokens",
+  "Cost at list price",
+  "Cache reads",
+  "Agent time",
+  "PRs opened",
+  "PRs merged",
+  "People active",
+  "Automation runs",
+] as const;
+
 export function Analytics() {
   const [from, setFrom] = useState(() => daysAgo(29));
   const [to, setTo] = useState(utcToday);
@@ -692,9 +706,22 @@ export function Analytics() {
               {error}
             </InlineAlert>
           )}
-          {!data && !error && (
-            <div {...stylex.props(styles.analyticsRow)}>Loading analytics…</div>
-          )}
+          {!data &&
+            !error && (
+              // The tiles themselves, figures not yet in: the grid lands in
+              // the place and at the size it will keep. A centred line of text
+              // here sat 16px higher than the grid and a different height, so
+              // the whole page jumped when the numbers arrived.
+              <div
+                {...stylex.props(styles.analyticsGrid)}
+                role="status"
+                aria-label="Loading analytics"
+              >
+                {STAT_TILE_LABELS.map((label) => (
+                  <StatTile key={label} label={label} loading />
+                ))}
+              </div>
+            )}
 
           {data && derived && (
             <div {...stylex.props(styles.body, loading && styles.bodyLoading)}>
@@ -1468,7 +1495,10 @@ const styles = stylex.create({
   },
   columnFoot: { paddingBottom: space.s40 },
   controls: { marginInlineStart: "auto" },
-  scroll: { minHeight: 0, flex: 1, overflowY: "auto" },
+  // Its own stacking context: a chart's readout rides the sticky layer to
+  // clear the cards around it, and must stay under the header and the Ask
+  // bar, which sit outside the scroller.
+  scroll: { minHeight: 0, flex: 1, overflowY: "auto", isolation: "isolate" },
   blockTop: { marginTop: space.s16 },
   body: {
     transitionProperty: "opacity",
@@ -1635,14 +1665,6 @@ const styles = stylex.create({
     minHeight: 0,
     flex: 1,
     overflowY: "auto",
-  },
-  analyticsRow: {
-    display: "flex",
-    height: geometry.paneEmptyMinHeight,
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: text.body,
-    color: color.dim,
   },
   analyticsGrid: {
     marginTop: space.s16,

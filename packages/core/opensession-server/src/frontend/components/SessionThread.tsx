@@ -1,10 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { MARKDOWN } from "../lib/markdown-classes";
+import { useEffect, useRef, useState } from "react";
 import {
   formatToolDetail,
   toolDetail,
   toolDisplayName,
 } from "@tellahq/opensession-protocol/tool-presentation";
+import { channelPage } from "../lib/channel-page";
+import { channelScale } from "../lib/channels.stylex";
+import { needsYouScale } from "../lib/pages.stylex";
 import {
   messageClock,
   threadRows,
@@ -19,8 +23,10 @@ import {
   controlHeight,
   corner,
   font,
+  geometry,
   leading,
   media,
+  motion,
   radius,
   space,
   text,
@@ -32,11 +38,13 @@ import { ModelMark } from "./ModelMark";
 import { UserAvatar } from "./UserAvatar";
 
 /**
- * A session's conversation laid out as a Slack thread: each message under
- * its author's face, name and time, left aligned, and the agent's tool calls
- * between them as one quiet line that opens to the calls. Messages and work
- * look different on purpose, so a glance tells what was said from what was
- * done.
+ * A session's conversation laid out the way Channels lays out a thread
+ * (ChannelMessageRow, ThreadsPage): each message under its author's face,
+ * name and time, the first ask on top, "Show N more messages" for what sits
+ * between, then the last messages. The agent's tool calls between two
+ * messages are one quiet line that opens to the calls, so what was said and
+ * what was done look different. A long message stops after a few lines
+ * with a fade, so a card shows the end of the thread rather than one answer.
  */
 export function SessionThread({
   sessionId,
@@ -60,7 +68,8 @@ export function SessionThread({
   onShowMore?: () => void;
 }) {
   const rows = threadRows(entries);
-  const render = (row: ThreadRow) =>
+  const lastMessage = rows.findLast((row) => row.kind === "message");
+  const render = (row: ThreadRow, ask = false) =>
     row.kind === "work" ? (
       <WorkRow key={row.key} calls={row.calls} />
     ) : (
@@ -70,48 +79,58 @@ export function SessionThread({
         sessionId={sessionId}
         person={person}
         agentName={agentName}
+        max={
+          ask || row !== lastMessage
+            ? needsYouStyles.ask
+            : needsYouStyles.answer
+        }
       />
     );
   return (
-    <div {...stylex.props(styles.thread)}>
-      {first && render({ kind: "message", entry: first })}
+    <>
+      {first && render({ kind: "message", entry: first }, true)}
       {hidden > 0 && (
-        <div {...stylex.props(styles.workRow)}>
-          <div {...stylex.props(styles.gutter)} />
-          <ListRow
-            variant="bare"
-            onClick={onShowMore}
-            xstyle={[styles.more, focusStyles.ringInset]}
-          >
-            Show {hidden} more {hidden === 1 ? "message" : "messages"}
-          </ListRow>
-        </div>
+        <ListRow
+          variant="bare"
+          onClick={onShowMore}
+          xstyle={[styles.more, focusStyles.ringInset]}
+        >
+          Show {hidden} more {hidden === 1 ? "message" : "messages"}
+        </ListRow>
       )}
-      {rows.map(render)}
-    </div>
+      {rows.map((row) => render(row))}
+    </>
   );
 }
+
+const needsYouStyles = stylex.create({
+  ask: { maxHeight: needsYouScale.askMax },
+  answer: { maxHeight: needsYouScale.answerMax },
+});
 
 function MessageRow({
   entry,
   sessionId,
   person,
   agentName,
+  max,
 }: {
   entry: TranscriptEntry;
   sessionId: string;
   person: string;
   agentName: (model: string | undefined) => string;
+  max: stylex.StyleXStyles;
 }) {
   const mine = entry.type === "user";
   const name = mine ? entry.sender || person : agentName(entry.model);
   return (
-    <div {...stylex.props(styles.row)}>
+    <div {...stylex.props(styles.row, channelPage.cardRow)}>
       <div {...stylex.props(styles.gutter)}>
         {mine ? (
           <UserAvatar
             name={name}
             size={36}
+            xstyle={styles.avatar}
             style={{ borderRadius: radius.md }}
           />
         ) : (
@@ -131,14 +150,62 @@ function MessageRow({
             {messageClock(entry.timestamp)}
           </span>
         </div>
-        <ClampedBody
-          className="markdown"
-          content={entry.content}
-          entry={entry}
-          sessionId={sessionId}
-        />
+        <Clamp max={max}>
+          <ClampedBody
+            className={MARKDOWN}
+            content={entry.content}
+            entry={entry}
+            sessionId={sessionId}
+          />
+        </Clamp>
       </div>
     </div>
+  );
+}
+
+/** A message cut at `max` with a fade, and "Show more" while it is cut. */
+function Clamp({
+  max,
+  children,
+}: {
+  max: stylex.StyleXStyles;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || open) return;
+    const sync = () => setCut(element.scrollHeight - element.clientHeight > 1);
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    return () => observer.disconnect();
+  }, [open]);
+  return (
+    <>
+      <div
+        ref={ref}
+        {...stylex.props(
+          !open && styles.clamp,
+          !open && max,
+          !open && cut && styles.faded,
+        )}
+      >
+        {children}
+      </div>
+      {cut && !open && (
+        <ListRow
+          variant="bare"
+          onClick={() => setOpen(true)}
+          xstyle={[styles.showMore, focusStyles.ringInset]}
+        >
+          Show more
+        </ListRow>
+      )}
+    </>
   );
 }
 
@@ -189,21 +256,34 @@ function WorkRow({ calls }: { calls: TranscriptEntry[] }) {
   );
 }
 
+const fadeDown = `linear-gradient(to bottom, ${color.mask} 0, ${color.mask} calc(100% - ${geometry.fadeEdge}), transparent 100%)`;
+
+// The row, gutter, face, name and time take ChannelMessageRow's own values,
+// so a session's thread and a Slack thread sit side by side unchanged.
 const styles = stylex.create({
-  thread: { display: "flex", flexDirection: "column", paddingBlock: space.s4 },
   row: {
     display: "flex",
     gap: space.s8,
-    paddingInline: space.s16,
+    paddingInline: space.s20,
+    marginTop: space.s4,
     paddingTop: space.s8,
-    paddingBottom: space.s6,
+    paddingBottom: space.s4,
+    transitionProperty: "background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
   },
   gutter: { width: controlHeight.lg, flexShrink: 0 },
+  avatar: { marginTop: space.s2 },
   agent: {
     display: "grid",
     placeItems: "center",
     width: controlHeight.lg,
     height: controlHeight.lg,
+    marginTop: space.s2,
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.hover,
@@ -219,20 +299,39 @@ const styles = stylex.create({
   },
   time: {
     fontSize: text.meta,
+    fontWeight: weight.regular,
     color: color.faint,
     fontVariantNumeric: "tabular-nums",
+  },
+  clamp: { overflow: "hidden" },
+  faded: { maskImage: fadeDown },
+  showMore: {
+    display: "flex",
+    width: "auto",
+    alignSelf: "flex-start",
+    marginTop: space.s2,
+    paddingBlock: space.s2,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    alignItems: "center",
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.link,
+    textDecoration: {
+      default: "none",
+      ":hover": { default: "none", [media.hover]: "underline" },
+    },
   },
   // Work is quieter than a message: no face, no name, a smaller line.
   workRow: {
     display: "flex",
     gap: space.s8,
-    paddingInline: space.s16,
-    paddingBlock: space.s2,
+    paddingInline: space.s20,
+    paddingBlock: space.s4,
   },
   workGutter: {
     display: "flex",
     justifyContent: "center",
-    paddingTop: space.s4,
+    paddingTop: space.s2,
     color: color.faint,
   },
   workToggle: {
@@ -245,9 +344,7 @@ const styles = stylex.create({
       [media.phone]: controlHeight.touch,
     },
     paddingInline: space.s0,
-    borderRadius: radius.sm,
-    ["cornerShape"]: corner.squircle,
-    fontSize: text.label,
+    fontSize: text.meta,
     color: {
       default: color.dim,
       ":hover": { default: color.dim, [media.hover]: color.fg },
@@ -279,20 +376,33 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     fontFamily: font.mono,
   },
+  /** The messages between the first ask and the last ones, as ThreadsPage's
+   *  "Show N more replies": a link on the message text's edge. */
   more: {
-    alignSelf: "flex-start",
+    display: "flex",
     width: "auto",
-    paddingInline: space.s0,
-    paddingBlock: space.s4,
-    minHeight: { default: null, [media.phone]: controlHeight.touch },
-    borderRadius: radius.sm,
+    minWidth: 0,
+    alignSelf: "flex-start",
+    alignItems: "center",
+    textAlign: "left",
+    marginBlock: space.s2,
+    borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
-    fontSize: text.label,
-    fontWeight: weight.medium,
+    paddingTop: space.s4,
+    paddingBottom: space.s4,
+    paddingRight: space.s8,
+    paddingLeft: channelScale.messageText,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    fontSize: text.meta,
+    fontWeight: weight.strong,
     color: color.link,
     textDecoration: {
       default: "none",
       ":hover": { default: "none", [media.hover]: "underline" },
+    },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
     },
   },
 });

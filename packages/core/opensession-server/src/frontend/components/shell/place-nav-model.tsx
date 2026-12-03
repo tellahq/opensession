@@ -4,8 +4,8 @@ import type { Place } from "../../lib/new-layout-place";
 import { SECTIONS, type SettingsSectionKey } from "../../lib/settings-sections";
 import type { SidebarToolId } from "../../lib/sidebar-tools";
 import type { SidebarToolsNavItem } from "../sidebar/SidebarToolsNav";
-import { IconFileText2 } from "../icons";
 import type { PlaceNavItem } from "./PlaceNav";
+import { IconFileText2, IconHome } from "../icons";
 
 // Which of today's pages each place lists, in runs. A tool is a page of the
 // app. A settings section is one Settings defines, and it opens as a page of
@@ -14,6 +14,7 @@ import type { PlaceNavItem } from "./PlaceNav";
 // (place-nav-model.test.ts holds that).
 // Docs is Library's own page, whose trees follow under the list (Sidebar).
 type Entry =
+  | { home: true }
   | { tool: SidebarToolId }
   | { settings: SettingsSectionKey; label?: string }
   | { docs: true };
@@ -22,8 +23,10 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
   // What the team is doing; their sessions follow under it (Sidebar).
   team: [[{ tool: "feed" }]],
   library: [
-    [{ docs: true }],
     [
+      // Library's home (components/LibraryHome.tsx), which Library opens on.
+      { home: true },
+      { docs: true },
       { tool: "roadmap" },
       { tool: "prs" },
       { tool: "issues" },
@@ -39,6 +42,7 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
       { tool: "databases" },
       { tool: "analytics" },
       { tool: "chartmogul" },
+      { tool: "mcpanalytics" },
     ],
     [
       { settings: "repos" },
@@ -53,8 +57,12 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
 export function placeNavGroups(
   place: Place,
   tools: SidebarToolsNavItem[],
-  navigation: Pick<NavigationActions, "openSettings" | "openDocs">,
+  navigation: Pick<
+    NavigationActions,
+    "openSettings" | "openLibrary" | "openDocs"
+  >,
   openPage?: SettingsSectionKey,
+  homeActive = false,
   docsOpen = false,
 ): PlaceNavItem[][] | null {
   const pages = PLACE_PAGES[place];
@@ -69,6 +77,16 @@ export function placeNavGroups(
             icon: <IconFileText2 size={22} />,
             active: docsOpen,
             onClick: () => navigation.openDocs(),
+          },
+        ];
+      if ("home" in entry)
+        return [
+          {
+            id: "library:home",
+            label: "Home",
+            icon: <IconHome size={22} />,
+            active: homeActive,
+            onClick: () => navigation.openLibrary(),
           },
         ];
       if ("tool" in entry) {

@@ -1,7 +1,8 @@
 import * as React from "react";
+import { ControlScaleReset } from "./control-scale-scope";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { IconX } from "../components/icons";
+import { IconChevronLeft, IconX } from "../components/icons";
 import { cn } from "./cn";
 import { dialogText, SELECTABLE } from "./dialog-styles";
 import { focusStyles } from "./focus-styles";
@@ -225,7 +226,15 @@ const styles = stylex.create({
   },
   backdropSheet: {
     backgroundColor: { default: color.scrim, [media.phone]: color.scrimSheet },
-    backdropFilter: { default: blur.scrim, [media.phone]: "none" },
+    backdropFilter: {
+      default: blur.scrim,
+      [media.phone]: "none",
+      // A palette over the desktop shell's see-through chrome (below).
+      [media.desktop]: {
+        default: blur.scrim,
+        ":is(html.material-backdrop *):is(.palette-backdrop)": "none",
+      },
+    },
     transitionDuration: {
       default: motion.standard,
       [media.phone]: motion.long,
@@ -245,7 +254,17 @@ const styles = stylex.create({
   backdropPalette: {
     zIndex: layer.paletteScrim,
     backgroundColor: color.scrimLight,
-    backdropFilter: blur.paletteScrim,
+    // Over the desktop shell's see-through chrome a backdrop-filter paints
+    // the blurred page over the page rather than in its place, so the
+    // sidebar's titles stayed sharp under it. The page itself is blurred
+    // there instead (base-platform.css).
+    backdropFilter: {
+      default: blur.paletteScrim,
+      [media.desktop]: {
+        default: blur.paletteScrim,
+        ":is(html.material-backdrop *)": "none",
+      },
+    },
     transitionDuration: motion.micro,
   },
   backdropModal: {
@@ -349,6 +368,9 @@ const styles = stylex.create({
       },
     },
   },
+  // The close bubble's margins pull it into a header's right edge; the back
+  // bubble is placed by its bar instead.
+  back: { marginRight: space.s0, marginTop: space.s0 },
   footer: {
     marginTop: space.s8,
     display: "flex",
@@ -506,43 +528,46 @@ function Content({
     // land inside the popover's anchor and its stacking context. There the
     // page's own z-1 layers (the composer, the transcript fades) paint over
     // the scrim.
-    <BaseDialog.Portal
-      keepMounted={keepMounted}
-      container={typeof document === "undefined" ? undefined : document.body}
-    >
-      {/* A floating panel has no backdrop at all: the page stays live under
+    <ControlScaleReset>
+      <BaseDialog.Portal
+        keepMounted={keepMounted}
+        container={typeof document === "undefined" ? undefined : document.body}
+      >
+        {/* A floating panel has no backdrop at all: the page stays live under
 			    it, and there is no `palette-backdrop` marker, so the window-level
 			    chords keep working while it is open (lib/blocking-overlay). */}
-      {!floating && (
-        <BaseDialog.Backdrop
-          // `palette-backdrop` rides along purely as a runtime marker that
-          // nothing styles: the window-level chords (archive, pin, tab
-          // switching, open pull request) decline a keystroke while one is
-          // open, via `blockingOverlayOpen()` in lib/blocking-overlay. That
-          // helper qualifies every marker with `:not([hidden])`, which is
-          // load-bearing: a `keepMounted` palette (the Desk) is in the DOM
-          // from boot. The name is removable once those guards move to
-          // `[role=dialog]`, which App already uses for its bare-"n" check.
-          {...sx(
-            [
-              styles.backdrop,
-              palette ? styles.backdropPalette : styles.backdropModal,
-              sheetOnPhone && styles.backdropSheet,
-            ],
-            palette ? "palette-backdrop" : undefined,
-          )}
-        />
-      )}
-      {palette ? (
-        <BaseDialog.Viewport
-          {...sx([styles.viewport, viewportXstyle], viewportClassName)}
-        >
-          {popup}
-        </BaseDialog.Viewport>
-      ) : (
-        popup
-      )}
-    </BaseDialog.Portal>
+        {!floating && (
+          <BaseDialog.Backdrop
+            // `palette-backdrop` is a runtime marker. The Mac shell blurs the
+            // page while one is open (base-platform.css), and the window-level
+            // chords (archive, pin, tab
+            // switching, open pull request) decline a keystroke while one is
+            // open, via `blockingOverlayOpen()` in lib/blocking-overlay. That
+            // helper qualifies every marker with `:not([hidden])`, which is
+            // load-bearing: a `keepMounted` palette (the Desk) is in the DOM
+            // from boot. The name is removable once those guards move to
+            // `[role=dialog]`, which App already uses for its bare-"n" check.
+            {...sx(
+              [
+                styles.backdrop,
+                palette ? styles.backdropPalette : styles.backdropModal,
+                sheetOnPhone && styles.backdropSheet,
+              ],
+              palette ? "palette-backdrop" : undefined,
+            )}
+          />
+        )}
+        {palette ? (
+          <BaseDialog.Viewport
+            {...sx([styles.viewport, viewportXstyle], viewportClassName)}
+          >
+            {popup}
+          </BaseDialog.Viewport>
+        ) : (
+          popup
+        )}
+      </BaseDialog.Portal>
+    </ControlScaleReset>
   );
 }
 
@@ -706,6 +731,29 @@ export function ModalCloseButton({ onClick }: { onClick: () => void }) {
       {...stylex.props(styles.close, focusStyles.ring)}
     >
       <IconX size={20} />
+    </button>
+  );
+}
+
+/** The close button's twin for a window's way back: the same round glass
+ *  bubble with a chevron, for the corner opposite the X. */
+export function ModalBackButton({
+  label,
+  onClick,
+}: {
+  /** Where it goes ("Preferences"), for its accessible name. */
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`Back to ${label}`}
+      title={`Back to ${label}`}
+      onClick={onClick}
+      {...stylex.props(styles.close, styles.back, focusStyles.ring)}
+    >
+      <IconChevronLeft size={20} />
     </button>
   );
 }

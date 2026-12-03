@@ -188,11 +188,14 @@ export function ConversationGlyph({
   conversation,
   size = 22,
   presence,
+  onPage = false,
 }: {
   conversation: Pick<Conversation, "kind" | "name" | "avatarUrl" | "members">;
   size?: IconSize;
   /** A direct message: whether the person is around, as Slack's dot. */
   presence?: "active" | "away";
+  /** Drawn on the page (a header), not the sidebar: the dot's cut matches. */
+  onPage?: boolean;
 }) {
   if (conversation.kind === "dm")
     return (
@@ -209,14 +212,16 @@ export function ConversationGlyph({
         {presence && (
           <Dot
             tone={presence === "active" ? "green" : "faint"}
-            size="badge"
+            size={onPage ? "sm" : "badge"}
             // Away is the same ring, hollow, filled with the sidebar so the
             // photo does not show through it.
             hollow={presence !== "active"}
             title={presence === "active" ? "Active" : "Away"}
             className={classString(
               styles.presence,
-              presence !== "active" && styles.presenceAway,
+              onPage && styles.presenceOnPage,
+              presence !== "active" &&
+                (onPage ? styles.presenceAwayOnPage : styles.presenceAway),
             )}
           />
         )}
@@ -272,6 +277,7 @@ function PageRows({
         const active = page.id === activeId;
         return (
           <ListRow
+            align="center"
             key={page.id}
             className={cn(
               sidebarToolRowClass(active),
@@ -361,6 +367,7 @@ function ConversationRow({
       <ContextMenu.Trigger
         render={
           <ListRow
+            align="center"
             aria-current={active ? "page" : undefined}
             onClick={() => onOpen(conversation.id)}
             // Loaded on the way to the click, so it opens at once.
@@ -402,7 +409,9 @@ function ConversationRow({
           conversation={conversation}
           presence={status?.presence}
         />
-        <span {...stylex.props(styles.truncate)}>{conversation.name}</span>
+        <span {...stylex.props(styles.conversationName)}>
+          {conversation.name}
+        </span>
         {status?.statusEmoji && (
           <span
             title={status.statusText}
@@ -756,6 +765,7 @@ function Group({
             group.key === "channels" && (
               // Slack's "Add channels" under its channels: browse and join.
               <ListRow
+                align="center"
                 onClick={() => onOpen("browse")}
                 aria-current={activeId === "browse" ? "page" : undefined}
                 className={cn(
@@ -774,6 +784,7 @@ function Group({
             group.key === "direct" && (
               // Slack's "New message": a direct or group message with anyone.
               <ListRow
+                align="center"
                 onClick={onNewMessage}
                 className={cn(
                   sidebarToolRowClass(false),
@@ -993,6 +1004,7 @@ export function ConversationList({
               </p>
               {personMatches.map((person, index) => (
                 <ListRow
+                  align="center"
                   key={person.id}
                   onClick={() => void openPerson(person)}
                   data-jump-picked={
@@ -1091,6 +1103,8 @@ const styles = stylex.create({
     boxShadow: channelScale.presenceRing,
   },
   presenceAway: { backgroundColor: color.sidebar },
+  presenceOnPage: { boxShadow: channelScale.presenceRingPage },
+  presenceAwayOnPage: { backgroundColor: color.page },
   groupGlyph: {
     display: "inline-flex",
     flexShrink: 0,
@@ -1142,6 +1156,18 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
+  },
+  // A conversation's name centres its x-height on the glyph: the names are
+  // lowercase (a channel's always), and a line box or cap band centred there
+  // put their letters under the middle. The trim shrinks the box to that
+  // band, so it clips only across the line, never above or below it.
+  conversationName: {
+    minWidth: 0,
+    overflowX: "clip",
+    overflowY: "visible",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    textBox: "trim-both ex alphabetic",
   },
   shrink0: { flexShrink: 0 },
   // A muted conversation reads one step back, as Slack's.

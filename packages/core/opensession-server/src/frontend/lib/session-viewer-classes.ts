@@ -1,6 +1,6 @@
 /**
  * The session viewer's own chrome, as StyleX class strings: what used to be
- * the `viewer-*` family in legacy.css, plus the banner row and the
+ * the `viewer-*` family in the old global stylesheet, plus the banner row and the
  * delete-in-flight label that sit with it.
  *
  * They stay strings because several surfaces outside this file compose them
@@ -18,23 +18,18 @@
  * Three class names stay on the markup as bare hooks with no styling of their
  * own, because things outside this family name them:
  *
- *   · `viewer-header` — base-platform.css insets the row past the traffic
- *     lights and the floating nav cluster when the desktop sidebar is
- *     collapsed (`html.wco .app-body.sidebar-collapsed .viewer-header`), a rule
- *     about an element in a platform state. base-global.css sizes the row's
- *     controls in the new layout, a reach into buttons other components
- *     render. Dragging the window by the row comes from `wco-chrome` beside
- *     it, the one name every top-of-pane row wears;
+ *   · `viewer-header` — a name for the row. Dragging the window by the row
+ *     comes from `wco-chrome` beside it, the one name every top-of-pane row
+ *     wears; the row's controls take their size from SessionHeader's
+ *     ui/control-scale scope;
  *   · `viewer-header-actions` — lib/pr-tone-classes.ts spaces the PR chip off
- *     the row with `[.viewer-header-actions_&]:mx-1.5`, and base-global.css
- *     gives the row's buttons their phone touch target;
- *   · `viewer-messages` — base.css's selection policy opts the whole transcript
- *     in, base-global.css sizes its rows, and MarkdownBody,
+ *     the row with `:is(.viewer-header-actions *)`;
+ *   · `viewer-messages` — base-global.css sizes its rows, and MarkdownBody,
  *     VirtualTranscriptList and CodeHighlight all find their scroll container
  *     with `closest(".viewer-messages")`.
  *
- * `viewer-input` joins them for base-global.css's reaches into the composer
- * band's children (the summary step, the media viewer's lift).
+ * `viewer-input` joins it for base-global.css's summary step over the
+ * composer band's children.
  */
 
 import * as stylex from "@stylexjs/stylex";
@@ -60,6 +55,7 @@ import {
   viewerMedia,
   viewerScrim,
 } from "./viewer.stylex";
+import { platform } from "./shell.stylex";
 
 /* ── Ancestor conditions ────────────────────────────────────────────────── */
 
@@ -74,6 +70,9 @@ const IN_APP_HEADER = ":is(.app-header-actions *)";
 const KB_OPEN = ":is(body.kb-open *)";
 /** The media viewer keeps the composer above its scrim. */
 const LIGHTBOX_COMPOSER = ":is(html[data-lightbox-composer] *)";
+
+/** Inside a button: copy there stays unselectable chrome. */
+const IN_BUTTON = ':is(button *, [role="button"] *)';
 
 const styles = stylex.create({
   /* ── Top bar ──────────────────────────────────────────────────────────── */
@@ -137,10 +136,25 @@ const styles = stylex.create({
         [COLLAPSED_ALONE]: viewerHeader.collapsedNav,
       },
       [media.phone]: { default: space.s16, [IN_APP_HEADER]: 0 },
+      // In the desktop shell the pane starts under the traffic lights, so a
+      // collapsed sidebar's header clears them too (what the minibar leaves
+      // of them); beside a tab strip the strip has already cleared them.
+      ":is(html.wco .app-body.sidebar-collapsed *):not(:is([data-minibar] ~ * *)):not(:is([data-pane-top-row-tabs] ~ * *))":
+        platform.collapsedInset,
+      ":is(html.wco .app-body.sidebar-collapsed [data-minibar] ~ * *):not(:is([data-pane-top-row-tabs] ~ * *))":
+        platform.collapsedInsetMinibar,
+      ":is(html.wco .app-body.sidebar-collapsed [data-pane-top-row-tabs] ~ * *)":
+        space.s8,
     },
     paddingBlock: {
       default: null,
       [media.phone]: { default: null, [IN_APP_HEADER]: 0 },
+    },
+    // In the window row its controls keep to the traffic lights' line,
+    // `--row-drop` below the row's middle in the desktop shell.
+    paddingTop: {
+      default: null,
+      ":is([data-pane-top-row] *)": platform.rowDrop,
     },
   },
 
@@ -245,6 +259,12 @@ const styles = stylex.create({
    * while a session streamed.
    */
   messages: {
+    // Content: selectable in the app's unselectable chrome (base-global.css
+    // makes <body> unselectable; what is inside inherits this), except
+    // inside a button, which stays chrome.
+    userSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitUserSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitTouchCallout: "default",
     display: "flex",
     minHeight: 0,
     flex: 1,
@@ -325,7 +345,10 @@ const styles = stylex.create({
       default: space.s14,
       [media.phone]: { default: geometry.pagePadBottom, [KB_OPEN]: space.s8 },
     },
-    background: transcript.inputFill,
+    backgroundImage: transcript.inputFill,
+    backgroundPosition: transcript.inputFillPosition,
+    backgroundSize: transcript.inputFillSize,
+    backgroundRepeat: "no-repeat",
     "::before": {
       content: "''",
       pointerEvents: "none",
@@ -581,10 +604,10 @@ export const HIDDEN_BESIDE_TABS = classString(styles.hiddenBesideTabs);
 
 export const VIEWER_TITLE = classString(styles.title);
 
-/** `pwa-header-actions` lets base-platform.css tune these controls only in an
- *  installed PWA. */
+/** The header's actions. Their sizes come from the strip around them
+ *  (SessionHeader's ui/control-scale scope). */
 export const VIEWER_HEADER_ACTIONS = cn(
-  "viewer-header-actions pwa-header-actions",
+  "viewer-header-actions",
   classString(styles.headerActions),
 );
 

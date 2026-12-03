@@ -88,6 +88,8 @@ export const channelScale = stylex.defineConsts({
   faceOverlap: "-4px",
   /** A message's picture in a feed workspace's Slack pane. */
   paneAvatar: "28px",
+  /** Your picture on the phone list's You row (YouMenu). */
+  youAvatarRow: "28px",
   /** The emoji picker: nine ~36px cells and their gaps, inside the window. */
   emojiPopupWidth: "356px",
   emojiPopupMax: "calc(100vw - 16px)",
@@ -103,6 +105,13 @@ export const channelScale = stylex.defineConsts({
   presenceRing: "0 0 0 2px var(--sidebar-bg)",
   /** The same cut, out of the page (your own picture, on the phone list). */
   presenceRingPage: "0 0 0 2px var(--bg)",
+  /** The same cut, out of a desktop dialog's raised panel. */
+  presenceRingRaised: "0 0 0 2px var(--bg-raised)",
+  /** A long message folds to about 24 lines until "Show more", as Slack's. */
+  longMessageMaxHeight: "36em",
+  /** Its last lines fade out, so the cut reads as more to come. */
+  longMessageFade:
+    "linear-gradient(to bottom, black calc(100% - 3em), transparent)",
   /** A sidebar section's caption: the lane caption's height. */
   captionHeight: "var(--sidebar-cap-h, 28px)",
   /** The pad that puts a caption or a note back on the rows' rail. */

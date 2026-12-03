@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MD, markdownStyles } from "../lib/markdown-classes";
 import * as stylex from "@stylexjs/stylex";
 import type { FileDiffMetadata } from "@pierre/diffs";
 import type {
@@ -165,11 +166,14 @@ export function PhoneDiffCommentComposer({
             />
           ) : (
             <div
-              className={cn("markdown", stylex.props(styles.preview).className)}
+              className={cn(
+                "markdown",
+                stylex.props(markdownStyles.root, styles.preview).className,
+              )}
               dangerouslySetInnerHTML={{
                 __html: text.trim()
                   ? renderPrCommentMarkdown(text, { repo })
-                  : "<p>Nothing to preview</p>",
+                  : `<p class="${MD.p}">Nothing to preview</p>`,
               }}
             />
           )}

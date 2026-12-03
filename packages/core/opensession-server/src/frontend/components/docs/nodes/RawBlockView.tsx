@@ -1,8 +1,8 @@
+import { docsEditorStyles } from "../../../lib/docs-editor/editor-styles";
 import { stringAttr } from "../../../lib/docs-editor/attrs";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { useDocContext } from "../../../lib/docs-editor/context";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../../ui/sx";
 import {
   color,
   corner,
@@ -50,9 +50,7 @@ export function RawBlockView({
   };
   return (
     <NodeViewWrapper
-      // `docs-node-selected` is the hook styles/blocks/docs-editor.css draws
-      // the selection ring by.
-      {...sx(styles.block, selected ? "docs-node-selected" : undefined)}
+      {...stylex.props(styles.block, selected && docsEditorStyles.selected)}
       data-drag-handle=""
       onDoubleClick={edit}
       title="Markdown kept as written. Double-click to edit."

@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import type { CommandMenuHandle } from "../components/CommandMenuHost";
 import { absoluteLink, copyToClipboard } from "../lib/share-link";
 import { matchesShortcut } from "../lib/shortcuts";
+import { onOpenShortcutSheet } from "../lib/shortcut-sheet";
 
 interface UseAppGlobalHotkeysOptions {
   commandMenuRef: RefObject<CommandMenuHandle | null>;
@@ -29,6 +30,12 @@ export function useAppGlobalHotkeys({
   // Assigned during render (below, once currentSession is known); null when
   // the current view has nothing linkable.
   const copyLinkPathRef = useRef<string | null>(null);
+
+  // The organization menu's "Keyboard shortcuts" opens the same sheet as ⌘/.
+  useEffect(
+    () => onOpenShortcutSheet(() => setShortcutsOpen(true)),
+    [setShortcutsOpen],
+  );
 
   // ⌘K toggles the command palette; ⌘S starts a session in a new workspace;
   // ⌘⇧C copies a link to the open session/PR.

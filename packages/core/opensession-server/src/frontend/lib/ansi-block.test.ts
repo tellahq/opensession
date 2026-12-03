@@ -7,6 +7,7 @@ import {
   color256,
   parseAnsi,
   renderAnsiHtml,
+  runStyles,
   terminalSource,
 } from "./ansi-block";
 
@@ -182,30 +183,50 @@ describe("renderAnsiHtml", () => {
     );
   });
 
-  it("writes base colours as classes and data colours as rgb()", () => {
-    expect(
-      renderAnsiHtml(parseAnsi(`${ESC}[1;4;91mhi${ESC}[0m${ESC}[38;5;208mx`)),
-    ).toBe(
-      '<span class="ansi-bold ansi-underline ansi-fg-bright-red">hi</span>' +
-        '<span style="color:rgb(255,135,0)">x</span>',
+  const looks = (input: string) =>
+    parseAnsi(input).map((span) => runStyles(span.style));
+
+  it("writes base colours as looks and data colours as rgb()", () => {
+    expect(looks(`${ESC}[1;4;91mhi${ESC}[0m${ESC}[38;5;208mx`)).toEqual([
+      { looks: ["bold", "underline", "fg-bright-red"], inline: [] },
+      { looks: [], inline: ["color:rgb(255,135,0)"] },
+    ]);
+    const html = renderAnsiHtml(
+      parseAnsi(`${ESC}[1;4;91mhi${ESC}[0m${ESC}[38;5;208mx`),
     );
+    expect(html).toMatch(/^<span class="[^"]+">hi<\/span>/);
+    expect(html).toEndWith('<span style="color:rgb(255,135,0)">x</span>');
+  });
+
+  it("merges underline and strike into one decoration", () => {
+    expect(looks(`${ESC}[4;9mx`)[0]?.looks).toEqual(["underlineStrike"]);
   });
 
   it("swaps the sides of an inverse run", () => {
-    expect(renderAnsiHtml(parseAnsi(`${ESC}[7;32mok`))).toBe(
-      '<span class="ansi-inverse ansi-bg-green">ok</span>',
-    );
-    expect(renderAnsiHtml(parseAnsi(`${ESC}[7;32;44mok`))).toBe(
-      '<span class="ansi-inverse ansi-fg-blue ansi-bg-green">ok</span>',
-    );
+    expect(looks(`${ESC}[7;32mok`)[0]?.looks).toEqual([
+      "inverse",
+      "bg-green",
+      "inkOnBg",
+    ]);
+    expect(looks(`${ESC}[7;32;44mok`)[0]?.looks).toEqual([
+      "inverse",
+      "fg-blue",
+      "bg-green",
+    ]);
+  });
+
+  it("inks a coloured background only when the run set no ink", () => {
+    expect(looks(`${ESC}[41mx`)[0]?.looks).toEqual(["bg-red", "inkOnBg"]);
+    expect(looks(`${ESC}[41;32mx`)[0]?.looks).toEqual(["fg-green", "bg-red"]);
+    expect(looks(`${ESC}[41;38;5;208mx`)[0]?.looks).toEqual(["bg-red"]);
   });
 
   it("never lets escaped text reach an attribute", () => {
     const html = renderAnsiHtml(
       parseAnsi(`${ESC}[31m"><script>alert(1)</script>`),
     );
-    expect(html).toBe(
-      '<span class="ansi-fg-red">&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;</span>',
+    expect(html).toMatch(
+      /^<span class="[^"<>]+">&quot;&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/span>$/,
     );
   });
 });

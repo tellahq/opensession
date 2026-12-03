@@ -22,8 +22,7 @@ import { SELECTABLE } from "../ui/dialog-styles";
 import { sx } from "../ui/sx";
 import { updateToastScale } from "../lib/sidebar.stylex";
 
-/** The update control slides up into place as it appears (the same motion
- *  as base-keyframes.css's `update-toast-in`). */
+/** The update control slides up into place as it appears. */
 const toastIn = stylex.keyframes({
   from: { opacity: 0, transform: updateToastScale.from },
   to: { opacity: 1, transform: updateToastScale.to },
@@ -42,6 +41,14 @@ const pillStyles = stylex.create({
       default: null,
       [media.phone]: { default: null, ":is(.app-brand *)": 3 },
     },
+  },
+  // The countdown ticks every second: equal-width figures, and room for two
+  // of them, so the pill keeps its width from 30s down to 0s.
+  seconds: {
+    display: "inline-block",
+    minWidth: updateToastScale.countdown,
+    textAlign: "end",
+    fontVariantNumeric: "tabular-nums",
   },
   copy: {
     display: "flex",
@@ -334,13 +341,19 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
               : `A new update is available${by ? ` (${by})` : ""}. Tap to refresh.`
         }
       >
-        {refreshing
-          ? restart
-            ? "Restarting…"
-            : "Refreshing…"
-          : forced
-            ? `Update ${secondsLeft}s`
-            : "Update"}
+        {refreshing ? (
+          restart ? (
+            "Restarting…"
+          ) : (
+            "Refreshing…"
+          )
+        ) : forced ? (
+          <>
+            Update <Seconds value={secondsLeft} />
+          </>
+        ) : (
+          "Update"
+        )}
       </Button>
     );
   }
@@ -349,11 +362,15 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
     <div className={PERSISTENT_NOTICE_CARD} role="status" aria-live="polite">
       <div {...stylex.props(pillStyles.copy)}>
         <span {...sx([pillStyles.line, pillStyles.title], SELECTABLE)}>
-          {forced
-            ? `Updating in ${secondsLeft}s…`
-            : restart
-              ? "Update ready"
-              : "New update available"}
+          {forced ? (
+            <>
+              Updating in <Seconds value={secondsLeft} />…
+            </>
+          ) : restart ? (
+            "Update ready"
+          ) : (
+            "New update available"
+          )}
         </span>
         {detail && (
           <Tooltip label={detail} side="top" multiline>
@@ -375,4 +392,9 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
       </div>
     </div>
   );
+}
+
+/** A countdown's seconds, at one width whatever the figure. */
+function Seconds({ value }: { value: number | null }) {
+  return <span {...stylex.props(pillStyles.seconds)}>{value}s</span>;
 }

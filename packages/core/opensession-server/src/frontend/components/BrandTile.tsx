@@ -1,6 +1,6 @@
 import React from "react";
 import { BRANDS, brandKey, brandLogo } from "../brand-logos";
-import { markTileClass, markTileShadow } from "../lib/mark-tile";
+import { MARK_TILE_LIFT, markTileClass } from "../lib/mark-tile";
 import * as stylex from "@stylexjs/stylex";
 import { shadow } from "../ui/tokens.stylex";
 
@@ -36,10 +36,9 @@ export function IconTile({ name, size = 34 }: { name: string; size?: number }) {
         fontSize: size * 0.42,
         backgroundColor: bg || "var(--bg-active)",
         color: brand?.fg || (brand ? "#fff" : "var(--text-dim)"),
-        // Only a real brand earns the tinted lift. The letter fallback is a
-        // neutral chrome plate, and a glow under it would read as a colour it
-        // does not have.
-        boxShadow: bg ? markTileShadow(bg) : undefined,
+        // Only a real brand earns the lift. The letter fallback is a flat
+        // neutral chrome plate.
+        boxShadow: bg ? MARK_TILE_LIFT : undefined,
       }}
     >
       {logo ? (

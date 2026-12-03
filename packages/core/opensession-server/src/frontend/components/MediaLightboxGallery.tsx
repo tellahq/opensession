@@ -72,6 +72,7 @@ import {
   tint,
   weight,
 } from "../ui/tokens.stylex";
+import { platform } from "../lib/shell.stylex";
 import { screenLayer } from "../ui/screen-layer";
 import { Textarea } from "../ui/input";
 import { MediaButton } from "../ui/media-button";
@@ -880,9 +881,6 @@ export function MediaLightboxGallery({
         </div>
       )}
       <div
-        // Beside the window controls, base-platform.css moves the bar's
-        // left edge past them (data-lightbox-bar under html.wco).
-        data-lightbox-bar=""
         {...stylex.props(
           styles.bar,
           isPhone && styles.chromeFade,
@@ -1419,7 +1417,11 @@ const styles = stylex.create({
     position: "absolute",
     top: lightbox.barTop,
     right: lightbox.barRight,
-    left: lightbox.edgeLeft,
+    // Beside the window controls the bar starts past them.
+    left: {
+      default: lightbox.edgeLeft,
+      ":is(html.wco *)": platform.lightboxBarLeft,
+    },
     zIndex: layer.sticky,
     display: "grid",
     gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",

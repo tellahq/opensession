@@ -13,6 +13,11 @@
  * the DOM part below is one element swap.
  */
 
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import { color, weight } from "../ui/tokens.stylex";
+import { ansi } from "./blocks.stylex";
+import { MD } from "./markdown-classes";
 import type { FenceUpgrader } from "./fence-upgraders";
 
 /** Info-string languages that always render as terminal output. */
@@ -56,7 +61,7 @@ export function terminalSource(lang: string, source: string): string {
 }
 
 export type AnsiColor =
-  /** One of the 16 base colours, themed through `--ansi-*` tokens. */
+  /** One of the 16 base colours, themed through the `ansi` tokens. */
   | { kind: "base"; index: number }
   /** A 256-colour or 24-bit colour: data, emitted as a literal rgb(). */
   | { kind: "rgb"; r: number; g: number; b: number };
@@ -263,45 +268,126 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/**
+ * A fence that keeps the code well and its controls; only the runs inside
+ * carry style. The sixteen base colours are tokens (`ansi` in
+ * lib/blocks.stylex.ts) so a transcript's red is the app's red in both
+ * themes; 256-colour and 24-bit values are data and arrive as inline rgb().
+ */
+const styles = stylex.create({
+  bold: { fontWeight: weight.bold },
+  dim: { opacity: ansi.dimOpacity },
+  italic: { fontStyle: "italic" },
+  underline: { textDecoration: "underline" },
+  strike: { textDecoration: "line-through" },
+  underlineStrike: { textDecoration: "underline line-through" },
+  hidden: { color: "transparent" },
+  // Inverse video with no colour of its own: ink on the text colour. A run
+  // that carries a colour lands it on the other side through the colour
+  // styles, which merge after this one and win.
+  inverse: { backgroundColor: color.fg, color: color.page },
+  // A coloured background needs ink that reads on it whichever theme the
+  // well is in; the page colour is the one guaranteed to contrast with a
+  // status colour drawn at ink strength. Only when the run set no ink.
+  inkOnBg: { color: color.page },
+  "fg-black": { color: ansi.black },
+  "fg-red": { color: ansi.red },
+  "fg-green": { color: ansi.green },
+  "fg-yellow": { color: ansi.yellow },
+  "fg-blue": { color: ansi.blue },
+  "fg-magenta": { color: ansi.magenta },
+  "fg-cyan": { color: ansi.cyan },
+  "fg-white": { color: ansi.white },
+  "fg-bright-black": { color: ansi.brightBlack },
+  "fg-bright-red": { color: ansi.brightRed },
+  "fg-bright-green": { color: ansi.brightGreen },
+  "fg-bright-yellow": { color: ansi.brightYellow },
+  "fg-bright-blue": { color: ansi.brightBlue },
+  "fg-bright-magenta": { color: ansi.brightMagenta },
+  "fg-bright-cyan": { color: ansi.brightCyan },
+  "fg-bright-white": { color: ansi.brightWhite },
+  "bg-black": { backgroundColor: ansi.black },
+  "bg-red": { backgroundColor: ansi.red },
+  "bg-green": { backgroundColor: ansi.green },
+  "bg-yellow": { backgroundColor: ansi.yellow },
+  "bg-blue": { backgroundColor: ansi.blue },
+  "bg-magenta": { backgroundColor: ansi.magenta },
+  "bg-cyan": { backgroundColor: ansi.cyan },
+  "bg-white": { backgroundColor: ansi.white },
+  "bg-bright-black": { backgroundColor: ansi.brightBlack },
+  "bg-bright-red": { backgroundColor: ansi.brightRed },
+  "bg-bright-green": { backgroundColor: ansi.brightGreen },
+  "bg-bright-yellow": { backgroundColor: ansi.brightYellow },
+  "bg-bright-blue": { backgroundColor: ansi.brightBlue },
+  "bg-bright-magenta": { backgroundColor: ansi.brightMagenta },
+  "bg-bright-cyan": { backgroundColor: ansi.brightCyan },
+  "bg-bright-white": { backgroundColor: ansi.brightWhite },
+});
+
+/** A run's look, as the StyleX it merges, in order (a later one wins). */
+export type AnsiRunStyle = keyof typeof styles;
+
+/** A run's named looks and its inline data colours. */
+export interface AnsiRunStyles {
+  looks: AnsiRunStyle[];
+  inline: string[];
+}
+
 function colorAttrs(
   color: AnsiColor | null,
   role: "fg" | "bg",
-  classes: string[],
-  styles: string[],
+  looks: AnsiRunStyle[],
+  inline: string[],
 ): void {
   if (!color) return;
   if (color.kind === "base") {
-    classes.push(`ansi-${role}-${baseColorName(color.index)}`);
+    // SAFETY: baseColorName returns one of the sixteen base colour names,
+    // and `styles` defines an fg- and a bg- look for each of them.
+    looks.push(`${role}-${baseColorName(color.index)}` as AnsiRunStyle);
     return;
   }
   const value = `rgb(${color.r},${color.g},${color.b})`;
-  styles.push(`${role === "fg" ? "color" : "background-color"}:${value}`);
+  inline.push(`${role === "fg" ? "color" : "background-color"}:${value}`);
+}
+
+/** The named looks a run merges, and its inline data colours. */
+export function runStyles(style: AnsiStyle): AnsiRunStyles {
+  const looks: AnsiRunStyle[] = [];
+  const inline: string[] = [];
+  if (style.bold) looks.push("bold");
+  if (style.dim) looks.push("dim");
+  if (style.italic) looks.push("italic");
+  if (style.underline && style.strike) looks.push("underlineStrike");
+  else if (style.underline) looks.push("underline");
+  else if (style.strike) looks.push("strike");
+  if (style.hidden) looks.push("hidden");
+  if (style.inverse) {
+    // Swap the two. The inverse look supplies the defaults for whichever
+    // side had none; an explicit colour lands on the other side.
+    looks.push("inverse");
+    colorAttrs(style.bg, "fg", looks, inline);
+    colorAttrs(style.fg, "bg", looks, inline);
+  } else {
+    colorAttrs(style.fg, "fg", looks, inline);
+    colorAttrs(style.bg, "bg", looks, inline);
+  }
+  if (
+    looks.some((look) => look.startsWith("bg-")) &&
+    !looks.some((look) => look.startsWith("fg-")) &&
+    !inline.some((decl) => decl.includes("color"))
+  )
+    looks.push("inkOnBg");
+  return { looks, inline };
 }
 
 /** One span's opening tag attributes, or null when it carries no style. */
 export function spanAttributes(style: AnsiStyle): string | null {
-  const classes: string[] = [];
-  const styles: string[] = [];
-  if (style.bold) classes.push("ansi-bold");
-  if (style.dim) classes.push("ansi-dim");
-  if (style.italic) classes.push("ansi-italic");
-  if (style.underline) classes.push("ansi-underline");
-  if (style.strike) classes.push("ansi-strike");
-  if (style.hidden) classes.push("ansi-hidden");
-  if (style.inverse) {
-    // Swap the two. The class supplies the defaults for whichever side had
-    // none; an explicit colour lands on the other side.
-    classes.push("ansi-inverse");
-    colorAttrs(style.bg, "fg", classes, styles);
-    colorAttrs(style.fg, "bg", classes, styles);
-  } else {
-    colorAttrs(style.fg, "fg", classes, styles);
-    colorAttrs(style.bg, "bg", classes, styles);
-  }
-  if (classes.length === 0 && styles.length === 0) return null;
+  const { looks, inline } = runStyles(style);
+  if (looks.length === 0 && inline.length === 0) return null;
   let attrs = "";
-  if (classes.length) attrs += ` class="${classes.join(" ")}"`;
-  if (styles.length) attrs += ` style="${styles.join(";")}"`;
+  if (looks.length)
+    attrs += ` class="${classString(looks.map((look) => styles[look]))}"`;
+  if (inline.length) attrs += ` style="${inline.join(";")}"`;
   return attrs;
 }
 
@@ -328,9 +414,11 @@ export const ansiUpgrader: FenceUpgrader = {
     // that wrapper, so the controls read the escape-free text from it.
     await Promise.resolve();
     if (!alive() || !root.contains(pre)) return false;
+    // The fence's well and its code's ink (markdown-classes.ts).
     const block = document.createElement("pre");
-    block.className = "md-ansi";
+    block.className = MD.pre;
     const code = document.createElement("code");
+    code.className = MD.blockCode;
     code.innerHTML = html;
     block.append(code);
     pre.replaceWith(block);

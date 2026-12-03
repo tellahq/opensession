@@ -131,22 +131,118 @@ export function withSearchFrom(query: string, userId: string | null): string {
 const IN_TOKEN = /^in:/i;
 const IN_CHANNEL = /^in:<#([CG][A-Z0-9]+)(?:\|[^>]*)?>$/i;
 const IN_NAME = /^in:#(\S+)$/i;
+/** A direct message, by the other person: Slack's `in:<@id>`. */
+const IN_PERSON = /^in:<@([UW][A-Z0-9]+)(?:\|[^>]*)?>$/i;
 
-/** The channel a query keeps to, by Slack's `in:<#id>` or `in:#name`. */
+/** The conversation a query keeps to: a channel by Slack's `in:<#id>` or
+ *  `in:#name`, a direct message by `in:<@person>`. */
 export function searchInOf(
   query: string,
-): { id: string } | { name: string } | undefined {
+): { id: string } | { name: string } | { person: string } | undefined {
   for (const t of tokens(query)) {
     const id = IN_CHANNEL.exec(t)?.[1];
     if (id) return { id: id.toUpperCase() };
+    const person = IN_PERSON.exec(t)?.[1];
+    if (person) return { person: person.toUpperCase() };
     const name = IN_NAME.exec(t)?.[1];
     if (name) return { name: name.toLowerCase() };
   }
   return undefined;
 }
 
-/** The query kept to this channel, or to every conversation (null). */
-export function withSearchIn(query: string, channelId: string | null): string {
+/** The query kept to one channel (its id) or one person's direct message
+ *  (their user id), or to every conversation (null). */
+export function withSearchIn(query: string, id: string | null): string {
   const rest = tokens(query).filter((t) => !IN_TOKEN.test(t));
-  return (channelId ? [...rest, `in:<#${channelId}>`] : rest).join(" ");
+  if (!id) return rest.join(" ");
+  const token = /^[UW]/i.test(id) ? `in:<@${id}>` : `in:<#${id}>`;
+  return [...rest, token].join(" ");
+}
+
+/** A query as the Search field shows it: the words, with the person and
+ *  channel filters (Slack ids no one reads) left to their chips. */
+export interface SearchFieldParts {
+  text: string;
+  filters: string[];
+}
+
+export function splitSearchQuery(query: string): SearchFieldParts {
+  const text: string[] = [];
+  const filters: string[] = [];
+  for (const t of tokens(query))
+    (FROM_PERSON.test(t) || IN_CHANNEL.test(t) || IN_PERSON.test(t)
+      ? filters
+      : text
+    ).push(t);
+  return { text: text.join(" "), filters };
+}
+
+/** What the field holds, joined back to the chips' filters. */
+export function joinSearchQuery(text: string, filters: readonly string[]) {
+  return [...tokens(text), ...filters].join(" ");
+}
+
+/** A conversation the In filter names: a channel by its name, or a group
+ *  message by its people. */
+export type SearchPlaceName = { channel: string } | { people: string };
+
+/** A past search as the Recent list reads it: its words, then the person
+ *  and conversation filters by name ("launch in #design from Ada", "plan
+ *  with Ada", "plan with Ada, Grace" for a group message). An id with no
+ *  name yet reads as "someone" or "a channel". */
+export function searchLabel(
+  query: string,
+  channelName: (id: string) => SearchPlaceName | undefined,
+  personName: (id: string) => string | undefined,
+): string {
+  const parts = splitSearchQuery(query);
+  const words = parts.text ? [parts.text] : [];
+  for (const filter of parts.filters) {
+    const person = FROM_PERSON.exec(filter)?.[1];
+    if (person) {
+      words.push(`from ${personName(person.toUpperCase()) ?? "someone"}`);
+      continue;
+    }
+    const dm = IN_PERSON.exec(filter)?.[1];
+    if (dm) {
+      words.push(`with ${personName(dm.toUpperCase()) ?? "someone"}`);
+      continue;
+    }
+    const channel = IN_CHANNEL.exec(filter)?.[1];
+    if (channel) {
+      const name = channelName(channel.toUpperCase());
+      words.push(
+        name === undefined
+          ? "in a channel"
+          : "channel" in name
+            ? `in #${name.channel}`
+            : `with ${name.people}`,
+      );
+    }
+  }
+  return words.join(" ");
+}
+
+/** The one-tap filters' modifiers, as the Search page toggles them. */
+const TOGGLE_TOKENS = new Set(["from:me", "has:link", "is:thread"]);
+
+function isFilterToken(t: string): boolean {
+  return (
+    DATE_TOKEN.test(t) ||
+    FROM_PERSON.test(t) ||
+    IN_TOKEN.test(t) ||
+    TOGGLE_TOKENS.has(t.toLowerCase())
+  );
+}
+
+/** Whether any of the Search page's filters is on. */
+export function hasSearchFilters(query: string): boolean {
+  return tokens(query).some(isFilterToken);
+}
+
+/** The query with every filter taken off, the words kept. */
+export function withoutSearchFilters(query: string): string {
+  return tokens(query)
+    .filter((t) => !isFilterToken(t))
+    .join(" ");
 }

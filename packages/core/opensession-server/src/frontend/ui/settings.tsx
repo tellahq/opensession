@@ -1,7 +1,12 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
+import { createPortal } from "react-dom";
+import { ModalBackButton } from "./modal";
+import { linkRowMarker } from "./markers.stylex";
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
+import { SettingsOnboarding } from "./settings-onboarding";
+import { firstMile } from "../lib/onboarding.stylex";
 import { markTileClass } from "../lib/mark-tile";
 import { Skeleton, SkeletonBar } from "./state";
 import { section } from "./section";
@@ -21,6 +26,7 @@ import { Tooltip } from "./tooltip";
 import { Button, type ButtonProps } from "./button";
 import { PageHeaderRow } from "./page";
 import {
+  blur,
   color,
   controlHeight,
   corner,
@@ -29,6 +35,7 @@ import {
   media,
   motion,
   radius,
+  shadow,
   space,
   text,
   tracking,
@@ -50,14 +57,69 @@ export const SettingsInSheet = React.createContext(false);
 export const SettingsPart = React.createContext(false);
 
 /**
- * True where a Settings section is a page of the app rather than a pane of
- * the Settings window (Repositories, Skills and Memory in the new layout's
- * Library, components/LibrarySettingsPage.tsx). The panel then fills the
- * page's column, and its header is the page's header row (ui/page.tsx
- * `PageHeaderRow`): the same title size as every other page, its actions at
- * the right, no sentence under it.
+ * The Settings window's back bar, top left of the page column and out of its
+ * scroll, mirroring the close button in the right corner. Null anywhere
+ * else: a page has its header chevron and the phone sheet its own bar.
  */
-export const SettingsAsPage = React.createContext(false);
+export const SettingsBackSlot = React.createContext<HTMLElement | null>(null);
+
+export interface SettingsPageBackTarget {
+  /** The page it goes back to ("Preferences"). */
+  label: string;
+  onClick: () => void;
+  /** This page's own name, the breadcrumb's last step. */
+  current?: string;
+}
+
+/**
+ * A sub-page's way back in the Settings window: a round back button in the
+ * corner and a breadcrumb beside it, both staying put while the page
+ * scrolls. SettingsHeader draws it from `pageBack`; a sub-page still
+ * loading, with no header yet, can draw it alone.
+ */
+export function SettingsPageBack({
+  label,
+  onClick,
+  current,
+}: SettingsPageBackTarget) {
+  const slot = React.useContext(SettingsBackSlot);
+  if (!slot) return null;
+  return (
+    <>
+      {/* The bar floats over the column's top; this keeps the page's title
+          clear of it. */}
+      <div aria-hidden {...stylex.props(styles.backClearance)} />
+      {createPortal(
+        <nav aria-label="Breadcrumb" {...stylex.props(styles.backBar)}>
+          <span {...stylex.props(styles.backHit)}>
+            <ModalBackButton label={label} onClick={onClick} />
+          </span>
+          <ol {...stylex.props(styles.crumbs)}>
+            <li {...stylex.props(styles.backHit)}>
+              <Button variant="quiet" size="sm" onClick={onClick}>
+                {label}
+              </Button>
+            </li>
+            {current && (
+              <>
+                <li aria-hidden {...stylex.props(styles.crumbSeparator)}>
+                  <IconChevronRight size={20} />
+                </li>
+                <li aria-current="page" {...stylex.props(styles.crumbCurrent)}>
+                  {current}
+                </li>
+              </>
+            )}
+          </ol>
+        </nav>,
+        slot,
+      )}
+    </>
+  );
+}
+
+export { SettingsAsPage } from "./settings-as-page";
+import { SettingsAsPage } from "./settings-as-page";
 
 export function SettingsPanel({
   className,
@@ -88,6 +150,8 @@ export function SettingsHeader({
   title,
   description,
   actions,
+  count,
+  controls,
   pageBack,
   className,
   style,
@@ -97,9 +161,13 @@ export function SettingsHeader({
   description?: React.ReactNode;
   actions?: React.ReactNode;
   /** A sub-page's way back (one repository, one kind of memory). As a page
-   *  (`SettingsAsPage`) it leads the header row as a chevron, where the
-   *  Settings window draws a Back row of its own instead. */
-  pageBack?: { label: string; onClick: () => void };
+   *  (`SettingsAsPage`) it leads the header row as a chevron; in the
+   *  Settings window it is the corner back bar (SettingsPageBack). */
+  pageBack?: SettingsPageBackTarget;
+  /** As a page, the faint count after the title ("Repositories 3"). */
+  count?: number | null;
+  /** As a page, the controls after the title (a search field). */
+  controls?: React.ReactNode;
 }) {
   const inSheet = React.useContext(SettingsInSheet);
   const asPage = React.useContext(SettingsAsPage);
@@ -121,36 +189,44 @@ export function SettingsHeader({
             </Tooltip>
           )
         }
+        count={count}
+        controls={controls}
         action={actions}
         sticky
       />
     );
+  const back = pageBack && !inSheet && <SettingsPageBack {...pageBack} />;
   // In the sheet a page header with only its title would be an empty gap.
   if (inSheet && !part && !description && !actions) return null;
   return (
-    <header {...props} {...sx(styles.header, className, style)}>
-      <div {...stylex.props(styles.shrinkable)}>
-        {part ? (
-          <h2 {...stylex.props(styles.pageTitle, styles.partTitle)}>{title}</h2>
-        ) : (
-          !inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>
-        )}
-        {description && (
-          <p
-            {...sx(
-              [
-                styles.headerDescription,
-                (part || !inSheet) && styles.belowTitle,
-              ],
-              SELECTABLE,
-            )}
-          >
-            {description}
-          </p>
-        )}
-      </div>
-      {actions && <div {...stylex.props(styles.actions)}>{actions}</div>}
-    </header>
+    <>
+      {back}
+      <header {...props} {...sx(styles.header, className, style)}>
+        <div {...stylex.props(styles.shrinkable)}>
+          {part ? (
+            <h2 {...stylex.props(styles.pageTitle, styles.partTitle)}>
+              {title}
+            </h2>
+          ) : (
+            !inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>
+          )}
+          {description && (
+            <p
+              {...sx(
+                [
+                  styles.headerDescription,
+                  (part || !inSheet) && styles.belowTitle,
+                ],
+                SELECTABLE,
+              )}
+            >
+              {description}
+            </p>
+          )}
+        </div>
+        {actions && <div {...stylex.props(styles.actions)}>{actions}</div>}
+      </header>
+    </>
   );
 }
 
@@ -162,6 +238,7 @@ export function SettingsHeader({
  */
 export function SettingsGroupLabel({
   actions,
+  count,
   className,
   xstyle,
   style,
@@ -169,14 +246,32 @@ export function SettingsGroupLabel({
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & {
   actions?: React.ReactNode;
+  /** How many rows the group holds, faint after its name ("Today 3"). */
+  count?: number;
 } & XstyleProp) {
+  const asPage = React.useContext(SettingsAsPage);
+  const onboarding = React.useContext(SettingsOnboarding);
   return (
     <div
-      data-settings-group-label=""
       {...props}
-      {...sx([section.label, styles.groupLabel, xstyle], className, style)}
+      {...sx(
+        [
+          section.label,
+          styles.groupLabel,
+          asPage && styles.groupLabelPage,
+          xstyle,
+          onboarding && styles.groupLabelOnboarding,
+        ],
+        className,
+        style,
+      )}
     >
-      <span {...stylex.props(styles.shrinkable)}>{children}</span>
+      <span {...stylex.props(styles.shrinkable)}>
+        {children}
+        {count !== undefined && (
+          <span {...stylex.props(styles.groupCount)}>{count}</span>
+        )}
+      </span>
       {actions && <div {...stylex.props(styles.groupActions)}>{actions}</div>}
     </div>
   );
@@ -211,9 +306,27 @@ export function SettingsGroupLabel({
  * `divider-soft` is `line` at a third, so it lands well under the rules it
  * contains and the block reads as one object rather than a frame.
  *
- * `data-settings-surface` is the hook a host restyles every plate inside it
- * by (onboarding flattens them onto its own panel). */
-const SURFACE = { "data-settings-surface": "" };
+ * First run (`SettingsOnboarding`) lays the plates flat onto its own panel,
+ * or, where a card is the step's one control, sets it on a control's plate
+ * (`appearance="control"`). */
+type SurfaceProps = {
+  /** `control`: during first run, the card sits on a button's plate with a
+   *  control's edge (the personal GitHub card) rather than going flat with
+   *  the plates around it. Elsewhere it is the plate. */
+  appearance?: "plate" | "control";
+};
+
+/** The onboarding override for a plate, merged last so it wins. */
+function useSurfaceOnboarding(
+  appearance: SurfaceProps["appearance"],
+  shadow = true,
+) {
+  const onboarding = React.useContext(SettingsOnboarding);
+  if (!onboarding) return null;
+  if (appearance === "control")
+    return [styles.surfaceControl, shadow && styles.surfaceControlShadow];
+  return onboarding === "flat" ? styles.surfaceFlat : null;
+}
 
 /**
  * The rule between two groups of rows: inset from the card's edges, so it
@@ -248,14 +361,44 @@ export function SettingCard({
   className,
   xstyle,
   style,
+  appearance,
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+}: React.ComponentProps<"div"> & XstyleProp & SurfaceProps) {
+  return (
+    <SettingCardSurface
+      {...props}
+      className={className}
+      xstyle={xstyle}
+      style={style}
+      onboarding={useSurfaceOnboarding(appearance)}
+    />
+  );
+}
+
+function SettingCardSurface({
+  className,
+  xstyle,
+  style,
+  onboarding,
+  ...props
+}: React.ComponentProps<"div"> &
+  XstyleProp & { onboarding: Styles | null | undefined }) {
+  const asPage = React.useContext(SettingsAsPage);
   return (
     <div
-      {...SURFACE}
       data-setting-card=""
       {...props}
-      {...sx([styles.surface, styles.clip, xstyle], className, style)}
+      {...sx(
+        [
+          styles.surface,
+          styles.clip,
+          asPage && styles.surfacePage,
+          xstyle,
+          onboarding,
+        ],
+        className,
+        style,
+      )}
     />
   );
 }
@@ -307,17 +450,27 @@ export function SettingCardSkeleton({
   rows = 3,
   icon,
   label = "Loading",
+  appearance,
   className,
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & {
-  rows?: number;
-  /** Tile size in px, matching the `IconTile` these rows carry. */
-  icon?: number;
-  label?: string;
-}) {
+}: React.ComponentPropsWithoutRef<"div"> &
+  SurfaceProps & {
+    rows?: number;
+    /** Tile size in px, matching the `IconTile` these rows carry. */
+    icon?: number;
+    label?: string;
+  }) {
+  // A control plate's stand-in takes the plate without its cast shadow, at
+  // the height of the row it becomes.
+  const onboarding = useSurfaceOnboarding(appearance, false);
   return (
     <Skeleton label={label} className={className} {...props}>
-      <SettingCard>
+      <SettingCardSurface
+        onboarding={
+          onboarding &&
+          appearance === "control" && [onboarding, styles.skeletonControl]
+        }
+      >
         {GHOST_ROWS.slice(0, rows).map((row) => (
           <div
             key={row.title}
@@ -337,7 +490,7 @@ export function SettingCardSkeleton({
             </SettingRowText>
           </div>
         ))}
-      </SettingCard>
+      </SettingCardSurface>
     </Skeleton>
   );
 }
@@ -372,16 +525,19 @@ export function SettingsSection({
      *  edge, the panel fill, a tighter 16px pad. */
     appearance?: "plate" | "flat";
   }) {
+  const asPage = React.useContext(SettingsAsPage);
+  const onboarding = useSurfaceOnboarding("plate");
   return (
     <div
-      {...SURFACE}
       {...props}
       {...sx(
         [
           styles.surface,
           styles.sectionPad,
           appearance === "flat" && styles.sectionFlat,
+          asPage && styles.surfacePage,
           xstyle,
+          onboarding,
         ],
         className,
         style,
@@ -427,15 +583,18 @@ export function SettingRowTitle({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
-  // data-setting-title mirrors data-setting-description below: a hook a
-  // surface can scale from outside (FirstMile promotes these one heading
-  // step, Settings sets their leading) without the primitive knowing who is
-  // hosting it.
+  const onboarding = React.useContext(SettingsOnboarding);
+  // data-setting-title mirrors data-setting-description below: a hook
+  // Settings sets their leading from.
   return (
     <div
       data-setting-title=""
       {...props}
-      {...sx([styles.rowTitle, xstyle], className, style)}
+      {...sx(
+        [styles.rowTitle, xstyle, onboarding && styles.titleOnboarding],
+        className,
+        style,
+      )}
     />
   );
 }
@@ -455,9 +614,9 @@ export function SettingRowDescription({
   );
 }
 
-/** On a phone the control's own children cap at the row's width:
- *  base-global.css does that off `data-setting-control`, since a style on
- *  this box cannot reach them. */
+/** The row's control, at the right. On a phone the control's own children
+ *  cap at the row's width: base-global.css does that off
+ *  `data-setting-control`, since a style on this box cannot reach them. */
 export function SettingRowControl({
   className,
   xstyle,
@@ -496,7 +655,7 @@ export function SettingLinkRow({
     <button
       type={type}
       {...props}
-      {...sx([styles.linkRow, focusStyles.ringInset], className)}
+      {...sx([linkRowMarker, styles.linkRow, focusStyles.ringInset], className)}
     >
       {leading}
       <span {...stylex.props(styles.rowText)}>
@@ -534,11 +693,21 @@ export function SettingsHint({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  const asPage = React.useContext(SettingsAsPage);
+  const onboarding = React.useContext(SettingsOnboarding);
   return (
     <div
-      data-settings-hint=""
       {...props}
-      {...sx([styles.hint, xstyle], cn(SELECTABLE, className), style)}
+      {...sx(
+        [
+          styles.hint,
+          asPage && styles.hintPage,
+          xstyle,
+          onboarding && styles.hintOnboarding,
+        ],
+        cn(SELECTABLE, className),
+        style,
+      )}
     />
   );
 }
@@ -549,11 +718,15 @@ export function SettingsForm({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  const onboarding = useSurfaceOnboarding("plate");
   return (
     <div
-      {...SURFACE}
       {...props}
-      {...sx([styles.surface, styles.form, xstyle], className, style)}
+      {...sx(
+        [styles.surface, styles.form, xstyle, onboarding],
+        className,
+        style,
+      )}
     />
   );
 }
@@ -564,11 +737,16 @@ export function SettingsFormTitle({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  const onboarding = React.useContext(SettingsOnboarding);
   return (
     <div
       data-setting-title=""
       {...props}
-      {...sx([styles.formTitle, xstyle], className, style)}
+      {...sx(
+        [styles.formTitle, xstyle, onboarding && styles.titleOnboarding],
+        className,
+        style,
+      )}
     />
   );
 }
@@ -602,9 +780,64 @@ export function SettingsFormActions({
   );
 }
 
+/** The Settings window's tinted glass tone (lib/settings-classes panel),
+ *  so the back bar takes the window's colour, not the plain page's. */
+const WINDOW_TONE = `var(--settings-window-tone, ${color.page})`;
+
 const styles = stylex.create({
   panel: { width: "100%", maxWidth: geometry.settingsColumn },
   panelPage: { maxWidth: "none" },
+  // The back bar: the close button's row, mirrored. It sits over the top of
+  // the scrolling column on glass of the window's page colour, so rows
+  // passing under it soften rather than collide with the crumbs.
+  backBar: {
+    position: "relative",
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    // The close button's own spot, mirrored: 16px in, less the 4px and 6px
+    // it is pulled toward the corner (ui/modal close).
+    paddingTop: space.s12,
+    paddingBottom: space.s16,
+    paddingLeft: space.s10,
+    // Clear of the close button in the other corner.
+    paddingRight: space.s48,
+    pointerEvents: "none",
+    "::before": {
+      content: "''",
+      position: "absolute",
+      inset: space.s0,
+      zIndex: -1,
+      backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${WINDOW_TONE} 88%, transparent) 0%, color-mix(in srgb, ${WINDOW_TONE} 70%, transparent) 60%, transparent 100%)`,
+      backdropFilter: blur.sheetSearch,
+      WebkitBackdropFilter: blur.sheetSearch,
+      WebkitMaskImage: `linear-gradient(to bottom, ${color.mask} 0%, ${color.mask} 60%, transparent 100%)`,
+      maskImage: `linear-gradient(to bottom, ${color.mask} 0%, ${color.mask} 60%, transparent 100%)`,
+    },
+  },
+  // The bar lets clicks through to the page; its controls take them.
+  backHit: { pointerEvents: "auto", display: "flex" },
+  crumbs: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s2,
+    margin: space.s0,
+    padding: space.s0,
+    listStyle: "none",
+  },
+  crumbSeparator: { display: "flex", color: color.faint },
+  crumbCurrent: {
+    minWidth: 0,
+    overflow: "hidden",
+    paddingInline: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  backClearance: { height: space.s32 },
   header: {
     marginBottom: space.s20,
     display: "flex",
@@ -653,6 +886,22 @@ const styles = stylex.create({
     rowGap: space.s6,
     paddingInline: space.s20,
   },
+  // As a Library page: the quiet group label every list there uses
+  // (lib/pr-list-classes.ts `groupLabel`), on the page title's edge.
+  groupLabelPage: {
+    paddingInline: space.s0,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  // First run: the group's label reads as body text.
+  groupLabelOnboarding: { fontSize: text.body, color: color.fg },
+  groupCount: {
+    marginInlineStart: space.s8,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
   groupActions: {
     display: "flex",
     flexShrink: 0,
@@ -668,6 +917,32 @@ const styles = stylex.create({
     backgroundColor: color.settingsPlate,
   },
   clip: { overflow: "hidden" },
+  // First run: the step's panel is already the surface, so a plate on it
+  // goes flat.
+  surfaceFlat: {
+    borderWidth: 0,
+    backgroundColor: color.transparent,
+    boxShadow: "none",
+    backdropFilter: "none",
+  },
+  // First run's personal GitHub card (and its stand-in): a button's plate
+  // with a control's edge, the one card left standing on the step.
+  surfaceControl: {
+    borderColor: color.line,
+    backgroundColor: color.button,
+  },
+  surfaceControlShadow: { boxShadow: shadow.xs },
+  skeletonControl: { minHeight: firstMile.skeletonCard },
+  // As a Library page the plate goes: its rows sit on the page like every
+  // other list there (Pull requests, Issues), divided by the same inset
+  // rules, and the block outdents by the rows' own padding so their text
+  // lines up with the page title.
+  surfacePage: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: color.transparent,
+    marginInline: `calc(-1 * ${space.s20})`,
+  },
   sectionPad: { padding: space.s20 },
   sectionFlat: {
     borderWidth: 0,
@@ -695,6 +970,11 @@ const styles = stylex.create({
     fontWeight: weight.medium,
     color: color.fg,
   },
+  // First run: a row's title steps up to the dialog title (body on a
+  // phone).
+  titleOnboarding: {
+    fontSize: { default: text.dialogTitle, [media.phone]: text.body },
+  },
   rowDescription: {
     marginTop: space.s4,
     fontSize: { default: text.label, [media.phone]: text.meta },
@@ -712,22 +992,42 @@ const styles = stylex.create({
     paddingInline: space.s20,
     paddingBlock: space.s16,
     borderWidth: 0,
-    backgroundColor: {
-      default: color.transparent,
-      ":hover": { default: null, [media.hover]: color.hover },
-    },
+    // No fill on hover, as macOS System Settings draws it: the chevron and
+    // the value beside it darken instead (linkRowMarker).
+    backgroundColor: color.transparent,
     color: color.fg,
     textAlign: "left",
     cursor: "pointer",
-    transitionProperty: "background-color",
+  },
+  linkChevron: {
+    flexShrink: 0,
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":hover", linkRowMarker)]: {
+        default: null,
+        [media.hover]: color.fg,
+      },
+    },
+    transitionProperty: "color",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
-  linkChevron: { flexShrink: 0, color: color.faint },
+  // The value a row shows (an email, a time zone) is dim at rest and full
+  // ink on hover; a trailing chip that sets its own colour keeps it.
   linkTrailing: {
     display: { default: "flex", [media.phone]: "none" },
     flexShrink: 0,
     alignItems: "center",
+    color: {
+      default: color.dim,
+      [stylex.when.ancestor(":hover", linkRowMarker)]: {
+        default: null,
+        [media.hover]: color.fg,
+      },
+    },
+    transitionProperty: "color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
   },
   linkTrailingPhone: {
     display: { default: "none", [media.phone]: "flex" },
@@ -758,6 +1058,8 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
+  hintPage: { paddingInline: space.s0 },
+  hintOnboarding: { lineHeight: leading.body, color: color.faint },
   form: {
     marginBottom: space.s12,
     display: "flex",

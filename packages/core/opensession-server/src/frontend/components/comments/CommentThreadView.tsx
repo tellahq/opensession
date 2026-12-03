@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { markdownStyles } from "../../lib/markdown-classes";
 import * as stylex from "@stylexjs/stylex";
 import {
   askAgentInThreadApi,
@@ -65,8 +66,7 @@ export function commentTime(ts: number): string {
   return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
 }
 
-/** Supporting copy stays selectable in unselectable chrome: `selectable` is
- *  the base-global.css hook that opts it back in. */
+/** Supporting copy stays selectable in unselectable chrome (`SELECTABLE`). */
 function selectable(...parts: Styles[]) {
   return { className: cn(SELECTABLE, stylex.props(parts).className) };
 }
@@ -88,7 +88,10 @@ function CommentBody({
         (comment.agent ? (
           <MarkdownBody
             html={renderMarkdown(comment.text, { sessionId })}
-            className={cn("markdown", stylex.props(styles.text).className)}
+            className={cn(
+              "markdown",
+              stylex.props(markdownStyles.root, styles.text).className,
+            )}
           />
         ) : (
           <div {...stylex.props(styles.text, styles.plainText)}>

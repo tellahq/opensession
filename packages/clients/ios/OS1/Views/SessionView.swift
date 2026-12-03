@@ -1089,6 +1089,9 @@ struct SessionView: View {
                 if ProcessInfo.processInfo.environment["OS1_SHOW_ASK_FIXTURE"] == "1" {
                     viewModel.showAskForScreenshot()
                 }
+                if ProcessInfo.processInfo.environment["OS1_SHOW_STEERED_MESSAGE"] == "1" {
+                    Task { await viewModel.showSteeredMessageForScreenshot() }
+                }
                 if let cards = ProcessInfo.processInfo.environment["OS1_SHOW_ACTION_CARDS"] {
                     viewModel.showActionCardsForScreenshot(cards)
                 }
@@ -1107,9 +1110,6 @@ struct SessionView: View {
                 // slow catalog cannot leave the capture in the ordinary state.
                 if ProcessInfo.processInfo.environment["OS1_SHOW_SAFETY_PAUSE"] == "1" {
                     viewModel.showSafetyPauseForScreenshot()
-                }
-                if ProcessInfo.processInfo.environment["OS1_SHOW_STEERED_MESSAGE"] == "1" {
-                    viewModel.showSteeredMessageForScreenshot()
                 }
                 if ProcessInfo.processInfo.environment["OS1_SHOW_FORK_MODE"] == "1" {
                     forkState.enter()
@@ -2049,12 +2049,20 @@ struct SessionView: View {
             onDeleteUnsent: { item in
                 viewModel.discardUnsent(item)
             },
+            pendingDeliveryIds: viewModel.pendingDeliveryIds,
+            onEditPending: { entry in
+                viewModel.editPendingMessageInComposer(entry)
+            },
+            onDeletePending: { entry in
+                viewModel.deletePendingMessage(entry)
+            },
             comments: CommentsContext(viewModel: viewModel),
             onForkMessage: canForkSession ? { entry in
                 forkState.enter(messageId: entry.id)
             } : nil,
             failureContinuation: continuation,
-            youShouldKnow: YouShouldKnowAction(viewModel: viewModel)
+            youShouldKnow: YouShouldKnowAction(viewModel: viewModel),
+            slackOrigin: viewModel.session.slackOriginThread
         )
         .id(block.id)
         .transcriptTail(block.id == tailId)
@@ -4916,7 +4924,7 @@ private struct SessionInputBar: View {
         #if os(iOS)
         // The resting pill is too narrow for the full prompt: the web phone
         // says "Ask <model>" there, and the full one once it opens.
-        if isSingleRow, viewModel.safety == nil, !viewModel.workspacePreparing {
+        if isSingleRow, viewModel.safety == nil {
             if noteMode { return "Team note" }
             return isAskMode ? "Ask, read-only" : "Ask \(shortModelName)"
         }
@@ -4925,10 +4933,10 @@ private struct SessionInputBar: View {
         if noteMode { return "Only your team will see this" }
         if viewModel.safety != nil { return "Paused for safety" }
         if viewModel.quoteSelection.text != nil { return "Chat with selected text" }
-        if viewModel.workspacePreparing {
-            return "Setting up your workspace · messages queue until it's ready"
-        }
-        guard viewModel.isRunning else {
+        // While the workspace is still being prepared a send goes straight
+        // into the conversation (see SessionViewModel.sendBusyMode), so the
+        // composer reads as it does when idle.
+        guard viewModel.isRunning, !viewModel.workspacePreparing else {
             return isAskMode ? "Ask, read-only" : "Message"
         }
         return busySend == "steer"

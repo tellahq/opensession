@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { markdownStyles } from "../lib/markdown-classes";
 import {
   blur,
   color,
@@ -773,7 +774,11 @@ export function AssetPreview({
         ) : (
           <div {...stylex.props(styles.k774)}>
             <MarkdownBody
-              className="markdown markdown-doc"
+              // `markdown-doc` is the hook its prose styles off
+              // (lib/markdown-classes.ts).
+              className={`markdown markdown-doc ${
+                stylex.props(markdownStyles.root, markdownStyles.doc).className
+              }`}
               html={renderMarkdown(text)}
               wrapCode={false}
             />

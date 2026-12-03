@@ -10,7 +10,7 @@
  */
 
 import { Node, mergeAttributes, type AnyExtension } from "@tiptap/core";
-import StarterKit from "@tiptap/starter-kit";
+import StarterKit, { type StarterKitOptions } from "@tiptap/starter-kit";
 import Code from "@tiptap/extension-code";
 import CodeBlock from "@tiptap/extension-code-block";
 import Image from "@tiptap/extension-image";
@@ -158,6 +158,21 @@ export const DocCodeBlock = CodeBlock.configure({
   enableTabIndentation: true,
 });
 
+/** StarterKit's part of the page model. The editor adds its classes on
+ *  top (lib/docs-editor/editor-styles.ts) and keeps the rest. */
+export const DOCS_STARTER_OPTIONS = {
+  // Collaboration brings its own history.
+  undoRedo: false,
+  code: false,
+  codeBlock: false,
+  link: { openOnClick: false, autolink: true, linkOnPaste: true },
+  heading: { levels: [1, 2, 3, 4, 5, 6] },
+  trailingNode: false,
+  dropcursor: false,
+  gapcursor: false,
+  listKeymap: false,
+} satisfies Partial<StarterKitOptions>;
+
 /**
  * The page model, in a fixed order (order affects mark precedence). The
  * editor passes `overrides` to swap in the same nodes with node views and
@@ -167,18 +182,7 @@ export function docsSchemaExtensions(
   overrides: Record<string, AnyExtension> = {},
 ): AnyExtension[] {
   const list: AnyExtension[] = [
-    StarterKit.configure({
-      // Collaboration brings its own history.
-      undoRedo: false,
-      code: false,
-      codeBlock: false,
-      link: { openOnClick: false, autolink: true, linkOnPaste: true },
-      heading: { levels: [1, 2, 3, 4, 5, 6] },
-      trailingNode: false,
-      dropcursor: false,
-      gapcursor: false,
-      listKeymap: false,
-    }),
+    StarterKit.configure(DOCS_STARTER_OPTIONS),
     DocCode,
     DocCodeBlock,
     TaskList,

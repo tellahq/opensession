@@ -1,3 +1,5 @@
+import { ControlScaleScope } from "../ui/control-scale-scope";
+import { chromeGlyph } from "../ui/control-scale";
 import * as stylex from "@stylexjs/stylex";
 import { color, geometry, media, space } from "../ui/tokens.stylex";
 import { workspacePane } from "../lib/workspace.stylex";
@@ -877,138 +879,141 @@ export function WorkspacePane({
   const showWorkspaceNewSessionAction =
     !tabStripVisible && onNewSession && !(tab === "review" && reviewTarget);
   const header = !isPhone && (
-    <TopBar ref={headerRef} className={VIEWER_HEADER}>
-      <TopBarLeading className={VIEWER_TITLE}>
-        {workspace.repo && (
-          <span {...stylex.props(styles.repo)}>
-            <RepoTile name={workspace.repo} />
-            <span {...stylex.props(styles.repoName)}>
-              {repoLabel(workspace.repo)}
+    // The new layout's 30px row (ui/control-scale), as the session header.
+    <ControlScaleScope scale="header" glyph={chromeGlyph.header}>
+      <TopBar ref={headerRef} className={VIEWER_HEADER}>
+        <TopBarLeading className={VIEWER_TITLE}>
+          {workspace.repo && (
+            <span {...stylex.props(styles.repo)}>
+              <RepoTile name={workspace.repo} />
+              <span {...stylex.props(styles.repoName)}>
+                {repoLabel(workspace.repo)}
+              </span>
             </span>
-          </span>
-        )}
-        {workspace.repo && (
-          <IconChevronRight
-            size={20}
-            {...stylex.props(styles.crumbChevron, styles.hiddenBesideTabs)}
-            aria-hidden="true"
-          />
-        )}
-        {renameDraft !== null ? (
-          <Input
-            size="inline"
-            xstyle={headerTitle.rename}
-            value={renameDraft}
-            autoFocus
-            onChange={(event) => setRenameDraft(event.target.value)}
-            onFocus={(event) => event.target.select()}
-            onBlur={commitWorkspaceRename}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") commitWorkspaceRename();
-              else if (event.key === "Escape") setRenameDraft(null);
-              event.stopPropagation();
-            }}
-          />
-        ) : (
-          <OverflowFadeText
-            className={cn(
-              onRenameWorkspace ? HEADER_NAME_EDITABLE : HEADER_NAME,
-              stylex.props(styles.hiddenBesideTabs).className,
-            )}
-            title={
-              onRenameWorkspace
-                ? `${workspace.name} · double-click to rename`
-                : workspace.name
-            }
-            onDoubleClick={
-              onRenameWorkspace
-                ? () => setRenameDraft(workspace.name)
-                : undefined
-            }
-          >
-            {workspace.name}
-          </OverflowFadeText>
-        )}
-        <div {...stylex.props(styles.reviewActions)}>
-          {!reviewInNewRow && workspaceMenu}
-          {tab === "review" && reviewTarget && !reviewInNewRow && (
-            <div
-              ref={setReviewSessionActionTarget}
-              {...stylex.props(styles.reviewActionSlot)}
+          )}
+          {workspace.repo && (
+            <IconChevronRight
+              size={20}
+              {...stylex.props(styles.crumbChevron, styles.hiddenBesideTabs)}
+              aria-hidden="true"
             />
           )}
-          {tab === "review" && !focusedBranch && branchList.length > 1 && (
-            <OptionSelect
-              label="Branch to review"
-              size="sm"
-              className={stylex.props(styles.branchSelect).className}
-              value={shownBranch ? branchKey(shownBranch) : ""}
-              options={branchList.map((b) => ({
-                value: branchKey(b),
-                label: b.branch,
-              }))}
-              onChange={(key) =>
-                setPickedBranch({ workspaceId: workspace.id, key })
+          {renameDraft !== null ? (
+            <Input
+              size="inline"
+              xstyle={headerTitle.rename}
+              value={renameDraft}
+              autoFocus
+              onChange={(event) => setRenameDraft(event.target.value)}
+              onFocus={(event) => event.target.select()}
+              onBlur={commitWorkspaceRename}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") commitWorkspaceRename();
+                else if (event.key === "Escape") setRenameDraft(null);
+                event.stopPropagation();
+              }}
+            />
+          ) : (
+            <OverflowFadeText
+              className={cn(
+                onRenameWorkspace ? HEADER_NAME_EDITABLE : HEADER_NAME,
+                stylex.props(styles.hiddenBesideTabs).className,
+              )}
+              title={
+                onRenameWorkspace
+                  ? `${workspace.name} · double-click to rename`
+                  : workspace.name
               }
-            />
+              onDoubleClick={
+                onRenameWorkspace
+                  ? () => setRenameDraft(workspace.name)
+                  : undefined
+              }
+            >
+              {workspace.name}
+            </OverflowFadeText>
           )}
-          {showWorkspaceNewSessionAction && (
-            <Tooltip label="New tab in this workspace">
-              <Button
-                variant="ghost"
-                size="md"
-                xstyle={styles.newTab}
-                onClick={(event) => {
-                  const reduceMotion = window.matchMedia(
-                    "(prefers-reduced-motion: reduce)",
-                  ).matches;
-                  const rect =
-                    event.detail > 0 && !reduceMotion
-                      ? event.currentTarget.getBoundingClientRect()
-                      : null;
-                  onNewSession(
-                    rect
-                      ? {
-                          left: rect.left,
-                          top: rect.top,
-                          width: rect.width,
-                          height: rect.height,
-                        }
-                      : undefined,
-                  );
-                }}
-                aria-label="New tab"
-                icon={<IconPlus size={22} />}
+          <div {...stylex.props(styles.reviewActions)}>
+            {!reviewInNewRow && workspaceMenu}
+            {tab === "review" && reviewTarget && !reviewInNewRow && (
+              <div
+                ref={setReviewSessionActionTarget}
+                {...stylex.props(styles.reviewActionSlot)}
               />
-            </Tooltip>
-          )}
-        </div>
-      </TopBarLeading>
-      <TopBarActions ref={headerActionsRef} className={VIEWER_HEADER_ACTIONS}>
-        {tab === "review" &&
-          presentationSession &&
-          !panelOpen &&
-          !reviewInNewRow && (
-            <WorkspaceSummary
-              session={presentationSession}
-              anchor={headerActionsRef}
-              onOpenPanelTab={() => setPanelOpen(true)}
-              onOpenPr={() => setReviewPage("overview")}
-              onOpenStackPr={onOpenPr}
-              onOpenChecks={() => setReviewPage("overview")}
-              onOpenSession={onOpenSession}
-              send={
-                connected && !presentationSession.archived ? send : undefined
-              }
-              tabStripVisible={tabStripVisible}
-              reviewMode
-              forcePopover
-              hasRoom={reviewSummaryHasRoom}
-            />
-          )}
-        {!panelOpen && <SidePanelToggle onClick={() => setPanelOpen(true)} />}
-      </TopBarActions>
-    </TopBar>
+            )}
+            {tab === "review" && !focusedBranch && branchList.length > 1 && (
+              <OptionSelect
+                label="Branch to review"
+                size="sm"
+                className={stylex.props(styles.branchSelect).className}
+                value={shownBranch ? branchKey(shownBranch) : ""}
+                options={branchList.map((b) => ({
+                  value: branchKey(b),
+                  label: b.branch,
+                }))}
+                onChange={(key) =>
+                  setPickedBranch({ workspaceId: workspace.id, key })
+                }
+              />
+            )}
+            {showWorkspaceNewSessionAction && (
+              <Tooltip label="New tab in this workspace">
+                <Button
+                  variant="ghost"
+                  size="md"
+                  xstyle={styles.newTab}
+                  onClick={(event) => {
+                    const reduceMotion = window.matchMedia(
+                      "(prefers-reduced-motion: reduce)",
+                    ).matches;
+                    const rect =
+                      event.detail > 0 && !reduceMotion
+                        ? event.currentTarget.getBoundingClientRect()
+                        : null;
+                    onNewSession(
+                      rect
+                        ? {
+                            left: rect.left,
+                            top: rect.top,
+                            width: rect.width,
+                            height: rect.height,
+                          }
+                        : undefined,
+                    );
+                  }}
+                  aria-label="New tab"
+                  icon={<IconPlus size={22} />}
+                />
+              </Tooltip>
+            )}
+          </div>
+        </TopBarLeading>
+        <TopBarActions ref={headerActionsRef} className={VIEWER_HEADER_ACTIONS}>
+          {tab === "review" &&
+            presentationSession &&
+            !panelOpen &&
+            !reviewInNewRow && (
+              <WorkspaceSummary
+                session={presentationSession}
+                anchor={headerActionsRef}
+                onOpenPanelTab={() => setPanelOpen(true)}
+                onOpenPr={() => setReviewPage("overview")}
+                onOpenStackPr={onOpenPr}
+                onOpenChecks={() => setReviewPage("overview")}
+                onOpenSession={onOpenSession}
+                send={
+                  connected && !presentationSession.archived ? send : undefined
+                }
+                tabStripVisible={tabStripVisible}
+                reviewMode
+                forcePopover
+                hasRoom={reviewSummaryHasRoom}
+              />
+            )}
+          {!panelOpen && <SidePanelToggle onClick={() => setPanelOpen(true)} />}
+        </TopBarActions>
+      </TopBar>
+    </ControlScaleScope>
   );
 
   // Everything on this pane — the PR body, review comments, the info panel —

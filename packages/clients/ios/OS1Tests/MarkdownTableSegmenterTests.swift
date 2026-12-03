@@ -200,6 +200,56 @@ final class MarkdownTableSegmenterTests: XCTestCase {
         XCTAssertFalse(plan.fits)
     }
 
+    /// Three columns of prose on a phone become one card per row instead of
+    /// three columns wrapped to a few words a line.
+    @MainActor
+    func testProseColumnsOnAPhoneBecomeCards() {
+        let table = MeasuredTable(MarkdownTable(
+            headers: ["", "What changes", "Tradeoff"],
+            alignments: [.leading, .leading, .leading],
+            rows: [[
+                "**A. Animate it**",
+                "On hover, the pointer glides from the address bar to Sign up and presses it.",
+                "Shows that it clicks through your site on its own, which a still can't.",
+            ]]
+        ))
+        let grid = TableLayoutPlan(table: table, available: 340, gutter: 12)
+        let cards = TableCardPlan(table: table, grid: grid, available: 340, narrowestReadableColumn: 180)
+        XCTAssertNotNil(cards)
+        XCTAssertEqual(cards?.inlineLabels, false)
+        // The same table in a wide window keeps its grid.
+        let wide = TableLayoutPlan(table: table, available: 1400, gutter: 12)
+        XCTAssertNil(TableCardPlan(table: table, grid: wide, available: 1400, narrowestReadableColumn: 180))
+    }
+
+    /// Short values that still overflow as columns sit beside their label.
+    @MainActor
+    func testShortValuesInCardsSitBesideTheirLabel() {
+        let headers = ["Feature"] + (1...8).map { "Tool \($0)" }
+        let table = MeasuredTable(MarkdownTable(
+            headers: headers,
+            alignments: Array(repeating: .leading, count: headers.count),
+            rows: [["Auto capture"] + Array(repeating: "Yes", count: 8)]
+        ))
+        let grid = TableLayoutPlan(table: table, available: 340, gutter: 12)
+        let cards = TableCardPlan(table: table, grid: grid, available: 340, narrowestReadableColumn: 180)
+        XCTAssertEqual(cards?.inlineLabels, true)
+    }
+
+    /// A label and its sentence wrap fine as two columns, and cards are off
+    /// where the platform passes no threshold.
+    @MainActor
+    func testTwoColumnsAndTheMacKeepTheGrid() {
+        let table = MeasuredTable(MarkdownTable(
+            headers: ["Option", "Why"],
+            alignments: [.leading, .leading],
+            rows: [["A", String(repeating: "a long sentence that wraps ", count: 6)]]
+        ))
+        let grid = TableLayoutPlan(table: table, available: 340, gutter: 12)
+        XCTAssertNil(TableCardPlan(table: table, grid: grid, available: 340, narrowestReadableColumn: 180))
+        XCTAssertNil(TableCardPlan(table: table, grid: grid, available: 340, narrowestReadableColumn: 0))
+    }
+
     @MainActor
     func testANarrowTableKeepsItsNaturalWidth() {
         let table = MarkdownTable(

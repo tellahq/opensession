@@ -10,6 +10,7 @@ import { cn } from "../../../ui/cn";
 import { Button } from "../../../ui/button";
 import { Menu, MenuCheck } from "../../../ui/menu";
 import { CalloutGlyph } from "../CalloutGlyph";
+import { calloutClasses } from "../../../lib/callout-block";
 import { IconChevronDown } from "../../icons";
 
 /**
@@ -24,19 +25,19 @@ export function CalloutView({
   const kind = stringAttr.parse(node.attrs.kind ?? null) ?? "note";
   const known = CALLOUT_KINDS.find((k) => k === kind) ?? "note";
   const title = stringAttr.parse(node.attrs.title ?? null) || null;
+  // The chat's callout (lib/callout-block.ts), with an editable body.
+  const parts = calloutClasses(known);
   return (
     <NodeViewWrapper
-      // Hooks only: `md-callout*` are the chat's callout styles
-      // (styles/blocks/callout.css), `docs-callout*` the editor's own
-      // (styles/blocks/docs-editor.css).
-      className={cn("md-callout docs-callout", `md-callout-${known}`)}
+      // `md-callout md-callout-<kind>` are the callout's hooks, as in chat.
+      className={cn("md-callout", `md-callout-${known}`, parts.root)}
     >
-      {/* The kind's glyph tile (styles/blocks/callout.css), beside the body. */}
-      <span contentEditable={false} className="md-callout-icon">
-        <CalloutGlyph kind={known} />
+      {/* The kind's glyph tile, beside the body. */}
+      <span contentEditable={false} className={parts.icon}>
+        <CalloutGlyph kind={known} className={parts.glyph} />
       </span>
-      <div className="md-callout-body">
-        <div contentEditable={false} className="md-callout-title">
+      <div className={cn("md-callout-body", parts.body)}>
+        <div contentEditable={false} className={parts.title}>
           <span>{title ?? calloutKindLabel(known)}</span>
           <Menu.Root>
             <Menu.Trigger
@@ -63,7 +64,7 @@ export function CalloutView({
             </Menu.Popup>
           </Menu.Root>
         </div>
-        <NodeViewContent className="docs-callout-body" />
+        <NodeViewContent />
       </div>
     </NodeViewWrapper>
   );

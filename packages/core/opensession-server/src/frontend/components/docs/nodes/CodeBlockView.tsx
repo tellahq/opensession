@@ -1,3 +1,4 @@
+import { DOCS_NODE_CLASS } from "../../../lib/docs-editor/editor-styles";
 import {
   NodeViewContent,
   NodeViewWrapper,
@@ -14,7 +15,6 @@ import { stringAttr } from "../../../lib/docs-editor/attrs";
 import * as stylex from "@stylexjs/stylex";
 import { docsScale, docsCodeMarker } from "../../../lib/docs.stylex";
 import { Button } from "../../../ui/button";
-import { sx } from "../../../ui/sx";
 import { Menu, MenuCheck } from "../../../ui/menu";
 import { toast } from "../../../ui/toast";
 import { IconCopy } from "../../icons";
@@ -92,11 +92,7 @@ export function CodeBlockView({
   const failed = !!diagram.error || (diagram.data === null && !!drawn.trim());
 
   return (
-    <NodeViewWrapper
-      // `docs-code-block` is the hook styles/blocks/docs-editor.css styles
-      // the code well by.
-      {...sx([docsCodeMarker, styles.block], "docs-code-block")}
-    >
+    <NodeViewWrapper {...stylex.props(docsCodeMarker, styles.block)}>
       <div {...stylex.props(styles.bar)} contentEditable={false}>
         <Menu.Root>
           <Menu.Trigger
@@ -135,8 +131,12 @@ export function CodeBlockView({
           }}
         />
       </div>
-      <pre>
-        <NodeViewContent<"code"> as="code" />
+      {/* The chat's code well (lib/markdown-classes.ts), flush in its block. */}
+      <pre className={DOCS_NODE_CLASS.pre}>
+        <NodeViewContent<"code">
+          as="code"
+          className={DOCS_NODE_CLASS.blockCode}
+        />
       </pre>
       {mermaid && (svg || failed) && (
         <div contentEditable={false} {...stylex.props(styles.diagram)}>

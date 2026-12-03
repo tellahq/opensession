@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { BrowseChannel } from "../../shared/slack-browse";
 import type { SlackPerson } from "../../shared/slack-person";
 import type { ScheduledMessage } from "../../shared/slack-scheduled";
+import type { SlackMessageFile } from "../../agents/slack/message-view";
 import {
   sortMembers,
   type ChannelDetails,
@@ -280,6 +281,24 @@ export function slackFileUrl(raw: string | null): string | undefined {
 
 /** The demo instance's Slack sidebar: a few channels and people. */
 /** The demo's people, for their profile cards. */
+function rosterPerson(
+  id: string,
+  name: string,
+  presence: "active" | "away",
+  status: { statusEmoji?: string; statusText?: string } = {},
+): SlackPerson {
+  return {
+    id,
+    name,
+    tz: "Europe/Amsterdam",
+    tzOffset: 3600,
+    presence,
+    isBot: false,
+    deleted: false,
+    ...status,
+  };
+}
+
 function demoPerson(userId: string): SlackPerson | undefined {
   const people: Record<string, SlackPerson> = {
     UDEMOADA: {
@@ -326,6 +345,17 @@ function demoPerson(userId: string): SlackPerson | undefined {
       isBot: false,
       deleted: false,
     },
+    // The demo's people directory (the "@" list, People search).
+    UDEMO0001: rosterPerson("UDEMO0001", "Alex Kim", "away"),
+    UDEMO0002: rosterPerson("UDEMO0002", "Jamie Rivera", "active", {
+      statusEmoji: "🗓️",
+      statusText: "In meetings",
+    }),
+    UDEMO0003: rosterPerson("UDEMO0003", "Morgan Lee", "active"),
+    UDEMO0004: rosterPerson("UDEMO0004", "Sam Patel", "away", {
+      statusEmoji: "🌴",
+      statusText: "Out until Monday",
+    }),
   };
   const person = people[userId];
   if (userId !== "UDEMOYOU" || !person) return person;
@@ -414,6 +444,13 @@ const demoText = new Map<string, string>();
 
 /** A demo channel's bookmarks and pins: #design has both. */
 function demoPins(channelId: string) {
+  // The direct message with Ada has her first message pinned.
+  if (channelId === "DDEMO0001")
+    return {
+      bookmarks: [],
+      pins: demoHistory(channelId).slice(0, 1),
+      reconnect: false,
+    };
   if (channelId !== "CDEMO0001")
     return { bookmarks: [], pins: [], reconnect: false };
   const history = demoHistory(channelId);
@@ -433,6 +470,22 @@ function demoPins(channelId: string) {
 
 /** A demo channel's details panel. */
 function demoDetails(channelId: string): ChannelDetails | undefined {
+  // The group message: you, Alan and Grace.
+  if (channelId === "GDEMO0001")
+    return {
+      topic: "",
+      purpose: "",
+      members: sortMembers(
+        [
+          { id: "UDEMOYOU", name: "You" },
+          { id: "UDEMOALAN", name: "Alan Turing" },
+          { id: "UDEMOGRACE", name: "Grace Hopper" },
+        ],
+        "UDEMOYOU",
+      ),
+      memberCount: 3,
+      truncated: false,
+    };
   const channel = demoBrowse().find((c) => c.id === channelId);
   if (!channel) return undefined;
   const members: ChannelMember[] = [
@@ -1173,6 +1226,48 @@ export async function handleSlackChannelRoutes(
               : e?.message === "ratelimited"
                 ? "Slack asked to slow down. Try again in a minute."
                 : "Couldn't search Slack",
+        },
+        { status: e?.message === "missing_scope" ? 403 : 502 },
+      );
+    }
+  }
+
+  // Search's Files tab: Slack's search.files as the person.
+  if (path === "/api/slack/search/files" && req.method === "GET") {
+    const query = (url.searchParams.get("q") || "").trim().slice(0, 500);
+    if (!query) return Response.json({ error: "q required" }, { status: 400 });
+    const page = Math.max(
+      1,
+      parseInt(url.searchParams.get("page") || "1", 10) || 1,
+    );
+    const sort =
+      url.searchParams.get("sort") === "timestamp" ? "timestamp" : "score";
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json(demoFileSearch(query, sort));
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Connections" },
+        { status: 403 },
+      );
+    try {
+      const { searchSlackFiles } = await import("../../agents/slack/search");
+      return Response.json(
+        await searchSlackFiles(caller, grantToken, query, { page, sort }),
+      );
+    } catch (e: any) {
+      return Response.json(
+        {
+          error:
+            e?.message === "missing_scope"
+              ? "Reconnect Slack in Settings, Connections to search files"
+              : e?.message === "ratelimited"
+                ? "Slack asked to slow down. Try again in a minute."
+                : "Couldn't search files",
         },
         { status: e?.message === "missing_scope" ? 403 : 502 },
       );
@@ -2468,6 +2563,93 @@ function demoHistory(channelId: string): any[] {
   if (channelId === "CDEMO0001")
     for (const index of [0, 4])
       if (history[index]) history[index].pinned = true;
+  // #design had a huddle this morning; #general has one going now.
+  if (channelId === "CDEMO0001" || channelId === "CDEMO0003")
+    history.push({
+      ts: `${now - (channelId === "CDEMO0001" ? 86400 - 100 : 600)}.000100`,
+      text: "",
+      userName: "Grace Hopper",
+      userId: "UDEMOGRACE",
+      isBot: false,
+      reactions: [],
+      huddle:
+        channelId === "CDEMO0001"
+          ? {
+              startedAt: now - 86400 - 100,
+              endedAt: now - 86400 - 100 + 32 * 60,
+              count: 5,
+              people: [
+                { name: "Grace Hopper" },
+                { name: "Ada Lovelace" },
+                { name: "Alan Turing" },
+                { name: "You" },
+              ],
+            }
+          : {
+              startedAt: now - 600,
+              count: 2,
+              people: [{ name: "Grace Hopper" }, { name: "Alan Turing" }],
+            },
+    });
+  // #design was renamed a while back, shown as Slack's dim line.
+  if (channelId === "CDEMO0001")
+    history.unshift({
+      ts: `${now - 86400 - 7200}.000100`,
+      text: "",
+      userName: "Ada Lovelace",
+      userId: "UDEMOADA",
+      isBot: false,
+      reactions: [],
+      event: "renamed the channel from #design-team to #design",
+    });
+  // …and given a topic with a link, which draws as one.
+  if (channelId === "CDEMO0001")
+    history.splice(1, 0, {
+      ts: `${now - 86400 - 7100}.000100`,
+      text: "",
+      userName: "Grace Hopper",
+      userId: "UDEMOGRACE",
+      isBot: false,
+      reactions: [],
+      event:
+        "set the channel topic: Crit is Thursday at 2, notes in [the crit doc](https://example.test/crit)",
+    });
+  // Four people joined #general today, folded into one dim line.
+  if (channelId === "CDEMO0003")
+    history.push(
+      ...[
+        { name: "Sam Patel", id: "UDEMO0004" },
+        { name: "Morgan Lee", id: "UDEMO0003" },
+        { name: "Jamie Rivera", id: "UDEMO0002" },
+        { name: "Alex Kim", id: "UDEMO0001" },
+      ].map((person, index) => ({
+        ts: `${now - 1500 + index * 60}.000100`,
+        text: "",
+        userName: person.name,
+        userId: person.id,
+        isBot: false,
+        reactions: [],
+        joined: true,
+      })),
+    );
+  // #engineering has one very long message, which folds behind Show more.
+  if (channelId === "CDEMO0002")
+    history.push({
+      ts: `${now - 86400 + 150}.000100`,
+      text: [
+        "Release notes for this week, one line per change:",
+        ...Array.from(
+          { length: 32 },
+          (_, index) =>
+            `${index + 1}. ${["Faster search", "Calmer retries", "Smaller bundles", "Clearer errors"][index % 4]} in part ${Math.floor(index / 4) + 1}`,
+        ),
+        "Shout if anything looks off.",
+      ].join("\n"),
+      userName: "Alan Turing",
+      userId: "UDEMOALAN",
+      isBot: false,
+      reactions: [],
+    });
   // #design shares two screens, to browse in the lightbox.
   if (channelId === "CDEMO0001")
     history.push({
@@ -2595,6 +2777,24 @@ function demoAppMessages(now: number) {
     reactions: [],
   });
   return [
+    // A deploy bot's long report, which folds behind Show more.
+    {
+      ...app("Deploys"),
+      ts: `${now - 3600}.000100`,
+      text: "",
+      attachments: [
+        {
+          color: "2eb67d",
+          title: "Deployed web to production",
+          text: Array.from(
+            { length: 30 },
+            (_, index) =>
+              `• Step ${index + 1}: ${["build", "test", "upload", "verify", "promote"][index % 5]} passed`,
+          ).join("\n"),
+          footer: "acme/web",
+        },
+      ],
+    },
     {
       ...app("GitHub"),
       ts: `${now - 3000}.000100`,
@@ -2911,6 +3111,35 @@ async function demoReaction(
   return Response.json({ ok: true });
 }
 
+/** Search over the demo's shared files, by name: words only, as in
+ *  demoSearch. */
+function demoFileSearch(query: string, sort: "score" | "timestamp") {
+  const words = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((term) => term && !/^[a-z]+:[^:]/.test(term));
+  const now = Math.floor(Date.now() / 1000);
+  const mockup = (step: number) => {
+    const shot = demoMockup(step, "#4f7cff");
+    return { ...shot, kind: "PNG", size: 180000 };
+  };
+  const shared: SlackMessageFile[] = [
+    mockup(1),
+    mockup(2),
+    ...demoAudioAndSpec(),
+  ];
+  const all = shared.map((file, index) => ({
+    file,
+    userName: index % 2 ? "Grace Hopper" : "Ada Lovelace",
+    at: now - 86400 - index * 3600,
+  }));
+  const files = all.filter(({ file }) =>
+    words.every((word) => file.name.toLowerCase().includes(word)),
+  );
+  if (sort === "timestamp") files.sort((a, b) => b.at - a.at);
+  return { files, total: files.length, page: 1, pages: 1 };
+}
+
 /** Search over the demo's in-memory conversations. */
 function demoSearch(query: string, sort: "score" | "timestamp") {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -2918,6 +3147,10 @@ function demoSearch(query: string, sort: "score" | "timestamp") {
   const scope = terms.find((term) => term.startsWith("in:#"))?.slice(4);
   const scopeId = terms
     .map((term) => /^in:<#([a-z0-9]+)/.exec(term)?.[1])
+    .find(Boolean);
+  // Slack's in:<@person> keeps to your direct message with them.
+  const scopePerson = terms
+    .map((term) => /^in:<@([a-z0-9]+)/.exec(term)?.[1])
     .find(Boolean);
   // Other modifiers (from:, has:, on:, after:) narrow the real search; the
   // demo leaves them out of the words to match.
@@ -2927,6 +3160,12 @@ function demoSearch(query: string, sort: "score" | "timestamp") {
   for (const conversation of conversations) {
     if (scope && conversation.name.toLowerCase() !== scope) continue;
     if (scopeId && conversation.id.toLowerCase() !== scopeId) continue;
+    if (
+      scopePerson &&
+      (conversation.kind !== "dm" ||
+        conversation.userId?.toLowerCase() !== scopePerson)
+    )
+      continue;
     const history = demoHistory(conversation.id);
     const threads = [...demoHistories.entries()].filter(([key]) =>
       key.startsWith(`${conversation.id}:`),
