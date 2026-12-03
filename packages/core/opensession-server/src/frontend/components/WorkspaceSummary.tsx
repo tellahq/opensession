@@ -53,8 +53,6 @@ import {
   summaryAssets,
   summaryMediaName,
 } from "../lib/summary-assets";
-import { useAssetViewMode } from "../lib/asset-view-mode";
-import { AssetViewToggle } from "./AssetViewToggle";
 import { openLightbox } from "../lib/media-lightbox";
 import { fullTime } from "../lib/time";
 import { commitPrompt } from "../lib/commit-prompt";
@@ -107,7 +105,6 @@ import {
   IconFile,
   IconListCircles,
   IconPlay,
-  IconPlayRectangle,
   IconRobot,
   IconStack,
 } from "./icons";
@@ -289,11 +286,6 @@ function ReviewerAvatar({ reviewer }: { reviewer: ReviewLine }) {
     />
   );
 }
-
-/** How many assets the card lists before it defers to the Assets tab. The card
- *  scrolls, so this is about the list staying a summary rather than about the
- *  height it would take. */
-const ASSETS_SHOWN = 6;
 
 /** How many frames the Assets strip carries, saved files and the
  *  conversation's pictures together. It scrolls, so this is about how many
@@ -557,9 +549,6 @@ export function WorkspaceSummaryBody({
    */
   prGroupRef?: React.Ref<HTMLDivElement>;
 }) {
-  // Pictures or rows. One preference, shared with the Workspace panel's own
-  // Assets section, so the same folder is not drawn two ways in one window.
-  const [assetView, setAssetView] = useAssetViewMode();
   // `session` follows the session-list poll; the viewer's explicit value follows
   // the workspace_status socket event and wins when it is available.
   const workspaceIsPreparing =
@@ -762,21 +751,14 @@ export function WorkspaceSummaryBody({
   // than a heading with nothing under it.
   const reviewEmpty = !showOsReview && humanReviewers.length === 0;
 
-  // A capture is shown, not listed: `contact-dark.png` names a file without
-  // saying what is in it. A report or a data file is the other way round, and
-  // its name IS the content. Rather than split the section down that line,
-  // the whole set is drawn one way at a time and the heading's toggle says
-  // which. A file with nothing to show gets a glyph in the picture's place; a
-  // picture in the list gets a thumbnail in the row's rail.
+  // Assets are shown, not listed: a capture's picture says what it is, so
+  // the strip carries no captions. Only a file with nothing to show (a report,
+  // a data file) writes its name, inside the tile where a picture would be.
   const { entries: assetEntries, media: chatMedia } = summaryAssets(
     assets,
     media,
   );
-  const shown = assetEntries.slice(
-    0,
-    assetView === "preview" ? ASSET_FRAMES_SHOWN : ASSETS_SHOWN,
-  );
-  const assetsHidden = assetEntries.length - shown.length;
+  const shown = assetEntries.slice(0, ASSET_FRAMES_SHOWN);
 
   function entryKind(entry: SummaryAsset) {
     return entry.kind === "media"
@@ -1362,117 +1344,91 @@ export function WorkspaceSummaryBody({
         {assetEntries.length > 0 && (
           <div {...stylex.props(group)}>
             <div {...stylex.props(wsSummary.section, styles.assetsHeading)}>
-              <span {...stylex.props(styles.assetsLabel)}>
-                <span>Assets</span>
-                <span {...stylex.props(wsSummary.count, styles.headingCount)}>
-                  {assetEntries.length}
-                </span>
-              </span>
-              <AssetViewToggle mode={assetView} onChange={setAssetView} />
+              {/* The count sits inside the link, before its chevron, so the
+                  heading reads "Assets 4 >" as one fact. */}
+              {onOpenAssets ? (
+                // The section's name is its link to the full Assets tab, the
+                // way Review's is, pulled back by its own padding.
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  xstyle={styles.reviewLink}
+                  trailing={<IconChevronRight size={20} />}
+                  onClick={() => go(onOpenAssets)}
+                  aria-label="Open assets"
+                >
+                  Assets
+                  <span {...stylex.props(wsSummary.count, styles.headingCount)}>
+                    {assetEntries.length}
+                  </span>
+                </Button>
+              ) : (
+                <>
+                  <span>Assets</span>
+                  <span {...stylex.props(wsSummary.count, styles.headingCount)}>
+                    {assetEntries.length}
+                  </span>
+                </>
+              )}
             </div>
-            {assetView === "preview" ? (
-              <div {...stylex.props(wsSummary.strip)}>
-                {shown.map((entry) => (
-                  <MediaButton
-                    key={entry.key}
-                    // One width, however many there are: two frames plus a
-                    // sliver of the next is what says the strip scrolls, and a
-                    // lone picture blown up to the card reads as a hero in a
-                    // list of quiet rows.
-                    {...stylex.props(
-                      wsSummary.frame,
-                      wsSummary.framePair,
-                      wsFrameMarker,
-                    )}
-                    onClick={(event) => openEntry(entry, event.currentTarget)}
-                    title={entryTitle(entry)}
-                  >
-                    <span {...stylex.props(wsSummary.frameBody)}>
-                      <span {...stylex.props(wsSummary.frameMedia)}>
-                        {entryKind(entry) === "video" ? (
-                          <>
-                            <video
-                              // #t=0.1 seeks to the first frame and paints it as
-                              // a poster; without it the tile stays blank.
-                              src={`${entrySrc(entry)}#t=0.1`}
-                              muted
-                              playsInline
-                              preload="metadata"
-                              {...stylex.props(styles.framePicture)}
-                            />
-                            <span {...stylex.props(styles.playOverlay)}>
-                              <span {...stylex.props(styles.playDisc)}>
-                                <IconPlay size={20} />
-                              </span>
-                            </span>
-                          </>
-                        ) : entryKind(entry) === "image" ? (
-                          <img
-                            src={entrySrc(entry)}
-                            alt=""
-                            loading="lazy"
-                            {...stylex.props(styles.framePicture)}
-                          />
-                        ) : (
-                          // A report or a data file has no picture to show, so it
-                          // holds the same tile with a glyph in it rather than
-                          // dropping out of the set and stranding itself below.
-                          <span {...stylex.props(styles.fileTile)}>
-                            <IconFile size={22} />
-                          </span>
-                        )}
-                      </span>
-                      <span {...stylex.props(wsSummary.frameCaption)}>
-                        {entryName(entry)}
-                      </span>
-                    </span>
-                  </MediaButton>
-                ))}
-              </div>
-            ) : (
-              shown.map((entry) => (
-                <WorkspaceSummaryRow
+            <div {...stylex.props(wsSummary.strip)}>
+              {shown.map((entry) => (
+                <MediaButton
                   key={entry.key}
+                  // One width, however many there are: two frames plus a
+                  // sliver of the next is what says the strip scrolls, and a
+                  // lone picture blown up to the card reads as a hero in a
+                  // list of quiet rows.
+                  {...stylex.props(
+                    wsSummary.frame,
+                    wsSummary.framePair,
+                    wsFrameMarker,
+                  )}
                   onClick={(event) => openEntry(entry, event.currentTarget)}
                   title={entryTitle(entry)}
+                  aria-label={entryName(entry)}
                 >
-                  <span {...stylex.props(wsSummary.rail)}>
-                    {entryKind(entry) === "image" ? (
-                      <img
-                        src={entrySrc(entry)}
-                        alt=""
-                        loading="lazy"
-                        {...stylex.props(wsSummary.thumb)}
-                      />
-                    ) : entryKind(entry) === "video" ? (
-                      // A poster frame at 16px is a smudge, so a recording
-                      // says what it is instead.
-                      <IconPlayRectangle
-                        size={20}
-                        {...stylex.props(wsSummary.icon)}
-                      />
-                    ) : (
-                      <IconFile size={20} {...stylex.props(wsSummary.icon)} />
-                    )}
+                  <span {...stylex.props(wsSummary.frameBody)}>
+                    <span {...stylex.props(wsSummary.frameMedia)}>
+                      {entryKind(entry) === "video" ? (
+                        <>
+                          <video
+                            // #t=0.1 seeks to the first frame and paints it as
+                            // a poster; without it the tile stays blank.
+                            src={`${entrySrc(entry)}#t=0.1`}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            {...stylex.props(styles.framePicture)}
+                          />
+                          <span {...stylex.props(styles.playOverlay)}>
+                            <span {...stylex.props(styles.playDisc)}>
+                              <IconPlay size={20} />
+                            </span>
+                          </span>
+                        </>
+                      ) : entryKind(entry) === "image" ? (
+                        <img
+                          src={entrySrc(entry)}
+                          alt=""
+                          loading="lazy"
+                          {...stylex.props(styles.framePicture)}
+                        />
+                      ) : (
+                        // A report or a data file has no picture, so its name
+                        // is the content: a glyph and the name in the tile.
+                        <span {...stylex.props(styles.fileTile)}>
+                          <IconFile size={22} />
+                          <span {...stylex.props(styles.fileTileName)}>
+                            {entryName(entry)}
+                          </span>
+                        </span>
+                      )}
+                    </span>
                   </span>
-                  <span {...stylex.props(wsSummary.label)}>
-                    {entry.kind === "file" ? entry.file.path : entryName(entry)}
-                  </span>
-                </WorkspaceSummaryRow>
-              ))
-            )}
-            {/* Only under the list, where the last row is the only thing that
-					    says the folder ends here. The strip answers it three times over:
-					    the heading carries the count, the sliver of the next frame says
-					    it scrolls, and each tile previews its file on top. */}
-            {assetView === "list" && assetsHidden > 0 && (
-              <WorkspaceSummaryRow onClick={() => go(onOpenAssets)}>
-                <span {...stylex.props(wsSummary.rail)} />
-                <span {...stylex.props(wsSummary.label, styles.viewAll)}>
-                  View all {assetEntries.length}
-                </span>
-              </WorkspaceSummaryRow>
-            )}
+                </MediaButton>
+              ))}
+            </div>
           </div>
         )}
       </SummaryRest>
@@ -1632,26 +1588,29 @@ const styles = stylex.create({
     backdropFilter: blur.dropWash,
   },
   assetsHeading: {
-    justifyContent: "space-between",
-    gap: space.s8,
+    gap: space.s6,
     height: {
       default: null,
       [media.phone]: controlHeight.touch,
     },
   },
-  assetsLabel: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s6,
-  },
   fileTile: {
-    display: "grid",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s4,
     height: "100%",
     width: "100%",
-    placeItems: "center",
+    paddingInline: space.s8,
     color: color.faint,
   },
-  viewAll: {
+  fileTileName: {
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
     color: color.dim,
   },
   rest: {
