@@ -1657,6 +1657,23 @@ final class SessionViewModel {
         sendSeq += 1
     }
 
+    /// How a send meets a busy run. An explicit pick (the send menu's Steer
+    /// or Queue row, Command+Return) always wins. While a new session's
+    /// workspace is still being prepared nothing has started yet, so a plain
+    /// send steers like the web: the server records it right after the
+    /// opening message and delivers it as soon as the agent can take it,
+    /// instead of queueing it behind the whole opening turn. Otherwise the
+    /// person's Return preference decides, queue by default.
+    nonisolated static func sendBusyMode(
+        override: String?,
+        preference: String?,
+        workspacePreparing: Bool
+    ) -> String {
+        if let override { return override }
+        if workspacePreparing { return "steer" }
+        return preference ?? "queue"
+    }
+
     /// Hand the draft to the outbox. It's on disk before the composer clears,
     /// and it stays there until the server says it has it — so a send made in
     /// a tunnel arrives when the signal does, in the order it was written.
@@ -1667,9 +1684,11 @@ final class SessionViewModel {
         guard attachedFiles.count == files.count else { return }
         guard !typed.isEmpty || !images.isEmpty || !files.isEmpty else { return }
         let text = quoteSelection.message(with: typed)
-        let busyMode = busyModeOverride
-            ?? UserDefaults.standard.string(forKey: "os1.composer.busySend")
-            ?? "queue"
+        let busyMode = Self.sendBusyMode(
+            override: busyModeOverride,
+            preference: UserDefaults.standard.string(forKey: "os1.composer.busySend"),
+            workspacePreparing: workspacePreparing
+        )
         guard let item = outbox.enqueue(
             sessionId: session.id,
             content: text,
@@ -1708,7 +1727,11 @@ final class SessionViewModel {
     func sendQuickReply(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        let busyMode = UserDefaults.standard.string(forKey: "os1.composer.busySend") ?? "queue"
+        let busyMode = Self.sendBusyMode(
+            override: nil,
+            preference: UserDefaults.standard.string(forKey: "os1.composer.busySend"),
+            workspacePreparing: workspacePreparing
+        )
         guard let item = outbox.enqueue(
             sessionId: session.id,
             content: text,

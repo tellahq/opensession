@@ -4916,7 +4916,7 @@ private struct SessionInputBar: View {
         #if os(iOS)
         // The resting pill is too narrow for the full prompt: the web phone
         // says "Ask <model>" there, and the full one once it opens.
-        if isSingleRow, viewModel.safety == nil, !viewModel.workspacePreparing {
+        if isSingleRow, viewModel.safety == nil {
             if noteMode { return "Team note" }
             return isAskMode ? "Ask, read-only" : "Ask \(shortModelName)"
         }
@@ -4925,10 +4925,10 @@ private struct SessionInputBar: View {
         if noteMode { return "Only your team will see this" }
         if viewModel.safety != nil { return "Paused for safety" }
         if viewModel.quoteSelection.text != nil { return "Chat with selected text" }
-        if viewModel.workspacePreparing {
-            return "Setting up your workspace · messages queue until it's ready"
-        }
-        guard viewModel.isRunning else {
+        // While the workspace is still being prepared a send goes straight
+        // into the conversation (see SessionViewModel.sendBusyMode), so the
+        // composer reads as it does when idle.
+        guard viewModel.isRunning, !viewModel.workspacePreparing else {
             return isAskMode ? "Ask, read-only" : "Message"
         }
         return busySend == "steer"
