@@ -214,8 +214,8 @@ export const mention = stylex.defineConsts({
 /** The command palette (SessionSearch). */
 export const search = stylex.defineConsts({
   /** A fixed height, so results arriving do not move the field. */
-  height: "min(500px, 76vh)",
-  heightNarrow: "min(560px, 82vh)",
+  height: "min(580px, 78vh)",
+  heightNarrow: "min(620px, 84vh)",
   /** Keycaps set in the app's sans, not the platform's monospace. */
   fontSans: "var(--sans)",
   /** A branch or workspace name beside the repo. */
