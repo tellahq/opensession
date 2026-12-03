@@ -5,6 +5,7 @@ import { join } from "path";
 import type { PrInfo } from "./pr-cache";
 import {
   enrichSessionPrRefs,
+  pendingPrReviewers,
   prRequesterLogin,
   projectWorkspacePrRefs,
   sessionPrBranch,
@@ -455,6 +456,21 @@ describe("prRequesterLogin", () => {
   test("keeps the bot when nobody is assigned", () => {
     expect(prRequesterLogin({ author: "acme-bot", assignees: [] })).toBe(
       "acme-bot",
+    );
+  });
+});
+
+describe("pendingPrReviewers", () => {
+  test("only an open PR is still waiting on its requested reviewers", () => {
+    const reviewRequested = ["kent", "jaap"];
+    expect(pendingPrReviewers({ state: "OPEN", reviewRequested })).toEqual(
+      reviewRequested,
+    );
+    expect(pendingPrReviewers({ state: "MERGED", reviewRequested })).toEqual(
+      [],
+    );
+    expect(pendingPrReviewers({ state: "CLOSED", reviewRequested })).toEqual(
+      [],
     );
   });
 });
