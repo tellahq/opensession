@@ -37,4 +37,20 @@ export const composerFlap = stylex.create({
     paddingTop: space.s10,
     paddingBottom: space.s24,
   },
+  /**
+   * A flap row's title inside its toggle Button, cut off with an ellipsis.
+   * The Button centres a plain string on its cap band (`text-box`), but a
+   * truncating span is an element child and skips that, so the title sat a
+   * pixel above the glyph and status beside it. This trims it the same way.
+   * The clip is horizontal only: the trimmed box ends at the baseline, and
+   * clipping both axes would cut the descenders off.
+   */
+  toggleLabel: {
+    minWidth: 0,
+    overflowX: "clip",
+    overflowY: "visible",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    textBox: "trim-both cap alphabetic",
+  },
 });

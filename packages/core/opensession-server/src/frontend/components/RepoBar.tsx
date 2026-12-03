@@ -52,6 +52,13 @@ const styles = stylex.create({
     minWidth: 0,
     marginBlock: { default: null, [media.phone]: `calc(-1 * ${space.s6})` },
   },
+  // Pulled out by the button's own padding, so the repo name starts on the
+  // card's text edge like the lines above it.
+  line: {
+    marginInlineStart: `calc(-1 * ${space.s12})`,
+    marginInlineEnd: `calc(-1 * ${space.s4})`,
+    minWidth: 0,
+  },
   header: {
     marginBlock: `calc(-1 * ${space.s4})`,
     marginInlineStart: `calc(-1 * ${space.s4})`,
@@ -117,8 +124,10 @@ interface Props {
    *    front of the title.
    *  - "hero": the compact repository link below the phone Workspace title.
    *  - "card": the Repository value in the header title's details card.
+   *  - "line": the repo name opening a quiet `repo ⌄ · branch` line, as in
+   *    the sidebar workspace hover card.
    */
-  variant?: "breadcrumb" | "hero" | "card";
+  variant?: "breadcrumb" | "hero" | "card" | "line";
 }
 
 /**
@@ -316,6 +325,19 @@ export function RepoBar({
             xstyle={styles.card}
           />
         }
+      >
+        <span {...stylex.props(styles.label)}>
+          {busy ?? repoLabel(primary)}
+          {attached.length > 0 && (
+            <span {...stylex.props(styles.faint)}> +{attached.length}</span>
+          )}
+        </span>
+      </Menu.Trigger>
+    ) : variant === "line" ? (
+      <Menu.Trigger
+        title={triggerTitle}
+        aria-label={triggerLabel}
+        render={<Button variant="ghost" size="sm" caret xstyle={styles.line} />}
       >
         <span {...stylex.props(styles.label)}>
           {busy ?? repoLabel(primary)}

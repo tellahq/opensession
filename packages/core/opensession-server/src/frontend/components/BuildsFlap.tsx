@@ -267,7 +267,9 @@ function BuildGroupFlap({
             </span>
           }
         >
-          <span {...stylex.props(styles.truncate, styles.title)}>{title}</span>
+          <span {...stylex.props(composerFlap.toggleLabel, styles.title)}>
+            {title}
+          </span>
         </Button>
         <span {...stylex.props(styles.truncate, styles.status)}>{status}</span>
         <Tooltip label="Close" side="top">
