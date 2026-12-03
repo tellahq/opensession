@@ -47,6 +47,9 @@ struct MarkdownTableView: View {
     #endif
 
     @State private var available: CGFloat = 0
+    /// How far the message column sits in from the transcript's edges, so a
+    /// scrolling table on a phone can run from screen edge to screen edge.
+    @State private var bleed = TableBleed()
 
     private var framed: Bool { presentation == .document }
 
@@ -58,6 +61,15 @@ struct MarkdownTableView: View {
             Color.clear
                 .frame(height: 0)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+                .onGeometryChange(for: TableBleed.self) { proxy in
+                    // The transcript's scroll view spans the screen; the
+                    // message column is padded in from it.
+                    guard let container = proxy.bounds(of: .scrollView) else { return TableBleed() }
+                    return TableBleed(
+                        leading: max(0, -container.minX),
+                        trailing: max(0, container.maxX - proxy.size.width)
+                    )
+                } action: { bleed = $0 }
             if available > 0 {
                 let layout = TableLayoutPlan(
                     table: measured,
@@ -126,19 +138,33 @@ struct MarkdownTableView: View {
     }
 
     /// A phone table too wide to read as wrapped columns: prose columns wrap
-    /// at a readable width and the table scrolls sideways. On a phone it runs
-    /// out to the screen edges while it scrolls, and the indicator flashes when
-    /// it appears so the rest of the table is clearly there.
+    /// at a readable width and the table scrolls sideways. On a phone the
+    /// scroll view itself spans the screen, edge to edge: the table starts in
+    /// line with the text and scrolls out to the screen edge, and a swipe
+    /// anywhere across the row moves it, margins included. The indicator
+    /// flashes when it appears so the rest of the table is clearly there.
     private func scrollingGrid(_ widths: [CGFloat]) -> some View {
-        ScrollView(.horizontal) {
+        let insets = edgeToEdge
+            ? EdgeInsets(top: 0, leading: bleed.leading, bottom: 0, trailing: bleed.trailing)
+            : EdgeInsets()
+        return ScrollView(.horizontal) {
             grid(widths)
         }
+        .contentMargins(.horizontal, insets, for: .scrollContent)
+        .contentMargins(.horizontal, insets, for: .scrollIndicators)
         .scrollIndicators(.visible)
         .scrollIndicatorsFlash(onAppear: true)
-        #if os(iOS)
-        .scrollClipDisabled(horizontalSizeClass == .compact)
-        #endif
         .contentShape(Rectangle())
+        .padding(.leading, -insets.leading)
+        .padding(.trailing, -insets.trailing)
+    }
+
+    private var edgeToEdge: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact
+        #else
+        false
+        #endif
     }
 
     @ViewBuilder
@@ -547,6 +573,12 @@ struct TableLayoutPlan {
 }
 
 // MARK: - Scrolling
+
+/// The transcript margin on each side of a message column.
+struct TableBleed: Equatable {
+    var leading: CGFloat = 0
+    var trailing: CGFloat = 0
+}
 
 /// When a phone table scrolls sideways instead of squeezing into the width.
 ///
