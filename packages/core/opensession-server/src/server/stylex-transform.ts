@@ -13,7 +13,7 @@
 import type { BunPlugin } from "bun";
 import { join, resolve } from "path";
 
-export const STYLEX_REPO_ROOT = resolve(import.meta.dir, "../../../../..");
+export const STYLEX_REPO_ROOT = resolve(import.meta.dirname, "../../../../..");
 export const STYLEX_FRONTEND_SRC = join(
   STYLEX_REPO_ROOT,
   "packages/core/opensession-server/src/frontend",

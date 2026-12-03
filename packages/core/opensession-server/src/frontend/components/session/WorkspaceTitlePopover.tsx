@@ -14,7 +14,6 @@ import { openThreadTab } from "../../lib/thread-tabs";
 import { fullTime } from "../../lib/time";
 import type { SessionUsage, UnifiedSession } from "../../lib/types";
 import { fmtTokens, fmtUsd, totalTokens } from "../../lib/usage-format";
-import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { HeaderTitleButton } from "../../ui/header-title-button";
 import { Textarea } from "../../ui/input";
@@ -23,7 +22,6 @@ import { OverflowFadeText } from "../../ui/overflow-fade-text";
 import { Popover } from "../../ui/popover";
 import {
   IconArrowRight,
-  IconArrowUpRight,
   IconBranches,
   IconClock,
   IconDollarCircle,
@@ -268,25 +266,6 @@ export function WorkspaceFacts({
                   {repo?.label || repoId}
                 </span>
               )}
-              {repo?.ghRepo && (
-                <Button
-                  variant="quiet"
-                  size="sm"
-                  icon={<IconArrowUpRight size={20} />}
-                  // The 44px phone target overhangs the 32px fact row
-                  // instead of growing it past its neighbours.
-                  xstyle={styles.ghLink}
-                  render={
-                    <a
-                      href={`https://github.com/${repo.ghRepo}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    />
-                  }
-                  aria-label={`Open ${repo.ghRepo} on GitHub`}
-                  title={`Open ${repo.ghRepo} on GitHub`}
-                />
-              )}
             </span>
           </Fact>
         )}
@@ -464,13 +443,6 @@ const styles = stylex.create({
   dim: { color: color.dim },
   faint: { color: color.faint },
   fixed: { flex: "none" },
-  // The 44px phone target overhangs the 32px fact row instead of growing
-  // it past its neighbours.
-  ghLink: {
-    marginInlineEnd: `-${space.s4}`,
-    flex: "none",
-    marginBlock: { default: null, [media.phone]: `-${space.s6}` },
-  },
   divider: {
     marginBlock: space.s12,
     height: stroke.hairline,
