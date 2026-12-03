@@ -277,6 +277,10 @@ passed`, the whole message and nothing else) draws as one compact row per
   fence when it refuses the source, so a streaming block stays readable.
   JSON trees reject values deeper than 64 levels. Sortable table headers share
   the body column widths and scroll with the rows when the table overflows.
+  On iOS, a Markdown table of three or more columns that would only fit as
+  narrow wrapped columns shows one card per row instead: the first cell as a
+  title and each other cell under its column header (short values sit beside
+  it).
 
   ```
 - **Workspace details**: tapping the session title pushes a native overview

@@ -62,7 +62,13 @@ struct MarkdownTableView: View {
                     gutter: Self.gutter,
                     headerAccessoryWidth: sortControls == nil ? 0 : Self.sortAccessoryWidth
                 )
-                if layout.fits {
+                if sortControls == nil, let cards = TableCardPlan(
+                    table: measured,
+                    grid: layout,
+                    available: available
+                ) {
+                    cardList(cards)
+                } else if layout.fits {
                     grid(layout)
                 } else if sortControls != nil {
                     ScrollView(.horizontal) {
@@ -112,6 +118,71 @@ struct MarkdownTableView: View {
                 .overlay(shape.strokeBorder(OS1VisualStyle.border, lineWidth: 1))
         } else {
             rows
+        }
+    }
+
+    /// The phone shape of a table that only fits as narrow wrapped columns:
+    /// one block per row, its first cell as the title and every other cell
+    /// under (or beside) its column's header, at the message's full width.
+    private func cardList(_ plan: TableCardPlan) -> some View {
+        let rows = measured.rows
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, cells in
+                card(cells, plan: plan)
+                    .padding(.top, index == 0 ? Self.cardPadding / 2 : Self.cardPadding)
+                    .padding(.bottom, Self.cardPadding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .bottom) {
+                        if index < rows.count - 1 {
+                            Rectangle()
+                                .fill(OS1VisualStyle.border.opacity(0.6))
+                                .frame(height: 0.5)
+                        }
+                    }
+            }
+        }
+        .textSelection(.enabled)
+    }
+
+    @ViewBuilder
+    private func card(_ cells: [MeasuredCell], plan: TableCardPlan) -> some View {
+        VStack(alignment: .leading, spacing: Self.cardFieldSpacing) {
+            if let title = cells.first, !title.isEmpty {
+                Text(MarkdownCellText.titled(title.display))
+                    .foregroundStyle(bodyColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(Array(cells.enumerated().dropFirst()), id: \.offset) { column, cell in
+                if !cell.isEmpty {
+                    field(cell, header: measured.headers.indices.contains(column)
+                        ? measured.headers[column] : nil, plan: plan)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func field(_ cell: MeasuredCell, header: MeasuredCell?, plan: TableCardPlan) -> some View {
+        let label = header.flatMap { $0.isEmpty ? nil : $0 }
+        if plan.inlineLabels {
+            HStack(alignment: .firstTextBaseline, spacing: TableCardPlan.labelGap) {
+                Text(label?.display ?? AttributedString())
+                    .foregroundStyle(OS1VisualStyle.textFaint)
+                    .frame(width: plan.labelWidth, alignment: .leading)
+                Text(cell.display)
+                    .foregroundStyle(bodyColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                if let label {
+                    Text(label.display)
+                        .foregroundStyle(OS1VisualStyle.textFaint)
+                }
+                Text(cell.display)
+                    .foregroundStyle(bodyColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -179,6 +250,8 @@ struct MarkdownTableView: View {
     }
 
     private static let sortAccessoryWidth: CGFloat = 15
+    private static let cardPadding: CGFloat = 10
+    private static let cardFieldSpacing: CGFloat = 8
     /// Side padding inside a framed table's hairline.
     private static let frameInset: CGFloat = 14
 
@@ -233,6 +306,8 @@ struct MeasuredCell {
     let display: AttributedString
     let ideal: CGFloat
     let minimum: CGFloat
+
+    var isEmpty: Bool { display.characters.isEmpty }
 }
 
 @MainActor
@@ -389,6 +464,19 @@ enum MarkdownCellText {
         )
     }
 
+    /// A cell set as a row title: the body size in semibold, code and
+    /// italics kept.
+    static func titled(_ display: AttributedString) -> AttributedString {
+        var out = display
+        let runs = out.runs.map { ($0.range, $0.inlinePresentationIntent ?? []) }
+        for (range, intent) in runs where !intent.contains(.code) {
+            var font = Font.system(size: size(isHeader: false), weight: .semibold)
+            if intent.contains(.emphasized) { font = font.italic() }
+            out[range].font = font
+        }
+        return out
+    }
+
     private static func size(isHeader: Bool) -> CGFloat {
         #if os(iOS)
         isHeader ? 12 : 15
@@ -517,5 +605,61 @@ struct TableLayoutPlan {
     private static let hardMinimum: CGFloat = 64
     #else
     private static let hardMinimum: CGFloat = 52
+    #endif
+}
+
+// MARK: - Cards
+
+/// When a table reads better as a list of cards than as a grid.
+///
+/// Three or more columns of prose on a phone fit only by wrapping every
+/// column to a few words a line, so each row becomes a tall, narrow tower of
+/// text that has to be read across three columns at once. Past that point the
+/// table is shown one row at a time instead: the first cell as a title, every
+/// other cell labelled with its column's header, at the message's full width.
+/// Two-column tables (a label and its sentence) still wrap as a grid, and so
+/// does anything that fits without squeezing.
+struct TableCardPlan {
+    /// Short values sit beside their label on one line, like a key and its
+    /// value; anything longer goes under its label.
+    let inlineLabels: Bool
+    let labelWidth: CGFloat
+
+    init?(
+        table: MeasuredTable,
+        grid: TableLayoutPlan,
+        available: CGFloat,
+        narrowestReadableColumn: CGFloat = Self.narrowestReadableColumn
+    ) {
+        let columns = table.ideals.count
+        guard narrowestReadableColumn > 0, columns >= 3, available > 0, !table.rows.isEmpty else {
+            return nil
+        }
+        if grid.fits {
+            // Squeezed: some column wraps, and to a width too narrow to read.
+            let squeezed = zip(grid.widths, table.ideals).contains { width, ideal in
+                width < ideal - 1 && width < narrowestReadableColumn
+            }
+            guard squeezed else { return nil }
+        }
+        let labels = table.headers.dropFirst().map(\.ideal)
+        let labelWidth = ceil(labels.max() ?? 0)
+        let valueRoom = available - labelWidth - Self.labelGap
+        let values = table.rows.flatMap { $0.dropFirst() }.map(\.ideal)
+        self.labelWidth = labelWidth
+        inlineLabels = labelWidth <= available * 0.4
+            && values.allSatisfy { $0 <= valueRoom }
+    }
+
+    static let labelGap: CGFloat = 12
+
+    #if os(iOS)
+    /// About 24 characters of body text: below this a wrapped prose column
+    /// reads a couple of words a line.
+    static let narrowestReadableColumn: CGFloat = 180
+    #else
+    /// Zero turns cards off: a Mac window has the width for the grid, and
+    /// keeps scrolling the rare table that is wider still.
+    static let narrowestReadableColumn: CGFloat = 0
     #endif
 }
