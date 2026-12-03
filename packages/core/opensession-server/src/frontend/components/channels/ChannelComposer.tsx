@@ -973,11 +973,16 @@ const COLORS =
 
 const styles = stylex.create({
   /** Slack's "Aa": the formatting row's show and hide toggle. */
+  // Centred on its ink, cap top to underline bottom, like the icons beside
+  // it: the untrimmed line box carried the font's descender space and the
+  // underline hung below it, so "Aa" sat about 2px low in its button.
   formattingGlyph: {
     fontSize: text.body,
     fontWeight: weight.medium,
     textDecorationLine: "underline",
     textUnderlineOffset: geometry.underlineOffset,
+    textBox: "trim-both cap alphabetic",
+    paddingBottom: `calc(${geometry.underlineOffset} + ${stroke.hairline})`,
   },
   divider: {
     marginInline: space.s4,
