@@ -220,6 +220,8 @@ export const search = stylex.defineConsts({
   fontSans: "var(--sans)",
   /** A branch or workspace name beside the repo. */
   metaMax: "220px",
+  /** "11h ago" and its neighbours end on one edge. */
+  timeMin: "52px",
   filterMax: "min(320px, calc(100vw - 1rem))",
   filterGlyph: "18px",
 });
