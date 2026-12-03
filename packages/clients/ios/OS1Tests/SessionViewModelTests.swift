@@ -1583,6 +1583,102 @@ final class SessionViewModelTests: XCTestCase {
         viewModel.stop()
         XCTAssertTrue(viewModel.replySuggestions.isEmpty)
     }
+
+    /// A GitHub rate limit with a known reset shows as a wait, not a failure
+    /// with Retry, and reads the PR again once, just after the reset. Loaded
+    /// details stay on screen through it, and closing the view disarms it.
+    func testRateLimitedPrReloadsOnceAtReset() async throws {
+        let open = try JSONDecoder().decode(
+            PrDetails.self,
+            from: Data(#"{"number":7,"state":"OPEN"}"#.utf8)
+        )
+        let clock = ManualClock()
+        var answers: [Result<PrDetails?, any Error>] = []
+        var loads = 0
+        let viewModel = SessionViewModel(
+            session: Session(id: "bks-1"),
+            socketFactory: { MockSocket() },
+            clock: clock,
+            prLoader: { _ in
+                loads += 1
+                return try answers.removeFirst().get()
+            }
+        )
+        func settle() async { for _ in 0..<8 { await Task.yield() } }
+        func rateLimited(in seconds: TimeInterval?) -> Result<PrDetails?, any Error> {
+            .failure(PrLoadFailure(
+                status: 502,
+                message: "API rate limit exceeded",
+                retryAt: seconds.map { Date().addingTimeInterval($0) }
+            ))
+        }
+
+        // First read is rate-limited with nothing loaded.
+        answers = [rateLimited(in: 120)]
+        viewModel.start()
+        viewModel.handle(.hello(bootId: "boot-1"))
+        viewModel.handle(.transcriptInit(
+            sessionId: "bks-1",
+            entries: [TranscriptEntry(id: "e1", type: "assistant", content: "hi")],
+            cursor: .empty
+        ))
+        await settle()
+        XCTAssertEqual(loads, 1)
+        XCTAssertTrue(viewModel.prLoadFailed)
+        XCTAssertNotNil(viewModel.prRateLimit?.retryAt)
+        XCTAssertEqual(clock.pendingSleepers, 1, "the reset arms one reload")
+
+        // Nothing reads before the reset (plus the one-second margin).
+        clock.advance(by: .seconds(119))
+        await settle()
+        XCTAssertEqual(loads, 1)
+
+        // The reload lands and clears the wait.
+        answers = [.success(open)]
+        clock.advance(by: .seconds(3))
+        await settle()
+        XCTAssertEqual(loads, 2)
+        XCTAssertEqual(viewModel.prDetails?.number, 7)
+        XCTAssertFalse(viewModel.prLoadFailed)
+        XCTAssertNil(viewModel.prRateLimit)
+        XCTAssertEqual(clock.pendingSleepers, 0)
+
+        // Stale beats blank: loaded details stay while the limit holds, and
+        // the reload is armed all the same.
+        answers = [rateLimited(in: 60)]
+        viewModel.loadPr()
+        await settle()
+        XCTAssertEqual(loads, 3)
+        XCTAssertEqual(viewModel.prDetails?.number, 7)
+        XCTAssertFalse(viewModel.prLoadFailed)
+        XCTAssertEqual(clock.pendingSleepers, 1)
+
+        // A limit with no known reset arms nothing, and neither does another
+        // failure, which drops the rate-limited state.
+        answers = [rateLimited(in: nil)]
+        viewModel.loadPr()
+        await settle()
+        XCTAssertNotNil(viewModel.prRateLimit)
+        XCTAssertNil(viewModel.prRateLimit?.retryAt)
+        XCTAssertEqual(clock.pendingSleepers, 0)
+        answers = [.failure(PrLoadFailure(status: 502, message: "Bad gateway"))]
+        viewModel.loadPr()
+        await settle()
+        XCTAssertNil(viewModel.prRateLimit)
+        XCTAssertEqual(clock.pendingSleepers, 0)
+
+        // Closing the view disarms a pending reload.
+        answers = [rateLimited(in: 60)]
+        viewModel.loadPr()
+        await settle()
+        XCTAssertEqual(clock.pendingSleepers, 1)
+        viewModel.stop()
+        await settle()
+        XCTAssertEqual(clock.pendingSleepers, 0)
+        clock.advance(by: .seconds(120))
+        await settle()
+        XCTAssertEqual(loads, 6)
+    }
 }
 
 /// `sendDraft` composer semantics. Sending is a two-step now: the draft goes
