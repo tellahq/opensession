@@ -844,7 +844,10 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
         console.error(
           `[mcp-oauth] retrying refresh for ${name}/${slotLabel(slot)}: an earlier attempt with this refresh token got no answer and the access token has expired`,
         );
-      if (lock) {
+      // A token already in doubt has its guard on disk under this lock.
+      // Rewriting it truncates the file first, so a crash mid-write could
+      // leave the spent token stored with no guard at all.
+      if (lock && !inDoubt) {
         // Sync the directory before replacing the guard. The store read above
         // may be a rename a crashed process never synced: overwriting an
         // earlier token's guard first could let a machine crash restore that

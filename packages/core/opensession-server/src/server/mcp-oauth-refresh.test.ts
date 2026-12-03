@@ -503,6 +503,10 @@ test("a late retry that never reaches the provider keeps the replay guard", asyn
   try {
     expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
     const posts = endpoint.state.posts;
+    // Mark the guard so a rewrite before the late retry would show.
+    const [guardPath] = grantRecordPaths();
+    const guard = JSON.parse(readFileSync(guardPath!, "utf8"));
+    writeFileSync(guardPath!, JSON.stringify({ ...guard, mark: 1 }) + "\n");
     // The late retry finds the endpoint gone.
     endpoint.server.stop(true);
     endBackoff();
@@ -512,9 +516,9 @@ test("a late retry that never reaches the provider keeps the replay guard", asyn
     error.mockRestore();
     await setGrace();
   }
-  const records = grantRecords();
+  const records = grantRecords().map((r) => JSON.parse(r));
   expect(records).toHaveLength(1);
-  expect(records[0]).toContain("inDoubt");
+  expect(records[0]).toEqual({ inDoubt: expect.any(String), mark: 1 });
 });
 
 test("a provider with no declared grace period gets no resend", async () => {
@@ -665,8 +669,8 @@ test("tool call ids are read from single and batched JSON-RPC bodies", () => {
   expect(toolCallIdsIn("not json")).toEqual([]);
 });
 
-/** Contents of the per-grant lock files (not the store lock). */
-function grantRecords(): string[] {
+/** Paths of the per-grant lock files (not the store lock). */
+function grantRecordPaths(): string[] {
   const dir = dirname(storePath);
   const base = basename(storePath);
   return readdirSync(dir)
@@ -675,7 +679,12 @@ function grantRecords(): string[] {
         /^[0-9a-f]{16}\.lock$/.test(f.slice(base.length + 1)) &&
         f.startsWith(`${base}.`),
     )
-    .map((f) => readFileSync(join(dir, f), "utf8"));
+    .map((f) => join(dir, f));
+}
+
+/** Contents of the per-grant lock files. */
+function grantRecords(): string[] {
+  return grantRecordPaths().map((f) => readFileSync(f, "utf8"));
 }
 
 test("a 5xx from the token endpoint is in doubt, not a rejection", async () => {
