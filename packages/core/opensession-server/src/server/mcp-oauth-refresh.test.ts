@@ -85,7 +85,7 @@ const configPath = join(configDir, "mcp-config.json");
 
 /** Declare (or not) that Acme's provider answers a replayed refresh token
  *  with the same tokens for a while, as AuthKit does. */
-async function setGrace(seconds?: number) {
+async function setGrace(seconds?: number, tokenEndpoint = endpoint?.url) {
   writeFileSync(
     configPath,
     JSON.stringify({
@@ -93,7 +93,7 @@ async function setGrace(seconds?: number) {
         Acme: {
           type: "http",
           url: "https://mcp.example.test/mcp",
-          ...(seconds ? { oauthRefreshGraceSeconds: seconds } : {}),
+          ...(seconds ? { oauthRefreshGrace: { tokenEndpoint, seconds } } : {}),
         },
       },
     }),
@@ -307,8 +307,8 @@ function endBackoff() {
 }
 
 test("a refresh whose reply is lost is resent at once and recovers", async () => {
-  await setGrace(30);
   await seed(310_000);
+  await setGrace(30);
   // AuthKit: the exchange goes through but the reply is lost, and a replay
   // inside the grace period returns the same rotated tokens.
   endpoint.server.reload({
@@ -339,8 +339,8 @@ test("a refresh whose reply is lost is resent at once and recovers", async () =>
 });
 
 test("a resend that never reaches the provider keeps the replay guard", async () => {
-  await setGrace(30);
   await seed(310_000);
+  await setGrace(30);
   // The first reply is lost to a proxy error, then the endpoint goes away.
   endpoint.server.reload({
     async fetch() {
@@ -363,6 +363,7 @@ test("a resend that never reaches the provider keeps the replay guard", async ()
 });
 
 test("a grace period declared for a different server is ignored", async () => {
+  await seed(310_000);
   writeFileSync(
     configPath,
     JSON.stringify({
@@ -370,13 +371,33 @@ test("a grace period declared for a different server is ignored", async () => {
         Acme: {
           type: "http",
           url: "https://other.example.test/mcp",
-          oauthRefreshGraceSeconds: 30,
+          oauthRefreshGrace: { tokenEndpoint: endpoint.url, seconds: 30 },
         },
       },
     }),
   );
   await loadMcpConfig(configPath);
+  endpoint.server.reload({
+    async fetch() {
+      endpoint.state.posts++;
+      return new Response("Bad gateway", { status: 502 });
+    },
+  });
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+  } finally {
+    error.mockRestore();
+    await setGrace();
+  }
+  expect(endpoint.state.posts).toBe(1);
+});
+
+test("a grace period declared for another token endpoint is ignored", async () => {
   await seed(310_000);
+  // Same MCP URL and registration, but the setting was meant for another
+  // provider's token endpoint.
+  await setGrace(30, "https://authkit.example.test/oauth2/token");
   endpoint.server.reload({
     async fetch() {
       endpoint.state.posts++;
@@ -394,8 +415,8 @@ test("a grace period declared for a different server is ignored", async () => {
 });
 
 test("a grant issued by an earlier registration gets no grace period", async () => {
-  await setGrace(30);
   await seed(310_000);
+  await setGrace(30);
   // The registration was replaced; this grant came from another endpoint.
   const store = storeWith(endpoint.url, 310_000);
   store.Acme.shared.issuer = {
@@ -421,8 +442,8 @@ test("a grant issued by an earlier registration gets no grace period", async () 
 });
 
 test("a late retry that never reaches the provider keeps the replay guard", async () => {
-  await setGrace(30);
   await seed(310_000);
+  await setGrace(30);
   endpoint.server.reload({
     async fetch() {
       endpoint.state.posts++;

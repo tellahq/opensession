@@ -737,7 +737,8 @@ const REFRESH_BACKOFF_MS = 60_000;
 export const MCP_RELAY_GRANT_HEADER = "x-opensession-grant-user";
 
 /** Resends of a refresh that got no definite answer, right after it, for a
- *  server whose mcp-config.json entry sets `oauthRefreshGraceSeconds`: the
+ *  server whose mcp-config.json entry sets `oauthRefreshGrace` ({ tokenEndpoint,
+ *  seconds }): the
  *  window in which its provider answers a replayed refresh token with the
  *  same rotated tokens, and after which it refuses one with invalid_grant
  *  rather than revoking anything (WorkOS AuthKit documents both, with 30 s).
@@ -937,14 +938,24 @@ async function refreshGraceMs(
 ): Promise<number> {
   const { readMcpConfig } = await import("./connections");
   const cfg = readMcpConfig().mcpServers[name] as
-    | { url?: string; oauthUrl?: string; oauthRefreshGraceSeconds?: unknown }
+    | {
+        url?: string;
+        oauthUrl?: string;
+        oauthRefreshGrace?: { tokenEndpoint?: unknown; seconds?: unknown };
+      }
     | undefined;
-  const seconds = cfg?.oauthRefreshGraceSeconds;
-  const sameServer =
-    (cfg?.url || cfg?.oauthUrl) === auth.serverUrl &&
-    grant.issuer?.serverUrl === auth.serverUrl &&
-    grant.issuer.tokenEndpoint === auth.endpoints.token;
-  return sameServer && typeof seconds === "number" && seconds > 0
+  const declared = cfg?.oauthRefreshGrace;
+  const seconds = declared?.seconds;
+  // The setting names the token endpoint it was declared for, so it never
+  // carries over to a provider the operator did not mean, even one that
+  // took over the same MCP URL or registration.
+  const sameProvider =
+    typeof declared?.tokenEndpoint === "string" &&
+    declared.tokenEndpoint === auth.endpoints.token &&
+    grant.issuer?.tokenEndpoint === declared.tokenEndpoint &&
+    grant.issuer.serverUrl === auth.serverUrl &&
+    (cfg?.url || cfg?.oauthUrl) === auth.serverUrl;
+  return sameProvider && typeof seconds === "number" && seconds > 0
     ? seconds * 1000
     : 0;
 }
