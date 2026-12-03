@@ -78,7 +78,7 @@ describe("Slack huddle notes", () => {
       place: "#launches",
       attendees: ["Ada", "Grace"],
       avatars: { Ada: "https://example.test/ada.png" },
-      gist: "@Ada and @Grace discussed the launch.",
+      gist: "Ada and Grace discussed the launch.",
       startedAt: 1_700_000_000_000,
       endedAt: 1_700_001_800_000,
       source: {
@@ -87,7 +87,7 @@ describe("Slack huddle notes", () => {
         updated: 1_700_002_000_000,
       },
     });
-    expect(note?.summary).toContain("- @Grace write the runbook");
+    expect(note?.summary).toContain("- Grace write the runbook");
     expect((await listMeetingNotes("channel:C1")).map((n) => n.id)).toEqual([
       "slack-F1",
     ]);

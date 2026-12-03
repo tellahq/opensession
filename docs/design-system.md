@@ -301,6 +301,11 @@ and keep the newest wording when a later ruling replaces an older one.
   `text.itemTitle` (a pull request's repo and number, a
   meeting's channel), then who was there (`MeetingFaces`, shared with
   Meetings) and when. No tiles repeating the sidebar. (2026-12-02)
+- An item opened in a pane beside its list (a meeting note) names itself:
+  its title heads the pane on the page title's line with Close at the end,
+  never a generic bar ("Meeting notes") over a second title. Who took part
+  is a picture pile and one line of names, not a wrapping list of chips;
+  its one action is a quiet button. (2026-12-03)
 - On a phone the app bar's Back steps from an open item to its list
   (`useAppRoute` goBack); the page draws no back button of its own.
   (2026-12-02)
