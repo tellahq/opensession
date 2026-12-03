@@ -78,7 +78,11 @@ import { sortActiveRows } from "../lib/active-order";
 import { useActiveRowDrag } from "../hooks/useActiveRowDrag";
 import { useSidebarInventory } from "../lib/sidebar-inventory";
 import { isClaimed } from "../lib/sidebar-lanes";
-import { nextRenderedSidebarItem } from "../lib/sidebar-next";
+import {
+  nextRenderedSidebarItem,
+  openRowAfterSelected,
+  registerSidebarNext,
+} from "../lib/sidebar-next";
 import { rowsAtPlacement } from "../lib/sidebar-placement";
 import { createSupportRenderer } from "./sidebar/sidebar-support-renderer";
 import {
@@ -691,6 +695,13 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       return true;
     };
   }
+
+  // ⌘W on a workspace's last tab moves on to the row after the selected one.
+  useEffect(
+    () =>
+      registerSidebarNext(() => openRowAfterSelected(sidebarScrollRef.current)),
+    [sidebarScrollRef],
+  );
 
   function archiveWithNext(
     session: UnifiedSession,

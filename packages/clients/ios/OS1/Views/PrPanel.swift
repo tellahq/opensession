@@ -471,11 +471,19 @@ struct PrPanelView: View {
             } message: {
                 Text("The branch keeps its commits. You can reopen the pull request on GitHub.")
             }
+        } else if viewModel.prLoadFailed, let rateLimit = viewModel.prRateLimit {
+            // A rate limit is a wait with a known end, not a failure, and the
+            // panel reloads by itself when it lifts: no alarm, nothing to press.
+            ContentUnavailableView {
+                Label("GitHub rate limited", systemImage: "clock")
+            } description: {
+                Text(rateLimit.detail())
+            }
         } else if viewModel.prLoadFailed {
             ContentUnavailableView {
                 Label("Couldn't load the pull request", systemImage: "exclamationmark.triangle")
             } description: {
-                Text("GitHub may be rate-limited. Try again in a moment.")
+                Text("GitHub didn't answer. Try again in a moment.")
             } actions: {
                 Button("Retry") { viewModel.loadPr() }
             }
