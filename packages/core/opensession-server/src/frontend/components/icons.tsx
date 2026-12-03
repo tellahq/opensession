@@ -671,6 +671,17 @@ export function IconSmile(p: IconProps) {
   );
 }
 
+// "Aa": the channel composer's show and hide formatting toggle.
+export function IconTextCapitalise(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path {...stroke} d="M4.75 17.25 8 6.75l3.25 10.5M6 14.25h4" />
+      <circle {...stroke} cx="16.5" cy="14.5" r="2.75" />
+      <path {...stroke} d="M19.25 11.75v5.5" />
+    </Svg>
+  );
+}
+
 // A leaf with its vein: the emoji picker's Nature & food tab.
 export function IconLeaf(p: IconProps) {
   return (
