@@ -93,6 +93,7 @@ import {
   IconPaperclip,
   IconQuote,
   IconSmile,
+  IconTextCapitalise,
   IconStrikethrough,
 } from "../icons";
 import { UserAvatar } from "../UserAvatar";
@@ -204,7 +205,6 @@ function suggestionKey(suggestion: Suggestion): string {
 
 const ATTACH_GLYPH = <IconPaperclip size={22} />;
 
-// Slack's "Aa": the formatting row's show and hide toggle.
 /** What a conversation hands its composer: files dropped anywhere on it. */
 export interface ComposerHandle {
   addFiles: (files: File[]) => void;
@@ -972,18 +972,6 @@ const COLORS =
   "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke";
 
 const styles = stylex.create({
-  /** Slack's "Aa": the formatting row's show and hide toggle. */
-  // Centred on its ink, cap top to underline bottom, like the icons beside
-  // it: the untrimmed line box carried the font's descender space and the
-  // underline hung below it, so "Aa" sat about 2px low in its button.
-  formattingGlyph: {
-    fontSize: text.body,
-    fontWeight: weight.medium,
-    textDecorationLine: "underline",
-    textUnderlineOffset: geometry.underlineOffset,
-    textBox: "trim-both cap alphabetic",
-    paddingBottom: `calc(${geometry.underlineOffset} + ${stroke.hairline})`,
-  },
   divider: {
     marginInline: space.s4,
     height: space.s20,
@@ -1163,9 +1151,8 @@ const styles = stylex.create({
   },
 });
 
-const FORMATTING_GLYPH = (
-  <span {...stylex.props(styles.formattingGlyph)}>Aa</span>
-);
+// Slack's "Aa": the formatting row's show and hide toggle.
+const FORMATTING_GLYPH = <IconTextCapitalise size={22} />;
 
 /** The composer's styled layer, one look per kind of run. */
 const draftLook = stylex.create({
