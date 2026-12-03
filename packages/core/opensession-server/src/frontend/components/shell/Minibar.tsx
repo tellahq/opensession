@@ -131,6 +131,8 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s4,
   },
+  // Bubbles have no plate to set them apart, only the air around them.
+  placesBubbly: { gap: space.s8 },
   spacer: { minHeight: 0, flex: 1 },
   // A menu row's glyph column is 20px; the minibar draws its glyphs at 24.
   menuIconSlot: { display: "inline-flex", flexShrink: 0 },
@@ -423,7 +425,12 @@ export function Minibar({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger render={<MinibarRail />}>
-        <div {...stylex.props(styles.places)}>
+        <div
+          {...stylex.props(
+            styles.places,
+            iconStyle !== "flat" && styles.placesBubbly,
+          )}
+        >
           <PlaceButton
             label="Sessions"
             active={place === "sessions" && !pinnedHere}
