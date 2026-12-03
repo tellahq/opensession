@@ -200,6 +200,47 @@ final class MarkdownTableSegmenterTests: XCTestCase {
         XCTAssertFalse(plan.fits)
     }
 
+    /// Three columns of prose on a phone keep readable widths and scroll
+    /// instead of wrapping to a couple of words a line.
+    @MainActor
+    func testProseColumnsOnAPhoneScrollAtAReadableWidth() {
+        let table = MeasuredTable(MarkdownTable(
+            headers: ["Exercise", "Sets × reps", "Rest"],
+            alignments: [.leading, .leading, .leading],
+            rows: [
+                ["Overhead medicine-ball chest pass, standing tall", "2 × 4", "60–90 seconds"],
+                ["Half-kneeling single-arm landmine press", "2 × 8 per side", "90 seconds"],
+                ["A third column of prose that keeps going for a good while", "3 × 6–8", "Two to three minutes between every working set"],
+            ]
+        ))
+        let grid = TableLayoutPlan(table: table, available: 200, gutter: 12)
+        let plan = TableScrollPlan(
+            table: table, grid: grid, available: 200, gutter: 12,
+            narrowestReadableColumn: 150, widestColumn: 160
+        )
+        XCTAssertNotNil(plan)
+        // Prose wraps at the readable width; short columns keep one line.
+        XCTAssertEqual(plan?.widths.max() ?? 0, 160, accuracy: 1)
+        XCTAssertEqual(plan?.widths[1] ?? 0, ceil(table.ideals[1]), accuracy: 1)
+        // The same table in a wide window keeps its grid.
+        let wide = TableLayoutPlan(table: table, available: 1400, gutter: 12)
+        XCTAssertNil(TableScrollPlan(table: table, grid: wide, available: 1400, gutter: 12, narrowestReadableColumn: 150, widestColumn: 160))
+    }
+
+    /// A label and its sentence wrap fine as two columns, and scrolling is
+    /// off where the platform passes no threshold.
+    @MainActor
+    func testTwoColumnsAndTheMacKeepTheGrid() {
+        let table = MeasuredTable(MarkdownTable(
+            headers: ["Option", "Why"],
+            alignments: [.leading, .leading],
+            rows: [["A", String(repeating: "a long sentence that wraps ", count: 6)]]
+        ))
+        let grid = TableLayoutPlan(table: table, available: 340, gutter: 12)
+        XCTAssertNil(TableScrollPlan(table: table, grid: grid, available: 340, gutter: 12, narrowestReadableColumn: 150, widestColumn: 160))
+        XCTAssertNil(TableScrollPlan(table: table, grid: grid, available: 340, gutter: 12, narrowestReadableColumn: 0, widestColumn: 0))
+    }
+
     @MainActor
     func testANarrowTableKeepsItsNaturalWidth() {
         let table = MarkdownTable(

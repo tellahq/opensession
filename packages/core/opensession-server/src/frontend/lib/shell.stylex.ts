@@ -7,15 +7,19 @@ import * as stylex from "@stylexjs/stylex";
  * against belongs in ui/tokens.stylex.ts.
  */
 
+/** A tab's corner: the browser panel's corner (`--pane-r`, base-theme.css),
+ *  so the panel under the first tab keeps one radius down its left edge. */
+const TAB_RADIUS = "calc(12px * var(--rf))";
+
 /** Session tab strip (lib/session-tab-classes.ts). */
 export const tabScale = stylex.defineConsts({
   /** A tab's corner, and the flare at an attached tab's foot. */
-  radius: "calc(16px * var(--rf))",
+  radius: TAB_RADIUS,
   /** The flare's box: the corner rounded up to whole pixels, so a fractional
    *  edge cannot let the clipped shadow under it bleed a line. */
-  flare: "round(up, calc(16px * var(--rf)), 1px)",
+  flare: `round(up, ${TAB_RADIUS}, 1px)`,
   /** The flare's fill: a spread shadow the size of the box, in the tab's. */
-  flareFill: "0 0 0 calc(16px * var(--rf)) var(--tab-fill)",
+  flareFill: `0 0 0 ${TAB_RADIUS} var(--tab-fill)`,
   /** The tabs' width cap, and in a split strip never past the column. */
   width: "200px",
   maxWidth: "min(200px, 100cqw)",
@@ -207,6 +211,9 @@ export const splitScale = stylex.defineConsts({
 export const minibarScale = stylex.defineConsts({
   /** The rail: a 40px tile and 8px either side. */
   width: "56px",
+  /** The rail's top in a shell on the 48px window row: 4px under the 40px
+   *  the 44px row takes, so the first place stays on the place title. */
+  shellTopFixedRow: "44px",
   /** A place's unread dot rides 2px past its glyph's top-right corner. */
   dotBleed: "-2px",
 });

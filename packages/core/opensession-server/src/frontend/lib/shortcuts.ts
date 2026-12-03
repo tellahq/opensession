@@ -214,7 +214,7 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
   {
     id: "session-close",
     title: "Close session",
-    description: "Archive the open session and close its tab",
+    description: "Close the tab in front, archiving it if it is a session",
     group: "Sessions",
     defaults: ["mod+w"],
   },

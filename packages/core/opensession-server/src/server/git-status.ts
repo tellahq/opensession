@@ -179,38 +179,49 @@ export async function getGitStatus(
   let hasUpstream = false;
   let ahead = 0;
   let behind = 0;
+  const countAgainst = async (ref: string): Promise<boolean> => {
+    try {
+      const counts = (
+        await gitText(
+          dir,
+          ["rev-list", "--left-right", "--count", `${ref}...HEAD`],
+          exec,
+        )
+      ).trim();
+      const [b, a] = counts.split(/\s+/).map((n) => parseInt(n) || 0);
+      hasUpstream = true;
+      behind = b || 0;
+      ahead = a || 0;
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // `git worktree add -b <branch> <dir> origin/<base>` makes origin/<base> the
+  // new branch's upstream. That is not where the branch publishes: counting
+  // against it turned every commit landing on the base into "Behind by N",
+  // with a Pull offered, in every session worktree. A feature branch that
+  // tracks its base is compared with its own published ref instead, and the
+  // base drift stays in behindBase.
+  let upstream: string | null = null;
   try {
-    const counts = (
-      await gitText(
-        dir,
-        ["rev-list", "--left-right", "--count", "@{upstream}...HEAD"],
-        exec,
-      )
-    ).trim();
-    const [b, a] = counts.split(/\s+/).map((n) => parseInt(n) || 0);
-    hasUpstream = true;
-    behind = b || 0;
-    ahead = a || 0;
-  } catch {
+    upstream =
+      (
+        await gitText(
+          dir,
+          ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"],
+          exec,
+        )
+      ).trim() || null;
+  } catch {}
+  const tracksBase =
+    !!branch && branch !== baseBranch && upstream === `origin/${baseBranch}`;
+  if (!upstream || tracksBase || !(await countAgainst("@{upstream}"))) {
     // A plain `git push origin <branch>` publishes the branch without writing
     // branch.<name>.remote/merge. Treat its remote-tracking ref as the upstream
     // anyway; comparing against the base would mislabel every feature commit as
     // unpushed even when origin/<branch> is exactly at HEAD.
-    if (branch) {
-      try {
-        const counts = (
-          await gitText(
-            dir,
-            ["rev-list", "--left-right", "--count", `origin/${branch}...HEAD`],
-            exec,
-          )
-        ).trim();
-        const [b, a] = counts.split(/\s+/).map((n) => parseInt(n) || 0);
-        hasUpstream = true;
-        behind = b || 0;
-        ahead = a || 0;
-      } catch {}
-    }
+    if (branch) await countAgainst(`origin/${branch}`);
     // No configured or inferred upstream: commits past the base are local-only.
     if (!hasUpstream) {
       try {

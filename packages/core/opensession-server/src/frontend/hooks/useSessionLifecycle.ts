@@ -8,6 +8,7 @@ import type { Route } from "../lib/app-route";
 import { sessionNeverRan } from "../lib/landing-session";
 import { neighbourTab } from "../lib/tab-order";
 import type { OpenNextSidebarItem } from "../lib/sidebar-types";
+import { openSidebarItemAfterSelected } from "../lib/sidebar-next";
 import type { UnifiedSession } from "../lib/types";
 import type { WorkspacePaneTab } from "../lib/workspace-pane-tabs";
 
@@ -141,7 +142,14 @@ export function useSessionLifecycle({
           openWsPanes[0] ??
           null)
         : null;
-    const needsNewSessionComposer = wasOpen && !next && !survivingPane;
+    // Closing the workspace's last tab archives the workspace, so move on down
+    // the sidebar like archiving its row does. Opened before the row leaves the
+    // list, which is what the sidebar counts from. Only with no row after it
+    // does the emptied workspace offer a new session.
+    const movedOnInSidebar =
+      wasOpen && !next && !survivingPane && openSidebarItemAfterSelected();
+    const needsNewSessionComposer =
+      wasOpen && !next && !survivingPane && !movedOnInSidebar;
     if (pendingCreate) {
       // The create response owns cleanup from here. Mark it abandoned before
       // removing the optimistic shell so a late response cannot resurrect it.

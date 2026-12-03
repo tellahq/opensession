@@ -21,8 +21,10 @@ protocol SessionSocket: AnyObject {
     )
     func steerQueued(sessionId: String, queueId: String)
     func deleteQueued(sessionId: String, queueId: String)
+    func deleteQueued(sessionId: String, entryId: String)
     func interruptQueued(sessionId: String, queueId: String)
     func takeQueued(sessionId: String, queueId: String)
+    func takeQueued(sessionId: String, entryId: String)
     func takeSteered(sessionId: String, queueId: String)
     func reorderQueued(sessionId: String, order: [String])
     func cancelWatchedRun()
@@ -229,6 +231,13 @@ final class OS1Socket: SessionSocket {
         send(["type": "delete_queued_prompt", "sessionId": sessionId, "queueId": queueId])
     }
 
+    /// Delete a conversation message no run has picked up yet, named by its
+    /// transcript entry id. The server withdraws it from delivery and
+    /// upserts the row empty; a message a run already took stays.
+    func deleteQueued(sessionId: String, entryId: String) {
+        send(["type": "delete_queued_prompt", "sessionId": sessionId, "entryId": entryId])
+    }
+
     /// Deliver a steered message immediately: the server ends the run's
     /// current step and re-delivers this one message as the next turn, so it
     /// stops waiting out a long tool call. The agent resumes its work with
@@ -239,6 +248,17 @@ final class OS1Socket: SessionSocket {
 
     func takeQueued(sessionId: String, queueId: String) {
         send(["type": "take_queued_prompt", "sessionId": sessionId, "queueId": queueId])
+    }
+
+    /// Take a waiting conversation message back for editing. The server
+    /// withdraws it the way Delete does and answers `queued_prompt_taken`
+    /// with its payload, so it is never sent twice. `queueId` repeats the
+    /// entry id: the reply echoes it back.
+    func takeQueued(sessionId: String, entryId: String) {
+        send([
+            "type": "take_queued_prompt", "sessionId": sessionId,
+            "queueId": entryId, "entryId": entryId,
+        ])
     }
 
     func takeSteered(sessionId: String, queueId: String) {

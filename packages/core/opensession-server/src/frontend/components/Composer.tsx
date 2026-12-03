@@ -178,6 +178,9 @@ const styles = stylex.create({
   fieldWrap: { position: "relative" },
   /** In the resting pill the field sits between "+" and send. */
   fieldWrapMinimized: { order: 2, minWidth: 0, flex: "1 1 auto" },
+  /** A host's pill (restAsPill) sits flush in its host's column, opening into
+   *  the box in place, rather than floating in from the phone's edges. */
+  pillFlush: { marginInline: space.s0 },
   /** A mirror behind the field: the code tint, the completion, the guess.
    *  It takes the field's own metrics (composer.field), so every glyph lands
    *  where the textarea puts it. */
@@ -398,6 +401,7 @@ export function Composer({
   config: {
     draftKey,
     placeholder,
+    restAsPill = false,
     prediction,
     complete,
     disabled,
@@ -792,8 +796,10 @@ export function Composer({
     !!quote;
   const hasContent = hasDraft || hasAttached;
   // Dictation keeps the field in view: the transcript lands in it.
+  // A host can ask for the pill at every width (restAsPill).
+  const rests = isPhone || restAsPill;
   const minimized =
-    isPhone && !focused && !hasContent && !modelMenuOpen && !dictating;
+    rests && !focused && !hasContent && !modelMenuOpen && !dictating;
   // The usage bar rides the top of the flap stack while it is switched on and
   // the conversation has reported usage. It is not content: it never holds the
   // phone composer open, and the resting pill has no room for it.
@@ -1763,6 +1769,7 @@ export function Composer({
             minimized
               ? composerBoxStyles.minimized
               : composerBoxStyles.expanded,
+            minimized && restAsPill && styles.pillFlush,
             composerBoxStyles.wash,
             noteMode && composerBoxStyles.washOn,
             disabled && styles.disabled,
@@ -1977,7 +1984,9 @@ export function Composer({
                 : minimized
                   ? askMode
                     ? "Ask, read-only"
-                    : `Ask ${shortModelLabel(effectiveModel, models)}`
+                    : restAsPill && placeholder
+                      ? placeholder
+                      : `Ask ${shortModelLabel(effectiveModel, models)}`
                   : quote
                     ? "Chat with selected text"
                     : shownPrediction
@@ -2089,7 +2098,7 @@ export function Composer({
           // what ComposerPressButton does for each button; this handler is
           // the non-iOS half.
           onPointerDown={(e) => {
-            if (isPhone) e.preventDefault();
+            if (rests) e.preventDefault();
           }}
         >
           {/* One "+" carries everything you can add to or change about this

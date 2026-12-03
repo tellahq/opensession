@@ -856,8 +856,12 @@ export async function reviveWorktree(
       const startPoint = hasRemote
         ? `origin/${branch}`
         : `origin/${repo.defaultBranch}`;
+      // Only the branch's own remote ref is its upstream. Cut from the default
+      // branch, Git would otherwise track origin/<default> and every commit
+      // landing there would read as this branch being behind.
+      const track = hasRemote ? [] : ["--no-track"];
       add =
-        await $`${workloadArgv(["git", "-C", repo.repo, "worktree", "add", "-b", branch, wtPath, startPoint], "git")}`
+        await $`${workloadArgv(["git", "-C", repo.repo, "worktree", "add", ...track, "-b", branch, wtPath, startPoint], "git")}`
           .quiet()
           .nothrow();
     }
@@ -1022,7 +1026,7 @@ export async function createWorktreeForFollowup(
       ).exitCode === 0
         ? `origin/${baseRef}`
         : `origin/${repo.defaultBranch}`;
-    await $`${workloadArgv(["git", "-C", repo.repo, "worktree", "add", "-b", branch, wtPath, startPoint], "git")}`;
+    await $`${workloadArgv(["git", "-C", repo.repo, "worktree", "add", "--no-track", "-b", branch, wtPath, startPoint], "git")}`;
   });
 
   // Best-effort dep install so the follow-up run can build/test, same as siblings.
@@ -1146,7 +1150,7 @@ export async function withClaimedBranchWorktree<T>(
       // default branch and let the caller move it where it belongs.
       createdBranch = true;
       const start = await defaultStartPoint(repo);
-      await $`${workloadArgv(["git", "-C", repo.repo, "worktree", "add", "-b", branch, wtPath, start], "git")}`.quiet();
+      await $`${workloadArgv(["git", "-C", repo.repo, "worktree", "add", "--no-track", "-b", branch, wtPath, start], "git")}`.quiet();
     }
     let result: T;
     try {
@@ -1347,7 +1351,7 @@ export async function createWorktree(
       startPoint = await resolveStartPoint(repo.repo, base, repo.defaultBranch);
     }
     const add =
-      await $`${workloadArgv(["git", "-C", repo.repo, "worktree", "add", "-b", branch, wtPath, startPoint], "git")}`
+      await $`${workloadArgv(["git", "-C", repo.repo, "worktree", "add", "--no-track", "-b", branch, wtPath, startPoint], "git")}`
         .quiet()
         .nothrow();
     if (add.exitCode === 0) return;

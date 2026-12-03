@@ -79,6 +79,23 @@ describe("parseSlackThreadPrompt", () => {
     ]);
   });
 
+  test("drops the uploads and reply notes a Slack turn ends with", () => {
+    const parsed = parseSlackThreadPrompt(
+      [
+        PROMPT,
+        "",
+        "[The user attached 1 file(s), saved to disk — read them with your file tools if relevant:",
+        "- Recording 14.38.mp4: /srv/uploads/os-1/ab12-Recording_14.38.mp4",
+        "]",
+        "",
+        "This turn came from Slack. Your final reply is delivered to that thread automatically; do not post it yourself. Keep the reply concise.",
+        "",
+      ].join("\n"),
+    );
+    expect(parsed?.request).toBe("investigate");
+    expect(parsed?.messages).toHaveLength(1);
+  });
+
   test("leaves ordinary messages alone", () => {
     expect(parseSlackThreadPrompt("Fix the build\n\n---\n\nthanks")).toBeNull();
   });
