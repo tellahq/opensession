@@ -2,8 +2,17 @@ import XCTest
 @testable import OS1
 
 final class AccentThemeTests: XCTestCase {
-    func testPaletteHasSevenDistinctOptions() {
-        XCTAssertEqual(AccentTheme.allCases.count, 7)
+    /// Nine accents in the web's hue-wheel order. The raw values are shared
+    /// with the web through ui prefs, so they have to match its ids exactly.
+    func testPaletteMatchesTheWebsNineAccentsInOrder() {
+        XCTAssertEqual(
+            AccentTheme.allCases.map(\.rawValue),
+            ["sky", "indigo", "pink", "coral", "orange", "lime", "chartreuse", "green", "mono"]
+        )
+        XCTAssertEqual(
+            AccentTheme.allCases.map(\.title),
+            ["Sky", "Indigo", "Pink", "Coral", "Tangerine", "Honey", "Lime", "Clover", "Black"]
+        )
         XCTAssertEqual(
             Set(AccentTheme.allCases.map { "\($0.fills.light)-\($0.fills.dark)" }).count,
             AccentTheme.allCases.count
@@ -26,28 +35,62 @@ final class AccentThemeTests: XCTestCase {
         }
     }
 
-    /// Every chromatic fill carries white. Black is the only one that inverts,
-    /// because its own fill does.
+    /// Every chromatic fill carries white except Lime, which is too light for
+    /// it and takes a dark green of its own hue in both appearances. Black is
+    /// the only one that inverts, because its own fill does.
     func testChromaticFillsUseTheirExpectedGlyphInk() {
-        for theme in AccentTheme.allCases where theme != .mono {
-            XCTAssertTrue(theme.glyphIsWhite(dark: false), "\(theme.rawValue) light fill")
-            XCTAssertTrue(theme.glyphIsWhite(dark: true), "\(theme.rawValue) dark fill")
+        for theme in AccentTheme.allCases where theme != .mono && theme != .chartreuse {
+            XCTAssertEqual(theme.glyph(dark: false), 0xFF_FF_FF, "\(theme.rawValue) light fill")
+            XCTAssertEqual(theme.glyph(dark: true), 0xFF_FF_FF, "\(theme.rawValue) dark fill")
         }
-        XCTAssertTrue(AccentTheme.mono.glyphIsWhite(dark: false))
-        XCTAssertFalse(AccentTheme.mono.glyphIsWhite(dark: true))
+        XCTAssertEqual(AccentTheme.chartreuse.glyph(dark: false), 0x1D_33_00)
+        XCTAssertEqual(AccentTheme.chartreuse.glyph(dark: true), 0x1D_33_00)
+        XCTAssertEqual(AccentTheme.mono.glyph(dark: false), 0xFF_FF_FF)
+        XCTAssertEqual(AccentTheme.mono.glyph(dark: true), 0x00_00_00)
     }
 
-    /// Two accents cannot say "on" with their own fill: Honey is 1.3:1 against
-    /// a white page in either appearance, and Black's fill turns white in dark
-    /// mode. Both borrow Sky. Everything else, including Black on a light page,
-    /// keeps its own colour, which is what stops this becoming a second palette.
-    func testOnlyTheTwoAccentsThatCannotCarryAControlBorrowOne() {
+    /// The two new accents, named so a palette edit that drops either below
+    /// the floor fails here and not only inside the loop above. Pink carries
+    /// white at text contrast in light; Lime's dark glyph clears it in both.
+    func testPinkAndLimeCarryTheirGlyphs() {
+        XCTAssertGreaterThan(AccentTheme.pink.glyphContrast(dark: false), 4.5)
+        XCTAssertGreaterThan(AccentTheme.pink.glyphContrast(dark: true), 3.0)
+        XCTAssertGreaterThan(AccentTheme.chartreuse.glyphContrast(dark: false), 4.5)
+        XCTAssertGreaterThan(AccentTheme.chartreuse.glyphContrast(dark: true), 4.5)
+    }
+
+    /// Lime keeps one value in both appearances like Honey, and as a label its
+    /// light-mode ink deepens until it clears text contrast on a white page.
+    func testLimeIsALightFillWithADeeperInk() throws {
+        XCTAssertEqual(AccentTheme.chartreuse.fills.light, AccentTheme.chartreuse.fills.dark)
+        let ink = try XCTUnwrap(AccentTheme.chartreuse.inkLight)
+        XCTAssertGreaterThan(contrast(ink, 0xFF_FF_FF), 4.5, "lime ink on a white page")
+        let honeyInk = try XCTUnwrap(AccentTheme.lime.inkLight)
+        XCTAssertGreaterThan(contrast(honeyInk, 0xFF_FF_FF), 4.0, "honey ink on a white page")
+        XCTAssertGreaterThan(
+            contrast(AccentTheme.chartreuse.fills.dark, 0x1C_1C_1C), 3.0,
+            "lime against the dark plate"
+        )
+        for theme in AccentTheme.allCases where theme != .lime && theme != .chartreuse {
+            XCTAssertNil(theme.inkLight, theme.rawValue)
+        }
+    }
+
+    /// Three accents cannot say "on" with their own fill: Honey is 1.3:1
+    /// against a white page in either appearance, Lime 1.6:1, and Black's fill
+    /// turns white in dark mode. Honey and Black borrow Sky; Lime deepens into
+    /// its own green. Everything else, including Black on a light page, keeps
+    /// its own colour, which is what stops this becoming a second palette.
+    func testOnlyTheAccentsThatCannotCarryAControlReplaceIt() {
         let borrowed = AccentTheme.sky.fills.dark
         XCTAssertEqual(AccentTheme.lime.controlFills.light, borrowed)
         XCTAssertEqual(AccentTheme.lime.controlFills.dark, borrowed)
         XCTAssertEqual(AccentTheme.mono.controlFills.light, AccentTheme.mono.fills.light)
         XCTAssertEqual(AccentTheme.mono.controlFills.dark, borrowed)
-        for theme in AccentTheme.allCases where theme != .lime && theme != .mono {
+        XCTAssertEqual(AccentTheme.chartreuse.controlFills.light, 0x4A_85_06)
+        XCTAssertEqual(AccentTheme.chartreuse.controlFills.dark, 0x4A_85_06)
+        for theme in AccentTheme.allCases
+        where theme != .lime && theme != .mono && theme != .chartreuse {
             XCTAssertEqual(
                 theme.controlFills.light, theme.fills.light, "\(theme.rawValue) light"
             )
@@ -60,7 +103,7 @@ final class AccentThemeTests: XCTestCase {
     /// The borrowed track has to carry the knob, which the platform draws
     /// white. 3:1 is WCAG's floor for a control against what sits on it.
     func testTheBorrowedControlFillCarriesAWhiteKnob() {
-        for theme in [AccentTheme.lime, .mono] {
+        for theme in [AccentTheme.lime, .chartreuse, .mono] {
             for dark in [false, true] {
                 let fill = dark ? theme.controlFills.dark : theme.controlFills.light
                 XCTAssertGreaterThan(
@@ -78,7 +121,7 @@ final class AccentThemeTests: XCTestCase {
 
     func testUnknownStoredValueFallsBackRatherThanCrashing() {
         let defaults = scratchDefaults()
-        defaults.set("chartreuse", forKey: AccentStore.defaultsKey)
+        defaults.set("magenta", forKey: AccentStore.defaultsKey)
         XCTAssertEqual(AccentStore(defaults: defaults).theme, .default)
     }
 
@@ -105,7 +148,6 @@ final class AccentThemeTests: XCTestCase {
     func testEveryRetiredSelectionMigratesToASurvivingAccent() {
         for (retired, expected) in [
             ("purple", AccentTheme.coral),
-            ("pink", .coral),
             ("brown", .orange),
             ("teal", .sky),
             ("gold", .lime),
@@ -117,6 +159,17 @@ final class AccentThemeTests: XCTestCase {
             XCTAssertEqual(
                 defaults.string(forKey: AccentStore.defaultsKey), expected.rawValue, retired
             )
+        }
+    }
+
+    /// Pink was once retired to Coral. It is a colour of its own again, so a
+    /// stored "pink" (from the web, or a device that never migrated) stays pink.
+    func testStoredPinkAndLimeAreKeptAsThemselves() {
+        for theme in [AccentTheme.pink, .chartreuse] {
+            let defaults = scratchDefaults()
+            defaults.set(theme.rawValue, forKey: AccentStore.defaultsKey)
+            XCTAssertEqual(AccentStore(defaults: defaults).theme, theme)
+            XCTAssertEqual(defaults.string(forKey: AccentStore.defaultsKey), theme.rawValue)
         }
     }
 
