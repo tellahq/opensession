@@ -1296,6 +1296,58 @@ describe("docs service", () => {
     expect(file).toContain("Unsaved. Launch in March.");
   }, 30_000);
 
+  test("pages that swap paths in a push each keep their room and edits", async () => {
+    const { service, collab, clients, base } = await setup();
+    const pages = new Map<string, { version: string; client: FakeClient }>();
+    for (const title of ["Plan", "Roadmap"]) {
+      const { version } = await service.createPage("team", {
+        title,
+        markdown: `# ${title}\n\nAbout ${title.toLowerCase()}.\n`,
+      });
+      const client = new FakeClient(title, collab);
+      clients.set(title, client);
+      await collab.open(
+        title,
+        "team",
+        `${title}.md`,
+        { name: title },
+        { path: `${title}.md`, version: version! },
+      );
+      client.hello();
+      const paragraph = client.doc
+        .getXmlFragment("default")
+        .get(1) as Y.XmlElement;
+      (paragraph.get(0) as Y.XmlText).insert(0, `${title} typed. `);
+      pages.set(title, { version: version!, client });
+    }
+    await divergeCheckout(base);
+    const mv = (from: string, to: string) => async (clone: string) => {
+      await git(["mv", from, to], { cwd: clone });
+    };
+    await pushSteps(base, [
+      mv("Plan.md", "Temp.md"),
+      mv("Roadmap.md", "Plan.md"),
+      mv("Temp.md", "Roadmap.md"),
+    ]);
+    await service.syncFromBare("team");
+    await tick(50);
+    for (const { client } of pages.values())
+      expect(client.controls).not.toContainEqual(
+        expect.objectContaining({ t: "error" }),
+      );
+    expect(
+      await service.locate("team", "Plan.md", pages.get("Plan")!.version),
+    ).toBe("Roadmap.md");
+    expect(
+      await service.locate("team", "Roadmap.md", pages.get("Roadmap")!.version),
+    ).toBe("Plan.md");
+    await collab.flush("team", []);
+    const read = (path: string) =>
+      readFile(join(base, "work", "team", path), "utf8");
+    expect(await read("Roadmap.md")).toContain("Plan typed. About plan.");
+    expect(await read("Plan.md")).toContain("Roadmap typed. About roadmap.");
+  }, 30_000);
+
   test("a page deleted beside an identical new page is not followed there", async () => {
     const { service, collab, clients, base } = await setup();
     const markdown = "# Plan\n\nLaunch in March.\n";

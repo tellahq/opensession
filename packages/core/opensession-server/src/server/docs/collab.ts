@@ -139,7 +139,7 @@ export class DocsCollab {
         this.applyExternal(space, path, markdown, before),
       flushOpen: (space, path) => this.flush(space, [path]),
       onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
-      onMove: (space, from, to) => this.move(space, from, to),
+      onMove: (space, moves) => this.move(space, moves),
       handOff: (space, paths, write, commit) =>
         this.handOff(space, paths, write, commit),
       onRemove: (space, path) => this.remove(space, path),
@@ -775,20 +775,40 @@ export class DocsCollab {
     });
   }
 
-  move(space: string, from: string, to: string) {
-    const room = this.rooms.get(roomKey(space, from));
-    const oldState = this.statePath(space, from);
-    const newState = this.statePath(space, to);
-    void mkdir(join(this.stateDir, space), { recursive: true })
-      .then(() => rename(oldState, newState))
-      .catch(() => {});
-    if (!room) return;
-    this.rooms.delete(room.key);
-    room.path = to;
-    room.key = roomKey(space, to);
-    this.rooms.set(room.key, room);
-    const message = control({ t: "moved", path: to });
-    for (const conn of room.conns.values()) this.sendTo(conn, message);
+  /**
+   * Re-key the rooms of moved pages, from each key to its value. Every
+   * source is detached before any destination is taken, so pages that
+   * swap paths, or move along a chain, each keep their own room.
+   */
+  move(space: string, moves: ReadonlyMap<string, string>) {
+    const states = [...moves].map(([from, to], i) => ({
+      from: this.statePath(space, from),
+      parked: `${this.statePath(space, from)}.moving-${i}`,
+      to: this.statePath(space, to),
+    }));
+    void (async () => {
+      await mkdir(join(this.stateDir, space), { recursive: true });
+      await Promise.all(
+        states.map(({ from, parked }) => rename(from, parked).catch(() => {})),
+      );
+      await Promise.all(
+        states.map(({ parked, to }) => rename(parked, to).catch(() => {})),
+      );
+    })().catch(() => {});
+    const detached: Array<{ room: Room; to: string }> = [];
+    for (const [from, to] of moves) {
+      const room = this.rooms.get(roomKey(space, from));
+      if (!room) continue;
+      this.rooms.delete(room.key);
+      detached.push({ room, to });
+    }
+    for (const { room, to } of detached) {
+      room.path = to;
+      room.key = roomKey(space, to);
+      this.rooms.set(room.key, room);
+      const message = control({ t: "moved", path: to });
+      for (const conn of room.conns.values()) this.sendTo(conn, message);
+    }
   }
 
   /**

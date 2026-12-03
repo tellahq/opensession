@@ -139,8 +139,11 @@ export interface DocsServiceHooks {
     path: string,
     edit: (markdown: string) => string | null,
   ) => void;
-  /** A page moved; rooms re-key and their clients follow. */
-  onMove?: (space: string, from: string, to: string) => void;
+  /**
+   * Pages moved, from each key to its value, as one batch: rooms re-key
+   * and their clients follow, so pages that swap paths keep their rooms.
+   */
+  onMove?: (space: string, moves: ReadonlyMap<string, string>) => void;
   /**
    * A page and its subpages are moving to another space: write the edits
    * their open rooms hold (applying held frames, until none is left) with
@@ -1467,10 +1470,7 @@ export class DocsService {
           );
           return { renames, rewritten };
         }),
-      (result) => {
-        for (const [oldPath, newPath] of result.renames)
-          this.hooks.onMove?.(space, oldPath, newPath);
-      },
+      (result) => this.hooks.onMove?.(space, result.renames),
     );
     for (const { path, edit } of done.rewritten)
       this.hooks.onLinkRewrite?.(space, path, edit);
@@ -1527,10 +1527,7 @@ export class DocsService {
           );
           return { unique, renames, rewritten };
         }),
-      (result) => {
-        for (const [oldPath, newPath] of result.renames)
-          this.hooks.onMove?.(space, oldPath, newPath);
-      },
+      (result) => this.hooks.onMove?.(space, result.renames),
     );
     for (const { path, edit } of done.rewritten)
       this.hooks.onLinkRewrite?.(space, path, edit);
@@ -2043,11 +2040,15 @@ export class DocsService {
   private async merged(space: string, changes: MergedFile[]) {
     if (!changes.length) return;
     this.state(space).index = null;
-    for (const { path, status, from, before, replaced } of changes) {
+    // Renames: open pages follow them, all at once as for a move made
+    // here, so pages that traded paths each keep their own room.
+    const moves = new Map<string, string>();
+    for (const { path, status, from } of changes)
+      if (status === "R" && from && isPagePath(from) && isPagePath(path))
+        moves.set(from, path);
+    if (moves.size) this.hooks.onMove?.(space, moves);
+    for (const { path, before, replaced } of changes) {
       if (!isPagePath(path)) continue;
-      // A rename: its open page follows it, as for a move made here.
-      if (status === "R" && from && isPagePath(from))
-        this.hooks.onMove?.(space, from, path);
       if (replaced) this.hooks.onUnclear?.(space, path);
       const text = await readFile(this.abs(space, path), "utf8").catch(
         () => null,
@@ -2115,7 +2116,7 @@ export class DocsService {
     }
     // Each page's identity, followed commit by commit as `locate` does,
     // decides what happened to it, whatever the net diff shows.
-    const files = new Map<string, Omit<MergedFile, "before">>();
+    const traced = new Map<string, string | null>();
     for (const page of candidates) {
       if (!isPagePath(page)) continue;
       const had = await git(["cat-file", "-e", `${before}:${page}`], {
@@ -2124,23 +2125,32 @@ export class DocsService {
       });
       if (had.code !== 0) continue;
       const now = await this.followAcross(space, page, before, remote);
-      if (now === page) continue;
-      if (now !== null && (await this.exists(space, now))) {
-        files.set(now, { path: now, status: "R", from: page });
-      }
+      if (now !== page) traced.set(page, now);
+    }
+    // Moves first, keyed by where each page went, then what each page's
+    // old path holds now. A path another page moved to holds that page,
+    // even where its own page moved away (two pages swapping paths).
+    const moves = new Map<string, string>();
+    for (const [page, now] of traced)
+      if (now !== null && (await this.exists(space, now))) moves.set(page, now);
+    const arrived = new Set(moves.values());
+    const files = new Map<string, Omit<MergedFile, "before">>();
+    for (const [page, now] of moves)
+      files.set(now, { path: now, status: "R", from: page });
+    for (const page of traced.keys()) {
+      if (arrived.has(page)) continue;
       if (await this.exists(space, page))
         files.set(page, { path: page, status: "M", replaced: true });
-      else if (now === null || !files.has(now))
-        files.set(page, { path: page, status: "D" });
+      else if (!moves.has(page)) files.set(page, { path: page, status: "D" });
     }
     // The rest: pages new to this checkout, edits, and other files. A
     // rename git guessed from content is a new file unless the page's own
     // history went there.
     for (const { path, status, from } of diff) {
-      if (files.has(path)) continue;
+      if (files.has(path) || moves.has(path)) continue;
       if (status === "R") {
         files.set(path, { path, status: "A" });
-        if (from && !files.has(from))
+        if (from && !files.has(from) && !moves.has(from))
           files.set(from, { path: from, status: "D" });
       } else files.set(path, { path, status, from });
     }
