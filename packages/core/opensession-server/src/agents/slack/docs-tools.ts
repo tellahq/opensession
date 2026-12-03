@@ -18,7 +18,11 @@ import {
 import { z } from "zod";
 import { createSdkMcpServer, tool } from "../../server/inprocess-mcp";
 import { docs } from "../../server/docs/client";
-import { isPagePath, TEAM_SPACE } from "../../shared/docs/paths";
+import {
+  isPagePath,
+  normalizeDocPath,
+  TEAM_SPACE,
+} from "../../shared/docs/paths";
 import type { DocsAuthor } from "../../shared/docs/types";
 
 export interface DocsToolContext {
@@ -35,6 +39,23 @@ function errorMessage(error: Error | string): string {
   return error instanceof Error ? error.message : error;
 }
 
+/** A page path as an agent wrote it (`Roadmap`, `./Plans/Q1.md`), in the
+ *  service's own spelling. */
+export function docsPagePath(path: string): string {
+  const clean = path.trim().replace(/^\/+/, "");
+  const withExt = /\.md$/i.test(clean) ? clean : `${clean}.md`;
+  // The service's own spelling (`./Roadmap.md` is `Roadmap.md`), so a
+  // read and a write of one page share the merge base they key on.
+  let canonical: string;
+  try {
+    canonical = normalizeDocPath(withExt);
+  } catch {
+    throw new Error(`"${path}" is not a page path.`);
+  }
+  if (!isPagePath(canonical)) throw new Error(`"${path}" is not a page path.`);
+  return canonical;
+}
+
 export function createDocsMcpServer(ctx: DocsToolContext) {
   const spaces = [TEAM_SPACE];
   const author: DocsAuthor = { name: ctx.user || "Agent" };
@@ -49,12 +70,6 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
     if (!spaces.includes(id))
       throw new Error(`No space "${id}". Use ${spaceNames}.`);
     return id;
-  };
-  const pagePath = (path: string): string => {
-    const clean = path.trim().replace(/^\/+/, "");
-    const withExt = /\.md$/i.test(clean) ? clean : `${clean}.md`;
-    if (!isPagePath(withExt)) throw new Error(`"${path}" is not a page path.`);
-    return withExt;
   };
 
   // What this run last read of each page, so a write merges with what
@@ -132,7 +147,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
       async (args: { space?: string; path: string }) => {
         try {
           const space = pickSpace(args.space);
-          const page = await docs.call("read", space, pagePath(args.path));
+          const page = await docs.call("read", space, docsPagePath(args.path));
           lastRead.set(readKey(space, page.path), page.markdown);
           return text(
             `${space}:${page.path} (${pageLink(space, page.path)})\n\n${page.markdown}`,
@@ -168,7 +183,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
       }) => {
         try {
           const space = pickSpace(args.space);
-          const path = pagePath(args.path);
+          const path = docsPagePath(args.path);
           const page = await docs.call(
             "writePage",
             space,
@@ -225,7 +240,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
             space,
             {
               title: args.title,
-              parent: args.parent ? pagePath(args.parent) : null,
+              parent: args.parent ? docsPagePath(args.parent) : null,
               markdown: args.markdown,
             },
             author,

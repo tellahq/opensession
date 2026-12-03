@@ -1162,6 +1162,54 @@ describe("docs service", () => {
     ).not.toContain("Ada was here");
   }, 30_000);
 
+  test("a pinned editor leaves when one push deletes its page and makes a new one there", async () => {
+    const { service, collab, clients, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const a = new FakeClient("a", collab);
+    const b = new FakeClient("b", collab);
+    clients.set("a", a);
+    clients.set("b", b);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      { path: "Plan.md", version: version! },
+    );
+    a.hello();
+    await collab.open("b", "team", "Plan.md", { name: "Bo" });
+    b.hello();
+    // Two commits in one push: the page goes, then an unrelated page takes
+    // its path. Across the push the file only looks edited.
+    const clone = join(base, "clone-replace");
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    const env = {
+      GIT_AUTHOR_NAME: "S",
+      GIT_AUTHOR_EMAIL: "s@example.test",
+      GIT_COMMITTER_NAME: "S",
+      GIT_COMMITTER_EMAIL: "s@example.test",
+    };
+    await git(["rm", "-q", "Plan.md"], { cwd: clone });
+    await git(["commit", "-qm", "Delete Plan"], { cwd: clone, env });
+    await writeFile(join(clone, "Plan.md"), "# Plan\n\nRun an April pilot.\n");
+    await git(["add", "Plan.md"], { cwd: clone });
+    await git(["commit", "-qm", "New Plan"], { cwd: clone, env });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+    // Ada's card was the deleted page: it leaves rather than edit the new one.
+    expect(a.controls).toContainEqual({
+      t: "error",
+      message: "This page was deleted, moved out of this space, or replaced.",
+    });
+    // Bo opened the path, so he now edits what is there.
+    expect(b.text()).toContain("Run an April pilot");
+  }, 30_000);
+
   test("a pinned editor alone leaves, and its room writes nothing to the new file", async () => {
     const { service, collab, clients, base } = await setup();
     const { version } = await service.createPage("team", {

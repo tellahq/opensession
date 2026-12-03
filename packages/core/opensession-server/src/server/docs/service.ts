@@ -110,6 +110,9 @@ interface MergedFile {
   status: string;
   from?: string;
   before: string | null;
+  /** A commit in the merge deleted or renamed away the file at `path`:
+   *  whatever is there now is another page, even if it looks edited. */
+  replaced?: boolean;
 }
 
 export interface DocsServiceHooks {
@@ -1137,12 +1140,10 @@ export class DocsService {
     await this.ensureSpace(space);
     if (base !== undefined) await this.hooks.flushOpen?.(space, clean);
     let written = markdown;
-    let before: string | null = null;
     const version = await this.exclusive(space, async () => {
       const current = await readFile(this.abs(space, clean), "utf8").catch(
         () => null,
       );
-      before = current;
       if (base !== undefined) {
         if (current !== null && current !== base) {
           const merged = merge3(base, current, markdown);
@@ -1165,6 +1166,10 @@ export class DocsService {
       }
       await this.writeAtomic(this.abs(space, clean), written);
       await this.reindex(space, clean);
+      // An open page takes the write before the commit can merge someone
+      // else's push on top of it: it then hears of that merge against this
+      // file, and its copy of the file ends as the one on disk.
+      this.hooks.onExternalWrite?.(space, clean, written, current);
       await this.commitNow(
         space,
         message ?? `Update ${pageTitle(clean)}`,
@@ -1172,7 +1177,6 @@ export class DocsService {
       );
       return this.head(space);
     });
-    this.hooks.onExternalWrite?.(space, clean, written, before);
     return { ...(await this.read(space, clean)), version };
   }
 
@@ -1991,12 +1995,12 @@ export class DocsService {
     const copiedFrom = new Set(
       changes.filter((c) => c.status === "C").map((c) => c.from),
     );
-    for (const { path, status, from, before } of changes) {
+    for (const { path, status, from, before, replaced } of changes) {
       if (!isPagePath(path)) continue;
       // A rename: its open page follows it, as for a move made here.
       if (status === "R" && from && isPagePath(from))
         this.hooks.onMove?.(space, from, path);
-      if (status === "M" && (pageAdded || copiedFrom.has(path)))
+      if (status === "M" && (replaced || pageAdded || copiedFrom.has(path)))
         this.hooks.onUnclear?.(space, path);
       const text = await readFile(this.abs(space, path), "utf8").catch(
         () => null,
@@ -2034,13 +2038,32 @@ export class DocsService {
       { cwd },
     );
     const fields = stdout.split("\0").filter(Boolean);
+    // Commit by commit, as `locate` reads history: a page deleted (or moved
+    // away) and another made at its path in one push differ only as an
+    // edit across the push.
+    const gone = await git(
+      [
+        "log",
+        "--no-renames",
+        "--diff-filter=D",
+        "--name-only",
+        "--format=",
+        "-z",
+        `${before}..${remote}`,
+      ],
+      { cwd },
+    );
+    const deleted = new Set(gone.stdout.split("\0").filter(Boolean));
     const files: Omit<MergedFile, "before">[] = [];
     for (let i = 0; i < fields.length;) {
       const status = fields[i++].trim().charAt(0);
       if (status === "R" || status === "C") {
         const from = fields[i++];
         files.push({ path: fields[i++], status, from });
-      } else files.push({ path: fields[i++], status });
+      } else {
+        const path = fields[i++];
+        files.push({ path, status, replaced: deleted.has(path) });
+      }
     }
     return Promise.all(
       files.map(async (file) => {

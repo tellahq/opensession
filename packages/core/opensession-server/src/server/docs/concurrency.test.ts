@@ -336,6 +336,59 @@ describe("a Team page and a failed push", () => {
     );
   }, 30_000);
 
+  test("an agent's write whose push merges a session's change keeps the next edit whole", async () => {
+    const live = await page("# Live\n\nOne\n\nApril\n");
+    const { a } = await join2(live);
+    const clone = join(live.base, "clone");
+    await git(["clone", "-q", join(live.base, "repos", "team.git"), clone]);
+    await writeFile(join(clone, "Live.md"), "# Live\n\nOne\n\nMay\n");
+    await git(["commit", "-qam", "Session edit"], {
+      cwd: clone,
+      env: {
+        GIT_AUTHOR_NAME: "S",
+        GIT_AUTHOR_EMAIL: "s@example.test",
+        GIT_COMMITTER_NAME: "S",
+        GIT_COMMITTER_EMAIL: "s@example.test",
+      },
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    // The agent edits the first line; its push is rejected and merges the
+    // session's change to the last one.
+    const read = "# Live\n\nOne\n\nApril\n";
+    // What reaches the open page, in order.
+    const reached: string[] = [];
+    const onExternalWrite = live.service.hooks.onExternalWrite!;
+    live.service.hooks.onExternalWrite = (space, path, markdown, before) => {
+      reached.push(markdown);
+      onExternalWrite(space, path, markdown, before);
+    };
+    await live.service.writePage(
+      "team",
+      "Live.md",
+      "# Live\n\nOne edited\n\nApril\n",
+      undefined,
+      undefined,
+      read,
+    );
+    // The agent's write reaches the page before the merge made on top of
+    // it, so the page's copy of the file ends as the merged file on disk;
+    // the other way round its next save would merge against the agent's
+    // write without the session's change.
+    expect(reached).toEqual([
+      "# Live\n\nOne edited\n\nApril\n",
+      "# Live\n\nOne edited\n\nMay\n",
+    ]);
+    await tick(50);
+    // Ada, still on the page, changes the session's May to June.
+    const last = a.doc.getXmlFragment("default").get(2) as Y.XmlElement;
+    const words = last.get(0) as Y.XmlText;
+    expect(words.toString()).toBe("May");
+    words.delete(0, 3);
+    words.insert(0, "June");
+    await live.collab.flush("team", []);
+    expect(await file(live.base)).toBe("# Live\n\nOne edited\n\nJune\n");
+  }, 30_000);
+
   test("a save merges a file changed under the room it has not heard about", async () => {
     const live = await page("# Live\n\nOne\n\nTwo\n");
     const { a } = await join2(live);
