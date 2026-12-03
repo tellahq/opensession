@@ -34,7 +34,7 @@ import { StatusDot } from "../ui/status";
 import { toast } from "../ui/toast";
 import { color, leading, space, text, weight } from "../ui/tokens.stylex";
 import { IconInbox, IconViewGrid } from "./icons";
-import { shortModelLabel } from "./ModelEffortSelect";
+import { friendlyModelSlug, shortModelLabel } from "./ModelEffortSelect";
 import { RepoTile } from "./RepoTile";
 import { SessionReplyComposer } from "./SessionReplyComposer";
 import { SessionThread } from "./SessionThread";
@@ -123,7 +123,12 @@ export function NeedsYouPage({
 
   /** The agent by its model's name, as the composer shows it. */
   function agentName(model: string | undefined): string {
-    return model ? shortModelLabel(model, models) : "Agent";
+    if (!model) return "Agent";
+    // A transcript names its model by the engine's bare id
+    // ("claude-opus-5-5"), which the catalog may not list.
+    return models.some((m) => m.id === model)
+      ? shortModelLabel(model, models)
+      : friendlyModelSlug(model.split("/").pop() ?? model);
   }
 
   /** Off the list: read, answered or replied to. */
