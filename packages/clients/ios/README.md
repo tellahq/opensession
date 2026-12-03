@@ -256,8 +256,9 @@ passed`, the whole message and nothing else) draws as one compact row per
   for the session through `/account`. Its Show usage bar switch (also in
   Settings → Preferences) is the account's synced `usage-bar` pref: when on,
   a strip above the composer shows context, spend, the account's 5-hour and
-  weekly limits and which account the session runs on. Context readouts (the
-  header ring, Conversation usage, the strip's detail) fill toward the
+  weekly limits and which account the session runs on. The composer has no
+  other usage readout: Conversation usage sits in the model menu. Context
+  readouts (Conversation usage, the strip's detail) fill toward the
   engine's compaction point and break the prompt down by part (messages,
   summary, system prompt, instructions, tools, MCP tools, skills, Other).
   Completed native sessions can also fork from the current transcript tip
