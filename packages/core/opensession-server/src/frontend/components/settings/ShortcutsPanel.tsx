@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { use, useEffect, useEffectEvent, useState } from "react";
+import { NavigationContext } from "../../hooks/useNavigation";
 import { useShortcutsVersion } from "../../hooks/useShortcutBindings";
 import { isApple } from "../../lib/platform";
 import {
@@ -105,6 +106,8 @@ interface Conflict {
 }
 
 export function ShortcutsPanel() {
+  const navigation = use(NavigationContext);
+  const backToPreferences = () => navigation?.openSettings("preferences");
   const version = useShortcutsVersion();
   const [query, setQuery] = useState("");
   const [recording, setRecording] = useState<Recording | null>(null);
@@ -398,6 +401,11 @@ export function ShortcutsPanel() {
   return (
     <SettingsPanel>
       <SettingsHeader
+        pageBack={{
+          label: "Preferences",
+          onClick: backToPreferences,
+          current: "Keyboard shortcuts",
+        }}
         title="Keyboard shortcuts"
         actions={
           <>

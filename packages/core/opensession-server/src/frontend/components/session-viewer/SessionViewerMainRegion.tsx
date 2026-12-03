@@ -876,15 +876,11 @@ export function SessionViewerMainRegion({
       label="Scroll to the bottom"
       shortcut={transcriptDownKeys ?? undefined}
     >
-      <span
-        className={cn(
-          stylex.props(floatingPillMarker, styles.pillHost, place).className,
-          // A hook base-global.css sizes the pill by: a 44px touch target.
-          touch && "viewer-scroll-touch",
-        )}
-      >
+      <span {...stylex.props(floatingPillMarker, styles.pillHost, place)}>
         <FloatingPillButton
           kind="icon"
+          // A 44px touch target in the phone lane.
+          touch={touch}
           aria-label="Scroll to the bottom"
           onClick={() => {
             cancelIndexAnchorHold();

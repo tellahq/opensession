@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { motion, useIsPresent, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   canUseNativeIOSShare,
   nativeShareWasCancelled,
@@ -72,6 +72,7 @@ import {
   tint,
   weight,
 } from "../ui/tokens.stylex";
+import { platform } from "../lib/shell.stylex";
 import { screenLayer } from "../ui/screen-layer";
 import { Textarea } from "../ui/input";
 import { MediaButton } from "../ui/media-button";
@@ -89,9 +90,6 @@ import {
   IconShare,
   IconX,
 } from "./icons";
-
-/** How far the session input slides to sit under the viewer's middle. */
-const COMPOSER_SHIFT_VAR = "--lightbox-composer-shift";
 
 export function MediaLightboxGallery({
   items,
@@ -396,22 +394,11 @@ export function MediaLightboxGallery({
     composerRef.current = composer;
     const root = document.documentElement;
     root.dataset.lightboxComposer = "";
-    // The picture centres on the window, so the input slides under its
-    // middle while the viewer is up (base-global.css). Its own place is read
-    // from layout offsets, which the slide (a translate) does not move.
-    let shift: number | null = null;
     const measure = () => {
       const top = composer.getBoundingClientRect().top;
       setComposerTop((current) =>
         current !== null && Math.abs(current - top) < 0.5 ? current : top,
       );
-      const band = composer.offsetParent?.getBoundingClientRect();
-      if (!band) return;
-      const centre = band.left + composer.offsetLeft + composer.offsetWidth / 2;
-      const next = Math.round(window.innerWidth / 2 - centre);
-      if (next === shift) return;
-      shift = next;
-      root.style.setProperty(COMPOSER_SHIFT_VAR, `${shift}px`);
     };
     measure();
     // The input grows upward as a draft wraps, and the window can reflow it.
@@ -422,19 +409,10 @@ export function MediaLightboxGallery({
       observer.disconnect();
       window.removeEventListener("resize", measure);
       delete root.dataset.lightboxComposer;
-      root.style.removeProperty(COMPOSER_SHIFT_VAR);
       composerRef.current = null;
       setComposerTop(null);
     };
   }, [isPhone]);
-
-  // Closing, the input slides back under the fading scrim rather than
-  // jumping once the viewer has gone.
-  const present = useIsPresent();
-  useEffect(() => {
-    if (!present && composerRef.current)
-      document.documentElement.style.setProperty(COMPOSER_SHIFT_VAR, "0px");
-  }, [present]);
 
   // The image fits above the phone bar, whose height changes with captions and
   // the home indicator. Measure the rendered bar instead of assuming one size.
@@ -903,9 +881,6 @@ export function MediaLightboxGallery({
         </div>
       )}
       <div
-        // Beside the window controls, base-platform.css moves the bar's
-        // left edge past them (data-lightbox-bar under html.wco).
-        data-lightbox-bar=""
         {...stylex.props(
           styles.bar,
           isPhone && styles.chromeFade,
@@ -1442,7 +1417,11 @@ const styles = stylex.create({
     position: "absolute",
     top: lightbox.barTop,
     right: lightbox.barRight,
-    left: lightbox.edgeLeft,
+    // Beside the window controls the bar starts past them.
+    left: {
+      default: lightbox.edgeLeft,
+      ":is(html.wco *)": platform.lightboxBarLeft,
+    },
     zIndex: layer.sticky,
     display: "grid",
     gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { MARKDOWN } from "../lib/markdown-classes";
 import { useEffect, useRef, useState } from "react";
 import {
   formatToolDetail,
@@ -6,7 +7,6 @@ import {
   toolDisplayName,
 } from "@tellahq/opensession-protocol/tool-presentation";
 import { channelPage } from "../lib/channel-page";
-import { channelScale } from "../lib/channels.stylex";
 import { needsYouScale } from "../lib/pages.stylex";
 import {
   messageClock,
@@ -85,9 +85,17 @@ export function SessionThread({
         }
       />
     );
+  // A goal or loop sends the same prompt every wake; the first ask and the
+  // latest are then one message, shown once.
+  const firstRow = rows[0];
+  const repeated =
+    !!first &&
+    firstRow?.kind === "message" &&
+    firstRow.entry.type === first.type &&
+    firstRow.entry.content.trim() === first.content.trim();
   return (
     <>
-      {first && render({ kind: "message", entry: first }, true)}
+      {first && !repeated && render({ kind: "message", entry: first }, true)}
       {hidden > 0 && (
         <ListRow
           variant="bare"
@@ -128,7 +136,7 @@ function MessageRow({
         {mine ? (
           <UserAvatar
             name={name}
-            size={36}
+            size={32}
             xstyle={styles.avatar}
             style={{ borderRadius: radius.md }}
           />
@@ -142,7 +150,11 @@ function MessageRow({
           </span>
         )}
       </div>
-      <div {...stylex.props(styles.body)}>
+      {/* `markdown-thread` is the hook the prose styles read
+          (lib/markdown-classes THREAD): headings at the message's size. */}
+      <div
+        className={`markdown-thread ${stylex.props(styles.body, styles.text).className ?? ""}`}
+      >
         <div {...stylex.props(styles.head)}>
           <span {...stylex.props(styles.author)}>{name}</span>
           <span {...stylex.props(styles.time)}>
@@ -151,7 +163,7 @@ function MessageRow({
         </div>
         <Clamp max={max}>
           <ClampedBody
-            className="markdown"
+            className={MARKDOWN}
             content={entry.content}
             entry={entry}
             sessionId={sessionId}
@@ -257,8 +269,9 @@ function WorkRow({ calls }: { calls: TranscriptEntry[] }) {
 
 const fadeDown = `linear-gradient(to bottom, ${color.mask} 0, ${color.mask} calc(100% - ${geometry.fadeEdge}), transparent 100%)`;
 
-// The row, gutter, face, name and time take ChannelMessageRow's own values,
-// so a session's thread and a Slack thread sit side by side unchanged.
+// The row and gutter follow ChannelMessageRow's layout on Needs you's type:
+// names and text at the item size, everything about them (time, work,
+// links) one step down at the label size.
 const styles = stylex.create({
   row: {
     display: "flex",
@@ -267,21 +280,14 @@ const styles = stylex.create({
     marginTop: space.s4,
     paddingTop: space.s8,
     paddingBottom: space.s4,
-    transitionProperty: "background-color",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-    },
   },
-  gutter: { width: controlHeight.lg, flexShrink: 0 },
+  gutter: { width: needsYouScale.face, flexShrink: 0 },
   avatar: { marginTop: space.s2 },
   agent: {
     display: "grid",
     placeItems: "center",
-    width: controlHeight.lg,
-    height: controlHeight.lg,
+    width: needsYouScale.face,
+    height: needsYouScale.face,
     marginTop: space.s2,
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
@@ -289,15 +295,25 @@ const styles = stylex.create({
     color: color.dim,
   },
   body: { minWidth: 0, flex: "1 1 0%" },
+  // Messages read at the item size on the reading line, so long answers
+  // are not set solid and the clamps cut on a line.
+  text: { fontSize: text.itemTitle, lineHeight: leading.body },
   head: { display: "flex", alignItems: "baseline", gap: space.s8 },
+  // One line: a long name (a goal's) truncates, the time never wraps.
   author: {
-    fontSize: text.body,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
     lineHeight: leading.body,
     fontWeight: weight.strong,
     color: color.fg,
   },
   time: {
-    fontSize: text.meta,
+    flexShrink: 0,
+    whiteSpace: "nowrap",
+    fontSize: text.label,
     fontWeight: weight.regular,
     color: color.faint,
     fontVariantNumeric: "tabular-nums",
@@ -312,8 +328,8 @@ const styles = stylex.create({
     paddingBlock: space.s2,
     minHeight: { default: null, [media.phone]: controlHeight.touch },
     alignItems: "center",
-    fontSize: text.meta,
-    fontWeight: weight.strong,
+    fontSize: text.label,
+    fontWeight: weight.medium,
     color: color.link,
     textDecoration: {
       default: "none",
@@ -343,7 +359,8 @@ const styles = stylex.create({
       [media.phone]: controlHeight.touch,
     },
     paddingInline: space.s0,
-    fontSize: text.meta,
+    fontSize: text.label,
+    fontWeight: weight.regular,
     color: {
       default: color.dim,
       ":hover": { default: color.dim, [media.hover]: color.fg },
@@ -364,7 +381,7 @@ const styles = stylex.create({
     display: "flex",
     gap: space.s8,
     minWidth: 0,
-    fontSize: text.meta,
+    fontSize: text.label,
     color: color.faint,
   },
   callName: { flexShrink: 0, color: color.dim },
@@ -390,10 +407,10 @@ const styles = stylex.create({
     paddingTop: space.s4,
     paddingBottom: space.s4,
     paddingRight: space.s8,
-    paddingLeft: channelScale.messageText,
+    paddingLeft: needsYouScale.messageText,
     minHeight: { default: null, [media.phone]: controlHeight.touch },
-    fontSize: text.meta,
-    fontWeight: weight.strong,
+    fontSize: text.label,
+    fontWeight: weight.medium,
     color: color.link,
     textDecoration: {
       default: "none",

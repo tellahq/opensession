@@ -1,6 +1,6 @@
 /**
  * The expanded box's resting corner, resolved from `--composer-radius` in
- * legacy.css. Motion writes `borderRadius` inline to morph between the phone's
+ * styles/base-theme.css. Motion writes `borderRadius` inline to morph between the phone's
  * resting pill and the expanded box, so the number has to exist in JS — but it
  * shouldn't be a SECOND copy of the token (the old inline `32` had drifted
  * from the stylesheet's own value, and the phone breakpoint restated a third).

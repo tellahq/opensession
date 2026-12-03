@@ -26,11 +26,9 @@ declare global {
   }
 }
 
-// Order matters: base.css (tokens, reset, platform chrome) then legacy.css,
-// which is now empty and stays imported so the "never add here" contract keeps
-// a home. Utilities are linked after both, so they win source-order ties.
+// The global sheet: tokens, resets and what StyleX cannot express. StyleX is
+// linked after it, so a component's class wins source-order ties.
 import "./styles/base.css";
-import "./styles/legacy.css";
 
 export function App(props: AppProps = {}) {
   return (
@@ -61,7 +59,7 @@ if (!embeddedDemo) {
     startLocalFolderBridge();
   // `reducedMotion="user"` makes every `motion.*` component honour the OS
   // setting. Motion's default is "never", so without this the CSS blanket in
-  // legacy.css would quietly cover only half the app — Motion animates inline
+  // the global sheet would quietly cover only half the app — Motion animates inline
   // styles off the main thread, where a `transition-duration` override can't
   // reach it. "user" (rather than forcing it off) is also the right shape:
   // Motion keeps opacity and drops transform/layout, which is the "gentler,

@@ -25,6 +25,14 @@ export const composerBox = stylex.defineConsts({
   wash: "var(--composer-wash)",
   /** The placeholder on the note fill: the faint ink warmed toward yellow. */
   placeholderNote: "color-mix(in srgb, var(--text-faint) 84%, var(--yellow))",
+  /** Glass: the box in its rim, sheen and the light under its floor, but
+   *  opaque in light and only a little see-through in dark. No
+   *  backdrop-filter: that would make the box a backdrop root, and the menus
+   *  that open inside it would lose their own blur. */
+  glassFill:
+    "color-mix(in srgb, var(--composer-surface) var(--glass-composer-alpha), transparent)",
+  glassSheen: "var(--glass-composer-sheen)",
+  glassShadow: "var(--glass-composer-shadow)",
   /** A box that cannot take input, or a stop already pressed. */
   dimmed: "0.6",
   /** Where the toolbar's spare width is too narrow for the phone's
@@ -172,9 +180,6 @@ export const agents = stylex.defineConsts({
   rule: "1px",
   /** The caret points up while closed: the card opens upward. */
   flip: "rotate(180deg)",
-  /** The live dot's breath, on the plan checklist's rhythm
-   *  (`composer-agents-pulse`, base-keyframes.css). */
-  pulse: "composer-agents-pulse 1.4s ease-in-out infinite",
   /** The plan's own scroller: six rows. */
   planMax: "168px",
   /** The running agents' list: four rows and a "more". */
@@ -209,12 +214,14 @@ export const mention = stylex.defineConsts({
 /** The command palette (SessionSearch). */
 export const search = stylex.defineConsts({
   /** A fixed height, so results arriving do not move the field. */
-  height: "min(500px, 76vh)",
-  heightNarrow: "min(560px, 82vh)",
+  height: "min(580px, 78vh)",
+  heightNarrow: "min(620px, 84vh)",
   /** Keycaps set in the app's sans, not the platform's monospace. */
   fontSans: "var(--sans)",
   /** A branch or workspace name beside the repo. */
   metaMax: "220px",
+  /** "11h ago" and its neighbours end on one edge. */
+  timeMin: "52px",
   filterMax: "min(320px, calc(100vw - 1rem))",
   filterGlyph: "18px",
 });

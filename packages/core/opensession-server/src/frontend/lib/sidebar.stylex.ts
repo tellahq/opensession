@@ -176,11 +176,6 @@ export const presenceScale = stylex.defineConsts({
   awayFilter: "grayscale(100%)",
 });
 
-/** A tool row's count pill: a pixel of padding above and below. */
-export const toolCountScale = stylex.defineConsts({
-  padBlock: "1px",
-});
-
 /** The sidebar column (components/AppSidebar). */
 export const sidebarColumn = stylex.defineConsts({
   /** Where list icons sit from the column's left edge. */
@@ -195,6 +190,9 @@ export const sidebarColumn = stylex.defineConsts({
   brandPad: "calc(var(--sidebar-icon-left) - 8px)",
   /** In the new layout under window controls, the minibar already covers
    *  56px of the traffic lights, so the row clears only what is left. */
+  /** The row clears the traffic lights in the desktop shell. */
+  brandPadLights:
+    "max(env(titlebar-area-x, 78px), calc(var(--sidebar-icon-left) - 8px))",
   brandPadWco:
     "max(calc(env(titlebar-area-x, 78px) - 56px), calc(var(--sidebar-icon-left) - 8px))",
   /** The resize edge: an 8px grab strip straddling the column's edge,
@@ -220,4 +218,6 @@ export const sidebarScroll = stylex.defineConsts({
 export const updateToastScale = stylex.defineConsts({
   from: "translateY(12px) scale(0.97)",
   to: "translateY(0) scale(1)",
+  /** A forced update's countdown, "30s" at its widest (UpdatePill). */
+  countdown: "3ch",
 });

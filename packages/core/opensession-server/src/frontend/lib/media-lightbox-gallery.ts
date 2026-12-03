@@ -17,8 +17,8 @@ export const GALLERY_SELECTOR =
 export const PLAYER_VIDEO_CLASS = "md-player-video";
 
 /** The session input a desktop viewer keeps above its scrim: the child of
- *  the marked host that holds Composer's box (`.composer`), lifted by
- *  VIEWER_INPUT while `html[data-lightbox-composer]` is set. */
+ *  the marked host that holds Composer's box (`.composer`), which Composer
+ *  lifts itself while `html[data-lightbox-composer]` is set. */
 export const LIGHTBOX_COMPOSER_SELECTOR =
   "[data-lightbox-composer-host] > :has(.composer)";
 export const LIGHTBOX_PREVIEW_LABEL: Record<LightboxItem["kind"], string> = {

@@ -19,6 +19,17 @@
 import * as stylex from "@stylexjs/stylex";
 import { motion } from "./tokens.stylex";
 
+// They read Base UI's measured `--collapsible-panel-height`, so the height is
+// the measured one only while the panel moves.
+const open = stylex.keyframes({
+  from: { height: 0 },
+  to: { height: "var(--collapsible-panel-height)" },
+});
+const close = stylex.keyframes({
+  from: { height: "var(--collapsible-panel-height)" },
+  to: { height: 0 },
+});
+
 export { Collapsible } from "@base-ui/react/collapsible";
 
 /**
@@ -41,12 +52,10 @@ export const collapsible = stylex.create({
     height: "auto",
     overflow: "hidden",
     display: { default: null, ":is([hidden])": "none" },
-    // The keyframes live in base-keyframes.css: they read Base UI's measured
-    // `--collapsible-panel-height`, which no element-scoped rule can own.
     animationName: {
       default: null,
-      ":is([data-open])": "collapsible-open",
-      ":is([data-closed])": "collapsible-close",
+      ":is([data-open])": open,
+      ":is([data-closed])": close,
     },
     animationDuration: motion.standard,
     animationTimingFunction: motion.ease,

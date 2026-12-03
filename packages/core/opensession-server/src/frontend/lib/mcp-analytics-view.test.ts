@@ -5,7 +5,9 @@ import {
   ENDED,
   FAILED,
   journeyGraph,
+  journeyHighlight,
   journeyInsights,
+  journeyLabels,
   MAX_TOOLS_PER_STEP,
   OTHER,
 } from "./mcp-analytics-view";
@@ -72,6 +74,55 @@ describe("journeyGraph", () => {
     expect(first).toContain(OTHER);
     expect(first).toContain("tool_8");
     expect(first).not.toContain("tool_7");
+  });
+});
+
+describe("journeyHighlight", () => {
+  const graph = journeyGraph([
+    j(["a", "b"], 4),
+    j(["a", "c"], 3, true),
+    j(["d"], 2),
+  ]);
+
+  test("a node lights every band its sessions travel, and counts them", () => {
+    const lit = journeyHighlight(graph, { node: "1:a" });
+    expect(lit.sessions).toBe(7);
+    expect(lit.failed).toBe(3);
+    expect(lit.nodes.has("2:b")).toBe(true);
+    expect(lit.nodes.has("1:d")).toBe(false);
+    const keys = [...lit.links];
+    expect(keys.every((key) => graph.links.some((l) => l.key === key))).toBe(
+      true,
+    );
+  });
+
+  test("a band lights only the sessions on it", () => {
+    const band = graph.links.find((l) => l.target === "2:c")!;
+    const lit = journeyHighlight(graph, { link: band.key });
+    expect(lit.sessions).toBe(3);
+    expect(lit.nodes.has("2:b")).toBe(false);
+  });
+});
+
+describe("journeyLabels", () => {
+  test("labels never touch in a column, and the biggest node keeps its own", () => {
+    const node = (id: string, y: number, sessions: number) => ({
+      id,
+      column: 1,
+      label: id,
+      kind: "tool" as const,
+      sessions,
+      failed: 0,
+      y,
+      height: 8,
+    });
+    const placed = journeyLabels(
+      [node("small", 10, 2), node("big", 14, 9), node("far", 80, 1)],
+      { height: 100, labelHeight: 16 },
+    );
+    expect(placed.has("big")).toBe(true);
+    expect(placed.has("small")).toBe(false);
+    expect(placed.has("far")).toBe(true);
   });
 });
 

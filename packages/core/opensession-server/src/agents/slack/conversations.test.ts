@@ -3,6 +3,7 @@ import {
   conversationKind,
   groupMessageName,
   isUnread,
+  staleFirst,
   visibleConversations,
   type SlackConversation,
 } from "./conversations";
@@ -52,5 +53,23 @@ describe("Slack conversations for the Channels place", () => {
     const shown = visibleConversations(rows, states, now);
     expect(shown.map((row) => row.id)).toEqual(["C1", "C2", "D2", "D1"]);
     expect(shown.find((row) => row.id === "D2")?.unreadCount).toBe(1);
+  });
+  test("reads state for Slack's busiest conversations first on a cold start", () => {
+    const rows: SlackConversation[] = ["DA", "DB", "DC", "DD"].map((id) => ({
+      id,
+      name: id,
+      kind: "dm",
+    }));
+    const now = 1_000_000;
+    const states = new Map([["DD", { at: now - 1000 }]]);
+    const priority = new Map([
+      ["DC", 0.9],
+      ["DB", 0.2],
+    ]);
+    expect(staleFirst(rows, states, priority, now).map((c) => c.id)).toEqual([
+      "DC",
+      "DB",
+      "DA",
+    ]);
   });
 });

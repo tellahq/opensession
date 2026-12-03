@@ -178,6 +178,18 @@ export function prRequesterLogin(
   );
 }
 
+/**
+ * Who a PR still asks for a review. GitHub keeps a requested reviewer on the
+ * list after the PR merges or closes without their review, so read raw, a
+ * landed PR would go on asking (the blue "needs your review" dot, the asker's
+ * face). Only an open PR is waiting on anyone.
+ */
+export function pendingPrReviewers(
+  pr: Pick<PrInfo, "state" | "reviewRequested">,
+): string[] {
+  return pr.state === "OPEN" ? pr.reviewRequested : [];
+}
+
 /** Refresh the PR fields omitted by targeted native-session reads. */
 export function enrichSessionPrRefs(
   session: UnifiedSession,
@@ -206,7 +218,7 @@ export function enrichSessionPrRefs(
           prDeletions: currentPr.deletions,
           prChangedFiles: currentPr.changedFiles,
           prReviewDecision: currentPr.reviewDecision,
-          prReviewRequested: currentPr.reviewRequested,
+          prReviewRequested: pendingPrReviewers(currentPr),
           prReviewedBy: currentPr.reviewedBy,
           prAuthor: currentPr.author,
           prRequester: prRequesterLogin(currentPr),

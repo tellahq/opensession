@@ -13,7 +13,6 @@ import { IconArrowRight, IconX } from "./icons";
 import {
   color,
   controlHeight,
-  corner,
   leading,
   radius,
   shadow,
@@ -26,11 +25,12 @@ import { viewerPopup } from "../lib/viewer.stylex";
 const styles = stylex.create({
   // Shrinks with the pill so a long title truncates inside it.
   fill: { minWidth: 0, maxWidth: "100%" },
+  /** A true pill, no squircle: the ghost button inside paints its hover
+   *  as a round pill, so the plate must be the same shape. */
   glass: {
     display: "inline-flex",
     minWidth: 0,
     borderRadius: radius.pill,
-    ["cornerShape"]: corner.squircle,
   },
   /** Desktop: the scroll arrow's material, on the transcript's floating
    *  ring. */

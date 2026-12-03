@@ -40,6 +40,7 @@ import {
   turnTouchedFiles,
   TurnFooter,
   TURN_FOOTER_LIFT,
+  ANSWER_ROW,
   type TouchedFile,
 } from "./TurnFooter";
 import {
@@ -1375,8 +1376,14 @@ const LoadedTranscriptBlocks = function LoadedTranscriptBlocks({
         ),
         estimateSize: renderBlockEstimate(block),
         // A footer overlaps the answer above it, so its margin belongs to the
-        // measured wrapper rather than inside the contained row.
-        className: block.kind === "footer" ? TURN_FOOTER_LIFT : undefined,
+        // measured wrapper rather than inside the contained row. The answer's
+        // row marks itself so hovering it shows the footer's actions.
+        className:
+          block.kind === "footer"
+            ? TURN_FOOTER_LIFT
+            : groupedBlocks[i + 1]?.kind === "footer"
+              ? ANSWER_ROW
+              : undefined,
         content: (
           <>
             {content}

@@ -1,9 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { channelPage, channelState } from "../lib/channel-page";
-import { channelScale } from "../lib/channels.stylex";
+import { needsYouScale } from "../lib/pages.stylex";
 import { stepUnread } from "../lib/channel-unreads-model";
 import {
+  answerHumanAsk,
   dropNeedsYou,
   refreshNeedsYou,
   useNeedsYou,
@@ -13,11 +14,14 @@ import { errorMessage } from "../lib/error-message";
 import {
   fetchModels,
   fetchProviderAccounts,
-  fetchSessionThread,
-  type SessionThread as Thread,
   type ModelOption,
   type ProviderAccountOption,
 } from "../lib/api";
+import {
+  loadNeedsYouThreads,
+  loadWholeThread,
+  useNeedsYouThreads,
+} from "../lib/needs-you-threads";
 import { markRead } from "../lib/reads";
 import { shortTime } from "../lib/time";
 import type { UnifiedSession, WSClientMessage } from "../lib/types";
@@ -27,22 +31,22 @@ import { ListRow } from "../ui/list-row";
 import { Page } from "../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { StatusDot } from "../ui/status";
-import { color, controlHeight, space, text, weight } from "../ui/tokens.stylex";
+import { toast } from "../ui/toast";
+import { color, leading, space, text, weight } from "../ui/tokens.stylex";
 import { IconInbox, IconViewGrid } from "./icons";
-import { shortModelLabel } from "./ModelEffortSelect";
+import { friendlyModelSlug, shortModelLabel } from "./ModelEffortSelect";
 import { RepoTile } from "./RepoTile";
 import { SessionReplyComposer } from "./SessionReplyComposer";
 import { SessionThread } from "./SessionThread";
 
 const INBOX_GLYPH = <IconInbox size={22} />;
-/** Transcripts loaded at the same time. */
-const CONCURRENCY = 3;
-type Loaded = Thread | { error: string };
 
 /**
  * Needs you: every session waiting on you, the way Channels shows Unreads.
  * Each one shows its latest exchange, the answers to its question, and a
- * reply box, so you can go through them without opening each. Questions come
+ * reply box that answers it, so you can go through them without opening
+ * each. The conversations load ahead of the page (lib/needs-you-threads),
+ * so it opens with every card filled in. Questions come
  * first, then finished work you have not opened since. J and K move between
  * them, Esc marks the current one read.
  *
@@ -65,7 +69,7 @@ export function NeedsYouPage({
 }) {
   const items = useNeedsYou();
   const [error, setError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState<ReadonlyMap<string, Loaded>>(new Map());
+  const threads = useNeedsYouThreads();
   const [current, setCurrent] = useState<string>();
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -98,54 +102,33 @@ export function NeedsYouPage({
 
   const shown = items ?? [];
   const ids = shown.map((item) => item.sessionId);
-  // A session's last exchange is loaded again once it has moved on.
-  const keyOf = (item: DeskBoardItem) =>
-    `${item.sessionId}@${item.lastActivity}`;
-  const missing = shown.filter((item) => !loaded.has(keyOf(item)));
-  const missingKey = missing.map(keyOf).join(",");
-
-  const load = useEffectEvent(() => {
-    const queue = [...missing];
-    let alive = true;
-    const next = () => {
-      const item = queue.shift();
-      if (!item || !alive) return;
-      void fetchSessionThread(item.sessionId)
-        .then(
-          (thread): Loaded => thread,
-          (e): Loaded => ({
-            error: errorMessage(e, "Couldn't load the conversation"),
-          }),
-        )
-        .then((result) => {
-          if (!alive) return;
-          setLoaded((prev) => new Map(prev).set(keyOf(item), result));
-          next();
-        });
-    };
-    for (let i = 0; i < CONCURRENCY; i++) next();
-    return () => {
-      alive = false;
-    };
-  });
+  // Normally loaded already by the list's own refresh; this covers a page
+  // opened before that finished. What is loaded or loading is skipped.
+  const itemsKey = shown
+    .map((item) => `${item.sessionId}@${item.lastActivity}`)
+    .join(",");
+  const loadThreads = useEffectEvent(() => loadNeedsYouThreads(shown));
   useEffect(() => {
-    if (!missingKey) return;
-    return load();
-  }, [missingKey]);
+    if (itemsKey) loadThreads();
+  }, [itemsKey]);
 
-  const sessionOf = (id: string) => sessions.find((s) => s.id === id);
+  /** The live list's copy, else the one fetched with the thread. */
+  const sessionOf = (id: string) =>
+    sessions.find((s) => s.id === id) ?? threads.session(id);
 
   /** The whole conversation in place of its first ask and latest turn. */
   function showAll(item: DeskBoardItem) {
-    void fetchSessionThread(item.sessionId, { all: true }).then(
-      (thread) => setLoaded((prev) => new Map(prev).set(keyOf(item), thread)),
-      () => onOpenSession(item.sessionId),
-    );
+    loadWholeThread(item).catch(() => onOpenSession(item.sessionId));
   }
 
   /** The agent by its model's name, as the composer shows it. */
   function agentName(model: string | undefined): string {
-    return model ? shortModelLabel(model, models) : "Agent";
+    if (!model) return "Agent";
+    // A transcript names its model by the engine's bare id
+    // ("claude-opus-5-5"), which the catalog may not list.
+    return models.some((m) => m.id === model)
+      ? shortModelLabel(model, models)
+      : friendlyModelSlug(model.split("/").pop() ?? model);
   }
 
   /** Off the list: read, answered or replied to. */
@@ -157,16 +140,24 @@ export function NeedsYouPage({
     dropNeedsYou(item.sessionId);
   }
 
-  function answer(item: DeskBoardItem, option: string) {
+  /** Answer the question a card shows, by button or typed. */
+  function answer(item: DeskBoardItem, text: string) {
     const question = item.question;
     if (!question?.questionId) return;
-    send({
-      type: "answer_question",
-      sessionId: item.sessionId,
-      questionId: question.questionId,
-      answers: { [question.text]: option },
-    });
-    settle(item);
+    if (question.kind === "human") {
+      answerHumanAsk(question.questionId, text).catch((e) =>
+        toast(errorMessage(e, "Couldn't send the answer"), {
+          variant: "error",
+        }),
+      );
+    } else {
+      send({
+        type: "answer_question",
+        sessionId: item.sessionId,
+        questionId: question.questionId,
+        answers: { [question.text]: text },
+      });
+    }
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -224,16 +215,16 @@ export function NeedsYouPage({
           Questions from your sessions and work they finished show here.
         </EmptyState>
       ) : (
-        <div ref={listRef} {...stylex.props(channelPage.groups)}>
+        <div ref={listRef} {...stylex.props(channelPage.groups, styles.groups)}>
           {shown.map((item) => {
             const session = sessionOf(item.sessionId);
-            const slice = loaded.get(keyOf(item));
+            const slice = threads.thread(item.sessionId);
             const isCurrent = item.sessionId === current;
             const question = item.question;
-            const options =
-              question?.kind === "session" && question.questionId
-                ? (question.options ?? [])
-                : [];
+            // Without an id the question can only be answered in the session
+            // (a multi-question card); the reply box then sends a message.
+            const answerable = !!question?.questionId;
+            const options = answerable ? (question?.options ?? []) : [];
             // Who is in the thread, as Channels names a thread's people,
             // then where and when.
             const meta = [
@@ -264,7 +255,7 @@ export function NeedsYouPage({
                     ]}
                   >
                     {item.repo ? (
-                      <RepoTile name={item.repo} size={20} />
+                      <RepoTile name={item.repo} size={32} />
                     ) : (
                       <span {...stylex.props(styles.dot)}>
                         <StatusDot state={question ? "waiting" : "idle"} />
@@ -275,6 +266,7 @@ export function NeedsYouPage({
                         {...stylex.props(
                           channelPage.groupTitle,
                           channelPage.truncate,
+                          styles.title,
                         )}
                       >
                         {item.title}
@@ -283,6 +275,7 @@ export function NeedsYouPage({
                         {...stylex.props(
                           channelPage.groupMeta,
                           channelPage.truncate,
+                          styles.meta,
                         )}
                       >
                         {meta}
@@ -298,7 +291,7 @@ export function NeedsYouPage({
                     Mark as read
                   </Button>
                 </div>
-                <div {...stylex.props(channelPage.card)}>
+                <div {...stylex.props(channelPage.card, styles.card)}>
                   {!slice ? (
                     <LoadingState xstyle={channelState.pad24} />
                   ) : "error" in slice ? (
@@ -327,28 +320,24 @@ export function NeedsYouPage({
                           <p {...stylex.props(styles.questionText)}>
                             {question.text}
                           </p>
-                          <div {...stylex.props(styles.actions)}>
-                            {options.map((option) => (
-                              <Button
-                                key={option}
-                                size="sm"
-                                variant="soft"
-                                disabled={!connected}
-                                onClick={() => answer(item, option)}
-                              >
-                                {option}
-                              </Button>
-                            ))}
-                            {options.length === 0 && (
-                              <Button
-                                size="sm"
-                                variant="soft"
-                                onClick={() => onOpenSession(item.sessionId)}
-                              >
-                                Answer in the session
-                              </Button>
-                            )}
-                          </div>
+                          {options.length > 0 && (
+                            <div {...stylex.props(styles.actions)}>
+                              {options.map((option) => (
+                                <Button
+                                  key={option}
+                                  size="sm"
+                                  variant="soft"
+                                  disabled={!connected}
+                                  onClick={() => {
+                                    answer(item, option);
+                                    settle(item);
+                                  }}
+                                >
+                                  {option}
+                                </Button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                       {item.pr && <PrState pr={item.pr} />}
@@ -358,7 +347,11 @@ export function NeedsYouPage({
                     <div {...stylex.props(styles.reply)}>
                       <SessionReplyComposer
                         target={session}
-                        placeholder="Reply…"
+                        restAsPill
+                        placeholder={answerable ? "Answer…" : "Reply…"}
+                        answer={
+                          answerable ? (text) => answer(item, text) : undefined
+                        }
                         catalog={{
                           connected,
                           models,
@@ -406,9 +399,22 @@ function PrState({ pr }: { pr: NonNullable<DeskBoardItem["pr"]> }) {
 }
 
 const styles = stylex.create({
+  // Roomier than Channels' threads: each card is something to act on, read
+  // one at a time.
+  groups: { gap: space.s40 },
   headRow: { display: "flex", alignItems: "center", gap: space.s8 },
-  head: { minWidth: 0 },
-  dot: { display: "grid", placeItems: "center", width: controlHeight.xs },
+  // The session's tile stands in the faces' column and its title on the
+  // messages' text edge, so the heading reads as the card's own.
+  head: {
+    minWidth: 0,
+    paddingInlineStart: needsYouScale.faceEdge,
+    gap: space.s8,
+  },
+  dot: { display: "grid", placeItems: "center", width: needsYouScale.face },
+  // Three sizes on the page: the title, the messages, and what is about
+  // them (who, where, when, what was done).
+  title: { fontSize: text.body },
+  meta: { fontSize: text.label },
   names: { display: "flex", minWidth: 0, flexDirection: "column" },
   spacer: { flex: "1 1 0%" },
   // The question and the PR sit under the messages' text: past the card
@@ -418,7 +424,7 @@ const styles = stylex.create({
     flexDirection: "column",
     alignItems: "flex-start",
     gap: space.s8,
-    paddingInlineStart: channelScale.messageText,
+    paddingInlineStart: needsYouScale.messageText,
     paddingInlineEnd: space.s20,
     paddingTop: space.s4,
     paddingBottom: space.s8,
@@ -426,8 +432,10 @@ const styles = stylex.create({
   question: { display: "flex", flexDirection: "column", gap: space.s8 },
   questionText: {
     margin: space.s0,
-    fontSize: text.body,
-    fontWeight: weight.medium,
+    fontSize: text.itemTitle,
+    // The messages' own line, so the question reads as their last line.
+    lineHeight: leading.normal,
+    fontWeight: weight.strong,
     color: color.fg,
   },
   actions: { display: "flex", flexWrap: "wrap", gap: space.s6 },
@@ -435,17 +443,19 @@ const styles = stylex.create({
     display: "inline-flex",
     alignItems: "center",
     gap: space.s6,
-    fontSize: text.meta,
+    fontSize: text.label,
     color: color.dim,
   },
   good: { color: color.green },
   bad: { color: color.red },
   faint: { color: color.faint },
   merged: { color: color.purple },
-  // As ThreadsPage's reply box.
+  card: { borderRadius: needsYouScale.cardRadius },
+  // The box sits the same small distance from the card's sides and bottom
+  // (with the card's own 4px padding), concentric with its corners.
   reply: {
-    paddingInline: space.s12,
-    paddingTop: space.s6,
-    paddingBottom: space.s8,
+    paddingInline: space.s4,
+    paddingTop: space.s8,
+    paddingBottom: space.s4,
   },
 });

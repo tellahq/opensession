@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ControlScaleReset } from "./control-scale-scope";
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { IconCheck, IconChevronDown, IconSearch } from "../components/icons";
 import * as stylex from "@stylexjs/stylex";
@@ -147,43 +148,45 @@ function Popup({
 }) {
   const restoreFocusRef = React.useContext(ComboboxFocusContext);
   return (
-    <BaseCombobox.Portal>
-      <BaseCombobox.Positioner
-        side={side}
-        align={align}
-        sideOffset={sideOffset}
-        collisionPadding={8}
-        {...stylex.props(popup.positioner)}
-      >
-        <BaseCombobox.Popup
-          finalFocus={() => restoreFocusRef?.current ?? true}
-          // Wider than the trigger it opens from: a search field needs room
-          // for a query, and the rows it narrows to are longer than the
-          // truncated value the trigger shows.
-          {...sx(
-            [popup.surface, popup.searchSurface],
-            cn(POPUP_HOOK, className),
-          )}
+    <ControlScaleReset>
+      <BaseCombobox.Portal>
+        <BaseCombobox.Positioner
+          side={side}
+          align={align}
+          sideOffset={sideOffset}
+          collisionPadding={8}
+          {...stylex.props(popup.positioner)}
         >
-          {/* A row, not a field: the popup surface is the well here, so the
+          <BaseCombobox.Popup
+            finalFocus={() => restoreFocusRef?.current ?? true}
+            // Wider than the trigger it opens from: a search field needs room
+            // for a query, and the rows it narrows to are longer than the
+            // truncated value the trigger shows.
+            {...sx(
+              [popup.surface, popup.searchSurface],
+              cn(POPUP_HOOK, className),
+            )}
+          >
+            {/* A row, not a field: the popup surface is the well here, so the
 					    search sits on it with a divider rather than in a second box. */}
-          <div {...stylex.props(popup.searchRow)}>
-            <IconSearch size={20} {...stylex.props(popup.searchIcon)} />
-            <BaseCombobox.Input
-              aria-label={searchLabel}
-              placeholder={searchPlaceholder}
-              {...stylex.props(popup.searchInput)}
-            />
-          </div>
-          <BaseCombobox.Empty {...stylex.props(popup.empty)}>
-            {emptyText}
-          </BaseCombobox.Empty>
-          <BaseCombobox.List {...stylex.props(popup.scroll)}>
-            {children}
-          </BaseCombobox.List>
-        </BaseCombobox.Popup>
-      </BaseCombobox.Positioner>
-    </BaseCombobox.Portal>
+            <div {...stylex.props(popup.searchRow)}>
+              <IconSearch size={20} {...stylex.props(popup.searchIcon)} />
+              <BaseCombobox.Input
+                aria-label={searchLabel}
+                placeholder={searchPlaceholder}
+                {...stylex.props(popup.searchInput)}
+              />
+            </div>
+            <BaseCombobox.Empty {...stylex.props(popup.empty)}>
+              {emptyText}
+            </BaseCombobox.Empty>
+            <BaseCombobox.List {...stylex.props(popup.scroll)}>
+              {children}
+            </BaseCombobox.List>
+          </BaseCombobox.Popup>
+        </BaseCombobox.Positioner>
+      </BaseCombobox.Portal>
+    </ControlScaleReset>
   );
 }
 

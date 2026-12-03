@@ -1,6 +1,6 @@
 /**
  * MCP analytics: how agents use an MCP server, read from the `$mcp_tool_call`
- * events PostHog's MCP analytics SDK records, for the MCP analytics page in
+ * events PostHog's MCP analytics SDK records, for the PostHog page in
  * Library. Tool usage, errors, and session journeys: the order agents call
  * tools in, and where sessions end or fail.
  *
@@ -24,7 +24,8 @@ export const POSTHOG_REGIONS = {
 } as const;
 export type PostHogRegion = keyof typeof POSTHOG_REGIONS;
 const REQUEST_TIMEOUT_MS = 30_000;
-const EVENT = "$mcp_tool_call";
+export const MCP_EVENT = "$mcp_tool_call";
+const EVENT = MCP_EVENT;
 
 /** The columns of the journey chart after Init: this many tool calls, then
  *  the outcome. */
@@ -43,6 +44,11 @@ export const MCP_ANALYTICS_RANGES: Record<
 };
 
 const BUCKET_MS = { hour: 3_600_000, day: 86_400_000 } as const;
+
+/** A start time as HogQL's toDateTime reads it: "YYYY-MM-DD HH:MM:SS". */
+export function sinceValue(start: number): string {
+  return new Date(start).toISOString().slice(0, 19).replace("T", " ");
+}
 
 /** The first bucket's start, UTC, in epoch ms. */
 export function rangeStart(range: McpAnalyticsRange, now = new Date()): number {
@@ -217,13 +223,13 @@ async function posthogFetch(
   }
 }
 
-/** Rows of one HogQL query. Values bind through PostHog's placeholders,
- *  never into the text. */
-export async function hogql(
+/** One HogQL query's column names and rows. Values bind through PostHog's
+ *  placeholders, never into the text. */
+export async function hogqlTable(
   config: PostHogConfig,
   query: string,
   values: Record<string, string | number> = {},
-): Promise<unknown[][]> {
+): Promise<{ columns: string[]; rows: unknown[][] }> {
   const data = (await posthogFetch(
     config,
     `/api/projects/${encodeURIComponent(config.projectId)}/query/`,
@@ -236,8 +242,20 @@ export async function hogql(
     },
   )) as Raw;
   if (typeof data.error === "string" && data.error)
-    throw new McpAnalyticsError(`PostHog query failed: ${data.error}`, 502);
-  return Array.isArray(data.results) ? (data.results as unknown[][]) : [];
+    throw new McpAnalyticsError(`PostHog query failed: ${data.error}`, 400);
+  return {
+    columns: Array.isArray(data.columns) ? data.columns.map(String) : [],
+    rows: Array.isArray(data.results) ? (data.results as unknown[][]) : [],
+  };
+}
+
+/** Rows of one HogQL query. */
+export async function hogql(
+  config: PostHogConfig,
+  query: string,
+  values: Record<string, string | number> = {},
+): Promise<unknown[][]> {
+  return (await hogqlTable(config, query, values)).rows;
 }
 
 export interface PostHogProject {
@@ -331,7 +349,7 @@ async function buildSummary(
 ): Promise<McpAnalyticsSummary> {
   const { bucket } = MCP_ANALYTICS_RANGES[range];
   const start = rangeStart(range);
-  const since = new Date(start).toISOString().slice(0, 19).replace("T", " ");
+  const since = sinceValue(start);
   const values = { event: EVENT, since, tool: tool ?? "" };
   const bucketExpr =
     bucket === "hour" ? "toStartOfHour(timestamp)" : "toStartOfDay(timestamp)";

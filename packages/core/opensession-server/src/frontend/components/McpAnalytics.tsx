@@ -3,13 +3,17 @@ import { useEffect, useState } from "react";
 import { docTitle } from "../lib/brand";
 import {
   connectMcpAnalytics,
+  deleteMcpChart,
   disconnectMcpAnalytics,
+  fetchMcpCharts,
+  pinMcpChart,
   fetchMcpAnalyticsStatus,
   fetchMcpAnalyticsSummary,
   fetchModels,
   type McpAnalyticsRange,
   type McpAnalyticsStatus,
   type McpAnalyticsSummary,
+  type McpCharts,
   type ModelOption,
 } from "../lib/api";
 import {
@@ -69,10 +73,11 @@ import {
 } from "./icons";
 import { ChartCard, StatTile, VizCard, VizStyle } from "./viz/chart-kit";
 import { JourneyChart } from "./viz/journey-chart";
+import { McpChartCard } from "./viz/mcp-chart-card";
 import { LineChart } from "./viz/trend-charts";
 
 /**
- * MCP analytics (Library → MCP analytics): how agents use an MCP server, from
+ * PostHog (Library → PostHog): how agents use an MCP server, from
  * the `$mcp_tool_call` events PostHog's MCP analytics SDK records. Tool
  * calls and errors, the tools agents reach for, and session journeys: the
  * order agents call tools in and where sessions end or fail. An Ask bar
@@ -201,6 +206,16 @@ const styles = stylex.create({
     color: color.dim,
   },
   more: { alignSelf: "flex-start", marginTop: space.s6 },
+  galleryRow: {
+    display: "flex",
+    minHeight: controlHeight.touch,
+    alignItems: "center",
+    gap: space.s10,
+    paddingBlock: space.s8,
+    borderBottomStyle: "solid",
+    borderBottomWidth: { default: stroke.hairline, ":last-child": 0 },
+    borderBottomColor: color.line,
+  },
   source: {
     margin: 0,
     marginTop: space.s12,
@@ -224,7 +239,10 @@ const styles = stylex.create({
     flex: 1,
     flexDirection: "column",
   },
-  scroll: { minHeight: 0, flex: 1, overflowY: "auto" },
+  // Its own stacking context: a chart's readout rides the sticky layer to
+  // clear the cards around it, and must stay under the header and the Ask
+  // bar, which sit outside the scroller.
+  scroll: { minHeight: 0, flex: 1, overflowY: "auto", isolation: "isolate" },
   fade: {
     transitionProperty: "opacity",
     transitionTimingFunction: motion.ease,
@@ -506,7 +524,7 @@ function ConnectForm({
 
 function DashboardSkeleton() {
   return (
-    <Skeleton label="Loading MCP analytics">
+    <Skeleton label="Loading PostHog">
       <div {...stylex.props(styles.tiles)}>
         {["42%", "38%", "58%", "36%"].map((width) => (
           <VizCard key={width} xstyle={styles.tilePad}>
@@ -584,10 +602,12 @@ function Dashboard({
   summary,
   focus,
   onFocus,
+  reload,
 }: {
   summary: McpAnalyticsSummary;
   focus: string | null;
   onFocus: (tool: string | null) => void;
+  reload: number;
 }) {
   const { totals } = summary;
   const insights = journeyInsights(summary.journeys, summary.tool);
@@ -657,7 +677,11 @@ function Dashboard({
                 No sessions to follow in this range.
               </p>
             ) : (
-              <JourneyChart journeys={summary.journeys} focus={summary.tool} />
+              <JourneyChart
+                journeys={summary.journeys}
+                focus={summary.tool}
+                onSelectTool={onFocus}
+              />
             )}
           </ChartCard>
         </div>
@@ -681,6 +705,7 @@ function Dashboard({
         </ChartCard>
         <ToolsCard summary={summary} onFocus={onFocus} />
       </div>
+      <ChartsSection summary={summary} reload={reload} />
       <p {...stylex.props(styles.source)}>
         From PostHog · {summary.project.name} · updated{" "}
         {new Date(summary.fetchedAt).toLocaleTimeString([], {
@@ -688,6 +713,144 @@ function Dashboard({
           minute: "2-digit",
         })}
       </p>
+    </>
+  );
+}
+
+/**
+ * The dashboard's own charts, the standard ones and the team's, in the
+ * order people put them there, and under them every chart that is not on
+ * it: what sessions saved with opensession-mcp-analytics, a click from
+ * the dashboard.
+ */
+function ChartsSection({
+  summary,
+  reload,
+}: {
+  summary: McpAnalyticsSummary;
+  reload: number;
+}) {
+  const [charts, setCharts] = useState<McpCharts | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    fetchMcpCharts()
+      .then((next) => {
+        if (!alive) return;
+        setCharts(next);
+        setError("");
+      })
+      .catch(
+        (e) => alive && setError(errorMessage(e, "Failed to load charts")),
+      );
+    return () => {
+      alive = false;
+    };
+  }, [reload]);
+
+  if (error)
+    return (
+      <InlineAlert appearance="plain" xstyle={styles.blockTop}>
+        {error}
+      </InlineAlert>
+    );
+  if (!charts) return null;
+
+  const byId = new Map(charts.charts.map((chart) => [chart.id, chart]));
+  const onDashboard = charts.dashboard
+    .map((id) => byId.get(id))
+    .filter((chart) => !!chart);
+  const pinned = new Set(onDashboard.map((chart) => chart.id));
+  const rest = charts.charts.filter((chart) => !pinned.has(chart.id));
+
+  const pin = (id: string, on: boolean) => {
+    pinMcpChart(id, on)
+      .then(({ dashboard }) => {
+        setCharts({ ...charts, dashboard });
+        toast(on ? "Added to the dashboard" : "Removed from the dashboard");
+      })
+      .catch((e) => toast(errorMessage(e, "Could not change the dashboard")));
+  };
+  const remove = (id: string) => {
+    deleteMcpChart(id)
+      .then(({ dashboard }) => {
+        setCharts({
+          charts: charts.charts.filter((chart) => chart.id !== id),
+          dashboard,
+        });
+        toast("Chart deleted");
+      })
+      .catch((e) => toast(errorMessage(e, "Could not delete the chart")));
+  };
+
+  return (
+    <>
+      {onDashboard.length > 0 && (
+        <div {...stylex.props(styles.charts)}>
+          {onDashboard.map((chart) => (
+            <McpChartCard
+              key={chart.id}
+              chart={chart}
+              range={summary.range}
+              bucket={summary.bucket}
+              reload={reload}
+              onUnpin={() => pin(chart.id, false)}
+              onDelete={chart.standard ? undefined : () => remove(chart.id)}
+            />
+          ))}
+        </div>
+      )}
+      <div {...stylex.props(styles.charts)}>
+        <div {...stylex.props(styles.wide)}>
+          <ChartCard
+            title="More charts"
+            subtitle={
+              rest.length
+                ? "Charts sessions saved, and standard ones off the dashboard"
+                : undefined
+            }
+          >
+            {rest.length === 0 ? (
+              <p {...stylex.props(styles.empty)}>
+                Ask below for a chart, like "Chart sessions per client each
+                day". Charts sessions save land here.
+              </p>
+            ) : (
+              <div {...stylex.props(styles.list)}>
+                {rest.map((chart) => (
+                  <div key={chart.id} {...stylex.props(styles.galleryRow)}>
+                    <div {...stylex.props(styles.grow)}>
+                      <div {...stylex.props(styles.toolName)}>
+                        {chart.title}
+                      </div>
+                      <div {...stylex.props(styles.toolMeta)}>
+                        {[
+                          chart.description,
+                          chart.standard
+                            ? "Standard"
+                            : chart.createdBy
+                              ? `by ${chart.createdBy}`
+                              : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </div>
+                    </div>
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => pin(chart.id, true)}
+                    >
+                      Add to dashboard
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </ChartCard>
+        </div>
+      </div>
     </>
   );
 }
@@ -815,7 +978,7 @@ export function McpAnalytics({
   const [askHeight, setAskHeight] = useState(0);
 
   useEffect(() => {
-    document.title = docTitle("MCP analytics");
+    document.title = docTitle("PostHog");
   }, []);
 
   useEffect(() => {
@@ -873,7 +1036,7 @@ export function McpAnalytics({
 
   return (
     <Page
-      title="MCP analytics"
+      title="PostHog"
       count={project && live ? project.name : null}
       width="full"
       scroll={false}
@@ -887,7 +1050,7 @@ export function McpAnalytics({
       }
       action={
         <>
-          <PinToSidebarButton page="mcpanalytics" name="MCP analytics" />
+          <PinToSidebarButton page="mcpanalytics" name="PostHog" />
           {status?.connected && project && (
             <Menu.Root>
               <Menu.Trigger
@@ -896,7 +1059,7 @@ export function McpAnalytics({
                     variant="ghost"
                     size="md"
                     icon={<IconDotsHorizontal size={20} />}
-                    aria-label="MCP analytics options"
+                    aria-label="PostHog options"
                   />
                 }
               />
@@ -991,7 +1154,12 @@ export function McpAnalytics({
             )}
             {live && summary && !empty && (
               <div {...stylex.props(styles.fade, loading && styles.loading)}>
-                <Dashboard summary={summary} focus={focus} onFocus={setFocus} />
+                <Dashboard
+                  summary={summary}
+                  focus={focus}
+                  onFocus={setFocus}
+                  reload={reload}
+                />
               </div>
             )}
           </div>

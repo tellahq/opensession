@@ -7,15 +7,19 @@ import * as stylex from "@stylexjs/stylex";
  * against belongs in ui/tokens.stylex.ts.
  */
 
+/** A tab's corner: the browser panel's corner (`--pane-r`, base-theme.css),
+ *  so the panel under the first tab keeps one radius down its left edge. */
+const TAB_RADIUS = "calc(12px * var(--rf))";
+
 /** Session tab strip (lib/session-tab-classes.ts). */
 export const tabScale = stylex.defineConsts({
   /** A tab's corner, and the flare at an attached tab's foot. */
-  radius: "calc(16px * var(--rf))",
+  radius: TAB_RADIUS,
   /** The flare's box: the corner rounded up to whole pixels, so a fractional
    *  edge cannot let the clipped shadow under it bleed a line. */
-  flare: "round(up, calc(16px * var(--rf)), 1px)",
+  flare: `round(up, ${TAB_RADIUS}, 1px)`,
   /** The flare's fill: a spread shadow the size of the box, in the tab's. */
-  flareFill: "0 0 0 calc(16px * var(--rf)) var(--tab-fill)",
+  flareFill: `0 0 0 ${TAB_RADIUS} var(--tab-fill)`,
   /** The tabs' width cap, and in a split strip never past the column. */
   width: "200px",
   maxWidth: "min(200px, 100cqw)",
@@ -97,6 +101,9 @@ export const headerScale = stylex.defineConsts({
   /** A floating control's glyph, and Back's larger chevron with its
    *  optical nudge left. */
   controlGlyph: "26px",
+  /** The session header's glyphs in the installed phone app: a step up
+   *  from a floating control's, on the same 44px targets. */
+  standaloneGlyph: "25px",
   backGlyph: "34px",
   backNudge: "-1px",
 });
@@ -127,6 +134,12 @@ export const paneScale = stylex.defineConsts({
    *  and its top corners (and a split's gap) are cut out instead. */
   backdropFill:
     "linear-gradient(transparent calc(var(--desktop-header-h) - 1px), var(--bg) 0)",
+  /** The panel's top-left corner: 0 under an open first tab. */
+  panelCorner: "var(--panel-tl)",
+  /** While the sidebar is dragged over the macOS material the cut goes
+   *  (app-shell-classes `SIDEBAR_DRAG_BACKDROP`) and the page is a rounded
+   *  box of its own, ending where the side panel's gap starts. */
+  dragPageRight: "calc(100% - var(--panel-hole-x, 100%))",
   backdropCut:
     "linear-gradient(#000 0 0) subtract, var(--pane-corner-tl) left 0 top calc(var(--desktop-header-h) - 1px) / var(--panel-tl) var(--panel-tl) no-repeat, var(--pane-corner-tr) right 0 top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--split-hole, none), var(--panel-hole, none)",
   /** A split's gap and the two pages' inner corners at either end of it,
@@ -198,6 +211,9 @@ export const splitScale = stylex.defineConsts({
 export const minibarScale = stylex.defineConsts({
   /** The rail: a 40px tile and 8px either side. */
   width: "56px",
+  /** The rail's top in a shell on the 48px window row: 4px under the 40px
+   *  the 44px row takes, so the first place stays on the place title. */
+  shellTopFixedRow: "44px",
   /** A place's unread dot rides 2px past its glyph's top-right corner. */
   dotBleed: "-2px",
 });
@@ -276,3 +292,69 @@ export const bubbleScale = stylex.defineConsts({
 
 /** On the minibar tile a bubble sits in: its hover, press and open state. */
 export const bubbleHostMarker = stylex.defineMarker();
+
+/**
+ * The desktop shell and the Window Controls Overlay: where the window's
+ * traffic lights sit (`env(titlebar-area-x)`, their right edge on macOS, 0
+ * in fullscreen or with the controls on the right) and what clears them.
+ * Read under `html.wco` / `html.desktop-shell` conditions.
+ */
+export const platform = stylex.defineConsts({
+  /** The re-open control clears the lights, as the brand row does. */
+  reopenLeft: "max(env(titlebar-area-x, 78px), 8px)",
+  /** Beside the minibar, which already covers 52px of the lights. */
+  reopenLeftMinibar: "max(calc(env(titlebar-area-x, 78px) - 52px), 8px)",
+  /** The floating back/forward cluster: past the re-open control. */
+  navLeft: "50px",
+  navLeftWco: "calc(env(titlebar-area-x, 78px) + 42px)",
+  navLeftMinibar: "calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 42px)",
+  navTop: "calc((var(--desktop-header-h) - 30px + var(--row-drop, 0px)) / 2)",
+  /** A header with the sidebar collapsed clears the lights and the
+   *  floating controls. */
+  collapsedInset: "calc(env(titlebar-area-x, 78px) + var(--collapsed-nav))",
+  collapsedInsetMinibar:
+    "calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + var(--collapsed-nav))",
+  /** A tab strip leading the collapsed row clears the floating controls. */
+  tabsInsetMinibar: "calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 132px)",
+  /** The media lightbox's top bar beside the window controls. */
+  lightboxBarLeft: "max(16px, calc(env(titlebar-area-x, 78px) + 8px))",
+  /** The titlebar row a modal keeps clear of. */
+  headerHeight: "var(--desktop-header-h)",
+  /** The pane row's labels sit this far below its middle in the shell. */
+  rowDrop: "var(--row-drop, 0px)",
+});
+
+/**
+ * The window's material: the macOS shell's native backdrop
+ * (`html.material-backdrop`) and the Glass style's tinted chrome
+ * (`html[data-material="glass"]`, styles/base-material.css defines the
+ * `--glass-*` values these read).
+ */
+export const chromeMaterial = stylex.defineConsts({
+  /** The sidebar colour at 88% over the native backdrop, with its sheen. */
+  backdropSheen:
+    "linear-gradient(180deg, var(--sidebar-material-sheen), transparent 180px), none",
+  backdropFill: "var(--sidebar-material)",
+  /** Glass, over the native backdrop: most of the solid grey goes. */
+  backdropGlassFill: "color-mix(in srgb, var(--sidebar-bg) 35%, transparent)",
+  /** Glass's grain over its tinted gradient. */
+  glassChrome: "var(--glass-grain), var(--glass-chrome)",
+  /** The workspace panel's shadow on the chrome (anchored, see the shell). */
+  paneShadow: "var(--glass-pane-shadow)",
+  paneShadowTop: "anchor(--glass-row bottom, anchor(--glass-pane top))",
+  paneShadowRight: "anchor(--glass-pane right)",
+  paneShadowBottom: "anchor(--glass-pane bottom)",
+  paneShadowLeft: "anchor(--glass-pane left)",
+  paneShadowLayer: "calc(var(--layer-shell-pane) - 1)",
+  /** The side panel under Glass: its seam starts under the window row,
+   *  and below the row it takes the panel's tinted surface. */
+  panelImages:
+    "linear-gradient(var(--divider), var(--divider)), linear-gradient(transparent calc(var(--desktop-header-h) - 1px), var(--panel-surface) 0)",
+  panelPosition: "left 0 top var(--desktop-header-h), 0% 0%",
+  panelSize: "1px 100%, auto",
+  panelRepeat: "no-repeat, repeat",
+  panelBox: "border-box, border-box",
+  /** Its tab strip runs over the panel's (transparent) left border too, or
+   *  the card shows through as a sliver in the row. */
+  panelTabsBleed: "-1px",
+});

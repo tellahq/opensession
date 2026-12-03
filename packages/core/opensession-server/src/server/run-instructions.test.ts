@@ -225,9 +225,7 @@ describe("buildRunInstructions", () => {
     );
     expect(prompt).not.toContain("◷ **Migration**: Running");
     expect(prompt).toContain("Leave passing verification out");
-    expect(prompt).toContain(
-      "add short `Cause:`, `Fix:` and `Checked:` paragraphs",
-    );
+    expect(prompt).toContain("open with a bold `**Cause:**`, `**Fix:**` and");
     expect(prompt).toContain("no command lists, test counts, build recaps");
     expect(prompt).not.toContain("**Checks**: Passed");
     expect(prompt).toContain(

@@ -36,7 +36,7 @@ export const GH_CHECKS_CLI_PATH = join(
 export const MONITORING_GUIDANCE =
   "When asked to keep monitoring something and give regular updates, never poll inside one turn: " +
   "text written mid-turn is folded away and notifies no one. Call `schedule_prompt` with `every_minutes` " +
-  "and `for_minutes`, give the first update as your final answer, and end your turn; each check after that " +
+  "and `for_minutes` (plus a short `title`, the loop's name on screen), give the first update as your final answer, and end your turn; each check after that " +
   "ends with its update. Cancel id `loop` once the goal is met, something needs the person, or they say stop.";
 
 /**
@@ -113,7 +113,8 @@ export function buildRunInstructions(input: {
       "the problem they reported, describe the old behavior, or walk through cases the visual " +
       "proof already shows. No lead-ins like `Here's how it looks now`, no pointers to proof " +
       "that renders anyway. " +
-      "After a bug fix, add short `Cause:`, `Fix:` and `Checked:` paragraphs: why it broke, " +
+      "After a bug fix, add short paragraphs that open with a bold `**Cause:**`, `**Fix:**` and " +
+      "`**Checked:**`: why it broke, " +
       "what changed, and where you confirmed it (a device or page, not commands). " +
       "Keep meaningful blockers, uncertainty, verification limits and required decisions explicit. " +
       "Give detail when requested or needed to act. " +

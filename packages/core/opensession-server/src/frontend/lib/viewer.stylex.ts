@@ -23,9 +23,10 @@ export const transcript = stylex.defineConsts({
   /** The composer band rises over the transcript by its own overlap. */
   inputOverlap: "calc(-1 * var(--session-under))",
   /** The band's solid fill, leaving an overlay scrollbar's 14px gutter
-   *  unpainted. */
-  inputFill:
-    "linear-gradient(var(--bg), var(--bg)) left bottom / calc(100% - 14px) calc(100% - var(--session-under)) no-repeat",
+   *  unpainted: one gradient layer, sized and pinned bottom left. */
+  inputFill: "linear-gradient(var(--bg), var(--bg))",
+  inputFillPosition: "left bottom",
+  inputFillSize: "calc(100% - 14px) calc(100% - var(--session-under))",
   /** The fade above the composer: from 32px above the box down to its edge,
    *  short of the scrollbar's 14px gutter. */
   inputFadeTop: "-32px",
@@ -71,8 +72,8 @@ export const clearance = stylex.defineConsts({
 /** The session header row and the quick-reply row under the composer. */
 export const viewerHeader = stylex.defineConsts({
   /** The collapsed desktop sidebar's floating nav cluster, which the row
-   *  starts past (`--spacing-collapsed-nav`; base-platform.css adds the
-   *  window controls' width to it). */
+   *  starts past (`--spacing-collapsed-nav`; in the desktop shell the
+   *  window controls' width is added to it, lib/shell.stylex.ts). */
   collapsedNav: "148px",
   /** The new layout's 40px window row holds 30px controls. */
   newLayoutControl: "30px",
@@ -165,7 +166,6 @@ export const notice = stylex.defineConsts({
   cardFill: "var(--composer-surface)",
   cardEdge: "var(--composer-border)",
   cardShadowPhone: "var(--composer-shadow)",
-  cardInName: "update-toast-in",
 });
 
 /** A session voice call: its orb, and the floating dock that carries it

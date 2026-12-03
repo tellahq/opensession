@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 --port 3865",
-    "build": "next build",
+    "dev": "bun ./build-stylex-css.ts && next dev --hostname 127.0.0.1 --port 3865",
+    "build": "bun ./build-stylex-css.ts && next build",
     "start": "next start --hostname 127.0.0.1"
   },
   "dependencies": {

@@ -14,8 +14,6 @@ export function PrStateIcon({
   const common = {
     width: size,
     height: size,
-    // Its own size, not the 20px a toolbar row gives the stroke set's glyphs.
-    "data-own-size": "",
     viewBox: "0 0 16 16",
     fill: "currentColor" as const,
   };

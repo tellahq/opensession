@@ -938,7 +938,9 @@ enum OS1API {
 
     /// PR details for the primary branch or an explicit repo and branch target.
     /// The route answers a bare JSON `null` when that target has no PR, so
-    /// probe the raw body before decoding.
+    /// probe the raw body before decoding. A non-2xx answer throws
+    /// `PrLoadFailure`, which keeps the server's message and, for a GitHub
+    /// rate limit, when it resets.
     static func pr(
         sessionId: String,
         repo: String? = nil,
@@ -950,7 +952,10 @@ enum OS1API {
             repo.map { URLQueryItem(name: "repo", value: $0) },
             branch.map { URLQueryItem(name: "branch", value: $0) },
         ].compactMap { $0 }
-        let data = try await getData(components.string ?? components.path)
+        let data = try await getData(
+            components.string ?? components.path,
+            failure: { PrLoadFailure(status: $0, body: $1) }
+        )
         let body = String(decoding: data, as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if body.isEmpty || body == "null" { return nil }
@@ -2945,18 +2950,27 @@ enum OS1API {
         }.value
     }
 
-    private static func getData(_ path: String) async throws -> Data {
+    /// `failure` turns a non-2xx status and its body into the error to throw,
+    /// for a route whose error body carries more than the status.
+    private static func getData(
+        _ path: String,
+        failure: ((Int, Data) -> any Error)? = nil
+    ) async throws -> Data {
         let config = ServerConfig.shared
         guard let base = config.baseURL else { throw APIError.notConfigured }
         guard config.isConfigured else { throw APIError.notConfigured }
         guard let url = URL(string: base.absoluteString + path) else { throw APIError.badURL }
-        return try await responseData(for: config.authorizedRequest(url))
+        return try await responseData(for: config.authorizedRequest(url), failure: failure)
     }
 
-    private static func responseData(for request: URLRequest) async throws -> Data {
+    private static func responseData(
+        for request: URLRequest,
+        failure: ((Int, Data) -> any Error)? = nil
+    ) async throws -> Data {
         let (data, response) = try await imageSession.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             noteStatus(http.statusCode)
+            if let failure { throw failure(http.statusCode, data) }
             throw APIError.http(http.statusCode)
         }
         return data

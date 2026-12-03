@@ -3,11 +3,9 @@ import {
   sidebarHeaderStyles,
   sidebarRowStyles,
   sidebarToolRowStyles,
-  SIDEBAR_TOOL_ROW_HOOK,
   type SidebarHeaderOptions,
   type SidebarRowOptions,
 } from "../../lib/sidebar-classes";
-import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
 
 /** `className` is only for what a popup trigger hands the row it renders
@@ -64,7 +62,7 @@ export function SidebarToolRow({
       variant="bare"
       {...props}
       xstyle={sidebarToolRowStyles(active)}
-      className={cn(active && SIDEBAR_TOOL_ROW_HOOK, className)}
+      className={className}
     />
   );
 }

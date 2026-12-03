@@ -1,6 +1,5 @@
 import { useState } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { useIsPhone } from "../hooks/useIsPhone";
 import type { SessionSocketSend } from "../hooks/useSessionSocket";
 import type { UnifiedSession } from "../lib/types";
 import { Button } from "../ui/button";
@@ -9,7 +8,7 @@ import { color, media, motion, space, text } from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
 import { IconChevronDown, IconRefresh, IconX } from "./icons";
 import { getCurrentUser } from "./UserPicker";
-import { loopScheduleLabel } from "../lib/session-loop";
+import { loopEndsLabel } from "../lib/session-loop";
 
 type SessionLoop = NonNullable<UnifiedSession["loop"]>;
 
@@ -17,8 +16,10 @@ type SessionLoop = NonNullable<UnifiedSession["loop"]>;
  * A session loop (`/loop`, or an agent monitoring with schedule_prompt's
  * every_minutes) re-runs its prompt on a timer. That is something still
  * going, like a build, a script or a worker, so it sits on the flap behind
- * the composer with them: one line saying what it checks and when it ends,
- * the full prompt unfolding on request, and an X that stops it.
+ * the composer with them: one line with its name and how often it runs, the
+ * end time and full prompt unfolding on request, and an X that stops it. The
+ * name is the few words the agent gave it (schedule_prompt `title`); an
+ * agent's prompt is written to itself, so it only shows when there is none.
  */
 export function LoopFlap({
   loop,
@@ -34,12 +35,10 @@ export function LoopFlap({
 }) {
   const [open, setOpen] = useState(false);
   const [stopping, setStopping] = useState(false);
-  const phone = useIsPhone();
-  const full = loopScheduleLabel(loop);
-  // A phone keeps the row for the prompt: just the interval, the end time
-  // waits in the opened row.
-  const short = phone ? `Every ${loop.intervalMinutes}m` : full;
-  const schedule = stopping ? "Stopping" : short;
+  const name = loop.title?.trim() || loop.prompt;
+  // Folded it says only how often; the end time waits in the opened row.
+  const ends = loopEndsLabel(loop);
+  const schedule = stopping ? "Stopping" : `Every ${loop.intervalMinutes}m`;
   return (
     <section
       {...stylex.props(composerFlap.flap)}
@@ -50,9 +49,9 @@ export function LoopFlap({
           the composer, so the toggle stays where it was clicked. */}
       {open && (
         <p {...stylex.props(styles.prompt)}>
-          {short !== full && (
+          {ends && (
             <span {...stylex.props(styles.when)}>
-              {full}
+              {ends}
               {"\n"}
             </span>
           )}
@@ -60,13 +59,18 @@ export function LoopFlap({
         </p>
       )}
       <div {...stylex.props(styles.row)}>
-        <span {...stylex.props(styles.glyph)}>
-          <IconRefresh size={16} dense />
-        </span>
         <Button
           variant="quiet"
           size="sm"
-          xstyle={styles.toggle}
+          // ui-audit-keep: a flap row's toggle holds its 16px glyph, title
+          // and chevron so one hover plate wraps them, at the row's height.
+          xstyle={composerFlap.toggle}
+          icon={
+            <span {...stylex.props(styles.glyph)}>
+              <IconRefresh size={16} dense />
+            </span>
+          }
+          iconTone="full"
           aria-expanded={open}
           aria-label={`${open ? "Hide" : "Show"} what this loop checks`}
           onClick={() => setOpen((value) => !value)}
@@ -79,8 +83,8 @@ export function LoopFlap({
             </span>
           }
         >
-          <span {...stylex.props(styles.truncate, styles.title)}>
-            {loop.prompt}
+          <span {...stylex.props(composerFlap.toggleLabel, styles.title)}>
+            {name}
           </span>
         </Button>
         <span {...stylex.props(styles.truncate, styles.status)}>
@@ -125,17 +129,6 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-  },
-  // The prompt is the toggle: hung past its own padding so the words keep
-  // the row's line, and its touch target doesn't grow the row.
-  toggle: {
-    minWidth: 0,
-    flexShrink: 1,
-    marginInlineStart: `calc(-1 * ${space.s6})`,
-    marginBlock: {
-      default: `calc(-1 * ${space.s6})`,
-      [media.phone]: `calc(-1 * ${space.s12})`,
-    },
   },
   title: { color: color.fg },
   chevron: {

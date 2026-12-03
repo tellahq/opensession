@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { markdownStyles } from "../../lib/markdown-classes";
 import { useEffect, useState } from "react";
 import {
   actionItems,
@@ -18,7 +19,6 @@ import { dayLabel, peopleLine, shortWhen } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { renderMarkdown } from "../../lib/markdown";
 import { meetingsGeometry } from "../../lib/meetings.stylex";
-import { facepileAvatarStyle } from "../../lib/presence";
 import { clockOptions } from "../../lib/time";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
@@ -49,6 +49,7 @@ import {
   IconX,
 } from "../icons";
 import { MarkdownBody } from "../MarkdownBody";
+import { MeetingFaces } from "../MeetingFaces";
 import { UserAvatar } from "../UserAvatar";
 
 const styles = stylex.create({
@@ -130,18 +131,7 @@ const styles = stylex.create({
     fontSize: text.meta,
     color: color.faint,
   },
-  faces: {
-    display: "flex",
-    flexShrink: 0,
-    alignItems: "center",
-  },
-  faceTucked: { marginInlineStart: meetingsGeometry.faceTuck },
-  facesMore: {
-    marginInlineStart: space.s6,
-    fontSize: text.meta,
-    color: color.faint,
-    fontVariantNumeric: "tabular-nums",
-  },
+
   rowTime: {
     flexShrink: 0,
     fontSize: text.meta,
@@ -379,7 +369,7 @@ export function MeetingRows({
                         .join(" · ")}
                     </span>
                   </span>
-                  <Faces note={note} />
+                  <MeetingFaces note={note} />
                   <span {...stylex.props(styles.rowTime)}>
                     {clock(note.startedAt)}
                   </span>
@@ -390,34 +380,6 @@ export function MeetingRows({
         </section>
       ))}
     </div>
-  );
-}
-
-/** Who was there, as an overlapping row of pictures: the first three, then
- *  how many more. */
-function Faces({ note, max = 3 }: { note: MeetingNoteSummary; max?: number }) {
-  const people = [...new Set(note.attendees.filter(Boolean))];
-  if (!people.length) return null;
-  const shown = people.slice(0, max);
-  const more = people.length - shown.length;
-  return (
-    <span
-      {...stylex.props(styles.faces)}
-      aria-label={peopleLine(people)}
-      title={peopleLine(people)}
-    >
-      {shown.map((name, index) => (
-        <UserAvatar
-          key={name}
-          name={name}
-          image={note.avatars?.[name]}
-          size={22}
-          xstyle={index > 0 && styles.faceTucked}
-          style={facepileAvatarStyle(index, shown.length, "var(--bg)")}
-        />
-      ))}
-      {more > 0 && <span {...stylex.props(styles.facesMore)}>+{more}</span>}
-    </span>
   );
 }
 
@@ -554,7 +516,7 @@ export function MeetingNotePanel({
             </div>
             {note.attendees.length > 0 && (
               <div {...stylex.props(styles.people)}>
-                <Faces note={note} max={5} />
+                <MeetingFaces note={note} max={5} />
                 <span {...stylex.props(styles.peopleNames)}>
                   {peopleLine(note.attendees)}
                 </span>
@@ -587,7 +549,10 @@ export function MeetingNotePanel({
                 readableNotes(withoutActionItems(note.summary)),
               )}
               // `markdown` is the prose stylesheet's hook (styles/base.css).
-              className={cn("markdown", cls(styles.summary))}
+              className={cn(
+                "markdown",
+                cls(markdownStyles.root, styles.summary),
+              )}
             />
             {items.length > 0 && (
               <section

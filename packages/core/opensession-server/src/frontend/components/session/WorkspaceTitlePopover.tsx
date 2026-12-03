@@ -14,7 +14,6 @@ import { openThreadTab } from "../../lib/thread-tabs";
 import { fullTime } from "../../lib/time";
 import type { SessionUsage, UnifiedSession } from "../../lib/types";
 import { fmtTokens, fmtUsd, totalTokens } from "../../lib/usage-format";
-import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { HeaderTitleButton } from "../../ui/header-title-button";
 import { Textarea } from "../../ui/input";
@@ -22,8 +21,6 @@ import { ListRow } from "../../ui/list-row";
 import { OverflowFadeText } from "../../ui/overflow-fade-text";
 import { Popover } from "../../ui/popover";
 import {
-  IconArrowRight,
-  IconArrowUpRight,
   IconBranches,
   IconClock,
   IconDollarCircle,
@@ -188,8 +185,9 @@ export function WorkspaceTitlePopover({
 /**
  * The workspace's facts (repository, age, spend, branches), shared by the
  * title card and, in the new layout, the sidebar workspace row's hover card.
- * The hover card is `compact`: the row already shows its age, spend lives in
- * the usage views, and the branch and its target share one row.
+ * The hover card is `compact` and lists only what started here: the row's
+ * tile already names the repo, its PR chip says where the work goes, and
+ * repo switching lives in the row's right-click menu.
  */
 export function WorkspaceFacts({
   session,
@@ -210,7 +208,7 @@ export function WorkspaceFacts({
   repoControl?: ReactNode;
   /** Whether the surface is open: the target branch is fetched only then. */
   active: boolean;
-  /** Repository, branch and what started here only. */
+  /** What started here only. */
   compact?: boolean;
   className?: string;
   /** Close the surface when one of the started sessions opens. */
@@ -230,7 +228,7 @@ export function WorkspaceFacts({
   // target branch is the one fact here that needs a request. SWR shares the
   // answer with the side panel's git status.
   const git = useSessionGitResource(session.id, repoId, {
-    enabled: active && Boolean(repoId && session.worktreeDir),
+    enabled: active && !compact && Boolean(repoId && session.worktreeDir),
   }).data;
 
   // The open session is hydrated and fresher than its list row.
@@ -252,81 +250,43 @@ export function WorkspaceFacts({
     rows.length > 1 ? `Across ${rows.length} sessions` : "This session";
   // Nothing to list (a repo-less chat that started nothing): no section, so
   // the caller's divider does not end the card on an empty band.
-  const hasFacts = compact
-    ? Boolean(repoId || branch)
-    : Boolean(repoId || created || usages.length > 0 || branch);
+  const hasFacts =
+    !compact && Boolean(repoId || created || usages.length > 0 || branch);
   if (!hasFacts && started.length === 0) return null;
 
   return (
     <div className={className}>
-      <dl {...stylex.props(styles.list)}>
-        {repoId && (
-          <Fact icon={<IconRepo size={20} />} label="Repository">
-            <span {...stylex.props(styles.value)}>
-              {repoControl ?? (
-                <span {...stylex.props(styles.truncate)}>
-                  {repo?.label || repoId}
-                </span>
-              )}
-              {repo?.ghRepo && (
-                <Button
-                  variant="quiet"
-                  size="sm"
-                  icon={<IconArrowUpRight size={20} />}
-                  // The 44px phone target overhangs the 32px fact row
-                  // instead of growing it past its neighbours.
-                  xstyle={styles.ghLink}
-                  render={
-                    <a
-                      href={`https://github.com/${repo.ghRepo}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    />
-                  }
-                  aria-label={`Open ${repo.ghRepo} on GitHub`}
-                  title={`Open ${repo.ghRepo} on GitHub`}
-                />
-              )}
-            </span>
-          </Fact>
-        )}
-        {compact && branch && (
-          <Fact icon={<IconBranches size={20} />} label="Branch">
-            <span
-              {...stylex.props(styles.value, styles.dim)}
-              title={target ? `${branch} into ${target}` : branch}
-            >
-              <span {...stylex.props(styles.truncate)}>{branch}</span>
-              {target && (
-                <>
-                  <IconArrowRight
-                    size={16}
-                    dense
-                    {...stylex.props(styles.fixed, styles.faint)}
-                  />
-                  <span {...stylex.props(styles.fixed)}>{target}</span>
-                </>
-              )}
-            </span>
-          </Fact>
-        )}
-        {!compact && created && (
-          <Fact icon={<IconClock size={20} />} label="Created">
-            <span title={fullTime(created)}>{relativeTime(created)}</span>
-          </Fact>
-        )}
-        {!compact && usages.length > 0 && (
-          <>
-            <Fact icon={<IconDollarCircle size={20} />} label="Agent cost">
-              <span title={scope}>{fmtUsd(cost)}</span>
+      {hasFacts && (
+        <dl {...stylex.props(styles.list)}>
+          {repoId && (
+            <Fact icon={<IconRepo size={20} />} label="Repository">
+              <span {...stylex.props(styles.value)}>
+                {repoControl ?? (
+                  <span {...stylex.props(styles.truncate)}>
+                    {repo?.label || repoId}
+                  </span>
+                )}
+              </span>
             </Fact>
-            <Fact icon={<IconTokens size={20} />} label="Tokens">
-              <span title={scope}>{fmtTokens(tokens)}</span>
+          )}
+          {created && (
+            <Fact icon={<IconClock size={20} />} label="Created">
+              <span title={fullTime(created)}>{relativeTime(created)}</span>
             </Fact>
-          </>
-        )}
-      </dl>
-      {!compact && branch && (
+          )}
+          {usages.length > 0 && (
+            <>
+              <Fact icon={<IconDollarCircle size={20} />} label="Agent cost">
+                <span title={scope}>{fmtUsd(cost)}</span>
+              </Fact>
+              <Fact icon={<IconTokens size={20} />} label="Tokens">
+                <span title={scope}>{fmtTokens(tokens)}</span>
+              </Fact>
+            </>
+          )}
+        </dl>
+      )}
+      {hasFacts && branch && (
         <>
           <div {...stylex.props(styles.divider)} />
           <dl {...stylex.props(styles.list)}>
@@ -353,7 +313,7 @@ export function WorkspaceFacts({
       )}
       {started.length > 0 && (
         <>
-          <div {...stylex.props(styles.divider)} />
+          {hasFacts && <div {...stylex.props(styles.divider)} />}
           <div {...stylex.props(styles.note, styles.noteAbove)}>
             Started here
           </div>
@@ -462,15 +422,6 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   dim: { color: color.dim },
-  faint: { color: color.faint },
-  fixed: { flex: "none" },
-  // The 44px phone target overhangs the 32px fact row instead of growing
-  // it past its neighbours.
-  ghLink: {
-    marginInlineEnd: `-${space.s4}`,
-    flex: "none",
-    marginBlock: { default: null, [media.phone]: `-${space.s6}` },
-  },
   divider: {
     marginBlock: space.s12,
     height: stroke.hairline,

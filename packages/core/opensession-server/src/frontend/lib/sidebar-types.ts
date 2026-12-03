@@ -1,3 +1,4 @@
+import type { ConfirmRequest } from "../ui/confirm";
 import type { DotTone } from "../ui/status";
 import type { Place } from "./new-layout-place";
 import type { SettingsSectionKey } from "./settings-sections";
@@ -52,11 +53,13 @@ export interface Props {
   analyticsActive: boolean;
   /** True while the ChartMogul page is open. */
   chartmogulActive: boolean;
-  /** True while the MCP analytics page is open. */
+  /** True while the PostHog page is open. */
   mcpAnalyticsActive: boolean;
   meetingsActive: boolean;
   /** True while the Roadmap page is open. */
   roadmapActive: boolean;
+  /** True while Library's home is open. */
+  libraryHomeActive?: boolean;
   /**
    * Show the row for the session that hasn't started yet: with nothing in the
    * list, the sidebar still has one entry, and the main panel is its input.
@@ -303,6 +306,15 @@ export type CtxEntry =
       until: string | null;
       /** ISO until to snooze, or null to unsnooze. */
       onPick: (until: string | null) => void;
+    }
+  /** "Change repository": the workspace's repo menu as a flyout. */
+  | {
+      kind: "repo";
+      /** The workspace's main session, whose worktree the menu moves. */
+      session: UnifiedSession;
+      /** Asks before a switch that leaves work behind; it outlives the menu. */
+      confirm: (request: ConfirmRequest) => void;
+      onToast?: (message: string) => void;
     };
 
 /** `draftOnly` discards a draft row's text and never deletes sessions. */

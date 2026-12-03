@@ -580,14 +580,19 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
                                   window.open(row.url, "_blank", "noopener")
                             }
                           >
-                            {/* What the entry opens, as the session and PR
-                                chips say it: the session's conversation when
-                                there is one, else the merge or commit. */}
+                            {/* While the feed mixes repos, the repo's tile;
+                                else what the entry opens, as the session and
+                                PR chips say it: the session's conversation
+                                when there is one, else the merge or commit.
+                                An ownerless cluster already leads with the
+                                tile, so its entries keep the glyph. */}
                             <span
                               {...stylex.props(styles.itemGlyph)}
                               aria-hidden
                             >
-                              {row.sessionId ? (
+                              {showRepoMarks && cluster.owner ? (
+                                <RepoTile name={row.repo} size={20} />
+                              ) : row.sessionId ? (
                                 <IconMessage size={20} />
                               ) : row.kind === "pr" ? (
                                 <IconGitMerge size={20} />

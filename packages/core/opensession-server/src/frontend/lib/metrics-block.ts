@@ -10,8 +10,88 @@
  * mis-shaped one is still readable.
  */
 
+import * as stylex from "@stylexjs/stylex";
 import { z } from "zod";
+import { classString } from "../ui/sx";
+import {
+  color,
+  corner,
+  media,
+  radius,
+  space,
+  text as type,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
+import { richBlock } from "./blocks.stylex";
 import type { FenceUpgrader } from "./fence-upgraders";
+
+/**
+ * A row of cards that fills the column and wraps; two across on a phone. A
+ * card is a fill on the message surface with no border (frontend/AGENTS.md),
+ * and the figure is tabular so a row of them lines up digit for digit.
+ */
+const styles = stylex.create({
+  row: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: richBlock.metricColumns,
+      [media.phone]: "repeat(2, minmax(0, 1fr))",
+    },
+    gap: space.s8,
+    marginTop: space.s2,
+    marginInline: 0,
+    marginBottom: space.s8,
+  },
+  card: {
+    minWidth: 0,
+    paddingTop: space.s10,
+    paddingInline: space.s12,
+    paddingBottom: richBlock.metricPadBottom,
+    backgroundColor: color.panel,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+  },
+  value: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    rowGap: space.s2,
+    columnGap: space.s6,
+    color: color.fg,
+  },
+  figure: {
+    fontSize: richBlock.metricFigure,
+    fontWeight: weight.strong,
+    lineHeight: richBlock.metricFigureLeading,
+    letterSpacing: tracking.title,
+    fontVariantNumeric: "tabular-nums",
+    overflowWrap: "anywhere",
+  },
+  unit: {
+    fontSize: type.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+    // Hugs its figure; the delta after it keeps the row's gap.
+    marginLeft: richBlock.metricUnitHug,
+  },
+  delta: {
+    fontSize: type.label,
+    fontWeight: weight.medium,
+    fontVariantNumeric: "tabular-nums",
+    color: color.dim,
+  },
+  up: { color: color.green },
+  down: { color: color.red },
+  label: {
+    marginTop: space.s2,
+    fontSize: type.meta,
+    color: color.dim,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});
 
 export type MetricTrend = "up" | "down" | "flat";
 
@@ -112,35 +192,39 @@ export function parseMetrics(source: string): Metric[] | null {
   return metrics.length ? metrics : null;
 }
 
-/** The card row (styles/blocks/metrics.css). Text goes in as textContent. */
+/** The card row. Text goes in as textContent. */
 function metricsElement(metrics: readonly Metric[]): HTMLElement {
   const row = document.createElement("div");
-  row.className = "md-metrics";
+  row.className = classString(styles.row);
   row.setAttribute("role", "list");
   for (const metric of metrics) {
     const card = document.createElement("div");
-    card.className = "md-metric";
+    card.className = classString(styles.card);
     card.setAttribute("role", "listitem");
     const value = document.createElement("div");
-    value.className = "md-metric-value";
+    value.className = classString(styles.value);
     const figure = document.createElement("span");
-    figure.className = "md-metric-figure";
+    figure.className = classString(styles.figure);
     figure.textContent = metric.value;
     value.append(figure);
     if (metric.unit) {
       const unit = document.createElement("span");
-      unit.className = "md-metric-unit";
+      unit.className = classString(styles.unit);
       unit.textContent = metric.unit;
       value.append(unit);
     }
     if (metric.delta) {
       const delta = document.createElement("span");
-      delta.className = `md-metric-delta md-metric-delta-${metric.trend}`;
+      delta.className = classString(
+        styles.delta,
+        metric.trend === "up" && styles.up,
+        metric.trend === "down" && styles.down,
+      );
       delta.textContent = metric.delta;
       value.append(delta);
     }
     const label = document.createElement("div");
-    label.className = "md-metric-label";
+    label.className = classString(styles.label);
     label.textContent = metric.label;
     label.title = metric.label;
     card.append(value, label);

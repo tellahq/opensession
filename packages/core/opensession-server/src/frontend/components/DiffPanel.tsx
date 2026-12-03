@@ -1,6 +1,8 @@
 import { repoLabel } from "../lib/repo-label";
 import React, { useEffect, useEffectEvent, useState, useRef } from "react";
+import { preloadDiffHighlighter } from "../lib/diff-highlighter";
 import * as stylex from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import { createPortal } from "react-dom";
 import type {
   CodeFlowResult,
@@ -167,6 +169,11 @@ export function DiffPanel({
   gitRefreshTick,
   onShareShipped,
 }: Props) {
+  // Fetch the diff highlighter while the patch is still on its way
+  // (lib/diff-highlighter.ts).
+  useEffect(() => {
+    void preloadDiffHighlighter();
+  }, []);
   const [active, setActive] = useState(0);
   const [view, setView] = useState<"files" | "flow">("files");
   // Sidebar Changes is another code viewer, not a reduced diff. It reads and
@@ -747,8 +754,8 @@ export function DiffPanel({
  * worktree has no changes, so it reads like any clean one: setup happens in
  * the background and is not announced here.
  */
-export function ChangesNotStarted() {
-  return <DiffEmptyState isRunning={false} />;
+export function ChangesNotStarted({ xstyle }: { xstyle?: StyleXStyles }) {
+  return <DiffEmptyState isRunning={false} xstyle={xstyle} />;
 }
 
 /**
@@ -763,8 +770,11 @@ function DiffEmptyState({
   isRunning,
   ship,
   onShare,
+  xstyle,
 }: {
   isRunning: boolean;
+  /** Placement in its host. */
+  xstyle?: StyleXStyles;
   /** The latest direct ship, when the workspace has shipped. */
   ship?: DirectShip;
   onShare?: () => void;
@@ -778,7 +788,7 @@ function DiffEmptyState({
   if (!ship)
     return (
       <EmptyState
-        xstyle={styles.empty}
+        xstyle={[styles.empty, xstyle]}
         icon={<IconBranches size={22} />}
         title="No file changes yet"
       >
@@ -790,7 +800,7 @@ function DiffEmptyState({
   const count = ship.commits.length;
   return (
     <EmptyState
-      xstyle={styles.empty}
+      xstyle={[styles.empty, xstyle]}
       icon={<IconRocket size={22} />}
       title={shipped ? `Shipped to ${ship.target}` : `Pushed to ${ship.target}`}
       action={

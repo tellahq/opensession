@@ -10,6 +10,32 @@ import {
 } from "../ui/tokens.stylex";
 import { sx } from "../ui/sx";
 
+const glow = "var(--glow-color)";
+const snakeTrail = stylex.keyframes({
+  "0%": { backgroundColor: glow, boxShadow: "none", opacity: 0.78 },
+  "15%": { backgroundColor: glow, boxShadow: "none", opacity: 0.7 },
+  "30%": {
+    backgroundColor: `color-mix(in srgb, ${glow} 70%, transparent)`,
+    boxShadow: "none",
+    opacity: 0.6,
+  },
+  "45%": {
+    backgroundColor: `color-mix(in srgb, ${glow} 50%, transparent)`,
+    boxShadow: "none",
+    opacity: 0.5,
+  },
+  "60%": {
+    backgroundColor: `color-mix(in srgb, ${glow} 35%, transparent)`,
+    boxShadow: "none",
+    opacity: 1,
+  },
+  "100%": {
+    backgroundColor: `color-mix(in srgb, ${glow} 35%, transparent)`,
+    boxShadow: "none",
+    opacity: 1,
+  },
+});
+
 /**
  * Pixel spinner — a 3×3 grid of tiny pixels that light up in a single,
  * consistent diagonal wave sweeping top-left → bottom-right. The wavefront
@@ -24,8 +50,7 @@ import { sx } from "../ui/sx";
  * skeleton in the shape of what is arriving. Worn on a slow fetch, the wave
  * says the agent is working on a request nobody made.
  *
- * The keyframe (`pixel-snake-trail`) is in styles/base-keyframes.css, with
- * the other keyframes.
+ * The keyframe (`snakeTrail`) is defined above the styles.
  *
  * The pattern is intentionally fixed (not random per instance) so every
  * loader in the app looks identical — a row of session spinners reads as one
@@ -64,7 +89,7 @@ const styles = stylex.create({
     transitionProperty: "background,box-shadow,opacity",
     transitionTimingFunction: motion.ease,
     transitionDuration: motion.micro,
-    animationName: "pixel-snake-trail",
+    animationName: snakeTrail,
     animationTimingFunction: "ease-out",
     animationIterationCount: "infinite",
     animationDuration: pixelSpinner.wave,

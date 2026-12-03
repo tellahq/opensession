@@ -14,6 +14,7 @@ import { PanelTabDropPreview } from "./components/session/PanelTabDropPreview";
 import { AppShell } from "./components/AppShell";
 import { AppSidebar } from "./components/AppSidebar";
 import { PaneTopRow } from "./components/shell/PaneTopRow";
+import { SidebarReopen } from "./components/shell/SidebarReopen";
 import { ChipHoverCards } from "./components/ChipHoverCard";
 import { CommandMenuHost } from "./components/CommandMenuHost";
 import { DeferredSettings as Settings } from "./components/DeferredSettings";
@@ -24,6 +25,7 @@ import {
   McpAnalytics,
   Meetings,
   Roadmap,
+  LibraryHome,
   CatchUpDeck,
   NeedsYouPage,
   BoardPage,
@@ -97,6 +99,7 @@ import {
   parseRoute,
   routePath,
   isLibraryPageRoute,
+  routeDrawsTabStrip,
   settingsRoute,
   settingsSectionOf,
   type Route,
@@ -148,14 +151,12 @@ import type { UnifiedSession } from "./lib/types";
 import { getWorkspaceLastSession } from "./lib/workspace-last-session";
 import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
-import { cn } from "./ui/cn";
 import { appBodyProps } from "./lib/app-body";
 import { sidebarStaysOpen } from "./lib/sidebar-stays-open";
 import { EmptyState, LoadingState } from "./ui/state";
 import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
-import { Tooltip } from "./ui/tooltip";
 import { TopBar, TopBarTitle } from "./ui/top-bar";
 import { ChannelsPage } from "./components/channels/ChannelsPage";
 import { channelsRoute } from "./lib/slack-conversations";
@@ -1254,6 +1255,7 @@ export function AppContent({
     openMeetings: (id) =>
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
     openRoadmap: (target) => navigate({ view: "roadmap", ...target }),
+    openLibrary: () => navigate({ view: "library" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openNeedsYou,
@@ -1297,7 +1299,9 @@ export function AppContent({
         container={settingsActive || settingsModal ? null : detailPaneEl}
       />
       <RunningCloseDialog {...runningCloseDialog} />
-      <div className="app">
+      {/* `app` is a hook: useAncestorFlag and palette-repaint find the
+          root by it. */}
+      <div className={`app ${stylex.props(styles.app).className ?? ""}`}>
         {!forceFirstMile && onboarding.state === "loading" ? (
           <div {...stylex.props(styles.boot)}>
             <LoadingState>Preparing Open Session…</LoadingState>
@@ -1411,47 +1415,15 @@ export function AppContent({
                   paneRef={captureDetailPane}
                   rightPanelRef={setRightPanelEl}
                   collapsedControls={
-                    // Floating re-open control, shown only while the desktop
-                    // sidebar is collapsed (CSS-gated). Mirrors the brand-row
-                    // toggle so the sidebar can always be brought back.
-                    <Tooltip
-                      label="Show sidebar"
-                      side="right"
-                      shortcut={["⌘", "B"]}
-                    >
-                      {/* `sidebar-reopen` stays as a hook: base.css exempts it from the
-    							    desktop shell's drag region and re-anchors it past the
-    							    traffic lights. `top` matches the open row's center,
-    							    accounting for its 1px bottom divider; `left` is the same 8px
-    							    anchor the open sidebar's brand row uses. */}
-                      <span
-                        className={cn(
-                          "sidebar-reopen",
-                          stylex.props(
-                            shell.reopen,
-                            sidebarCollapsed && shell.reopenShown,
-                          ).className,
-                        )}
-                      >
-                        <Button
-                          variant="ghost"
-                          size="md"
-                          className={stylex.props(shell.reopenButton).className}
-                          icon={
-                            <IconSidebarLeft
-                              size={24}
-                              {...stylex.props(shell.reopenGlyph)}
-                            />
-                          }
-                          onClick={toggleSidebarCollapsed}
-                          aria-label="Show sidebar"
-                        />
-                      </span>
-                    </Tooltip>
+                    <SidebarReopen
+                      shown={sidebarCollapsed}
+                      onToggle={toggleSidebarCollapsed}
+                    />
                   }
                 >
                   <PaneTopRow
                     strip={tabStripShown && renderTabBar(null)}
+                    stripPending={loading && routeDrawsTabStrip(route)}
                     pageRow={plainTitleRow}
                     sidebarCollapsed={sidebarCollapsed}
                   >
@@ -1470,7 +1442,7 @@ export function AppContent({
                         // that name up once it has scrolled out of sight, the way the
                         // chat header names the session. See hooks/useLargeTitle.ts.
                         <TopBarTitle
-                          className="detail-topbar-title wco-chrome"
+                          className="wco-chrome"
                           xstyle={shell.title}
                         >
                           <span
@@ -1607,6 +1579,8 @@ export function AppContent({
                     />
                   ) : route.view === "analytics" ? (
                     <Analytics />
+                  ) : route.view === "library" ? (
+                    <LibraryHome navigate={navigate} />
                   ) : route.view === "chartmogul" ? (
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "mcpanalytics" ? (

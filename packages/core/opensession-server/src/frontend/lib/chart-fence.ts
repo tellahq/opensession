@@ -12,6 +12,8 @@
  */
 
 import { expandIconMarkup } from "../components/icons";
+import { classString } from "../ui/sx";
+import { mediaStyles } from "./markdown-classes";
 import { noteFenceLoadFailure } from "./fence-load-failure";
 import type { FenceUpgrader } from "./fence-upgraders";
 
@@ -27,9 +29,11 @@ export const CHART_FENCE_SELECTOR = [...CHART_LANGS]
   .map((lang) => `code[class~="language-${lang}"]`)
   .join(", ");
 
-/** The classes of a rendered chart (see base-markdown.css): the positioned
- *  wrapper that also holds the expand control, the padded well that scrolls
- *  sideways, and the unpadded canvas vega measures for container sizing. */
+/** The hook classes of a rendered chart, read by the media lightbox and the
+ *  view registry: the positioned wrapper that also holds the expand control,
+ *  the padded well that scrolls sideways, and the unpadded canvas vega
+ *  measures for container sizing. Their look is `mediaStyles` in
+ *  lib/markdown-classes.ts. */
 export const CHART_WRAP_CLASS = "md-chart-wrap";
 export const CHART_WELL_CLASS = "md-chart";
 export const CHART_CANVAS_CLASS = "md-chart-canvas";
@@ -94,15 +98,19 @@ export const chartUpgrader: FenceUpgrader = {
     }
     if (!alive() || !root.contains(pre)) return false;
     const wrap = document.createElement("div");
-    wrap.className = CHART_WRAP_CLASS;
+    wrap.className = `${CHART_WRAP_CLASS} ${classString(mediaStyles.diagramWrap)}`;
     const well = document.createElement("div");
-    well.className = CHART_WELL_CLASS;
+    well.className = `${CHART_WELL_CLASS} ${classString(mediaStyles.diagramWell)}`;
     const canvas = document.createElement("div");
-    canvas.className = CHART_CANVAS_CLASS;
+    canvas.className = `${CHART_CANVAS_CLASS} ${classString(mediaStyles.chartCanvas)}`;
     well.append(canvas);
     const expand = document.createElement("button");
     expand.type = "button";
-    expand.className = "md-diagram-expand";
+    expand.className = `md-diagram-expand ${classString(
+      mediaStyles.expand,
+      mediaStyles.expandDiagram,
+      mediaStyles.expandInWell,
+    )}`;
     expand.title = "Expand chart";
     expand.setAttribute("aria-label", "Expand chart");
     expand.innerHTML = expandIconMarkup();

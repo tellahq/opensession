@@ -19,6 +19,8 @@ export const JOURNEY_COLORS = {
   error: slot(8),
   labelFill: POINT_RING,
   labelInk: "var(--text)",
+  /** Bands into or out of "Ended": sessions that stopped, kept quiet. */
+  ended: OTHER_COLOR,
   headInk: "var(--text-faint)",
 } as const;
 
@@ -55,12 +57,15 @@ export interface JourneyNode {
   label: string;
   kind: NodeKind;
   sessions: number;
+  /** Of those, the sessions that ended on a failed call. */
+  failed: number;
   /** Laid out: the node's top and height, in chart units. */
   y: number;
   height: number;
 }
 
 export interface JourneyLink {
+  key: string;
   source: string;
   target: string;
   sessions: number;
@@ -72,9 +77,19 @@ export interface JourneyLink {
   width: number;
 }
 
+/** One journey's way through the chart, for lighting up every band a
+ *  hovered node or band's sessions travel. */
+export interface JourneyPath {
+  nodes: string[];
+  links: string[];
+  sessions: number;
+  failed: boolean;
+}
+
 export interface JourneyGraph {
   nodes: JourneyNode[];
   links: JourneyLink[];
+  paths: JourneyPath[];
   sessions: number;
   height: number;
 }
@@ -148,11 +163,19 @@ export function journeyGraph(
   );
   const nodes = new Map<string, JourneyNode>();
   const links = new Map<string, JourneyLink>();
+  const paths: JourneyPath[] = [];
   let sessions = 0;
   for (const journey of journeys) {
     if (journey.sessions <= 0) continue;
     sessions += journey.sessions;
     const path = pathOf(journey, named);
+    const walked: JourneyPath = {
+      nodes: [],
+      links: [],
+      sessions: journey.sessions,
+      failed: journey.lastError,
+    };
+    paths.push(walked);
     path.forEach((label, column) => {
       const id = nodeId(column, label);
       const node = nodes.get(id) ?? {
@@ -161,15 +184,20 @@ export function journeyGraph(
         label,
         kind: kindOf(column, label),
         sessions: 0,
+        failed: 0,
         y: 0,
         height: 0,
       };
       node.sessions += journey.sessions;
+      if (journey.lastError) node.failed += journey.sessions;
       nodes.set(id, node);
+      walked.nodes.push(id);
       if (column === 0) return;
       const source = nodeId(column - 1, path[column - 1]!);
       const key = `${source}>${id}>${journey.lastError ? 1 : 0}`;
+      walked.links.push(key);
       const link = links.get(key) ?? {
+        key,
         source,
         target: id,
         sessions: 0,
@@ -230,9 +258,81 @@ export function journeyGraph(
   return {
     nodes: columns.flat(),
     links: bySource,
+    paths,
     sessions,
     height,
   };
+}
+
+/** What a hovered node or band lights up: every node and band its
+ *  sessions pass through, how many sessions those are, and how many of
+ *  them ended on a failed call. */
+export interface JourneyHighlight {
+  nodes: Set<string>;
+  links: Set<string>;
+  sessions: number;
+  failed: number;
+}
+
+export function journeyHighlight(
+  graph: JourneyGraph,
+  target: { node: string } | { link: string },
+): JourneyHighlight {
+  const out: JourneyHighlight = {
+    nodes: new Set(),
+    links: new Set(),
+    sessions: 0,
+    failed: 0,
+  };
+  for (const path of graph.paths) {
+    const through =
+      "node" in target
+        ? path.nodes.includes(target.node)
+        : path.links.includes(target.link);
+    if (!through) continue;
+    for (const id of path.nodes) out.nodes.add(id);
+    for (const key of path.links) out.links.add(key);
+    out.sessions += path.sessions;
+    if (path.failed) out.failed += path.sessions;
+  }
+  return out;
+}
+
+/**
+ * Which nodes carry a label, and where: biggest first, each centred on its
+ * node, nudged inside the plot, and left out where it would touch one
+ * already placed in its column. A node without one still reads out on
+ * hover.
+ */
+export function journeyLabels(
+  nodes: JourneyNode[],
+  options: { height: number; labelHeight: number; gap?: number },
+): Map<string, number> {
+  const gap = options.gap ?? 2;
+  const placed = new Map<string, number>();
+  const taken = new Map<number, Array<[number, number]>>();
+  const order = [...nodes].sort(
+    (a, b) =>
+      Number(b.kind === "error") - Number(a.kind === "error") ||
+      b.sessions - a.sessions,
+  );
+  for (const node of order) {
+    if (node.height < 3 && node.kind !== "error") continue;
+    const y = Math.min(
+      Math.max(node.y + node.height / 2 - options.labelHeight / 2, 0),
+      options.height - options.labelHeight,
+    );
+    const spans = taken.get(node.column) ?? [];
+    const clash = spans.some(
+      ([top, bottom]) =>
+        y < bottom + gap && y + options.labelHeight > top - gap,
+    );
+    if (clash) continue;
+    spans.push([y, y + options.labelHeight]);
+    taken.set(node.column, spans);
+    placed.set(node.id, y);
+  }
+  return placed;
 }
 
 export const fmtCount = (n: number) => n.toLocaleString("en-US");
@@ -400,7 +500,10 @@ export function suggestedQuestions(summary: McpAnalyticsSummary): string[] {
   const worst = [...summary.tools]
     .filter((t) => t.calls >= 20)
     .sort((a, b) => b.errors / b.calls - a.errors / a.calls)[0];
-  const questions = ["Which tools fail most often, and why?"];
+  const questions = [
+    "Which tools fail most often, and why?",
+    "Make a chart of sessions per client each day",
+  ];
   if (worst) questions.push(`Why does ${worst.tool} fail?`);
   questions.push(
     summary.tool

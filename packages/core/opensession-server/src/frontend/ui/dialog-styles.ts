@@ -7,10 +7,22 @@ import { color, leading, space, text, tracking, weight } from "./tokens.stylex";
  * family. Base UI renders them as `<h2>` and `<p>`, and base.css owns the
  * resets, so both zero their UA margins here.
  *
- * Spread a description with `SELECTABLE` as its class: base.css makes the app
- * unselectable chrome by default and opts copy back in through that hook.
+ * Spread a description with `SELECTABLE` as its class: base-global.css makes
+ * the app unselectable chrome by default, and this opts copy back in.
  */
-export const SELECTABLE = "selectable";
+/** Inside a button: copy there stays unselectable chrome. */
+const IN_BUTTON = ':is(button *, [role="button"] *)';
+
+const selectableStyles = stylex.create({
+  // Inside a button it stays chrome, as the button's own rule says.
+  text: {
+    userSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitUserSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitTouchCallout: "default",
+  },
+});
+
+export const SELECTABLE = stylex.props(selectableStyles.text).className ?? "";
 
 export const dialogText = stylex.create({
   title: {

@@ -36,6 +36,7 @@ import { PersonPopover } from "./PersonCard";
 import { SlackLink } from "./SlackLink";
 import {
   slackBlocks,
+  slackInlines,
   type SlackBlock,
   type SlackInline,
 } from "../../lib/slack-markup";
@@ -255,6 +256,16 @@ function RichBlockView({ block }: { block: RichTextBlock }) {
  * bold, italic, strikethrough and inline code, links, @ and # tags and
  * custom emoji (lib/slack-markup.ts parses it).
  */
+/** One line of Slack markup inside running text (a channel event's tail):
+ *  links, mentions, emoji and emphasis, without block breaks. */
+export function SlackInlineText({ text }: { text: string }) {
+  return (
+    <span>
+      <Inlines nodes={slackInlines(text)} />
+    </span>
+  );
+}
+
 export function SlackText({
   text,
   rich,

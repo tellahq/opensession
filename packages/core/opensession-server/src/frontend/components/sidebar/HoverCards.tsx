@@ -1,4 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import { sheetGlyph } from "../../ui/sheet-glyph";
 import { card } from "../../ui/hover-card";
 import { sx } from "../../ui/sx";
 import { StatusDot, type StatusDotState } from "../../ui/status";
@@ -638,9 +640,7 @@ export function CardOverview({ ov }: { ov: WorkspaceOverview | null }) {
   const media = ov?.media || [];
   return (
     <>
-      {desc && (
-        <div {...sx([card.line, card.clamp2], "selectable")}>{desc}</div>
-      )}
+      {desc && <div {...sx([card.line, card.clamp2], SELECTABLE)}>{desc}</div>}
 
       {media.length > 0 && (
         // A filmstrip, like the info panel's screenshots: a 62px square
@@ -954,6 +954,8 @@ export function WsMobileSheet({
   }, []);
   const archiveGlyph = (
     <svg
+      // A sheet row's glyph (ui/sheet-glyph).
+      {...stylex.props(sheetGlyph.danger)}
       width="20"
       height="20"
       viewBox="0 0 16 16"
@@ -1147,6 +1149,8 @@ export function WsMobileSheet({
             </SheetItem>
             <SheetItem onClick={closing(onRename)}>
               <svg
+                // A sheet row's glyph (ui/sheet-glyph).
+                {...stylex.props(sheetGlyph.default)}
                 width="20"
                 height="20"
                 viewBox="0 0 16 16"
@@ -1210,6 +1214,8 @@ export function WsMobileSheet({
             {onDelete && (
               <SheetItem tone="danger" onClick={closing(onDelete)}>
                 <svg
+                  // A sheet row's glyph (ui/sheet-glyph).
+                  {...stylex.props(sheetGlyph.danger)}
                   width="20"
                   height="20"
                   viewBox="0 0 16 16"

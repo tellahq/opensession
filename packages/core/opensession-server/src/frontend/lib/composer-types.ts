@@ -16,6 +16,13 @@ export interface ComposerConfig {
   draftKey?: string;
   placeholder?: string;
   /**
+   * Rest as the one-line pill while empty and unfocused at every width, as a
+   * phone composer always does, and open into the full box on focus. For a
+   * reply box repeated down a list (Needs you), where a full composer per card
+   * is heavy. The pill shows `placeholder` instead of "Ask <model>".
+   */
+  restAsPill?: boolean;
+  /**
    * Predicted next message (lib/composer-prediction.ts). Replaces the
    * placeholder while the draft is empty, and a bare Tab in the empty field
    * takes it as an editable draft. It never sends on its own.

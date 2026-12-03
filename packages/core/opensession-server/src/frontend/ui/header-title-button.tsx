@@ -1,4 +1,6 @@
 import * as React from "react";
+import { paneScale } from "../lib/shell.stylex";
+import { ControlScale } from "./control-scale";
 import * as stylex from "@stylexjs/stylex";
 import { headerTitle } from "./header-title";
 import { sx } from "./sx";
@@ -18,6 +20,10 @@ const styles = stylex.create({
       ":is([data-popup-open])": color.hover,
     },
   },
+  scaleHeader: {
+    height: paneScale.chromeControl,
+    minHeight: paneScale.chromeControl,
+  },
 });
 
 /**
@@ -29,6 +35,8 @@ export const HeaderTitleButton = React.forwardRef<
   HTMLButtonElement,
   React.ComponentPropsWithoutRef<"button">
 >(function HeaderTitleButton({ className, type = "button", ...props }, ref) {
+  // In the session header's 30px row (ui/control-scale) it is 30px tall.
+  const scale = React.useContext(ControlScale);
   return (
     <button
       ref={ref}
@@ -40,6 +48,7 @@ export const HeaderTitleButton = React.forwardRef<
           headerTitle.box,
           headerTitle.editable,
           styles.button,
+          scale === "header" && styles.scaleHeader,
         ],
         className,
       )}

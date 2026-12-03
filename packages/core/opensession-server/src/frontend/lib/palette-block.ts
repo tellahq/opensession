@@ -10,8 +10,133 @@
  * reaches a `style` attribute is a value this grammar accepted.
  */
 
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  corner,
+  focus,
+  font,
+  media,
+  radius,
+  space,
+  text,
+} from "../ui/tokens.stylex";
+import { richBlock, paletteSwatchMarker } from "./blocks.stylex";
 import type { FenceUpgrader } from "./fence-upgraders";
 import { copyToClipboard } from "./share-link";
+
+/**
+ * A row of swatches, and a hex codespan's chip. The colours themselves are
+ * the reader's, set inline from the validated value; everything around them
+ * is tokens.
+ */
+const styles = stylex.create({
+  palette: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: { default: space.s10, [media.phone]: space.s8 },
+    marginTop: space.s2,
+    marginInline: 0,
+    marginBottom: space.s8,
+  },
+  swatch: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: space.s4,
+    // Fits `rebeccapurple` and `#ff0080cc` on one line at the meta size;
+    // three across on a phone.
+    width: {
+      default: richBlock.swatchWidth,
+      [media.phone]: richBlock.swatchPhone,
+    },
+    minHeight: richBlock.touch44,
+    padding: 0,
+    borderWidth: 0,
+    borderStyle: "none",
+    backgroundColor: "transparent",
+    color: color.dim,
+    font: "inherit",
+    textAlign: "left",
+    cursor: "pointer",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": focus.offset },
+  },
+  // Checkerboard under the fill so a translucent colour reads as one; the
+  // hairline keeps a white or near-white tile visible on a light page.
+  tile: {
+    position: "relative",
+    display: "block",
+    height: richBlock.swatchTile,
+    overflow: "hidden",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    boxShadow: richBlock.insetDivider,
+    backgroundColor: color.page,
+    backgroundImage: richBlock.checkerboard,
+    backgroundSize: richBlock.checkerSize,
+    backgroundPosition: richBlock.checkerPosition,
+    transitionProperty: "transform",
+    transitionDuration: richBlock.swatchLift,
+    transitionTimingFunction: "ease",
+    transform: {
+      default: null,
+      [stylex.when.ancestor(":hover", paletteSwatchMarker)]: richBlock.liftUp,
+      [stylex.when.ancestor(":active", paletteSwatchMarker)]: "none",
+    },
+    // The hairline sits above the fill, so it draws on the colour's own edge.
+    "::after": {
+      content: '""',
+      position: "absolute",
+      inset: 0,
+      borderRadius: "inherit",
+      ["cornerShape"]: "inherit",
+      boxShadow: richBlock.insetDivider,
+      pointerEvents: "none",
+    },
+  },
+  fill: { position: "absolute", inset: 0 },
+  // Wrap rather than truncate: a phone has no hover for the full value, and
+  // `oklch(0.7 0.16 200)` is the value someone wants to read off the swatch.
+  line: {
+    display: "block",
+    paddingBlock: 0,
+    paddingInline: space.s2,
+    fontSize: text.meta,
+    lineHeight: richBlock.swatchLeading,
+    overflowWrap: "anywhere",
+  },
+  name: { color: color.fg },
+  value: {
+    fontFamily: font.mono,
+    fontVariantNumeric: "tabular-nums",
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":is([data-copied])", paletteSwatchMarker)]:
+        color.green,
+    },
+  },
+  // A hex codespan's chip: sits before the text, inside the code capsule.
+  chip: {
+    display: "inline-block",
+    width: richBlock.chipSize,
+    height: richBlock.chipSize,
+    marginRight: richBlock.chipGap,
+    verticalAlign: richBlock.chipDrop,
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    boxShadow: richBlock.insetDivider,
+  },
+});
+
+/** The swatch chip a hex codespan leads with (markdown.ts). `swatch` is a
+ *  value `hexSwatchColor` returned: validated and lowercased. */
+export function colorChipMarkup(swatch: string): string {
+  return `<span class="md-color-chip ${classString(styles.chip)}" style="background:${swatch}"></span>`;
+}
 
 export interface PaletteEntry {
   /** The colour as written, trimmed. What the swatch shows and copies. */
@@ -141,24 +266,24 @@ function flashCopied(swatch: HTMLElement, valueEl: HTMLElement, value: string) {
 function swatchElement({ value, name }: PaletteEntry): HTMLButtonElement {
   const swatch = document.createElement("button");
   swatch.type = "button";
-  swatch.className = "md-palette-swatch";
+  swatch.className = classString(styles.swatch, paletteSwatchMarker);
   swatch.title = `Copy ${value}`;
   swatch.setAttribute("aria-label", `Copy ${name ? `${name} ` : ""}${value}`);
   const tile = document.createElement("span");
-  tile.className = "md-palette-tile";
+  tile.className = classString(styles.tile);
   const fill = document.createElement("span");
-  fill.className = "md-palette-fill";
+  fill.className = classString(styles.fill);
   // `value` passed the grammar above: a hex, a flat colour function or a
   // colour name. Nothing else ever reaches a style.
   fill.style.background = value;
   tile.append(fill);
   const valueEl = document.createElement("span");
-  valueEl.className = "md-palette-value";
+  valueEl.className = classString(styles.line, styles.value);
   valueEl.textContent = value;
   swatch.append(tile);
   if (name) {
     const nameEl = document.createElement("span");
-    nameEl.className = "md-palette-name";
+    nameEl.className = classString(styles.line, styles.name);
     nameEl.textContent = name;
     swatch.append(nameEl);
   }
@@ -176,7 +301,7 @@ export const paletteUpgrader: FenceUpgrader = {
     const entries = parsePalette(source);
     if (!entries || !alive() || !root.contains(pre)) return false;
     const block = document.createElement("div");
-    block.className = "md-palette";
+    block.className = classString(styles.palette);
     block.append(...entries.map(swatchElement));
     pre.replaceWith(block);
     return true;

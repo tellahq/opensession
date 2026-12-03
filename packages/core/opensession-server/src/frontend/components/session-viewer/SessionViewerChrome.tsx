@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { ControlScaleReset } from "../../ui/control-scale-scope";
 import { sx } from "../../ui/sx";
 import {
   color,
@@ -407,6 +408,8 @@ const styles = stylex.create({
   /** Who else is viewing: a facepile between the header actions. */
   contents: { display: "contents" },
   diffUnderInfoBar: { "--diff-panel-top": geometry.infoBarClearance },
+  // A section of the phone info page keeps its own height: the page scrolls.
+  infoPageRow: { flexShrink: 0 },
   dim: { color: color.dim },
   heroModel: {
     display: "inline-flex",
@@ -1180,7 +1183,11 @@ export function SessionViewerChrome({
               canRename={Boolean(onRename)}
               menu={
                 menuInTab && tabMenuSlot
-                  ? createPortal(overflowMenu, tabMenuSlot)
+                  ? createPortal(
+                      // In the tab strip, not the header: its own size.
+                      <ControlScaleReset>{overflowMenu}</ControlScaleReset>,
+                      tabMenuSlot,
+                    )
                   : reviewInNewRow
                     ? null
                     : overflowMenu
@@ -1286,6 +1293,7 @@ export function SessionViewerChrome({
                             ? { pressed: false, onToggle: toggleSurface }
                             : undefined
                         }
+                        actionInSummary={summaryVisible}
                         fallback={prCarriesToggle ? surfaceToggle : undefined}
                       />
                     )}
@@ -1353,10 +1361,9 @@ export function SessionViewerChrome({
             isPhone && infoPageOpen
               ? createPortal(
                   <div
-                    // `session-info-page` is a hook base-global.css keeps the page's
-                    // rows at their own height by: a reach into children
-                    // several other components draw.
-                    {...sx(styles.infoPage, "session-info-page")}
+                    // Each section keeps its own height (`infoPageRow`) and
+                    // the page scrolls, rather than squeezing them to fit.
+                    {...stylex.props(styles.infoPage)}
                     ref={infoPageRef}
                     role="dialog"
                     aria-modal="true"
@@ -1374,6 +1381,7 @@ export function SessionViewerChrome({
 								    header scrolls away, like chat info on a phone. */}
                     <TopBar
                       as="header"
+                      xstyle={styles.infoPageRow}
                       className={infoTopbarClass(
                         infoPageScrolled || panelPage !== null,
                       )}
@@ -1418,11 +1426,16 @@ export function SessionViewerChrome({
                     </TopBar>
                     {panelPage === "changes" ? (
                       waitingForWorkspace ? (
-                        <ChangesNotStarted />
+                        <ChangesNotStarted xstyle={styles.infoPageRow} />
                       ) : (
                         // The Changes toolbar clears this page's taller bar
                         // (52px plus the notch); file titles add its own height.
-                        <div {...stylex.props(styles.diffUnderInfoBar)}>
+                        <div
+                          {...stylex.props(
+                            styles.diffUnderInfoBar,
+                            styles.infoPageRow,
+                          )}
+                        >
                           <DiffPanel
                             sessionId={session.id}
                             isRunning={isBusy}
@@ -1451,6 +1464,7 @@ export function SessionViewerChrome({
                         activePortal={portalTarget}
                         onBack={() => setPanelPage(null)}
                         hideHeader
+                        xstyle={styles.infoPageRow}
                         onOpenPortal={(target) => {
                           setInfoPageOpen(false);
                           openPortal?.(target);
@@ -1464,7 +1478,9 @@ export function SessionViewerChrome({
                       />
                     ) : (
                       <>
-                        <div {...stylex.props(styles.infoHero)}>
+                        <div
+                          {...stylex.props(styles.infoHero, styles.infoPageRow)}
+                        >
                           {session.desk ? (
                             <IconHub size={40} {...stylex.props(styles.dim)} />
                           ) : (
@@ -1524,7 +1540,12 @@ export function SessionViewerChrome({
                             ) : null}
                           </div>
                         </div>
-                        <div {...stylex.props(styles.infoContent)}>
+                        <div
+                          {...stylex.props(
+                            styles.infoContent,
+                            styles.infoPageRow,
+                          )}
+                        >
                           <ThreadsDetailsSection
                             session={session}
                             onOpenSession={openSession}

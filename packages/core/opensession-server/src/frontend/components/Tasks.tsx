@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { cardListChild } from "../ui/card-list-styles";
 import React, { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { BASE_PATH } from "../lib/base";
@@ -143,7 +144,7 @@ function TaskRow({
 }) {
   const done = task.status === "done";
   return (
-    <li {...stylex.props(styles.row)}>
+    <li {...stylex.props(cardListChild.rule, styles.row)}>
       {/* The label is the checkbox's hit area: 44px around a 16px box,
           pulled back by its own padding so the row lays out around the box. */}
       <label {...stylex.props(styles.check)}>

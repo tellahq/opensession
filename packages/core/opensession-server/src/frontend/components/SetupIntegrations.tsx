@@ -252,9 +252,9 @@ export function GithubAuthCard({
                     }
                   : undefined
               }
-              // personal-github-card: base-global.css keeps this card on a
-              // plate where FirstMile flattens the other settings plates.
-              cardClassName="personal-github-card"
+              // A control's plate, where first run flattens the other
+              // settings plates.
+              cardAppearance="control"
             />
             <p {...stylex.props(styles.later)}>
               You can also sign in to GitHub later.

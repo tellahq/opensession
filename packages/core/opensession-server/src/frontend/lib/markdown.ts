@@ -1,8 +1,16 @@
-import { Marked, type Token, type TokenizerThis, type Tokens } from "marked";
-import { type CalloutIconKind, calloutIconMarkup } from "../components/icons";
+import {
+  Marked,
+  Renderer,
+  type Token,
+  type TokenizerThis,
+  type Tokens,
+} from "marked";
+import type { CalloutIconKind } from "../components/icons";
+import { calloutMarkup } from "./callout-block";
 import { BASE_PATH } from "./base";
-import { sanitizeHtmlFragment } from "./html-sanitize";
-import { hexSwatchColor } from "./palette-block";
+import { type RawHtmlClasses, sanitizeHtmlFragment } from "./html-sanitize";
+import { mediaSizeFromSrc, mediaSizeStyle } from "./media-size";
+import { colorChipMarkup, hexSwatchColor } from "./palette-block";
 import {
   displayMathBlockStart,
   inlineMathStart,
@@ -19,6 +27,13 @@ import { INTERNAL_ORIGINS, UUIDV7, internalUrlTarget } from "./session-url";
 import { sessionAssetRawUrl } from "./api/sessions";
 import { type TellaVideoEmbed, tellaVideoEmbed } from "./tella-embed";
 import { expandIconMarkup } from "../components/icons";
+import {
+  MD,
+  type ImagePlacement,
+  markdownImageClass,
+  markdownImageLinkClass,
+} from "./markdown-classes";
+import { CHIP, personFaceClass } from "./markdown-chip-classes";
 
 // Dedicated marked instance for session messages so this config doesn't leak
 // into other markdown (wiki, etc.). Two customisations:
@@ -28,6 +43,48 @@ import { expandIconMarkup } from "../components/icons";
 //  - images/videos render inline, capped in size; clicks open the media
 //    lightbox (see MediaLightbox.tsx)
 const md = new Marked({ async: false, breaks: true });
+
+/** marked's own markup for a token, with `cls` on its first `<tag>`. */
+function classed(html: string, tag: string, cls: string): string {
+  return html.replace(
+    new RegExp(`^<${tag}(?=[\\s>])`),
+    `<${tag} class="${cls}"`,
+  );
+}
+
+/** h5 and h6 keep the browser's heading: the prose ladder stops at h4. */
+const HEADING_CLASS = new Map([
+  [1, MD.h1],
+  [2, MD.h2],
+  [3, MD.h3],
+  [4, MD.h4],
+]);
+
+/** The classes the sanitizer gives the raw HTML tags PR prose writes, so a
+ *  bot's `<table>` or `<p>` reads like the markdown around it. */
+const RAW_HTML_CLASSES: RawHtmlClasses = {
+  a: MD.link,
+  blockquote: MD.quote,
+  code: MD.code,
+  h1: MD.h1,
+  h2: MD.h2,
+  h3: MD.h3,
+  h4: MD.h4,
+  hr: MD.hr,
+  // `md-inline-image`: html-sanitize.test.ts pins which images were raw.
+  img: `md-inline-image ${MD.imageInline}`,
+  li: MD.li,
+  ol: MD.list,
+  p: MD.p,
+  pre: MD.pre,
+  preCode: MD.blockCode,
+  strong: MD.strong,
+  sub: MD.sub,
+  table: MD.table,
+  td: MD.td,
+  th: MD.th,
+  ul: MD.list,
+};
 
 function attr(v: string | null | undefined): string {
   return String(v ?? "")
@@ -42,8 +99,28 @@ const VIDEO_HREF_RE = /\.(mp4|webm|mov|m4v)([?#]|$)/i;
  *  writes an OPENSESSION_IMAGE/_VIDEO line into (transcript-media.ts). */
 const SESSION_MEDIA_HREF_RE = /^\/media\?path=/;
 
-function videoMarkup(href: string, title = ""): string {
-  return `<video class="md-video" src="${attr(href)}"${title} controls playsinline preload="metadata"></video>`;
+/**
+ * The image link's class, plus the box the picture will fill when the
+ * server wrote its size into the URL (lib/media-size.ts), so the row holds
+ * its height before the file arrives instead of growing under the reader.
+ */
+function imageLinkAttrs(href: string, at: ImagePlacement = {}): string {
+  const size = mediaSizeFromSrc(href);
+  // `md-image-link` is the lightbox's hook (MediaLightbox.tsx); `md-sized`
+  // is the one lib/media-size.ts stamps on every box it sizes.
+  return size
+    ? ` class="md-image-link md-sized ${markdownImageLinkClass({ ...at, sized: true })}" style="${mediaSizeStyle(size)}"`
+    : ` class="md-image-link ${markdownImageLinkClass(at)}"`;
+}
+
+/** The picture inside an image link, sized by the same placement. */
+function imageClass(href: string, at: ImagePlacement = {}): string {
+  return `md-image ${markdownImageClass({ ...at, sized: !!mediaSizeFromSrc(href) })}`;
+}
+
+function videoMarkup(href: string, title = "", inFigure = false): string {
+  // `md-video` is the hook lib/markdown-video-slots.ts swaps for the player.
+  return `<video class="md-video ${inFigure ? MD.videoInFigure : MD.video}" src="${attr(href)}"${title} controls playsinline preload="metadata"></video>`;
 }
 
 /**
@@ -55,27 +132,31 @@ function videoMarkup(href: string, title = ""): string {
  * controls take every other click. Any other image, PR prose included,
  * keeps the plain inline rendering.
  */
-function sessionMediaFigure(token: Tokens.Paragraph): string | null {
+function sessionMediaFigure(
+  token: Tokens.Paragraph,
+  grid = false,
+): string | null {
   if (token.tokens.length !== 1) return null;
   const image = token.tokens[0];
   if (image.type !== "image" || !SESSION_MEDIA_HREF_RE.test(image.href))
     return null;
   const caption = String(image.text ?? "").trim();
+  const at = { figure: true, grid };
   const media = VIDEO_HREF_RE.test(image.href)
-    ? `<div class="md-video-wrap">${videoMarkup(image.href)}` +
+    ? `<div class="md-video-wrap ${MD.videoWrap}">${videoMarkup(image.href, "", true)}` +
       buttonMarkup(
-        "md-video-expand",
+        `md-video-expand ${MD.videoExpand}`,
         { "data-md-expand": "video", "aria-label": "Expand", title: "Expand" },
         expandIconMarkup(),
       ) +
       `</div>`
-    : `<a href="${attr(image.href)}" target="_blank" rel="noopener noreferrer" class="md-image-link">` +
-      `<img class="md-image" src="${attr(image.href)}" alt="${attr(caption)}" loading="lazy" />` +
+    : `<a href="${attr(image.href)}" target="_blank" rel="noopener noreferrer"${imageLinkAttrs(image.href, at)}>` +
+      `<img class="${imageClass(image.href, at)}" src="${attr(image.href)}" alt="${attr(caption)}" loading="lazy" />` +
       `</a>`;
   const figcaption = caption
-    ? `<figcaption class="md-figcaption">${attr(caption)}</figcaption>`
+    ? `<figcaption class="md-figcaption ${MD.figcaption}">${attr(caption)}</figcaption>`
     : "";
-  return `<figure class="md-figure">${media}${figcaption}</figure>\n`;
+  return `<figure class="md-figure ${grid ? MD.figureInGrid : MD.figure}">${media}${figcaption}</figure>\n`;
 }
 
 /** A paragraph that is one still image of session media: a grid tile. */
@@ -184,12 +265,12 @@ function tellaEmbedsIn(
  */
 function tellaFigure(embed: TellaVideoEmbed, caption = ""): string {
   const frame =
-    `<iframe class="md-embed-frame" src="${attr(embed.src)}" title="Tella video"` +
+    `<iframe class="md-embed-frame ${MD.embedInFigure}" src="${attr(embed.src)}" title="Tella video"` +
     ` allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
   const figcaption = caption
-    ? `<figcaption class="md-figcaption">${caption}</figcaption>`
+    ? `<figcaption class="md-figcaption ${MD.figcaption}">${caption}</figcaption>`
     : "";
-  return `<figure class="md-figure">${frame}${figcaption}</figure>\n`;
+  return `<figure class="md-figure ${MD.figure}">${frame}${figcaption}</figure>\n`;
 }
 
 function tellaFigures(embeds: Map<string, TellaVideoEmbed>): string {
@@ -283,11 +364,11 @@ function assetReferenceRegistry(
 function assetChip(sessionId: string, path: string, label: string): string {
   const href = sessionAssetRawUrl(sessionId, path);
   return (
-    `<a href="${attr(href)}" class="asset-ref" data-asset-path="${attr(path)}"` +
+    `<a href="${attr(href)}" class="${CHIP.asset}" data-asset-path="${attr(path)}"` +
     ` title="${attr(`Open ${path}`)}" target="_blank" rel="noopener noreferrer">` +
-    `<span class="asset-ref-icon" aria-hidden="true">` +
-    `<svg viewBox="0 0 24 24" fill="none"><path d="M7.75 19.25H16.25C17.3546 19.25 18.25 18.3546 18.25 17.25V9L14 4.75H7.75C6.64543 4.75 5.75 5.64543 5.75 6.75V17.25C5.75 18.3546 6.64543 19.25 7.75 19.25Z"/><path d="M18 9.25H13.75V5"/><path d="M9 12.5H15M9 15.5H13"/></svg>` +
-    `</span><span class="asset-ref-label">${label}</span></a>`
+    `<span class="asset-ref-icon ${CHIP.assetIcon}" aria-hidden="true">` +
+    `<svg class="${CHIP.svg}" viewBox="0 0 24 24" fill="none"><path d="M7.75 19.25H16.25C17.3546 19.25 18.25 18.3546 18.25 17.25V9L14 4.75H7.75C6.64543 4.75 5.75 5.64543 5.75 6.75V17.25C5.75 18.3546 6.64543 19.25 7.75 19.25Z"/><path d="M18 9.25H13.75V5"/><path d="M9 12.5H15M9 15.5H13"/></svg>` +
+    `</span><span class="asset-ref-label ${CHIP.label}">${label}</span></a>`
   );
 }
 
@@ -297,8 +378,12 @@ function assetReferenceLink(
   coded: boolean,
 ): string {
   if (!renderAssetSessionId)
-    return coded ? `<code>${attr(label)}</code>` : attr(label);
-  const text = coded ? `<code>${attr(label)}</code>` : attr(label);
+    return coded
+      ? `<code class="${MD.code}">${attr(label)}</code>`
+      : attr(label);
+  const text = coded
+    ? `<code class="${MD.code}">${attr(label)}</code>`
+    : attr(label);
   return assetChip(renderAssetSessionId, path, text);
 }
 
@@ -697,10 +782,10 @@ function personMentionStart(src: string): number | undefined {
 
 function personChip(person: { name: string; github?: string }): string {
   const face = person.github
-    ? `<img class="person-chip-face" src="https://github.com/${attr(person.github)}.png?size=36" alt="" loading="lazy" />`
-    : `<span class="person-chip-face person-chip-initial" aria-hidden="true">${attr(person.name.slice(0, 1).toUpperCase())}</span>`;
+    ? `<img class="person-chip-face ${personFaceClass("image", { markdown: true, cell: renderInTableCell })}" src="https://github.com/${attr(person.github)}.png?size=36" alt="" loading="lazy" />`
+    : `<span class="person-chip-face person-chip-initial ${personFaceClass("initial")}" aria-hidden="true">${attr(person.name.slice(0, 1).toUpperCase())}</span>`;
   return (
-    `<a role="button" tabindex="0" class="person-chip" data-person="${attr(person.name)}"` +
+    `<a role="button" tabindex="0" class="${CHIP.person}" data-person="${attr(person.name)}"` +
     ` title="Show ${attr(person.name)}'s sidebar">` +
     `${face}<span class="person-chip-label">${attr(person.name)}</span></a>`
   );
@@ -780,16 +865,16 @@ export function workspaceTitleFor(id: string): string | undefined {
 // The chip's leading glyph says where that session is, so a reference answers
 // "is it done?" before you open it. Working, waiting on you, PR ready and
 // merged take the state dot every thread row leads with (THREAD_DOT, painted
-// by base-markdown.css over this glyph's box); an idle session keeps the
+// by lib/markdown-chip-classes.ts over this glyph's box); an idle session keeps the
 // conversation glyph and archived history the shared archive crate. Same
 // 24-grid, 1.5 stroke and 18px box as the PR chip's branch glyph.
 const SESSION_CONVERSATION_SVG =
-  `<svg viewBox="0 0 24 24" fill="none"><path d="M6.75 5.25H17.25C18.3546 5.25` +
+  `<svg class="${CHIP.sessionSvg}" viewBox="0 0 24 24" fill="none"><path d="M6.75 5.25H17.25C18.3546 5.25` +
   ` 19.25 6.14543 19.25 7.25V14.25C19.25 15.3546 18.3546 16.25 17.25 16.25H11.25` +
   `L7.25 19.25V16.25H6.75C5.64543 16.25 4.75 15.3546 4.75 14.25V7.25C4.75 6.14543` +
   ` 5.64543 5.25 6.75 5.25Z"/></svg>`;
 const SESSION_ARCHIVE_SVG =
-  `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4.75" width="16" height="4" rx="1"/>` +
+  `<svg class="${CHIP.sessionSvg}" viewBox="0 0 24 24" fill="none"><rect x="4" y="4.75" width="16" height="4" rx="1"/>` +
   `<path d="M5.5 8.75V17.25C5.5 18.3546 6.39543 19.25 7.5 19.25H16.5C17.6046` +
   ` 19.25 18.5 18.3546 18.5 17.25V8.75"/><path d="M10 12.25H14"/></svg>`;
 
@@ -834,12 +919,12 @@ function sessionChip(
   // syncRenderedSessionStates corrects it from then on.
   const state = sessionChipState(id);
   return (
-    `<a ${anchor}class="session-link" data-session-id="${attr(id)}"` +
+    `<a ${anchor}class="${CHIP.session}" data-session-id="${attr(id)}"` +
     `${opts.authored ? ' data-session-label="authored"' : ""}` +
     ` data-session-state="${state}"` +
     `${opts.tip ? ` title="${attr(opts.tip)}"` : ""}>` +
-    `<span class="session-link-icon" aria-hidden="true">${sessionIconSvg(state)}</span>` +
-    `<span class="session-link-label">${label}</span></a>`
+    `<span class="${CHIP.sessionIcon}" aria-hidden="true">${sessionIconSvg(state)}</span>` +
+    `<span class="${CHIP.sessionLabel}">${label}</span></a>`
   );
 }
 
@@ -862,18 +947,17 @@ function sessionLink(id: string, href?: string): string {
 }
 
 const AUTOMATION_CHIP_ICON =
-  `<span class="automation-link-icon" aria-hidden="true">` +
-  `<svg viewBox="0 0 24 24" fill="none"><path d="M12 6.25V12L15.5 14"/>` +
+  `<span class="automation-link-icon ${CHIP.icon}" aria-hidden="true">` +
+  `<svg class="${CHIP.svg}" viewBox="0 0 24 24" fill="none"><path d="M12 6.25V12L15.5 14"/>` +
   `<path d="M18.75 8.25V4.75H15.25"/><path d="M18.1 5.4A8 8 0 1 0 19.65 15"/></svg></span>`;
 
 function automationChip(id: string, label?: string, href?: string): string {
   const text = label ?? `${id.slice(0, 13).replace(/-+$/, "")}…`;
   const target = href ?? `${BASE_PATH}/automations/${encodeURIComponent(id)}`;
   return (
-    `<a href="${attr(target)}" class="automation-link" data-automation-id="${attr(id)}"` +
-    `${label ? "" : ' data-automation-label="id"'}` +
+    `<a href="${attr(target)}" class="${CHIP.automation}" data-automation-id="${attr(id)}"` +
     ` title="${attr(`Open automation ${id}`)}">${AUTOMATION_CHIP_ICON}` +
-    `<span class="automation-link-label">${label ?? attr(text)}</span></a>`
+    `<span class="automation-link-label ${label ? CHIP.label : CHIP.idLabel}">${label ?? attr(text)}</span></a>`
   );
 }
 
@@ -1140,6 +1224,10 @@ let renderRawHtml: "escape" | "sanitize" = "escape";
  *  would nest one anchor in another. Scoped to that link, not to the parse. */
 let renderInLink = false;
 
+/** Whether the renderer is inside a table cell, where a picture is a badge
+ *  rather than a figure. Scoped to that cell. */
+let renderInTableCell = false;
+
 // GitHub user-attachment media (the canonical assets URL, or an already
 // expired signed private-user-images URL copied out of rendered HTML). The
 // canonical URL answers only to GitHub cookie auth, which an <img>/<video>
@@ -1195,7 +1283,7 @@ function prMentionLink(
     (unqualified && renderOwnPrs?.has(prStateKey(contextRepo, number)))
   )
     return (
-      `<a href="${attr(href)}" data-pr-repo="${attr(repo)}"` +
+      `<a href="${attr(href)}" class="${MD.link}" data-pr-repo="${attr(repo)}"` +
       ` data-pr-number="${attr(number)}"` +
       (ghRepo ? ` data-pr-gh="${attr(ghRepo)}"` : "") +
       ` title="${attr(prRefTitle(repo, number))}">${attr(label)}</a>`
@@ -1206,14 +1294,14 @@ function prMentionLink(
   renderedPrRefs?.add(key);
   const icon = repeat
     ? ""
-    : `<span class="pr-ref-icon" aria-hidden="true">` +
-      `<svg viewBox="0 0 24 24" fill="none">` +
+    : `<span class="pr-ref-icon ${CHIP.prIcon}" aria-hidden="true">` +
+      `<svg class="${CHIP.svg}" viewBox="0 0 24 24" fill="none">` +
       `<circle cx="7" cy="6.5" r="1.75"/><circle cx="7" cy="17.5" r="1.75"/>` +
       `<circle cx="17" cy="17.5" r="1.75"/><path d="M7 8.25V15.75"/>` +
       `<path d="M12.25 6.5H15C16.1046 6.5 17 7.39543 17 8.5V15.75"/>` +
       `</svg></span>`;
   return (
-    `<a href="${attr(href)}" class="pr-ref${repeat ? " pr-ref-repeat" : ""}"` +
+    `<a href="${attr(href)}" class="${repeat ? CHIP.prRepeat : CHIP.pr}"` +
     ` data-pr-repo="${attr(repo)}"` +
     ` data-pr-number="${attr(number)}"` +
     (unqualified ? ` data-pr-context-repo="${attr(contextRepo)}"` : "") +
@@ -1242,11 +1330,11 @@ function issueMentionLink(
   if (!ghRepo) return null;
   const href = `https://github.com/${ghRepo}/issues/${number}`;
   return (
-    `<a href="${attr(href)}" class="issue-ref" data-issue-repo="${attr(repo)}"` +
+    `<a href="${attr(href)}" class="${CHIP.issue}" data-issue-repo="${attr(repo)}"` +
     ` data-issue-number="${attr(number)}" target="_blank" rel="noopener noreferrer"` +
     ` title="${attr(`Open issue #${number} in ${repoLabel(repo)} on GitHub`)}">` +
-    `<span class="issue-ref-icon" aria-hidden="true">` +
-    `<svg viewBox="0 0 24 24" fill="none">` +
+    `<span class="issue-ref-icon ${CHIP.prIcon}" aria-hidden="true">` +
+    `<svg class="${CHIP.svg}" viewBox="0 0 24 24" fill="none">` +
     `<circle cx="12" cy="12" r="8.25"/><circle cx="12" cy="12" r="2.25"/>` +
     `</svg></span><span class="issue-ref-label">${attr(label)}</span></a>`
   );
@@ -1408,7 +1496,7 @@ function commitRefChip(repo: string, sha: string): string {
   const ghRepo = knownRepos.get(repo);
   const href = ghRepo ? `https://github.com/${ghRepo}/commit/${sha}` : "";
   const short = sha.slice(0, 8);
-  const data = `class="commit-ref" data-commit-repo="${attr(repo)}" data-commit-sha="${attr(sha)}"`;
+  const data = `class="${CHIP.commit}" data-commit-repo="${attr(repo)}" data-commit-sha="${attr(sha)}"`;
   // Without a GitHub page there is nothing to open, so it is a term you can
   // read rather than a link that goes nowhere. It stays focusable: the hover
   // card is what it has to say, and the keyboard has to reach it.
@@ -1618,8 +1706,54 @@ md.use({
     html(token: Tokens.HTML | Tokens.Tag) {
       const raw = String(token.text ?? token.raw ?? "");
       return renderRawHtml === "sanitize"
-        ? sanitizeHtmlFragment(raw)
+        ? sanitizeHtmlFragment(raw, RAW_HTML_CLASSES)
         : attr(raw);
+    },
+    // Every element marked writes carries its StyleX class
+    // (lib/markdown-classes.ts): marked's own markup, with the class put on
+    // its first tag.
+    code(token: Tokens.Code) {
+      // `<code class="language-x">` stays first in the attribute: the body's
+      // upgrade pass (MarkdownBody.tsx) looks for exactly that prefix.
+      return Renderer.prototype.code
+        .call(this, token)
+        .replace(
+          /^<pre><code(?: class="([^"]*)")?>/,
+          (_m, lang?: string) =>
+            `<pre class="${MD.pre}"><code class="${lang ? `${lang} ` : ""}${MD.blockCode}">`,
+        );
+    },
+    heading(token: Tokens.Heading) {
+      const html = Renderer.prototype.heading.call(this, token);
+      const cls = HEADING_CLASS.get(token.depth);
+      return cls ? classed(html, `h${token.depth}`, cls) : html;
+    },
+    hr() {
+      return `<hr class="${MD.hr}">\n`;
+    },
+    list(token: Tokens.List) {
+      return classed(
+        Renderer.prototype.list.call(this, token),
+        token.ordered ? "ol" : "ul",
+        MD.list,
+      );
+    },
+    listitem(item: Tokens.ListItem) {
+      return classed(Renderer.prototype.listitem.call(this, item), "li", MD.li);
+    },
+    checkbox(token: Tokens.Checkbox) {
+      return classed(
+        Renderer.prototype.checkbox.call(this, token),
+        "input",
+        MD.checkbox,
+      );
+    },
+    strong(token: Tokens.Strong) {
+      return classed(
+        Renderer.prototype.strong.call(this, token),
+        "strong",
+        MD.strong,
+      );
     },
     // A GitHub callout renders as a soft card led by its kind's glyph tile
     // (styles/blocks/callout.css); every other blockquote falls through to
@@ -1635,26 +1769,42 @@ md.use({
           for (const cell of cells) if (cell) proseCells.add(cell);
         }
       });
-      return false;
+      return classed(
+        Renderer.prototype.table.call(this, token),
+        "table",
+        MD.table,
+      );
     },
     tablecell(token: Tokens.TableCell) {
-      if (!proseCells.has(token)) return false;
       const tag = token.header ? "th" : "td";
       const align = token.align ? ` align="${token.align}"` : "";
-      return `<${tag} class="md-prose-cell"${align}>${this.parser.parseInline(token.tokens)}</${tag}>\n`;
+      // A prose column keeps a readable floor on a phone; `md-prose-cell`
+      // names it for the tests that pin which columns are prose.
+      const cls = proseCells.has(token)
+        ? `md-prose-cell ${token.header ? MD.thProse : MD.tdProse}`
+        : token.header
+          ? MD.th
+          : MD.td;
+      const wasInCell = renderInTableCell;
+      renderInTableCell = true;
+      let content: string;
+      try {
+        content = this.parser.parseInline(token.tokens);
+      } finally {
+        renderInTableCell = wasInCell;
+      }
+      return `<${tag} class="${cls}"${align}>${content}</${tag}>\n`;
     },
     blockquote(token: Tokens.Blockquote) {
       const callout = calloutOf(token);
-      if (!callout) return false;
+      if (!callout)
+        return classed(
+          Renderer.prototype.blockquote.call(this, token),
+          "blockquote",
+          MD.quote,
+        );
       const { kind, body } = callout;
-      return (
-        `<div class="md-callout md-callout-${kind}">` +
-        `<span class="md-callout-icon">${calloutIconMarkup(kind, 16)}</span>` +
-        `<div class="md-callout-body">` +
-        `<div class="md-callout-title">${CALLOUT_TITLES[kind]}</div>` +
-        this.parser.parse(body) +
-        `</div></div>\n`
-      );
+      return calloutMarkup(kind, CALLOUT_TITLES[kind], this.parser.parse(body));
     },
     link(token: Tokens.Link) {
       // `[PR #5528](https://github.com/…)` is everyday agent output, and the
@@ -1687,7 +1837,7 @@ md.use({
       // links keep their label but point at the proxy, which is the only form
       // of the URL that actually opens from here.
       if (ghAsset && renderRawHtml === "sanitize" && isBareUrlLink(token)) {
-        return `<video class="md-video" src="${attr(ghAsset)}" controls playsinline preload="metadata"></video>`;
+        return videoMarkup(ghAsset);
       }
       // `flattenChips` already neutralised the chip TOKENS, but the codespan
       // renderer below makes chips of its own, and an <a> inside an <a> is
@@ -1701,7 +1851,7 @@ md.use({
         renderInLink = wasInLink;
       }
       if (ghAsset) {
-        return `<a href="${attr(ghAsset)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+        return `<a href="${attr(ghAsset)}" class="${MD.link}" target="_blank" rel="noopener noreferrer">${text}</a>`;
       }
       // A link to one of this session's scratch files is an asset, however it
       // was written: same chip, same overlay, so the two forms are one thing.
@@ -1739,9 +1889,9 @@ md.use({
         }
         if (internal.automationId)
           return automationChip(internal.automationId, text, token.href);
-        return `<a href="${attr(token.href)}"${title}>${text}</a>`;
+        return `<a href="${attr(token.href)}" class="${MD.link}"${title}>${text}</a>`;
       }
-      return `<a href="${attr(token.href)}"${title} target="_blank" rel="noopener noreferrer">${text}</a>`;
+      return `<a href="${attr(token.href)}" class="${MD.link}"${title} target="_blank" rel="noopener noreferrer">${text}</a>`;
     },
     codespan(token: Tokens.Codespan) {
       const t = token.text ?? "";
@@ -1753,27 +1903,27 @@ md.use({
       // validated, lowercased hex only, never from the span's raw text.
       const swatch = hexSwatchColor(t);
       if (swatch)
-        return `<code><span class="md-color-chip" style="background:${swatch}"></span>${attr(t)}</code>`;
-      return `<code>${attr(t)}</code>`;
+        return `<code class="${MD.code}">${colorChipMarkup(swatch)}${attr(t)}</code>`;
+      return `<code class="${MD.code}">${attr(t)}</code>`;
     },
     paragraph(token: Tokens.Paragraph) {
       const figure = sessionMediaFigure(token);
       if (figure) return figure;
       const embeds = tellaEmbedsIn(token.tokens);
       if (embeds.size === 0)
-        return `<p>${this.parser.parseInline(token.tokens)}</p>\n`;
+        return `<p class="${MD.p}">${this.parser.parseInline(token.tokens)}</p>\n`;
       // The link on its own is the video: the player, captioned by the link
       // (its label, or the address minus the scheme when it was pasted bare).
       const [only] = token.tokens;
       if (token.tokens.length === 1 && isLinkToken(only)) {
         const [embed] = embeds.values();
         const caption = isBareUrlLink(only)
-          ? `<a href="${attr(only.href)}" target="_blank" rel="noopener noreferrer">${attr(embed.label)}</a>`
+          ? `<a href="${attr(only.href)}" class="${MD.link}" target="_blank" rel="noopener noreferrer">${attr(embed.label)}</a>`
           : this.parser.parseInline(token.tokens);
         return tellaFigure(embed, caption);
       }
       return (
-        `<p>${this.parser.parseInline(token.tokens)}</p>\n` +
+        `<p class="${MD.p}">${this.parser.parseInline(token.tokens)}</p>\n` +
         tellaFigures(embeds)
       );
     },
@@ -1799,9 +1949,10 @@ md.use({
       // attachment is always embedded as a bare URL) — swap in the proxy
       // href so it loads.
       const href = ghAttachmentProxyHref(token.href) ?? token.href;
+      const at = { cell: renderInTableCell };
       return (
-        `<a href="${attr(href)}" target="_blank" rel="noopener noreferrer" class="md-image-link">` +
-        `<img class="md-image" src="${attr(href)}" alt="${attr(token.text)}"${title} loading="lazy" />` +
+        `<a href="${attr(href)}" target="_blank" rel="noopener noreferrer"${imageLinkAttrs(href)}>` +
+        `<img class="${imageClass(href, at)}" src="${attr(href)}" alt="${attr(token.text)}"${title} loading="lazy" />` +
         `</a>`
       );
     },
@@ -1819,9 +1970,9 @@ md.use({
           : [];
         const html = figures
           .filter(isSessionImageParagraph)
-          .map((figure) => sessionMediaFigure(figure) ?? "")
+          .map((figure) => sessionMediaFigure(figure, true) ?? "")
           .join("");
-        return `<div class="md-figure-grid">${html}</div>\n`;
+        return `<div class="md-figure-grid ${MD.figureGrid}">${html}</div>\n`;
       },
     },
     // Math (lib/math-block.ts). A `$$` block on its own lines becomes the
@@ -2222,7 +2373,7 @@ function dropStreamedPrefix(contextKey: string, src: string) {
 
 function withoutSingleParagraph(html: string): string {
   const trimmed = html.trim();
-  const match = /^<p>([\s\S]*)<\/p>$/.exec(trimmed);
+  const match = /^<p(?: class="[^"]*")?>([\s\S]*)<\/p>$/.exec(trimmed);
   return match ? match[1] : trimmed;
 }
 
@@ -2252,7 +2403,7 @@ function renderPrMarkdownWithSub(src: string, ctx?: MarkdownContext): string {
   subs.forEach((content, index) => {
     html = html.replaceAll(
       `${prefix}${index}END`,
-      `<sub>${withoutSingleParagraph(renderMarkdown(content, ctx))}</sub>`,
+      `<sub class="${MD.sub}">${withoutSingleParagraph(renderMarkdown(content, ctx))}</sub>`,
     );
   });
   return html;
@@ -2334,12 +2485,14 @@ export function renderPrCommentMarkdown(
   details.forEach(({ open, summary, body }, index) => {
     const token = `${prefix}${index}END`;
     const rendered =
-      `<details class="md-details"${open ? " open" : ""}>` +
-      `<summary>${withoutSingleParagraph(renderPrMarkdownWithSub(summary, ctx))}</summary>` +
+      `<details class="md-details ${MD.details}"${open ? " open" : ""}>` +
+      `<summary class="${MD.summary}">${withoutSingleParagraph(renderPrMarkdownWithSub(summary, ctx))}</summary>` +
       // Recursive, so a `<details>` inside this one becomes its own card.
-      `<div class="md-details-body">${renderPrCommentMarkdown(body, ctx)}</div>` +
+      `<div class="md-details-body ${MD.detailsBody}">${renderPrCommentMarkdown(body, ctx)}</div>` +
       `</details>`;
-    html = html.replace(`<p>${token}</p>`, rendered).replace(token, rendered);
+    html = html
+      .replace(`<p class="${MD.p}">${token}</p>`, rendered)
+      .replace(token, rendered);
   });
   return html;
 }

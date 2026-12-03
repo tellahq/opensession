@@ -369,9 +369,10 @@ export async function handleSlashCommand(
   if (text.startsWith("/loop ")) {
     const parsed = parseLoopCommand(text.slice("/loop ".length));
     if (!parsed)
-      return "Usage: /loop <interval> [for <duration>] <prompt> — e.g. /loop 15m for 2h check CI and fix failures";
+      return "Usage: /loop <interval> [for <duration>] [[<name>]] <prompt> — e.g. /loop 15m for 2h [CI] check CI and fix failures";
     const loop = {
       prompt: parsed.prompt,
+      ...(parsed.title ? { title: parsed.title } : {}),
       intervalMinutes: parsed.intervalMinutes,
       ...(parsed.forMinutes
         ? {

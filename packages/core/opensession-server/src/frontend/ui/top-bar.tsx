@@ -4,11 +4,12 @@ import {
   MOBILE_BACK_GLYPH,
   MOBILE_SEARCH_BTN,
   MOBILE_TOP_BAR_CONTROL,
-  MOBILE_TOP_BAR_GLYPH,
+  mobileTopBarGlyph,
 } from "../lib/app-header-classes";
 import { IconChevronLeft, type IconSize } from "../components/icons";
 import * as stylex from "@stylexjs/stylex";
 import { Button, type ButtonProps } from "./button";
+import { IconStyle } from "./control-scale";
 import { cn } from "./cn";
 import { sx, type Styles } from "./sx";
 import {
@@ -217,6 +218,9 @@ export const TopBarAction = React.forwardRef<
   HTMLButtonElement,
   TopBarActionProps
 >(function TopBarAction({ className, floating = false, icon, ...props }, ref) {
+  // The strip's own glyph style (the installed app's header) lands after the
+  // floating control's.
+  const strip = React.useContext(IconStyle);
   return (
     <Button
       ref={ref}
@@ -228,7 +232,13 @@ export const TopBarAction = React.forwardRef<
       // priority (heights, widths, padding), so stylesheet order cannot flip
       // the result.
       className={cn(floating && MOBILE_TOP_BAR_CONTROL, className)}
-      icon={withGlyph(icon, floating ? MOBILE_TOP_BAR_GLYPH : undefined)}
+      icon={
+        floating ? (
+          <IconStyle value={[mobileTopBarGlyph, strip]}>{icon}</IconStyle>
+        ) : (
+          icon
+        )
+      }
       {...props}
     />
   );

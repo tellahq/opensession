@@ -258,7 +258,7 @@ const CLAUDE_SCOPED_MODEL_FAMILIES = ["fable", "opus", "sonnet", "haiku"];
 
 /** Pick the limit that can stop `model` on one account. A Claude model with a
  * dedicated weekly bucket uses that bucket instead of the general 7-day one. */
-function rowsForModel(
+export function rowsForModel(
   rows: WeeklyRemainingRow[],
   model: string,
 ): WeeklyRemainingRow[] {

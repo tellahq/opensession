@@ -1,4 +1,5 @@
 import {
+  use,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -99,6 +100,9 @@ import { Button } from "../../ui/button";
 import {
   SettingCard,
   SettingGroup,
+  SettingLinkRow,
+  SettingRowDescription,
+  SettingRowTitle,
   SettingsGroupLabel,
   SettingsHeader,
   SettingsHint,
@@ -109,6 +113,9 @@ import { InlineAlert, Skeleton, SkeletonBar } from "../../ui/state";
 import { Switch } from "../../ui/switch";
 import { toast } from "../../ui/toast";
 import { getCurrentUser } from "../UserPicker";
+import { NavigationContext } from "../../hooks/useNavigation";
+import { shortcutLabel } from "../../lib/shortcuts";
+import { useShortcutsVersion } from "../../hooks/useShortcutBindings";
 import { Select, SettingRow } from "./shared";
 import { AppearanceSection } from "./AppearancePanel";
 import { PersonalSandboxDefaultRow } from "./SandboxDefaults";
@@ -745,7 +752,32 @@ export function PreferencesPanel() {
       <VoiceAudioSection />
       <DictationVocabularySection />
       <PersonalPromptPanel />
+      <ShortcutsLink />
     </SettingsPanel>
+  );
+}
+
+/** One row to the shortcuts, a sub-page of its own (ShortcutsPanel): the
+ *  full list would be most of this page. */
+function ShortcutsLink() {
+  const navigation = use(NavigationContext);
+  // Re-read when a binding changes, so a rebound ⌘/ shows its new chord.
+  useShortcutsVersion();
+  const sheetChord = shortcutLabel("shortcuts-help");
+  return (
+    <>
+      <SettingsGroupLabel>Keyboard</SettingsGroupLabel>
+      <SettingCard>
+        <SettingLinkRow onClick={() => navigation?.openSettings("shortcuts")}>
+          <SettingRowTitle>Keyboard shortcuts</SettingRowTitle>
+          <SettingRowDescription>
+            {sheetChord
+              ? `See and change every shortcut. ${sheetChord} lists them anywhere.`
+              : "See and change every shortcut."}
+          </SettingRowDescription>
+        </SettingLinkRow>
+      </SettingCard>
+    </>
   );
 }
 

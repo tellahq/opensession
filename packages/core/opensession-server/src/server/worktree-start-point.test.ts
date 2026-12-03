@@ -91,6 +91,15 @@ describe("createWorktree start point", () => {
     const unstacked = await createWorktree("unstacked-session", "scratch");
     expect(await git(unstacked, "rev-parse", "HEAD")).toBe(remoteHead);
     expect(await git(repoDir, "rev-parse", "main")).not.toBe(remoteHead);
+    // Cut from origin/main, not tracking it: the branch publishes elsewhere,
+    // and tracking main made every landed commit read as "Behind".
+    for (const wt of [wtPath, unstacked])
+      expect(
+        await $`git -C ${wt} rev-parse --abbrev-ref @{upstream}`
+          .quiet()
+          .nothrow()
+          .then((r) => r.exitCode),
+      ).not.toBe(0);
   });
 
   test("a local base with unpushed commits still wins", async () => {

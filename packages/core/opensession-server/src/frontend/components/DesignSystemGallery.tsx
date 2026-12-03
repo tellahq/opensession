@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { cardListChild } from "../ui/card-list-styles";
 import { useEffect, useState } from "react";
 import { useIsPhone } from "../hooks/useIsPhone";
 import {
@@ -180,7 +181,10 @@ export function DesignSystemGallery() {
           <SectionLabel>Type scale</SectionLabel>
           <CardList>
             {TYPE_SPECIMENS.map((item) => (
-              <div key={item.token} {...stylex.props(styles.typeRow)}>
+              <div
+                key={item.token}
+                {...stylex.props(cardListChild.rule, styles.typeRow)}
+              >
                 <div {...stylex.props(styles.grow)}>
                   <div {...stylex.props(TYPE_SAMPLE[item.token])}>
                     {item.sample}

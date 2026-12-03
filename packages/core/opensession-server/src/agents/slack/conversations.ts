@@ -59,6 +59,9 @@ interface Directory {
   conversations: SlackConversation[];
   directMessages: boolean;
   states: Map<string, ConversationState>;
+  /** Slack's own ranking of each conversation, highest most active.
+   *  Absent on a directory kept from before it was read. */
+  priority?: Map<string, number>;
   pending?: Promise<void>;
 }
 
@@ -249,7 +252,11 @@ async function listConversations(
   token: string,
   /** The last listing, so group messages keep the names already read. */
   named?: Map<string, SlackConversation>,
-): Promise<{ conversations: SlackConversation[]; directMessages: boolean }> {
+): Promise<{
+  conversations: SlackConversation[];
+  directMessages: boolean;
+  priority: Map<string, number>;
+}> {
   let directMessages = true;
   let listed = await pageConversations(
     "public_channel,private_channel,mpim,im",
@@ -262,8 +269,11 @@ async function listConversations(
   }
   if (listed.error) throw new Error(listed.error);
   const conversations: SlackConversation[] = [];
+  const priority = new Map<string, number>();
   for (const channel of listed.channels) {
     if (typeof channel?.id !== "string") continue;
+    const rank = Number(channel.priority);
+    if (Number.isFinite(rank) && rank > 0) priority.set(channel.id, rank);
     const kind = conversationKind(channel);
     if (kind === "dm") {
       if (typeof channel.user !== "string" || channel.user === "USLACKBOT")
@@ -295,7 +305,7 @@ async function listConversations(
       ...(previous ? { members: previous } : {}),
     });
   }
-  return { conversations, directMessages };
+  return { conversations, directMessages, priority };
 }
 
 async function readState(
@@ -336,19 +346,37 @@ async function readState(
   return state;
 }
 
-async function refreshStates(directory: Directory): Promise<void> {
-  const now = Date.now();
-  const stale = directory.conversations
+/**
+ * Which conversations to read state for, oldest read first. Among those
+ * never read (a cold start), Slack's own priority goes first, so the
+ * direct messages someone is actually in show on the first round instead
+ * of a later one.
+ */
+export function staleFirst(
+  conversations: readonly SlackConversation[],
+  states: ReadonlyMap<string, { at: number }>,
+  priority: ReadonlyMap<string, number>,
+  now: number,
+): SlackConversation[] {
+  return conversations
     .filter((c) => {
-      const state = directory.states.get(c.id);
+      const state = states.get(c.id);
       return !state || now - state.at > STATE_TTL_MS;
     })
     .sort(
       (a, b) =>
-        (directory.states.get(a.id)?.at ?? 0) -
-        (directory.states.get(b.id)?.at ?? 0),
-    )
-    .slice(0, REFRESH_BUDGET);
+        (states.get(a.id)?.at ?? 0) - (states.get(b.id)?.at ?? 0) ||
+        (priority.get(b.id) ?? 0) - (priority.get(a.id) ?? 0),
+    );
+}
+
+async function refreshStates(directory: Directory): Promise<void> {
+  const stale = staleFirst(
+    directory.conversations,
+    directory.states,
+    directory.priority ?? new Map(),
+    Date.now(),
+  ).slice(0, REFRESH_BUDGET);
   let next = 0;
   const worker = async () => {
     while (next < stale.length) {
@@ -409,6 +437,7 @@ export async function slackConversationsForUser(
       conversations: [],
       directMessages: true,
       states: new Map(),
+      priority: new Map(),
     };
     directories.set(caller, directory);
   }
@@ -422,6 +451,7 @@ export async function slackConversationsForUser(
         );
         current.conversations = listed.conversations;
         current.directMessages = listed.directMessages;
+        current.priority = listed.priority;
         current.at = Date.now();
       }
       await refreshStates(current);

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { markdownStyles } from "../../lib/markdown-classes";
 import { useState } from "react";
 import {
   HEALTH_LABELS,
@@ -478,7 +479,7 @@ export function InitiativeDetail({
         <MarkdownBody
           html={renderMarkdown(initiative.summary)}
           // `markdown` is the prose stylesheet's hook (styles/base.css).
-          className={cn("markdown", cls(styles.summary))}
+          className={cn("markdown", cls(markdownStyles.root, styles.summary))}
         />
       ) : (
         <p {...stylex.props(styles.sub)}>
@@ -552,7 +553,10 @@ export function InitiativeDetail({
                   </div>
                   <MarkdownBody
                     html={renderMarkdown(item.text)}
-                    className={cn("markdown", cls(styles.entryText))}
+                    className={cn(
+                      "markdown",
+                      cls(markdownStyles.root, styles.entryText),
+                    )}
                   />
                 </div>
               </li>

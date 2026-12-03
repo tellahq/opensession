@@ -1,4 +1,5 @@
 import * as React from "react";
+import { markdownStyles } from "../lib/markdown-classes";
 import { Questionnaire } from "@shadcn/react/questionnaire";
 import { AGENT_NAME } from "../lib/brand";
 import { renderMarkdown } from "../lib/markdown";
@@ -84,7 +85,7 @@ const itemName = (index: number) => `q${index}`;
  *
  * Selection is NEUTRAL, not accent: the accent is red here, and filling a
  * chosen row with it read as an error/warning rather than a pick. Same reason
- * the composer keeps its resting border on focus (see .composer in legacy.css).
+ * the composer keeps its resting border on focus (see the composer's styles).
  * It also doesn't tint the row at all — the filled indicator carries it, with
  * the hairline stepping up. The indicator is a circle for single-select and a
  * rounded square for multi-select, so the shape says how many answers are
@@ -400,7 +401,7 @@ export function AskCard({
               <div
                 // `markdown` is the hook base-markdown.css styles the
                 // rendered question through.
-                className={`markdown ${stylex.props(styles.question).className}`}
+                className={`markdown ${stylex.props(markdownStyles.root, styles.question).className}`}
                 dangerouslySetInnerHTML={{
                   __html: renderMarkdown(q.question, { repo }),
                 }}

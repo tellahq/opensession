@@ -24,7 +24,7 @@ import {
  *
  * Almost all of it applies at phone width alone, so `phone()` wraps a value in
  * that query. Hooks that stylesheets and other modules read stay plain class
- * names on the markup (`app-header-actions`, `pwa-header-back`,
+ * names on the markup (`app-header-actions`,
  * `app-header-overlay`).
  */
 const phone = <T>(value: T) => ({ default: null, [media.phone]: value });

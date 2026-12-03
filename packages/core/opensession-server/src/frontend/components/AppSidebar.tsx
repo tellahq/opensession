@@ -1,3 +1,8 @@
+import {
+  ControlScaleReset,
+  ControlScaleScope,
+} from "../ui/control-scale-scope";
+import { chromeGlyph } from "../ui/control-scale";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import type { useAppDocumentInteractions } from "../hooks/useAppDocumentInteractions";
@@ -24,10 +29,7 @@ import {
   type Place,
 } from "../lib/new-layout-place";
 import { getRecents } from "../lib/recents";
-import {
-  NEW_LAYOUT_CHROME_CONTROLS,
-  NEW_LAYOUT_ROW_HEIGHT,
-} from "../lib/app-shell-classes";
+import { NEW_LAYOUT_ROW_HEIGHT } from "../lib/app-shell-classes";
 import { Minibar } from "./shell/Minibar";
 import { UpdatePill } from "./UpdatePill";
 import type { UnifiedSession, Workspace } from "../lib/types";
@@ -79,10 +81,13 @@ const styles = stylex.create({
     paddingTop: space.s0,
     paddingBottom: space.s0,
     paddingRight: space.s12,
-    paddingLeft: sidebarColumn.brandPad,
+    paddingLeft: {
+      default: sidebarColumn.brandPad,
+      ":is(html.wco *)": sidebarColumn.brandPadLights,
+    },
   },
-  // `html.wco .sidebar-brand` (base-platform.css) clears all of the lights;
-  // this selector is as specific and comes later, so it wins.
+  // Beside the minibar: in the desktop shell it clears what the minibar
+  // leaves of the traffic lights.
   brandNewLayout: {
     paddingLeft: {
       default: sidebarColumn.brandPad,
@@ -140,9 +145,9 @@ const styles = stylex.create({
 });
 
 /** On desktop this column is part of the grey chrome the minibar and
- *  the window row are, so it paints nothing of its own. Inline, because the
- *  desktop shell's vibrancy rules paint `.sidebar-container` by name at a
- *  higher specificity than any class. */
+ *  the window row are, so it paints nothing of its own: the app body
+ *  behind it owns the material, and painting it again here would double
+ *  the wash. */
 const NO_FILL = { background: "none" } as const;
 
 interface AppSidebarProps {
@@ -299,9 +304,8 @@ export function AppSidebar({
           accessory={<UpdatePill addHandler={addHandler} variant="icon" />}
         />
       )}
-      {/* `sidebar-container` stays on the markup as a hook: base.css's
-					    platform chrome (html.material-backdrop, the reduced-transparency
-					    fallback) paints this surface by name. */}
+      {/* `sidebar-container` is a hook: the website's product demo
+          (packages/clients/website/product-demo.css) reaches into it. */}
       <div
         ref={sidebarColRef}
         className={cn(
@@ -321,10 +325,9 @@ export function AppSidebar({
 						    back/forward + search at the right edge. Organization identity
 						    now leads the sidebar itself, above Feed. Hidden on mobile,
 						    where navigation uses the floating top bar instead. */}
-        {/* `sidebar-brand` / `sidebar-brand-actions` stay as hooks: base.css
-						    drives the WCO/desktop-shell chrome off them (traffic-light
-						    inset). `wco-chrome` is what makes the row a window drag
-						    region there.
+        {/* `wco-chrome` is what makes the row a window drag region in the
+						    desktop shell (base-platform.css). `sidebar-brand` is a hook the
+						    website's product demo draws its traffic lights on.
 						    The brand trigger carries its own 8px of left padding, so the
 						    row pulls its own in to keep the logo on the list icons'
 						    --sidebar-icon-left column. */}
@@ -341,43 +344,47 @@ export function AppSidebar({
               // phones.
               isPhone && styles.hidden,
             ).className,
-            // One size for the row's controls, open or closed.
-            desktop && NEW_LAYOUT_CHROME_CONTROLS,
             // No scroll hairline: the tools sit fixed below this row and
             // only the workspace list scrolls, so nothing passes under it.
           )}
         >
-          <div
-            className={cn(
-              "sidebar-brand-actions",
-              stylex.props(styles.brandActions).className,
-            )}
+          {/* One size for the row's controls, open or closed: a 30px box
+              with a 22px glyph, the bell and back/forward included. */}
+          <ControlScaleScope
+            scale={desktop ? "window" : null}
+            glyph={desktop ? chromeGlyph.window : null}
           >
-            {!sidebarStaysOpen(route, desktop) && (
-              <Tooltip
-                label="Hide sidebar"
-                side="bottom"
-                shortcut={sidebarToggleKeys ?? undefined}
-              >
-                <Button
-                  variant="ghost"
-                  icon={panelIcon}
-                  onClick={toggleSidebarCollapsed}
-                  aria-label="Hide sidebar"
-                />
-              </Tooltip>
-            )}
-          </div>
-          {!isPhone && !sidebarCollapsed && (
-            <div data-own-size="" {...stylex.props(styles.health)}>
-              <ServerHealthMonitor />
+            <div {...stylex.props(styles.brandActions)}>
+              {!sidebarStaysOpen(route, desktop) && (
+                <Tooltip
+                  label="Hide sidebar"
+                  side="bottom"
+                  shortcut={sidebarToggleKeys ?? undefined}
+                >
+                  <Button
+                    variant="ghost"
+                    icon={panelIcon}
+                    onClick={toggleSidebarCollapsed}
+                    aria-label="Hide sidebar"
+                  />
+                </Tooltip>
+              )}
             </div>
-          )}
-          {/* Beside the back/forward/search cluster rather than inside it:
+            {!isPhone &&
+              !sidebarCollapsed && (
+                // The health readout keeps its own sizes.
+                <div {...stylex.props(styles.health)}>
+                  <ControlScaleReset>
+                    <ServerHealthMonitor />
+                  </ControlScaleReset>
+                </div>
+              )}
+            {/* Beside the back/forward/search cluster rather than inside it:
               TitleBar also renders a floating copy for a collapsed sidebar,
               and one bell is enough. */}
-          <NotificationBell />
-          <TitleBar onSearch={() => commandMenuRef.current?.open()} />
+            <NotificationBell />
+            <TitleBar onSearch={() => commandMenuRef.current?.open()} />
+          </ControlScaleScope>
         </div>
         <Sidebar
           ref={sidebarRef}
@@ -417,6 +424,7 @@ export function AppSidebar({
           mcpAnalyticsActive={route.view === "mcpanalytics"}
           meetingsActive={route.view === "meetings"}
           roadmapActive={route.view === "roadmap"}
+          libraryHomeActive={route.view === "library"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
           draftRowActive={productEmpty && route.view === "prs"}
           onRenameWorkspace={renameWorkspaceFromSidebar}

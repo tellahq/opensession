@@ -1583,6 +1583,102 @@ final class SessionViewModelTests: XCTestCase {
         viewModel.stop()
         XCTAssertTrue(viewModel.replySuggestions.isEmpty)
     }
+
+    /// A GitHub rate limit with a known reset shows as a wait, not a failure
+    /// with Retry, and reads the PR again once, just after the reset. Loaded
+    /// details stay on screen through it, and closing the view disarms it.
+    func testRateLimitedPrReloadsOnceAtReset() async throws {
+        let open = try JSONDecoder().decode(
+            PrDetails.self,
+            from: Data(#"{"number":7,"state":"OPEN"}"#.utf8)
+        )
+        let clock = ManualClock()
+        var answers: [Result<PrDetails?, any Error>] = []
+        var loads = 0
+        let viewModel = SessionViewModel(
+            session: Session(id: "bks-1"),
+            socketFactory: { MockSocket() },
+            clock: clock,
+            prLoader: { _ in
+                loads += 1
+                return try answers.removeFirst().get()
+            }
+        )
+        func settle() async { for _ in 0..<8 { await Task.yield() } }
+        func rateLimited(in seconds: TimeInterval?) -> Result<PrDetails?, any Error> {
+            .failure(PrLoadFailure(
+                status: 502,
+                message: "API rate limit exceeded",
+                retryAt: seconds.map { Date().addingTimeInterval($0) }
+            ))
+        }
+
+        // First read is rate-limited with nothing loaded.
+        answers = [rateLimited(in: 120)]
+        viewModel.start()
+        viewModel.handle(.hello(bootId: "boot-1"))
+        viewModel.handle(.transcriptInit(
+            sessionId: "bks-1",
+            entries: [TranscriptEntry(id: "e1", type: "assistant", content: "hi")],
+            cursor: .empty
+        ))
+        await settle()
+        XCTAssertEqual(loads, 1)
+        XCTAssertTrue(viewModel.prLoadFailed)
+        XCTAssertNotNil(viewModel.prRateLimit?.retryAt)
+        XCTAssertEqual(clock.pendingSleepers, 1, "the reset arms one reload")
+
+        // Nothing reads before the reset (plus the one-second margin).
+        clock.advance(by: .seconds(119))
+        await settle()
+        XCTAssertEqual(loads, 1)
+
+        // The reload lands and clears the wait.
+        answers = [.success(open)]
+        clock.advance(by: .seconds(3))
+        await settle()
+        XCTAssertEqual(loads, 2)
+        XCTAssertEqual(viewModel.prDetails?.number, 7)
+        XCTAssertFalse(viewModel.prLoadFailed)
+        XCTAssertNil(viewModel.prRateLimit)
+        XCTAssertEqual(clock.pendingSleepers, 0)
+
+        // Stale beats blank: loaded details stay while the limit holds, and
+        // the reload is armed all the same.
+        answers = [rateLimited(in: 60)]
+        viewModel.loadPr()
+        await settle()
+        XCTAssertEqual(loads, 3)
+        XCTAssertEqual(viewModel.prDetails?.number, 7)
+        XCTAssertFalse(viewModel.prLoadFailed)
+        XCTAssertEqual(clock.pendingSleepers, 1)
+
+        // A limit with no known reset arms nothing, and neither does another
+        // failure, which drops the rate-limited state.
+        answers = [rateLimited(in: nil)]
+        viewModel.loadPr()
+        await settle()
+        XCTAssertNotNil(viewModel.prRateLimit)
+        XCTAssertNil(viewModel.prRateLimit?.retryAt)
+        XCTAssertEqual(clock.pendingSleepers, 0)
+        answers = [.failure(PrLoadFailure(status: 502, message: "Bad gateway"))]
+        viewModel.loadPr()
+        await settle()
+        XCTAssertNil(viewModel.prRateLimit)
+        XCTAssertEqual(clock.pendingSleepers, 0)
+
+        // Closing the view disarms a pending reload.
+        answers = [rateLimited(in: 60)]
+        viewModel.loadPr()
+        await settle()
+        XCTAssertEqual(clock.pendingSleepers, 1)
+        viewModel.stop()
+        await settle()
+        XCTAssertEqual(clock.pendingSleepers, 0)
+        clock.advance(by: .seconds(120))
+        await settle()
+        XCTAssertEqual(loads, 6)
+    }
 }
 
 /// `sendDraft` composer semantics. Sending is a two-step now: the draft goes
@@ -2092,6 +2188,72 @@ final class SendDraftTests: XCTestCase {
         XCTAssertTrue(viewModel.queuedItems.isEmpty)
         XCTAssertTrue(viewModel.steeredItems.isEmpty)
         XCTAssertTrue(viewModel.deliveringItems.isEmpty)
+    }
+
+    /// A message the server holds for a run is a row in the transcript. Delete
+    /// names it by entry id, and the empty upsert the server answers with
+    /// takes the row out of the conversation.
+    func testDeletingAWaitingMessageDropsItsRowOnTheEmptyUpsert() {
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "wait for me")]
+        ))
+        viewModel.handle(.queueUpdate(
+            sessionId: "bks-1", queued: [], steered: [], pendingDeliveryIds: ["m1"]
+        ))
+        XCTAssertEqual(viewModel.pendingDeliveryIds, ["m1"])
+
+        viewModel.deletePendingMessage(viewModel.entries[0])
+        XCTAssertEqual(socket.deletedEntryIds, ["m1"])
+        XCTAssertTrue(socket.deletedQueueIds.isEmpty)
+
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "")]
+        ))
+        viewModel.handle(.queueUpdate(sessionId: "bks-1", queued: [], steered: []))
+        XCTAssertFalse(viewModel.displayBlocks.contains { $0.id == "m1" })
+        XCTAssertTrue(viewModel.pendingDeliveryIds.isEmpty)
+    }
+
+    /// Edit takes the waiting message back through queued_prompt_taken: its
+    /// text lands in the composer, the row goes, and nothing is sent again.
+    func testEditingAWaitingMessageRefillsTheComposerWithoutSendingIt() {
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "fix this")]
+        ))
+        viewModel.handle(.queueUpdate(
+            sessionId: "bks-1", queued: [], steered: [], pendingDeliveryIds: ["m1"]
+        ))
+
+        viewModel.editPendingMessageInComposer(viewModel.entries[0])
+        XCTAssertEqual(socket.takenEntryIds, ["m1"])
+        XCTAssertTrue(socket.takenQueueIds.isEmpty)
+
+        let taken = #"""
+        {"type":"queued_prompt_taken","sessionId":"bks-1","queueId":"m1",
+         "item":{"id":"m1","content":"fix this","user":"Tester","editable":true}}
+        """#
+        viewModel.handle(ServerEvent.parse(Data(taken.utf8)))
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "")]
+        ))
+        viewModel.handle(.queueUpdate(sessionId: "bks-1", queued: [], steered: []))
+
+        XCTAssertEqual(viewModel.draft, "fix this")
+        XCTAssertFalse(viewModel.displayBlocks.contains { $0.id == "m1" })
+        XCTAssertTrue(viewModel.queuedItems.isEmpty)
+        XCTAssertTrue(viewModel.deliveringItems.isEmpty)
+        XCTAssertTrue(socket.prompts.isEmpty)
+        XCTAssertTrue(deliveries.isEmpty)
+    }
+
+    func testEditingAWaitingMessageKeepsADraftInProgress() {
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "fix this")]
+        ))
+        viewModel.draft = "half written"
+        viewModel.editPendingMessageInComposer(viewModel.entries[0])
+        XCTAssertTrue(socket.takenEntryIds.isEmpty)
+        XCTAssertEqual(viewModel.draft, "half written")
     }
 
     func testTwoBusySendsStackTwoChips() async {
@@ -2749,9 +2911,13 @@ private final class MockSocket: SessionSocket {
     }
     func steerQueued(sessionId: String, queueId: String) { steeredQueueIds.append(queueId) }
     func deleteQueued(sessionId: String, queueId: String) { deletedQueueIds.append(queueId) }
+    var deletedEntryIds: [String] = []
+    func deleteQueued(sessionId: String, entryId: String) { deletedEntryIds.append(entryId) }
     var interruptedQueueIds: [String] = []
     func interruptQueued(sessionId: String, queueId: String) { interruptedQueueIds.append(queueId) }
     func takeQueued(sessionId: String, queueId: String) { takenQueueIds.append(queueId) }
+    var takenEntryIds: [String] = []
+    func takeQueued(sessionId: String, entryId: String) { takenEntryIds.append(entryId) }
     func takeSteered(sessionId: String, queueId: String) { takenSteerIds.append(queueId) }
     func reorderQueued(sessionId: String, order: [String]) { reorders.append(order) }
     func cancelWatchedRun() {}

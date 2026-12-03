@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { sheetGlyph } from "../../ui/sheet-glyph";
 import { a11y } from "../../ui/visually-hidden";
 import { StatusDot, Dot } from "../../ui/status";
 import { useIsPhone } from "../../hooks/useIsPhone";
@@ -896,6 +897,8 @@ function MobileActionSheet({
               }}
             >
               <svg
+                // A sheet row's glyph (ui/sheet-glyph).
+                {...stylex.props(sheetGlyph.default)}
                 width="20"
                 height="20"
                 viewBox="0 0 16 16"
@@ -941,6 +944,8 @@ function MobileActionSheet({
                   }}
                 >
                   <svg
+                    // A sheet row's glyph (ui/sheet-glyph).
+                    {...stylex.props(sheetGlyph.danger)}
                     width="20"
                     height="20"
                     viewBox="0 0 16 16"

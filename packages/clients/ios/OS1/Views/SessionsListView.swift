@@ -97,6 +97,9 @@ struct SessionsListView: View {
     /// list, finding your place again is a scroll and a squint. Mac needs no
     /// equivalent: the open session stays selected in the sidebar.
     @State private var lastOpenedSessionID: String?
+    /// The open row's band from before it was opened, so Needs you does not
+    /// drop it under the tap that marked it read.
+    @State private var inboxBandHold = InboxBandHold()
     /// The web's brief "All read" after the last unread session opens.
     @State private var allChatsRead = false
     @State private var allChatsReadSeq = 0
@@ -2451,9 +2454,16 @@ struct SessionsListView: View {
                 snoozedGroup,
             ].filter { !$0.workspaces.isEmpty }
         case .activity:
+            let reads = ReadsStore.shared
+            let openID = openSessionID
             var groups = SessionsListViewModel.inboxBands(
                 active,
-                mentionedSessionIds: MentionStore.shared.sessionIds
+                mentionedSessionIds: MentionStore.shared.sessionIds,
+                isUnread: { reads.isUnread($0) },
+                openWorkspaceId: openID.flatMap { id in
+                    active.first { $0.sessions.contains { $0.id == id } }?.id
+                },
+                hold: inboxBandHold
             ).map { band in
                 SessionGroup(
                     id: "\(namespace)activity-\(band.band.rawValue)",

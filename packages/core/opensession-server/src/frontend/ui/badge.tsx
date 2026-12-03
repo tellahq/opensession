@@ -11,6 +11,7 @@ import {
   shadow,
   space,
   text,
+  tracking,
   weight,
 } from "./tokens.stylex";
 
@@ -174,8 +175,25 @@ const countStyles = stylex.create({
     boxShadow: shadow.cutout,
   },
   // In a row's flow (a conversation's unread count) rather than on an icon's
-  // corner: nothing to cut out of.
-  inline: { position: "static", boxShadow: "none" },
+  // corner: nothing to cut out of. A fixed circle, the same size for one
+  // digit or two, so a row's badge never changes shape with its number;
+  // only a capped `99+` widens it.
+  inline: {
+    position: "static",
+    flexShrink: 0,
+    boxShadow: "none",
+    width: geometry.countBadgeInline,
+    height: geometry.countBadgeInline,
+    minWidth: geometry.countBadgeInline,
+    paddingInline: space.s0,
+    // 13px digits at every width (the meta step is 13 on a phone): about
+    // two thirds of the circle, as an iOS or Slack badge, so it reads as a
+    // full badge rather than a big disc around small type.
+    fontSize: { default: text.meta, [media.desktop]: text.label },
+    letterSpacing: tracking.title,
+  },
+  inlineCapped: { width: null, paddingInline: space.s4 },
+  digits: { textBox: "trim-both cap alphabetic" },
   accent: { backgroundColor: color.accent, color: color.onAccent },
   warning: { backgroundColor: color.yellow, color: color.onYellow },
 });
@@ -214,11 +232,20 @@ export function CountBadge({
         ? { role: "img", "aria-label": label }
         : { "aria-hidden": true })}
       {...sx(
-        [countStyles.base, inline && countStyles.inline, countStyles[tone]],
+        [
+          countStyles.base,
+          inline && countStyles.inline,
+          inline && count > max && countStyles.inlineCapped,
+          countStyles[tone],
+        ],
         className,
       )}
     >
-      {count > max ? `${max}+` : count}
+      {/* Trimmed to the digits' cap band, so the ink, not the line box,
+          sits in the middle of the circle whatever the platform font. */}
+      <span {...stylex.props(countStyles.digits)}>
+        {count > max ? `${max}+` : count}
+      </span>
     </span>
   );
 }

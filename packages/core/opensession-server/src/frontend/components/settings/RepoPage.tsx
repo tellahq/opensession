@@ -12,6 +12,8 @@ import {
   SettingsGroupLabel,
   SettingsHeader,
   SettingsAsPage,
+  SettingsBackSlot,
+  SettingsPageBack,
   SettingsInSheet,
   SettingsPanel,
 } from "../../ui/settings";
@@ -85,7 +87,12 @@ export function RepoPage({
   const inSheet = useContext(SettingsInSheet);
   // As a Library page, Back leads the page's header row instead.
   const asPage = useContext(SettingsAsPage);
-  const back = (
+  // The Settings window draws the way back in its corner (SettingsPageBack);
+  // the phone sheet's own back leaves Repositories, so it keeps this row.
+  const windowBack = useContext(SettingsBackSlot) !== null;
+  const back = windowBack ? (
+    <SettingsPageBack label="Repositories" onClick={onBack} />
+  ) : (
     <div {...stylex.props(styles.back)}>
       <Button
         variant="ghost"
@@ -180,9 +187,9 @@ export function RepoPage({
 
   return (
     <SettingsPanel>
-      {!asPage && back}
+      {!asPage && !windowBack && back}
       <SettingsHeader
-        pageBack={{ label: "Repositories", onClick: onBack }}
+        pageBack={{ label: "Repositories", onClick: onBack, current: label }}
         title={
           <span {...stylex.props(styles.repoLead)}>
             <RepoTileButton

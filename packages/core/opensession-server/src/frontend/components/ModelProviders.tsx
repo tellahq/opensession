@@ -1,5 +1,6 @@
 import { BASE_PATH } from "../lib/base";
 import React, { useCallback, useEffect, useState } from "react";
+import { useRememberedHeight } from "../hooks/useRememberedHeight";
 import { toast } from "../ui/toast";
 import { Button } from "../ui/button";
 import { InlineAlert, LoadingState } from "../ui/state";
@@ -271,6 +272,12 @@ export function ModelProvidersPanel() {
     });
   }
 
+  // The card loads at the height it had last time, so the hint and the
+  // groups under it do not drop when the provider rows arrive.
+  const { ref: keysRef, reserved: keysReserved } = useRememberedHeight(
+    "settings-api-keys",
+    !!providers,
+  );
   const gemini = providers?.find((p) => p.id === GEMINI_PROVIDER_ID);
   const vertex = providers?.find((p) => p.id === VERTEX_PROVIDER_ID);
   const ownProviders =
@@ -300,7 +307,12 @@ export function ModelProvidersPanel() {
         />
       )}
 
-      <SettingCard>
+      <SettingCard
+        ref={keysRef}
+        style={
+          !providers && keysReserved ? { minHeight: keysReserved } : undefined
+        }
+      >
         {!providers ? (
           <LoadingState placement="row">Loading providers…</LoadingState>
         ) : (

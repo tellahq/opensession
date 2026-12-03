@@ -12,6 +12,7 @@ import {
   type HtmlRenderReference,
 } from "@tellahq/opensession-protocol/html-render";
 import { BASE_PATH } from "../lib/base";
+import { ARTIFACT_FRAME_CLASS } from "../lib/artifact-frame-class";
 import { openBlockExpand } from "../lib/block-expand";
 import { readHtmlTheme } from "../lib/html-theme";
 import { onThemeChanged } from "../lib/theme";
@@ -71,7 +72,7 @@ function createFrame(ref: HtmlRenderReference): HTMLIFrameElement {
   frame.setAttribute("allow", ALLOW);
   frame.referrerPolicy = "no-referrer";
   frame.title = ref.title;
-  frame.className = "md-artifact-frame";
+  frame.className = ARTIFACT_FRAME_CLASS;
   frame.src = frameSrc(ref);
   return frame;
 }

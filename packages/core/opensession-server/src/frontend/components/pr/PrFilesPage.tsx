@@ -1,4 +1,10 @@
-import { useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { preloadDiffHighlighter } from "../../lib/diff-highlighter";
 import type { CommentableDiffOptions } from "../../lib/commentable-diff";
 import type {
   DiffFileGroup,
@@ -160,6 +166,11 @@ export function PrFilesPage({
   groupDiff,
 }: Props) {
   const isPhone = useIsPhone();
+  // Fetch the diff highlighter while the patch is still on its way, so the
+  // files do not wait on it once it lands (lib/diff-highlighter.ts).
+  useEffect(() => {
+    void preloadDiffHighlighter();
+  }, []);
   const [filesOpen, setFilesOpen] = useState(false);
   // The sidebar can be put away entirely; the choice sticks across reviews.
   const [treeHidden, setTreeHidden] = useState(readTreeHidden);

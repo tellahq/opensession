@@ -43,7 +43,6 @@ import { pickUnreadWorkspaceSession } from "../lib/sidebar-unread-session";
 import { workspaceMainSession } from "../lib/sidebar-workspaces";
 import { SNOOZE_SOMEDAY, clearSnooze, setSnooze } from "../lib/snoozes";
 import type { UnifiedSession, Workspace } from "../lib/types";
-import { useConfirm } from "../ui/confirm";
 import { Popover } from "../ui/popover";
 import { useShortcutKeys } from "./useShortcutBindings";
 import type { ActiveRowLift } from "./useActiveRowDrag";
@@ -142,7 +141,7 @@ interface WorkspaceControllerActions {
   onSetStatus: Props["onSetStatus"];
   onUnreadChatsChange: Props["onUnreadChatsChange"];
   onToast: Props["onToast"];
-  confirm: ReturnType<typeof useConfirm>[0];
+  confirmDeleteWorkspace: (workspace: Workspace) => void;
 }
 
 interface WorkspaceControllerOptions {
@@ -211,7 +210,7 @@ export function useSidebarWorkspaceController({
     onSetStatus,
     onUnreadChatsChange,
     onToast,
-    confirm,
+    confirmDeleteWorkspace,
   },
 }: WorkspaceControllerOptions) {
   // A draft workspace row (the composer sitting there prefilled, no session
@@ -1101,14 +1100,7 @@ export function useSidebarWorkspaceController({
                         );
                         return;
                       }
-                      confirm({
-                        title: `Delete workspace "${ws.name}"?`,
-                        description:
-                          "All sessions in this workspace will be permanently deleted.",
-                        confirmLabel: "Delete",
-                        destructive: true,
-                        onConfirm: () => onDeleteWorkspace(ws.id),
-                      });
+                      confirmDeleteWorkspace(ws);
                     }
                   : null
               }
