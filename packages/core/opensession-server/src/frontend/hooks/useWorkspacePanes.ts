@@ -107,6 +107,7 @@ export function useWorkspacePanes({
     setReviewFocusPr,
     takePendingReviewFocus,
     focusReviewPr,
+    openPrSession,
     suppressWsSeedRef,
     composeInWorkspaceRef,
   } = viewState;
@@ -376,6 +377,7 @@ export function useWorkspacePanes({
   // refresh closure moves.
   const redirectRefreshWorkspaces = useEffectEvent(refreshWorkspaces);
   const redirectToSessionChat = useEffectEvent(openSessionChat);
+  const redirectToPrSession = useEffectEvent(openPrSession);
   useEffect(() => {
     let stale = false;
     const toWorkspace = (
@@ -388,13 +390,12 @@ export function useWorkspacePanes({
     };
     if (route.view === "pr") {
       setPrRefMissing(false);
-      // A review-request notification opens the chat of the session that
-      // made the PR (lib/review-ask-landing). Without one, Review it is.
-      const askedFrom = takeReviewAskLanding(route)
-        ? prOwnerSessionId(sessionsRef.current, route)
-        : null;
-      if (askedFrom) {
-        redirectToSessionChat(askedFrom, { replace: true });
+      // A review-request notification opens a chat (lib/review-ask-landing):
+      // the session that made the PR, else the PR's workspace session.
+      if (takeReviewAskLanding(route)) {
+        const askedFrom = prOwnerSessionId(sessionsRef.current, route);
+        if (askedFrom) redirectToSessionChat(askedFrom, { replace: true });
+        else redirectToPrSession(route, { replace: true });
         return;
       }
       // A deep link (or a fallback that landed here) whose workspace this
@@ -656,45 +657,15 @@ export function useWorkspacePanes({
     }
     if (videoActive) setActiveViewTab(null);
   }
-  // Sidebar PR row → the PR's ONE workspace (resolve-or-create server-side,
-  // adopt-don't-duplicate), landing on THAT PR's Review tab: the row is a pull
-  // request, so its diff is what you clicked for. The focus pulse matters when
-  // the workspace carries several PRs — each has its own row, and without it
-  // they'd all land on the primary. Falls back to the legacy preview routes if
-  // the resolve fails, so a click is never dead.
-  //
-  // A PR an agent made (an automation run, usually: its session has no
-  // workspace row to cover the PR) opens that session instead. Its chat holds
-  // the report, the proof and the Merge button, which is what the person who
-  // merges needs; Review stays one tab away.
+  // A sidebar PR row opens a session, never a bare PR. A PR an agent made
+  // (an automation run, usually: its session has no workspace row to cover
+  // the PR) opens that session, whose chat holds the report, the proof and
+  // the Merge button. Any other PR opens its workspace's session, a new one
+  // with the PR attached when it has none (openPrSession). Review stays one
+  // tab away.
   const openPrWorkspace = async (item: ReviewQueueItem) => {
-    if (item.sessionId) {
-      openSessionChat(item.sessionId);
-      return;
-    }
-    await (async () => {
-      const { workspaceId } = await resolveWorkspaceApi({
-        pr: {
-          repo: item.pr.repo,
-          number: item.pr.number,
-          branch: item.pr.branch,
-          title: item.pr.title,
-        },
-      });
-      // The resolved workspace can be session-less, so wait for the active
-      // workspace payload to carry it before routing to its Review pane.
-      await refreshWorkspaces();
-      focusReviewPr({
-        repo: item.pr.repo,
-        branch: item.pr.branch,
-        number: item.pr.number,
-        workspaceId,
-      });
-      navigate({ view: "workspace", id: workspaceId, tab: "review" });
-    })().catch(async () => {
-      if (item.sessionId) navigate({ view: "reviews", id: item.sessionId });
-      else navigate({ view: "pr", repo: item.pr.repo, branch: item.pr.branch });
-    });
+    if (item.sessionId) openSessionChat(item.sessionId);
+    else openPrSession(item.pr);
   };
   const openPrReview = async (pr: OpenPr) => {
     await (async () => {
