@@ -85,9 +85,17 @@ export function SessionThread({
         }
       />
     );
+  // A goal or loop sends the same prompt every wake; the first ask and the
+  // latest are then one message, shown once.
+  const firstRow = rows[0];
+  const repeated =
+    !!first &&
+    firstRow?.kind === "message" &&
+    firstRow.entry.type === first.type &&
+    firstRow.entry.content.trim() === first.content.trim();
   return (
     <>
-      {first && render({ kind: "message", entry: first }, true)}
+      {first && !repeated && render({ kind: "message", entry: first }, true)}
       {hidden > 0 && (
         <ListRow
           variant="bare"
@@ -142,7 +150,11 @@ function MessageRow({
           </span>
         )}
       </div>
-      <div {...stylex.props(styles.body)}>
+      {/* `markdown-thread` is the hook the prose styles read
+          (lib/markdown-classes THREAD): headings at the message's size. */}
+      <div
+        className={`markdown-thread ${stylex.props(styles.body, styles.text).className ?? ""}`}
+      >
         <div {...stylex.props(styles.head)}>
           <span {...stylex.props(styles.author)}>{name}</span>
           <span {...stylex.props(styles.time)}>
@@ -268,13 +280,6 @@ const styles = stylex.create({
     marginTop: space.s4,
     paddingTop: space.s8,
     paddingBottom: space.s4,
-    transitionProperty: "background-color",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-    },
   },
   gutter: { width: needsYouScale.face, flexShrink: 0 },
   avatar: { marginTop: space.s2 },
@@ -290,14 +295,24 @@ const styles = stylex.create({
     color: color.dim,
   },
   body: { minWidth: 0, flex: "1 1 0%" },
+  // Messages read at the item size on the reading line, so long answers
+  // are not set solid and the clamps cut on a line.
+  text: { fontSize: text.itemTitle, lineHeight: leading.body },
   head: { display: "flex", alignItems: "baseline", gap: space.s8 },
+  // One line: a long name (a goal's) truncates, the time never wraps.
   author: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
     fontSize: text.itemTitle,
     lineHeight: leading.body,
     fontWeight: weight.strong,
     color: color.fg,
   },
   time: {
+    flexShrink: 0,
+    whiteSpace: "nowrap",
     fontSize: text.label,
     fontWeight: weight.regular,
     color: color.faint,
