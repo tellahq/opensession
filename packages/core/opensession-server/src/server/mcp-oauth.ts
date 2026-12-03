@@ -737,7 +737,10 @@ export const MCP_RELAY_GRANT_HEADER = "x-opensession-grant-user";
  *  replay as theft and revoke the grant, so they get no resend. */
 const IN_DOUBT_RESENDS = 2;
 const IN_DOUBT_RESEND_PAUSE_MS = 500;
-const REFRESH_TIMEOUT_MS = 8_000;
+/** A refresh's timeout. Shorter where resends follow, so they still land
+ *  inside the provider's grace period. */
+const REFRESH_TIMEOUT_MS = 15_000;
+const RESENT_REFRESH_TIMEOUT_MS = 8_000;
 
 /**
  * What a grant's lock file records between attempts. `inDoubt` is the hash
@@ -839,8 +842,14 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
         await writeRefreshRecord(lock, { inDoubt: tokenHash(spent) });
       }
       const graceMs = await refreshGraceMs(name);
+      const timeoutMs = graceMs
+        ? RESENT_REFRESH_TIMEOUT_MS
+        : REFRESH_TIMEOUT_MS;
       const sentAt = Date.now();
-      let outcome = await attemptRefresh(name, slot, auth, ref);
+      let outcome = await attemptRefresh(name, slot, auth, ref, timeoutMs);
+      // Once one attempt went unanswered, a later failure that never reached
+      // the provider says nothing about whether the token was rotated.
+      let doubted = outcome.kind === "unknown";
       for (
         let resend = 0;
         outcome.kind === "unknown" &&
@@ -849,11 +858,12 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
         resend++
       ) {
         await Bun.sleep(IN_DOUBT_RESEND_PAUSE_MS);
-        outcome = await attemptRefresh(name, slot, auth, ref);
+        outcome = await attemptRefresh(name, slot, auth, ref, timeoutMs);
+        doubted ||= outcome.kind === "unknown";
       }
-      if (lock && outcome.kind === "rejected")
+      if (lock && outcome.kind === "rejected" && !doubted)
         await writeRefreshRecord(lock, { failedAt: Date.now() });
-      if (lock && outcome.kind === "unknown")
+      if (lock && outcome.kind !== "ok" && doubted)
         await writeRefreshRecord(lock, {
           inDoubt: tokenHash(spent),
           failedAt: Date.now(),
@@ -901,9 +911,10 @@ async function attemptRefresh(
   slot: GrantSlot,
   auth: ServerAuth,
   ref: GrantRef,
+  timeoutMs: number,
 ): Promise<RefreshOutcome> {
   try {
-    return await requestRefresh(name, auth, ref);
+    return await requestRefresh(name, auth, ref, timeoutMs);
   } catch (e) {
     const code = (e as { code?: unknown }).code;
     console.error(
@@ -937,6 +948,7 @@ async function requestRefresh(
   name: string,
   auth: ServerAuth,
   ref: GrantRef,
+  timeoutMs: number,
 ): Promise<RefreshOutcome> {
   const { grant } = ref;
   const body = new URLSearchParams({
@@ -949,7 +961,7 @@ async function requestRefresh(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
-    signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const res = (await response.json().catch(() => ({}))) as {
     access_token?: string;

@@ -329,6 +329,30 @@ test("a refresh whose reply is lost is resent at once and recovers", async () =>
   expect(grantRecords().map((r) => r.trim())).toEqual(["{}"]);
 });
 
+test("a resend that never reaches the provider keeps the replay guard", async () => {
+  await setGrace(30);
+  await seed(310_000);
+  // The first reply is lost to a proxy error, then the endpoint goes away.
+  endpoint.server.reload({
+    async fetch() {
+      endpoint.state.posts++;
+      setTimeout(() => endpoint.server.stop(), 0);
+      return new Response("Bad gateway", { status: 502 });
+    },
+  });
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+  } finally {
+    error.mockRestore();
+  }
+  await setGrace();
+  expect(endpoint.state.posts).toBe(1);
+  const records = grantRecords();
+  expect(records).toHaveLength(1);
+  expect(records[0]).toContain("inDoubt");
+});
+
 test("a provider with no declared grace period gets no resend", async () => {
   // Fifty seconds left, so the access token still works.
   await seed(250_000);
