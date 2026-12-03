@@ -205,6 +205,9 @@ export const splitScale = stylex.defineConsts({
 export const minibarScale = stylex.defineConsts({
   /** The rail: a 40px tile and 8px either side. */
   width: "56px",
+  /** The rail's top in a shell on the 48px window row: 4px under the 40px
+   *  the 44px row takes, so the first place stays on the place title. */
+  shellTopFixedRow: "44px",
   /** A place's unread dot rides 2px past its glyph's top-right corner. */
   dotBleed: "-2px",
 });
