@@ -23,6 +23,7 @@ import {
   checkpointRef,
   checkpointScript,
   restorableCheckpoint,
+  STEP_TIMER,
   withoutSteps,
 } from "./checkpoint";
 import {
@@ -151,6 +152,20 @@ describe("checkpointLandScript", () => {
     expect(withoutSteps(relanded.stderr.toString())).toBe("");
     expect(relanded.exitCode).toBe(0);
     expect(existsSync(lock)).toBe(false);
+  });
+});
+
+describe("STEP_TIMER", () => {
+  test("a wall clock that steps back reports a 0 ms step, which withoutSteps still drops", async () => {
+    const marker = join(scratch, "clock-read");
+    const backwardClock = `date() { if [ -e ${marker} ]; then echo 999595; else touch ${marker}; echo 1000000; fi; }`;
+    const result =
+      await $`bash -c ${`${backwardClock}; ${STEP_TIMER}; step capture`}`
+        .quiet()
+        .nothrow();
+
+    expect(result.stderr.toString()).toBe("step capture 0\n");
+    expect(withoutSteps(result.stderr.toString())).toBe("");
   });
 });
 
