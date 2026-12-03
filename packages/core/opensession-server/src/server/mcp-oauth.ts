@@ -65,6 +65,11 @@ interface Grant {
   updatedAt: string;
   /** Team member (or GitHub login fallback) who completed the flow. */
   connectedBy?: string;
+  /** The registration that issued these tokens, recorded at sign-in and on
+   *  each successful refresh. The server's registration can be replaced
+   *  (a sign-in started against a new provider) while older grants stay,
+   *  so policy that depends on the provider checks this, not the entry. */
+  issuer?: { serverUrl: string; tokenEndpoint: string };
 }
 
 interface ServerAuth {
@@ -681,6 +686,7 @@ export async function completeMcpOauthFlow(
     },
     updatedAt: new Date().toISOString(),
     ...(completedBy ? { connectedBy: completedBy } : {}),
+    issuer: { serverUrl: auth.serverUrl, tokenEndpoint: auth.endpoints.token },
   };
   await updateStore((fresh) => {
     const entry = fresh[flow.name];
@@ -827,7 +833,7 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
       if (!auth || !ref || !needsRefresh(ref.grant)) return;
       const spent = ref.grant.tokens.refreshToken!;
       const inDoubt = record.inDoubt === tokenHash(spent);
-      const graceMs = await refreshGraceMs(name, auth);
+      const graceMs = await refreshGraceMs(name, auth, ref.grant);
       // A token in doubt is presented again only to a provider that declares
       // replays safe, and only once the access token it would replace is
       // spent. Elsewhere the grant waits for a reconnect, which the UI shows.
@@ -918,17 +924,26 @@ async function readBackoff(lockPath: string): Promise<number> {
   return Number.isFinite(at) ? at : 0;
 }
 
-/** The declared grace period, only while the configured server is still
- *  the one this grant's sign-in (and so its token endpoint) was discovered
- *  from: a config that now points the name elsewhere says nothing about the
- *  provider holding this grant. */
-async function refreshGraceMs(name: string, auth: ServerAuth): Promise<number> {
+/** The declared grace period, only while the configured server, the
+ *  registration a refresh would post to, and the one that issued this grant
+ *  are all the same: a config or registration that now points the name
+ *  elsewhere says nothing about the provider holding this grant. A grant
+ *  with no recorded issuer (from before it was recorded) gets none until
+ *  its next successful refresh records one. */
+async function refreshGraceMs(
+  name: string,
+  auth: ServerAuth,
+  grant: Grant,
+): Promise<number> {
   const { readMcpConfig } = await import("./connections");
   const cfg = readMcpConfig().mcpServers[name] as
     | { url?: string; oauthUrl?: string; oauthRefreshGraceSeconds?: unknown }
     | undefined;
   const seconds = cfg?.oauthRefreshGraceSeconds;
-  const sameServer = (cfg?.url || cfg?.oauthUrl) === auth.serverUrl;
+  const sameServer =
+    (cfg?.url || cfg?.oauthUrl) === auth.serverUrl &&
+    grant.issuer?.serverUrl === auth.serverUrl &&
+    grant.issuer.tokenEndpoint === auth.endpoints.token;
   return sameServer && typeof seconds === "number" && seconds > 0
     ? seconds * 1000
     : 0;
@@ -1019,8 +1034,10 @@ async function requestRefresh(
       OAUTH_TOKEN_ERRORS.has(res.error);
     return refused ? { kind: "rejected" } : { kind: "unknown" };
   }
+  // The endpoint that just honoured this refresh token issued the grant.
   const next: Grant = {
     ...grant,
+    issuer: { serverUrl: auth.serverUrl, tokenEndpoint: auth.endpoints.token },
     tokens: {
       accessToken: res.access_token,
       refreshToken: res.refresh_token || grant.tokens.refreshToken,

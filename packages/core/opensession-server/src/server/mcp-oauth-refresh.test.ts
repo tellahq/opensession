@@ -68,7 +68,11 @@ function storeWith(tokenUrl: string, ageMs: number) {
           expiresAt: issued + 300_000,
         },
         updatedAt: new Date(issued).toISOString(),
-      },
+        issuer: {
+          serverUrl: "https://mcp.example.test/mcp",
+          tokenEndpoint: tokenUrl,
+        },
+      } as Record<string, unknown>,
     },
   };
 }
@@ -373,6 +377,33 @@ test("a grace period declared for a different server is ignored", async () => {
   );
   await loadMcpConfig(configPath);
   await seed(310_000);
+  endpoint.server.reload({
+    async fetch() {
+      endpoint.state.posts++;
+      return new Response("Bad gateway", { status: 502 });
+    },
+  });
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+  } finally {
+    error.mockRestore();
+    await setGrace();
+  }
+  expect(endpoint.state.posts).toBe(1);
+});
+
+test("a grant issued by an earlier registration gets no grace period", async () => {
+  await setGrace(30);
+  await seed(310_000);
+  // The registration was replaced; this grant came from another endpoint.
+  const store = storeWith(endpoint.url, 310_000);
+  store.Acme.shared.issuer = {
+    serverUrl: "https://mcp.example.test/mcp",
+    tokenEndpoint: "https://old-auth.example.test/token",
+  };
+  writeFileSync(storePath, JSON.stringify(store));
+  await loadMcpOauthStore();
   endpoint.server.reload({
     async fetch() {
       endpoint.state.posts++;
