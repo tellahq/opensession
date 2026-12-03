@@ -6,42 +6,139 @@
     <link rel="stylesheet" href="shell.css" />
   </head>
   <body>
-    <main>
-      <img class="mark" src="mark.png" width="76" height="76" alt="" />
-      <h1 id="title">Can’t reach Open Session</h1>
-      <p class="message" id="message">
-        The server isn’t responding. Check your network connection.
+    <!-- The app's page-sized empty state, not a launch screen: by the time this
+         shows, the splash has already said which app this is, so a quiet glyph
+         and two lines say what is wrong without shouting about it. -->
+    <main class="state" data-reason="server">
+      <!-- Two glyphs, one shown: no network at all, or a network that cannot
+           reach this server. The slash cuts a gap through the arcs it crosses
+           (the mask), as the system's own crossed-out symbols do. -->
+      <svg
+        class="state-glyph"
+        data-for="offline"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <mask id="cut-offline">
+          <rect width="24" height="24" fill="white" />
+          <path
+            d="M4.25 4.25L19.75 19.75"
+            stroke="black"
+            stroke-width="3.5"
+            stroke-linecap="round"
+          />
+        </mask>
+        <g mask="url(#cut-offline)">
+          <path d="M3.96 10.25A10.5 10.5 0 0 1 20.04 10.25" />
+          <path d="M6.64 12.5A7 7 0 0 1 17.36 12.5" />
+          <path d="M9.32 14.75A3.5 3.5 0 0 1 14.68 14.75" />
+          <circle cx="12" cy="17.4" r="1.1" fill="currentColor" stroke="none" />
+        </g>
+        <path d="M4.75 4.75L19.25 19.25" />
+      </svg>
+      <svg
+        class="state-glyph"
+        data-for="server"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <mask id="cut-server">
+          <rect width="24" height="24" fill="white" />
+          <path
+            d="M4.25 4.25L19.75 19.75"
+            stroke="black"
+            stroke-width="3.5"
+            stroke-linecap="round"
+          />
+        </mask>
+        <path
+          mask="url(#cut-server)"
+          d="M7.25 18.25H16.75C18.82 18.25 20.25 16.82 20.25 14.9C20.25 13.05 18.85 11.6 17.05 11.5C16.65 8.55 14.55 6.25 11.75 6.25C9.3 6.25 7.4 7.9 6.8 10.15C4.95 10.45 3.75 11.95 3.75 13.9C3.75 16.3 5.25 18.25 7.25 18.25Z"
+        />
+        <path d="M4.75 4.75L19.25 19.25" />
+      </svg>
+
+      <h1 class="state-title" id="title">Can’t reach Open Session</h1>
+      <p class="state-body" id="message"></p>
+      <button class="button small" id="retry" type="button">Try again</button>
+      <p class="state-links">
+        <button class="link" id="tailnet" type="button">Choose tailnet…</button>
+        <span class="link-sep" aria-hidden="true">·</span>
+        <button class="link" id="change" type="button">Switch server</button>
       </p>
-      <p class="host" id="host"></p>
-      <div class="actions">
-        <button class="button" id="retry">Try again</button>
-        <button class="button ghost" id="tailnet">Choose tailnet…</button>
-        <button class="button ghost" id="change">Switch server</button>
-      </div>
-      <p id="status" role="status" aria-live="polite"></p>
+      <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
     </main>
     <script>
       const params = new URLSearchParams(location.search);
       const APP_URL = params.get("url") || "http://127.0.0.1:3850/";
-      const status = document.getElementById("status");
+      const state = document.querySelector(".state");
+      const title = document.getElementById("title");
+      const message = document.getElementById("message");
+      const retry = document.getElementById("retry");
+      const status = document.getElementById("announce");
 
       // Which server it is trying: the shell takes it from OS1_URL or what was
       // chosen on first launch, so the person cannot see it anywhere else.
+      let host = "";
       try {
-        document.getElementById("host").textContent = new URL(APP_URL).host;
+        host = new URL(APP_URL).host;
       } catch {}
 
-      let attempt = 0;
-      async function probe() {
-        attempt++;
-        status.textContent = "Retrying automatically · attempt " + attempt;
-        try {
-          await fetch(APP_URL, { method: "HEAD", mode: "no-cors" });
-          location.href = APP_URL;
-        } catch {}
+      // "Check your connection" is only advice when the Mac has none. With a
+      // network up, the server (or the tailnet in front of it) is what is
+      // missing, and that wants the host named and a tailnet or another
+      // server offered instead.
+      function render() {
+        const offline = navigator.onLine === false;
+        state.dataset.reason = offline ? "offline" : "server";
+        if (offline) {
+          title.textContent = "You’re offline";
+          message.textContent =
+            "Check your internet connection. Open Session reconnects on its own.";
+        } else {
+          title.textContent = "Can’t reach Open Session";
+          message.textContent =
+            (host || "The server") +
+            " isn’t responding. Open Session keeps trying.";
+        }
       }
-      document.getElementById("retry").addEventListener("click", () => {
-        location.href = APP_URL;
+
+      // A HEAD that answers at all means the server is back. Only then is it
+      // worth leaving this page: a navigation to a dead host shows nothing
+      // until the shell's stall guard gives up on it.
+      let probing = null;
+      function probe() {
+        if (navigator.onLine === false) return Promise.resolve(false);
+        probing ??= fetch(APP_URL, {
+          method: "HEAD",
+          mode: "no-cors",
+          signal: AbortSignal.timeout(6000),
+        })
+          .then(() => {
+            location.href = APP_URL;
+            return true;
+          })
+          .catch(() => false)
+          .finally(() => {
+            probing = null;
+          });
+        return probing;
+      }
+
+      retry.addEventListener("click", async () => {
+        retry.disabled = true;
+        retry.textContent = "Connecting…";
+        const started = Date.now();
+        const ok = await probe();
+        if (ok) return;
+        // Long enough to read as an attempt rather than a flicker.
+        await new Promise((r) =>
+          setTimeout(r, Math.max(0, 700 - (Date.now() - started))),
+        );
+        render();
+        retry.disabled = false;
+        retry.textContent = "Try again";
+        status.textContent = "Still can’t connect.";
       });
       // Switching to a saved organization, or adding a new one, must work
       // even when this server cannot supply the web organization menu.
@@ -51,6 +148,13 @@
       document.getElementById("tailnet").addEventListener("click", () => {
         window.os1?.tailnet?.choose();
       });
+
+      window.addEventListener("offline", render);
+      window.addEventListener("online", () => {
+        render();
+        probe();
+      });
+      render();
       probe();
       setInterval(probe, 5000);
     </script>

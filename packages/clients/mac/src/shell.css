@@ -4,10 +4,11 @@
    carry a copy of its tokens instead. Keep in sync with
    src/frontend/styles/base.css and src/frontend/ui/tokens.stylex.ts.
 
-   The page gradient and the 76px mark are the splash in
-   src/frontend/index.html, so a launch that stalls, or pauses to ask which
-   server to use, resolves onto the surface it was already showing instead of
-   cutting to a black slab. */
+   The page gradient is the splash in src/frontend/index.html, so a launch
+   that stalls, or pauses to ask which server to use, resolves onto the surface
+   it was already showing instead of cutting to a black slab. The pages that
+   ask something keep the splash's 76px mark too; the offline page trades it
+   for a small glyph, since it reports a problem rather than greeting anyone. */
 :root {
   color-scheme: dark;
   --page: radial-gradient(120% 90% at 50% 35%, #262626 0%, #1b1b1b 70%);
@@ -239,6 +240,88 @@ progress::-webkit-progress-value {
 .button.ghost:hover {
   background-color: var(--hover);
 }
+/* The Button primitive at `md`, for a page whose one action should not be the
+   loudest thing on it. */
+.button.small {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: calc(10px * var(--rf));
+  font-size: 13px;
+}
+
+/* The offline page: the app's page-sized EmptyState (`placement="page"` in
+   src/frontend/ui/state.tsx), a glyph over a quiet grey title and a faint
+   line, with its one action under them. */
+.state-glyph {
+  display: none;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--text-faint);
+}
+.state[data-reason="offline"] .state-glyph[data-for="offline"],
+.state[data-reason="server"] .state-glyph[data-for="server"] {
+  display: block;
+}
+.state-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: normal;
+  color: var(--text-dim);
+}
+.state-body {
+  margin: 4px 0 0;
+  max-width: 46ch;
+  font-size: 13px;
+  line-height: 1.375;
+  color: var(--text-faint);
+  text-wrap: balance;
+}
+.state .button {
+  margin-top: 18px;
+}
+.state-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.link {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: calc(4px * var(--rf));
+  corner-shape: var(--cs);
+  background: none;
+  color: var(--text-faint);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.link:hover {
+  color: var(--text);
+}
+.link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 #status {
   margin: 14px 0 0;
   min-height: 1.2em;
@@ -247,7 +330,8 @@ progress::-webkit-progress-value {
   color: var(--text-faint);
 }
 @media (prefers-reduced-motion: reduce) {
-  .button {
+  .button,
+  .link {
     transition: none;
   }
 }
