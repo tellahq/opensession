@@ -22,7 +22,11 @@ import {
   type ScheduledPrompt,
 } from "./scheduled-prompts";
 import { getSessionControl } from "./session-control";
-import { MAX_LOOP_FOR_MINUTES, MIN_LOOP_MINUTES } from "./session-loop";
+import {
+  cleanLoopTitle,
+  MAX_LOOP_FOR_MINUTES,
+  MIN_LOOP_MINUTES,
+} from "./session-loop";
 
 export interface ScheduleToolContext {
   sessionId: string;
@@ -88,6 +92,7 @@ export function loopCommandFor(args: {
   at?: string;
   every_minutes?: number;
   for_minutes?: number;
+  title?: string;
   prompt: string;
 }): { command: string } | { error: string } {
   if (args.in_minutes !== undefined || args.at?.trim())
@@ -111,7 +116,9 @@ export function loopCommandFor(args: {
     };
   const prompt = args.prompt.trim();
   if (!prompt) return { error: "Prompt is required." };
-  return { command: `/loop ${every}m for ${duration}m ${prompt}` };
+  const title = cleanLoopTitle(args.title ?? "");
+  const name = title ? `[${title}] ` : "";
+  return { command: `/loop ${every}m for ${duration}m ${name}${prompt}` };
 }
 
 async function startLoop(
@@ -163,6 +170,12 @@ export function createScheduleMcpServer(ctx: ScheduleToolContext) {
           .describe(
             "With `every_minutes`: stop repeating after this many minutes (e.g. 120). Pick what the person asked for, or a sensible bound.",
           ),
+        title: z
+          .string()
+          .optional()
+          .describe(
+            'With `every_minutes`: two to five plain words the person sees on the loop\'s line instead of the prompt, naming what it watches (e.g. "PR review score", "Import queue").',
+          ),
         prompt: z
           .string()
           .describe(
@@ -174,6 +187,7 @@ export function createScheduleMcpServer(ctx: ScheduleToolContext) {
         at?: string;
         every_minutes?: number;
         for_minutes?: number;
+        title?: string;
         prompt: string;
       }) => {
         if (args.every_minutes !== undefined || args.for_minutes !== undefined)
