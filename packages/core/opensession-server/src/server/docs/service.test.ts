@@ -1210,6 +1210,74 @@ describe("docs service", () => {
     expect(b.text()).toContain("Run an April pilot");
   }, 30_000);
 
+  /** Push two commits from outside: `Plan.md` deleted, then a new
+   *  `Plan.md` with `markdown`. */
+  async function pushReplacement(base: string, markdown: string) {
+    const clone = join(base, `clone-${Math.random().toString(36).slice(2)}`);
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    const env = {
+      GIT_AUTHOR_NAME: "S",
+      GIT_AUTHOR_EMAIL: "s@example.test",
+      GIT_COMMITTER_NAME: "S",
+      GIT_COMMITTER_EMAIL: "s@example.test",
+    };
+    await git(["rm", "-q", "Plan.md"], { cwd: clone });
+    await git(["commit", "-qm", "Delete Plan"], { cwd: clone, env });
+    await writeFile(join(clone, "Plan.md"), markdown);
+    await git(["add", "Plan.md"], { cwd: clone });
+    await git(["commit", "-qm", "New Plan"], { cwd: clone, env });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+  }
+
+  test("a pinned editor leaves when its page is replaced by an identical one", async () => {
+    const { service, collab, clients, base } = await setup();
+    const markdown = "# Plan\n\nLaunch in March.\n";
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown,
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      { path: "Plan.md", version: version! },
+    );
+    a.hello();
+    // From the same template: across the push nothing changed.
+    await pushReplacement(base, markdown);
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(a.controls).toContainEqual({
+      t: "error",
+      message: "This page was deleted, moved out of this space, or replaced.",
+    });
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+  }, 30_000);
+
+  test("a page replaced in commits a merge brings in is not the pinned page", async () => {
+    const { service, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    // The checkout has a commit the shared repository lacks, so taking the
+    // push makes a merge whose own diff shows Plan.md at most as edited.
+    const work = join(base, "work", "team");
+    await writeFile(join(work, "Other.md"), "# Other\n");
+    await git(["add", "Other.md"], { cwd: work });
+    await git(["commit", "-qm", "Local"], { cwd: work });
+    await pushReplacement(base, "# Plan\n\nRun an April pilot.\n");
+    await service.syncFromBare("team");
+    const parents = (
+      await git(["log", "-1", "--format=%P"], { cwd: work })
+    ).stdout.trim();
+    expect(parents.split(" ")).toHaveLength(2);
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+  }, 30_000);
+
   test("a pinned editor alone leaves, and its room writes nothing to the new file", async () => {
     const { service, collab, clients, base } = await setup();
     const { version } = await service.createPage("team", {
