@@ -26,6 +26,11 @@ struct TranscriptRow: View {
     var onEditMessage: ((TranscriptEntry) -> Void)?
     var onEditUnsent: ((Outbox.Item) -> Void)?
     var onDeleteUnsent: ((Outbox.Item) -> Void)?
+    /// Entry ids the server accepted but no run has picked up yet. Your own
+    /// such message fades and offers Edit and Delete (see `PendingMessage`).
+    var pendingDeliveryIds: Set<String> = []
+    var onEditPending: ((TranscriptEntry) -> Void)?
+    var onDeletePending: ((TranscriptEntry) -> Void)?
     /// Comment threads: notes in the timeline and comments on passages.
     /// Without it (a sub-agent pane) notes show read-only.
     var comments: CommentsContext? = nil
@@ -103,6 +108,9 @@ struct TranscriptRow: View {
                     onEdit: onEditMessage,
                     onEditUnsent: onEditUnsent,
                     onDeleteUnsent: onDeleteUnsent,
+                    pendingDeliveryIds: pendingDeliveryIds,
+                    onEditPending: onEditPending,
+                    onDeletePending: onDeletePending,
                     onFork: onForkMessage
                 )
             } else if entry.isAssistant, entry.isReasoning == true {
@@ -247,6 +255,9 @@ struct UserBubble: View {
     var onEdit: ((TranscriptEntry) -> Void)?
     var onEditUnsent: ((Outbox.Item) -> Void)?
     var onDeleteUnsent: ((Outbox.Item) -> Void)?
+    var pendingDeliveryIds: Set<String> = []
+    var onEditPending: ((TranscriptEntry) -> Void)?
+    var onDeletePending: ((TranscriptEntry) -> Void)?
     var onFork: ((TranscriptEntry) -> Void)? = nil
 
     @Environment(\.colorScheme) private var colorScheme
@@ -254,6 +265,16 @@ struct UserBubble: View {
     private var outboxItem: Outbox.Item? {
         guard entry.id.hasPrefix("local-") else { return nil }
         return outbox?.item(id: String(entry.id.dropFirst("local-".count)))
+    }
+
+    /// Your own message the server holds but no run has read yet. Without a
+    /// delete handler (a sub-agent pane) there is nothing to offer, so it
+    /// draws as an ordinary sent message.
+    private var isWaiting: Bool {
+        onDeletePending != nil
+            && PendingMessage.isWaiting(
+                entry, pendingDeliveryIds: pendingDeliveryIds, credit: attribution
+            )
     }
 
     /// The name to credit, and whether it came back through Slack. Nil when
@@ -338,6 +359,14 @@ struct UserBubble: View {
                                 } label: {
                                     Label("Edit message", systemImage: "square.and.pencil")
                                 }
+                            } else if isWaiting {
+                                if let onEditPending {
+                                    Button {
+                                        onEditPending(entry)
+                                    } label: {
+                                        Label("Edit message", systemImage: "square.and.pencil")
+                                    }
+                                }
                             } else if attribution == nil, let onEdit {
                                 Button {
                                     onEdit(entry)
@@ -345,7 +374,7 @@ struct UserBubble: View {
                                     Label("Edit and send again", systemImage: "square.and.pencil")
                                 }
                             }
-                            if outboxItem == nil, let onFork {
+                            if outboxItem == nil, !isWaiting, let onFork {
                                 Button {
                                     onFork(entry)
                                 } label: {
@@ -358,7 +387,7 @@ struct UserBubble: View {
                 if let pastedTexts = entry.pastedTexts, !pastedTexts.isEmpty {
                     PastedTextCards(texts: pastedTexts)
                 }
-                if outboxItem == nil, !bubbleText.isEmpty {
+                if outboxItem == nil, !isWaiting, !bubbleText.isEmpty {
                     // The web's quiet row under your own bubble: copy, and
                     // edit-and-send-again. A touch screen has no hover to
                     // reveal them, so they stay on the page.
@@ -375,11 +404,20 @@ struct UserBubble: View {
                         onDelete: { onDeleteUnsent?(item) }
                     )
                 }
+                if isWaiting, let onDeletePending {
+                    // Accepted by the server but not read by a run: the same
+                    // two icons as an outbox message, since to the person it
+                    // is just as much not sent yet.
+                    PendingMessageActions(
+                        onEdit: onEditPending.map { edit in { edit(entry) } },
+                        onDelete: { onDeletePending(entry) }
+                    )
+                }
             }
             .frame(maxWidth: userMessageMaxWidth, alignment: .trailing)
             // An unsent message reads as not there yet, as on the web: the
             // whole message fades instead of saying "Sending…".
-            .opacity(outboxItem != nil ? 0.7 : 1)
+            .opacity(outboxItem != nil || isWaiting ? 0.7 : 1)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
@@ -440,21 +478,35 @@ private struct OutboxMessageStatus: View {
                     .multilineTextAlignment(.trailing)
                     .lineLimit(3)
             }
-            HStack(spacing: 2) {
-                if let onRetry {
-                    Button(action: onRetry) { BubbleActionIcon(name: "arrow.clockwise") }
-                        .accessibilityLabel("Retry sending")
-                }
-                if let onEdit {
-                    Button(action: onEdit) { BubbleActionIcon(name: "pencil") }
-                        .accessibilityLabel("Edit unsent message")
-                }
-                Button(action: onDelete) { BubbleActionIcon(name: "trash") }
-                    .accessibilityLabel("Delete unsent message")
-            }
-            .buttonStyle(.plain)
-            .padding(.top, -2)
+            PendingMessageActions(onRetry: onRetry, onEdit: onEdit, onDelete: onDelete)
         }
+    }
+}
+
+/// Edit and delete under a message that has not reached a run, whether it
+/// still sits in the outbox or the server holds it: the web's
+/// `PendingMessageActions`. Always on the page, since a message stuck in this
+/// state is the thing the person is looking at.
+private struct PendingMessageActions: View {
+    var onRetry: (() -> Void)?
+    var onEdit: (() -> Void)?
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            if let onRetry {
+                Button(action: onRetry) { BubbleActionIcon(name: "arrow.clockwise") }
+                    .accessibilityLabel("Retry sending")
+            }
+            if let onEdit {
+                Button(action: onEdit) { BubbleActionIcon(name: "pencil") }
+                    .accessibilityLabel("Edit unsent message")
+            }
+            Button(action: onDelete) { BubbleActionIcon(name: "trash") }
+                .accessibilityLabel("Delete unsent message")
+        }
+        .buttonStyle(.plain)
+        .padding(.top, -2)
     }
 }
 

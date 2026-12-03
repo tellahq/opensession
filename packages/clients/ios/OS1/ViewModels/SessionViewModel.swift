@@ -376,21 +376,34 @@ final class SessionViewModel {
         }
     }
 
-    func showSteeredMessageForScreenshot() {
+    /// Your own message the server accepted but no run has read yet: faded,
+    /// with Edit and Delete. Added once the transcript snapshot has landed,
+    /// which would otherwise replace it.
+    func showSteeredMessageForScreenshot() async {
         holdsScreenshotFixture = true
+        for _ in 0..<100 where isLoadingConversation {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        try? await Task.sleep(for: .seconds(2))
         let id = "screenshot-steered-message"
-        upsert([TranscriptEntry(
+        var entry = TranscriptEntry(
             id: id,
             type: "user",
             content: "Please include the native paused-state handling too.",
             timestamp: ISO8601DateFormatter().string(from: .now)
-        )])
-        pendingDeliveryIds = [id]
-        queuedItems.removeAll { $0.id == id }
-        steeredItems.removeAll { $0.id == id }
-        deliveringItems.removeAll { $0.id == id }
+        )
+        // Yours, whoever owns the session, so it draws with Edit and Delete.
+        entry.sender = [ServerConfig.shared.githubLogin, ServerConfig.shared.userName]
+            .first { !$0.isEmpty && $0 != "ios" }
+        upsert([entry])
         isLoadingConversation = false
         rebuildDisplayItems()
+        // The watch's queue_update names only real deliveries, so it would
+        // un-fade the fixture; hold it for the length of a capture.
+        for _ in 0..<240 {
+            pendingDeliveryIds.insert(id)
+            try? await Task.sleep(for: .milliseconds(250))
+        }
     }
 
     /// A team note tagging two teammates, one of whom has seen it, for
@@ -2198,6 +2211,24 @@ final class SessionViewModel {
             return
         }
         socket?.takeQueued(sessionId: session.id, queueId: item.id)
+    }
+
+    /// Delete one of your messages the conversation accepted but no run has
+    /// picked up yet. Not optimistic: the server answers with the row upserted
+    /// empty, which drops it, or leaves it when a run took it first.
+    func deletePendingMessage(_ entry: TranscriptEntry) {
+        socket?.deleteQueued(sessionId: session.id, entryId: entry.id)
+    }
+
+    /// Take a waiting message back into the composer. The server withdraws it
+    /// before replying through queuedPromptTaken, so it never also sends.
+    func editPendingMessageInComposer(_ entry: TranscriptEntry) {
+        guard draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              attachedImages.isEmpty else {
+            notice = "Send or clear your draft before editing a message."
+            return
+        }
+        socket?.takeQueued(sessionId: session.id, entryId: entry.id)
     }
 
     /// Pull back a steer only while it is still waiting behind the engine's

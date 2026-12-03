@@ -1089,6 +1089,9 @@ struct SessionView: View {
                 if ProcessInfo.processInfo.environment["OS1_SHOW_ASK_FIXTURE"] == "1" {
                     viewModel.showAskForScreenshot()
                 }
+                if ProcessInfo.processInfo.environment["OS1_SHOW_STEERED_MESSAGE"] == "1" {
+                    Task { await viewModel.showSteeredMessageForScreenshot() }
+                }
                 if let cards = ProcessInfo.processInfo.environment["OS1_SHOW_ACTION_CARDS"] {
                     viewModel.showActionCardsForScreenshot(cards)
                 }
@@ -1107,9 +1110,6 @@ struct SessionView: View {
                 // slow catalog cannot leave the capture in the ordinary state.
                 if ProcessInfo.processInfo.environment["OS1_SHOW_SAFETY_PAUSE"] == "1" {
                     viewModel.showSafetyPauseForScreenshot()
-                }
-                if ProcessInfo.processInfo.environment["OS1_SHOW_STEERED_MESSAGE"] == "1" {
-                    viewModel.showSteeredMessageForScreenshot()
                 }
                 if ProcessInfo.processInfo.environment["OS1_SHOW_FORK_MODE"] == "1" {
                     forkState.enter()
@@ -2048,6 +2048,13 @@ struct SessionView: View {
             },
             onDeleteUnsent: { item in
                 viewModel.discardUnsent(item)
+            },
+            pendingDeliveryIds: viewModel.pendingDeliveryIds,
+            onEditPending: { entry in
+                viewModel.editPendingMessageInComposer(entry)
+            },
+            onDeletePending: { entry in
+                viewModel.deletePendingMessage(entry)
             },
             comments: CommentsContext(viewModel: viewModel),
             onForkMessage: canForkSession ? { entry in
