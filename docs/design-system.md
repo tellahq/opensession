@@ -408,6 +408,14 @@ and keep the newest wording when a later ruling replaces an older one.
 - A popover's rows follow the menu's look: avatars where a person is the
   subject, actions in the header.
 - A dialog's close is the round grey glass bubble.
+- A palette (the command menu, the new-session card) takes the sheet's
+  rounder corner and draws no hairline seams: the field and its filters sit
+  on the glass, the header grows a divider only once results scroll under
+  it (`useScrollEdge`), and the footer has no rule. Filters are soft pills.
+  A result row's name is `text.itemTitle`; the lit row is a soft accent
+  wash and its glyph sits on a plate that turns into the glossy accent
+  bubble, so the selection reads in the theme's colour. Not detectable in
+  source; check `/` with the command menu open. (2026-12-03)
 
 ### Charts
 

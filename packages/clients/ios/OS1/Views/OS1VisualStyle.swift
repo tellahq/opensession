@@ -339,11 +339,10 @@ enum OS1VisualStyle {
     /// The accent adapted for use as an icon or short label on the page.
     static var accentInk: Color { AccentStore.shared.theme.accentInk }
     /// What sits on top of an `accent` fill, so the glyph in the send disc
-    /// stays legible in either appearance. Derived from the fill's luminance —
-    /// see `AccentTheme.onAccent`.
+    /// stays legible in either appearance. See `AccentTheme.onAccent`.
     static var onAccent: Color { AccentStore.shared.theme.onAccent }
-    /// The accent as a control's "on" state. Two accents cannot carry that job
-    /// and borrow Sky for it; see `AccentTheme.controlFills`.
+    /// The accent as a control's "on" state. Honey and Black cannot carry that
+    /// job and borrow Sky, and Lime deepens; see `AccentTheme.controlFills`.
     static var accentControl: Color { AccentStore.shared.theme.accentControl }
     /// Your own message bubble, tinted with the accent. A teammate's turn keeps
     /// the neutral `userMessage`; see `AccentTheme.userBubble`.
@@ -987,9 +986,10 @@ final class RepoImageCache {
 /// Toggles read the accent's CONTROL form rather than the accent itself.
 ///
 /// A switch is the one accent surface whose colour is a state rather than a
-/// decoration: it has to say on or off at a glance. Honey and Black cannot do
-/// that with their own fill (see `AccentTheme.controlFills`), so they borrow
-/// Sky, and every other accent resolves through unchanged.
+/// decoration: it has to say on or off at a glance. Honey, Lime and Black
+/// cannot do that with their own fill (see `AccentTheme.controlFills`), so
+/// Honey and Black borrow Sky, Lime deepens into its own green, and every
+/// other accent resolves through unchanged.
 ///
 /// It is a style rather than a `.tint` at each call site because a style
 /// travels through the environment: one modifier on the scene reaches all

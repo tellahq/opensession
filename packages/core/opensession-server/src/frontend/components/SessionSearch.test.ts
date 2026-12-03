@@ -4,6 +4,7 @@ import type { UnifiedSession } from "../lib/types";
 import {
   matchScore,
   matchWorkspaces,
+  groupByCategory,
   orderGroupsByScore,
   sessionSearchIndex,
   sortByMatch,
@@ -245,6 +246,27 @@ describe("sortByMatch", () => {
       "c",
       "a",
       "b",
+    ]);
+  });
+});
+
+describe("groupByCategory", () => {
+  test("keeps each category together in first-seen order", () => {
+    const rows = [
+      { id: "a", category: "Actions" },
+      { id: "b", category: "Actions" },
+      { id: "n", category: "Navigate" },
+      { id: "c", category: "Actions" },
+      { id: "t", category: "Tools" },
+      { id: "m", category: "Navigate" },
+    ];
+    expect(groupByCategory(rows).map((row) => row.id)).toEqual([
+      "a",
+      "b",
+      "c",
+      "n",
+      "m",
+      "t",
     ]);
   });
 });
