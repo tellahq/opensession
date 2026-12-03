@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SessionBuildWire } from "@tellahq/opensession-protocol/session";
 import { BASE_PATH } from "../lib/base";
+import { sessionPrRefs } from "../lib/session-prs";
+import type { UnifiedSession } from "../lib/types";
 import {
   buildVisual,
   hiddenBuildGroupKeys,
   isBuildLive,
   hideBuildGroup,
   hideKey,
+  prBranchKeys,
   visibleBuildGroups,
   type BuildGroup,
   type RolloutApp,
@@ -37,8 +40,10 @@ const RESYNC_WHILE_LIVE_MS = 60_000;
 /**
  * GitHub Actions runs and rollouts the session follows (server/
  * session-builds.ts): the CI of its branch and, once its PR merged, the
- * deploy of the merge commit. Fed from webhooks by the server, so the hook
- * loads the list on mount and follows `session_builds` frames.
+ * deploy of the merge commit. A branch with a PR leaves its CI to the
+ * summary card's checks, so the flap does not say it twice. Fed from
+ * webhooks by the server, so the hook loads the list on mount and follows
+ * `session_builds` frames.
  *
  * Frames are not replayed: one sent while the socket was down, or while the
  * tab slept, is gone. So the hook loads the list again on every reconnect,
@@ -50,9 +55,15 @@ const RESYNC_WHILE_LIVE_MS = 60_000;
  * is nothing to show, so the phone composer can still rest as a pill.
  */
 export function useBuildsFlap(
-  sessionId: string,
+  session: UnifiedSession,
   connected: boolean,
 ): ReactNode {
+  const sessionId = session.id;
+  // Its PRs as the summary card reads them, flat primary fields included.
+  const prBranches = useMemo(
+    () => prBranchKeys(sessionPrRefs(session)),
+    [session],
+  );
   const { addHandler } = useSessionSocket();
   const [builds, setBuilds] = useState<SessionBuildWire[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -100,7 +111,7 @@ export function useBuildsFlap(
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
-  const groups = visibleBuildGroups(builds, hidden, now);
+  const groups = visibleBuildGroups(builds, hidden, now, prBranches);
   const anyLive = groups.some((g) => g.live);
 
   // A missed final frame would leave a build running forever: while one

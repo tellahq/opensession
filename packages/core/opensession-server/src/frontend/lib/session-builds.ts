@@ -101,15 +101,48 @@ function toGroup(
   return group;
 }
 
+/** A branch's key in `visibleBuildGroups`'s `prBranches`. */
+export function buildBranchKey(repo: string, branch: string): string {
+  return `${repo.toLowerCase()}\0${branch}`;
+}
+
+/**
+ * The branches whose CI the summary card already shows: each PR of the
+ * session that is not closed. A ref without a number is a branch with no PR
+ * yet, and a closed PR's branch has no card checks, so their CI stays in the
+ * flap. A ref names its repo by project id, so the GitHub repo comes from
+ * its URL.
+ */
+export function prBranchKeys(
+  prs: readonly {
+    repo: string;
+    branch: string;
+    number?: number;
+    url?: string;
+    state?: string;
+  }[] = [],
+): Set<string> {
+  const keys = new Set<string>();
+  for (const pr of prs) {
+    if (pr.number == null || !pr.branch || pr.state === "CLOSED") continue;
+    const ghRepo = pr.url?.match(/github\.com\/([^/]+\/[^/]+)\/pull\//)?.[1];
+    keys.add(buildBranchKey(ghRepo ?? pr.repo, pr.branch));
+  }
+  return keys;
+}
+
 /**
  * The groups worth showing, oldest first so the newest sits by the composer:
  * only the newest commit of each branch and the newest merge, and of those
- * only the ones still running, failed, or ended a moment ago.
+ * only the ones still running, failed, or ended a moment ago. A branch's CI
+ * is left out when it has a PR (`prBranches`): the summary card shows those
+ * checks, so the flap keeps deploys and CI on a branch without one.
  */
 export function visibleBuildGroups(
   builds: SessionBuildWire[],
   hidden: Set<string>,
   now: number,
+  prBranches: ReadonlySet<string> = new Set(),
 ): BuildGroup[] {
   const byCommit = new Map<string, SessionBuildWire[]>();
   for (const row of builds) {
@@ -131,6 +164,11 @@ export function visibleBuildGroups(
     .filter(
       (g) =>
         !hidden.has(hideKey(g)) &&
+        !(
+          g.prNumber == null &&
+          g.branch != null &&
+          prBranches.has(buildBranchKey(g.repo, g.branch))
+        ) &&
         (g.live ||
           g.failed ||
           (g.endedAt != null &&
