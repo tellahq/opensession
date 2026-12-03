@@ -358,6 +358,64 @@ test("a resend that never reaches the provider keeps the replay guard", async ()
   expect(records[0]).toContain("inDoubt");
 });
 
+test("a grace period declared for a different server is ignored", async () => {
+  writeFileSync(
+    configPath,
+    JSON.stringify({
+      mcpServers: {
+        Acme: {
+          type: "http",
+          url: "https://other.example.test/mcp",
+          oauthRefreshGraceSeconds: 30,
+        },
+      },
+    }),
+  );
+  await loadMcpConfig(configPath);
+  await seed(310_000);
+  endpoint.server.reload({
+    async fetch() {
+      endpoint.state.posts++;
+      return new Response("Bad gateway", { status: 502 });
+    },
+  });
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+  } finally {
+    error.mockRestore();
+    await setGrace();
+  }
+  expect(endpoint.state.posts).toBe(1);
+});
+
+test("a late retry that never reaches the provider keeps the replay guard", async () => {
+  await setGrace(30);
+  await seed(310_000);
+  endpoint.server.reload({
+    async fetch() {
+      endpoint.state.posts++;
+      return new Response("Bad gateway", { status: 502 });
+    },
+  });
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+    const posts = endpoint.state.posts;
+    // The late retry finds the endpoint gone.
+    endpoint.server.stop(true);
+    endBackoff();
+    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+    expect(endpoint.state.posts).toBe(posts);
+  } finally {
+    error.mockRestore();
+    await setGrace();
+  }
+  const records = grantRecords();
+  expect(records).toHaveLength(1);
+  expect(records[0]).toContain("inDoubt");
+});
+
 test("a provider with no declared grace period gets no resend", async () => {
   // Fifty seconds left, so the access token still works.
   await seed(250_000);

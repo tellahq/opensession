@@ -827,7 +827,7 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
       if (!auth || !ref || !needsRefresh(ref.grant)) return;
       const spent = ref.grant.tokens.refreshToken!;
       const inDoubt = record.inDoubt === tokenHash(spent);
-      const graceMs = await refreshGraceMs(name);
+      const graceMs = await refreshGraceMs(name, auth);
       // A token in doubt is presented again only to a provider that declares
       // replays safe, and only once the access token it would replace is
       // spent. Elsewhere the grant waits for a reconnect, which the UI shows.
@@ -854,7 +854,8 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
       let outcome = await attemptRefresh(name, slot, auth, ref, timeoutMs);
       // Once one attempt went unanswered, a later failure that never reached
       // the provider says nothing about whether the token was rotated.
-      let doubted = outcome.kind === "unknown";
+      // A late retry of a token already in doubt starts out doubted too.
+      let doubted = inDoubt || outcome.kind === "unknown";
       for (
         let resend = 0;
         outcome.kind === "unknown" &&
@@ -917,10 +918,20 @@ async function readBackoff(lockPath: string): Promise<number> {
   return Number.isFinite(at) ? at : 0;
 }
 
-async function refreshGraceMs(name: string): Promise<number> {
+/** The declared grace period, only while the configured server is still
+ *  the one this grant's sign-in (and so its token endpoint) was discovered
+ *  from: a config that now points the name elsewhere says nothing about the
+ *  provider holding this grant. */
+async function refreshGraceMs(name: string, auth: ServerAuth): Promise<number> {
   const { readMcpConfig } = await import("./connections");
-  const seconds = readMcpConfig().mcpServers[name]?.oauthRefreshGraceSeconds;
-  return typeof seconds === "number" && seconds > 0 ? seconds * 1000 : 0;
+  const cfg = readMcpConfig().mcpServers[name] as
+    | { url?: string; oauthUrl?: string; oauthRefreshGraceSeconds?: unknown }
+    | undefined;
+  const seconds = cfg?.oauthRefreshGraceSeconds;
+  const sameServer = (cfg?.url || cfg?.oauthUrl) === auth.serverUrl;
+  return sameServer && typeof seconds === "number" && seconds > 0
+    ? seconds * 1000
+    : 0;
 }
 
 async function attemptRefresh(
