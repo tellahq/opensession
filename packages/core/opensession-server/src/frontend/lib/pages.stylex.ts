@@ -115,8 +115,8 @@ export const catchUpScale = stylex.defineConsts({
  *  The ask that started a session is context, so it gets less room than
  *  the latest answer, which is what you came to read. */
 export const needsYouScale = stylex.defineConsts({
-  askMax: "5lh",
-  answerMax: "10lh",
+  askMax: "8lh",
+  answerMax: "18lh",
 });
 
 /** Board: the tile columns' cap, and a single picture's frame in a tile. */
