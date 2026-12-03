@@ -362,6 +362,32 @@ test("a resend that never reaches the provider keeps the replay guard", async ()
   expect(records[0]).toContain("inDoubt");
 });
 
+test("a refresh with a grace period does not follow a redirect", async () => {
+  await seed(310_000);
+  await setGrace(30);
+  const target = rotatingTokenEndpoint();
+  endpoint.server.reload({
+    async fetch() {
+      endpoint.state.posts++;
+      return new Response(null, {
+        status: 307,
+        headers: { Location: target.url },
+      });
+    },
+  });
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+  } finally {
+    error.mockRestore();
+    await setGrace();
+    target.server.stop(true);
+  }
+  expect(endpoint.state.posts).toBe(1);
+  expect(target.state.posts).toBe(0);
+  expect(storedTokens().refreshToken).toBe("rt-0");
+});
+
 test("a grace period declared for a different server is ignored", async () => {
   await seed(310_000);
   writeFileSync(

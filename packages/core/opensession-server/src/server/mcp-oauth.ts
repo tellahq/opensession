@@ -858,7 +858,11 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
         ? RESENT_REFRESH_TIMEOUT_MS
         : REFRESH_TIMEOUT_MS;
       const sentAt = Date.now();
-      let outcome = await attemptRefresh(name, slot, auth, ref, timeoutMs);
+      // A redirect is never followed while replays are allowed: the endpoint
+      // it points to never declared them safe.
+      const send = () =>
+        attemptRefresh(name, slot, auth, ref, timeoutMs, graceMs > 0);
+      let outcome = await send();
       // Once one attempt went unanswered, a later failure that never reached
       // the provider says nothing about whether the token was rotated.
       // A late retry of a token already in doubt starts out doubted too.
@@ -871,7 +875,7 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
         resend++
       ) {
         await Bun.sleep(IN_DOUBT_RESEND_PAUSE_MS);
-        outcome = await attemptRefresh(name, slot, auth, ref, timeoutMs);
+        outcome = await send();
         doubted ||= outcome.kind === "unknown";
       }
       if (lock && outcome.kind === "rejected" && !doubted)
@@ -966,9 +970,10 @@ async function attemptRefresh(
   auth: ServerAuth,
   ref: GrantRef,
   timeoutMs: number,
+  noRedirect: boolean,
 ): Promise<RefreshOutcome> {
   try {
-    return await requestRefresh(name, auth, ref, timeoutMs);
+    return await requestRefresh(name, auth, ref, timeoutMs, noRedirect);
   } catch (e) {
     const code = (e as { code?: unknown }).code;
     console.error(
@@ -1003,6 +1008,7 @@ async function requestRefresh(
   auth: ServerAuth,
   ref: GrantRef,
   timeoutMs: number,
+  noRedirect: boolean,
 ): Promise<RefreshOutcome> {
   const { grant } = ref;
   const body = new URLSearchParams({
@@ -1016,7 +1022,16 @@ async function requestRefresh(
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
     signal: AbortSignal.timeout(timeoutMs),
+    ...(noRedirect ? { redirect: "manual" as const } : {}),
   });
+  if (noRedirect && response.status >= 300 && response.status < 400) {
+    // The declared endpoint answered with a redirect, so it did not use the
+    // refresh token, and the target never declared replays safe.
+    console.error(
+      `[mcp-oauth] refresh not sent for ${name}/${slotLabel(ref)}: the token endpoint redirected (HTTP ${response.status})`,
+    );
+    return { kind: "rejected" };
+  }
   const res = (await response.json().catch(() => ({}))) as {
     access_token?: string;
     refresh_token?: string;
