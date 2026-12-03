@@ -125,6 +125,10 @@ export const needsYouScale = stylex.defineConsts({
   /** Where a message's text starts in its row: the row's 20px inset, the
    *  32px face and the 8px gap after it. */
   messageText: "60px",
+  /** The card's corner: the open reply box's corner plus the 8px around it,
+   *  so the two stay concentric. Scaled by --rf like every corner, since a
+   *  squircle reads about 1/rf as round as its radius. */
+  cardRadius: "calc(var(--composer-radius) + 8px * var(--rf))",
 });
 
 /** Board: the tile columns' cap, and a single picture's frame in a tile. */
