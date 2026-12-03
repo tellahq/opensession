@@ -18,6 +18,7 @@ import { sidebarToolMarker, teamLensMarker } from "../../lib/sidebar.stylex";
 import { CountBadge } from "../../ui/badge";
 import {
   color,
+  geometry,
   media,
   sidebarScale,
   space,
@@ -45,10 +46,14 @@ const styles = stylex.create({
   // is the app's one inline count badge; a plain tally (how many unread,
   // how many drafts) is set apart by ink alone, like Needs you's count.
   count: { marginLeft: "auto" },
+  // In the badge's column: as wide as its circle, the digits centred in it
+  // on their cap band, so a tally and a badge on the next row line up.
   tally: {
     flexShrink: 0,
+    minWidth: geometry.countBadgeInline,
     marginLeft: "auto",
-    paddingRight: space.s4,
+    textAlign: "center",
+    textBox: "trim-both cap alphabetic",
     fontSize: text.meta,
     fontWeight: weight.medium,
     color: color.faint,
