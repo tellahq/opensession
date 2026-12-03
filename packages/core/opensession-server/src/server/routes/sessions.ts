@@ -19,7 +19,7 @@ import {
   skipPendingAskForMessage,
 } from "../asks";
 import { prepareEntriesForWire, transcriptMatchSnippet } from "../jsonl-parser";
-import { sessionThread } from "../session-thread";
+import { readSessionThread } from "../session-thread-read";
 import { classifyEntry } from "@tellahq/opensession-protocol/notices";
 import {
   pastedTextsFromWire,
@@ -1679,10 +1679,9 @@ export async function handleSessionsRoutes(
       if (!session)
         return Response.json({ error: "Session not found" }, { status: 404 });
       return Response.json(
-        sessionThread(
-          prepareEntriesForWire(await mergedSessionTranscriptAsync(session)),
-          { all: url.searchParams.get("all") === "1" },
-        ),
+        await readSessionThread(session, {
+          all: url.searchParams.get("all") === "1",
+        }),
       );
     }
   }

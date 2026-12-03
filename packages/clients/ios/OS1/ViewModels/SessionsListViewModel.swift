@@ -629,14 +629,27 @@ final class SessionsListViewModel {
     }
 
     /// Workspace rows split into the web sidebar's Inbox bands. The bands are
-    /// exclusive, with priority needs-action > idle-and-merged > live-or-today
+    /// exclusive, with priority needs-you > idle-and-merged > live-or-today
     /// > yesterday > earlier. Merged is listed first, like the web's, and every
     /// band ranks by last activity — deliberately ignoring
     /// the "Created" sort, since an inbox orders by what moved last. Empty
     /// bands are dropped.
+    ///
+    /// Needs you holds everything waiting on you, like the web's
+    /// `activityBandFor` (lib/sidebar-activity.ts): a question, a mention, and
+    /// finished work you have not opened since. `isUnread` is the same
+    /// predicate the catch-up deck uses (`ReadsStore.isUnread`), so both agree
+    /// on what unread means. Unread only counts from today or yesterday: older
+    /// unread work is history, and would bury what just finished.
+    ///
+    /// `openWorkspaceId` and `hold` keep the open row in Needs you after
+    /// opening it marks it read; see `InboxBandHold`.
     nonisolated static func inboxBands(
         _ workspaces: [SidebarWorkspace],
         mentionedSessionIds: Set<String> = [],
+        isUnread: (Session) -> Bool = { _ in false },
+        openWorkspaceId: String? = nil,
+        hold: InboxBandHold? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> [(band: InboxBand, workspaces: [SidebarWorkspace])] {
@@ -648,9 +661,12 @@ final class SessionsListViewModel {
         var bucketed: [InboxBand: [(workspace: SidebarWorkspace, date: Date)]] = [:]
         for workspace in workspaces {
             let date = workspace.lastActivityDate
-            let band: InboxBand
+            var band: InboxBand
             if workspace.lane == .needsInput
                 || workspace.sessions.contains(where: { mentionedSessionIds.contains($0.id) }) {
+                band = .needsAction
+            } else if !workspace.isRunning, date >= yesterdayStart,
+                      isRowUnread(workspace, isUnread: isUnread) {
                 band = .needsAction
             } else if !workspace.isRunning, workspace.lane != .inProgress,
                       workspace.isPrMerged {
@@ -665,12 +681,31 @@ final class SessionsListViewModel {
             } else {
                 band = .earlier
             }
+            if let hold {
+                band = hold.band(
+                    for: workspace.id,
+                    band: band,
+                    open: workspace.id == openWorkspaceId,
+                    running: workspace.isRunning
+                )
+            }
             bucketed[band, default: []].append((workspace, date))
         }
         return InboxBand.allCases.compactMap { band in
             guard let rows = bucketed[band] else { return nil }
             return (band, rows.sorted { $0.date > $1.date }.map(\.workspace))
         }
+    }
+
+    /// A row is unread when any visible session under it is, the rule
+    /// `ReadsStore.isUnread(_: [Session])` bolds the row by: spawned workers
+    /// stay behind their parent.
+    nonisolated private static func isRowUnread(
+        _ workspace: SidebarWorkspace,
+        isUnread: (Session) -> Bool
+    ) -> Bool {
+        let visible = workspace.sessions.filter { $0.spawnedBy?.isEmpty != false }
+        return (visible.isEmpty ? workspace.sessions : visible).contains(where: isUnread)
     }
 
     /// The name of the WORKTREE a conversation sits in — what the session bar
@@ -1405,11 +1440,33 @@ enum InboxBand: String, CaseIterable {
     var label: String {
         switch self {
         case .merged: "Merged"
-        case .needsAction: "Needs action"
+        case .needsAction: "Needs you"
         case .recent: "Recent"
         case .yesterday: "Yesterday"
         case .earlier: "Earlier"
         }
+    }
+}
+
+/// Keeps the open row in Needs you, the web's `holdOpenRowBand`
+/// (lib/sidebar-activity.ts). Opening a row marks it read (and settles its
+/// mention), which would move it out of Needs you under the tap that just
+/// opened it. The open row keeps the band it had before it was opened, and
+/// settles once another row is open. A row that starts running again leaves,
+/// as it leaves for In progress on the web.
+///
+/// A plain reference type, not observed: the list's body records into it while
+/// it groups, and that must not invalidate the view.
+final class InboxBandHold {
+    private var bandBeforeOpen: [String: InboxBand] = [:]
+
+    func band(for key: String, band: InboxBand, open: Bool, running: Bool) -> InboxBand {
+        guard open else {
+            bandBeforeOpen[key] = band
+            return band
+        }
+        let idle = !running && band != .needsAction
+        return bandBeforeOpen[key] == .needsAction && idle ? .needsAction : band
     }
 }
 

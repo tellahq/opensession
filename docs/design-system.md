@@ -270,6 +270,15 @@ and keep the newest wording when a later ruling replaces an older one.
   the page's empty state. Settings panels get there under `SettingsAsPage`
   (plates flatten, row empties become the page's); Pull requests and Issues
   draw the same rows from `lib/pr-list-classes.ts`. (2026-12-02)
+- A plan is that list too, not a board of grey cards. Roadmap's Now, Next,
+  Later and Done are sections headed like Pull requests' Open and Merged
+  (`prListStyles.sectionLabel`, a faint count, the section's add at the far
+  end), each item one `prListStyles.row`: a glyph in its health's ink, the
+  owner's face, the title over a one-line gist, and only the target and
+  health at the end. A page's lead prose (the direction) sits on the page
+  under its own section heading, clamped to its first lines with Show more,
+  never on a `color.panel` plate. Guard: none in source; `/roadmap` is in
+  `scripts/css-shots.ts`. (2026-12-03)
 - A list-and-detail page (Databases, Reports) keeps its header row for the
   page alone: title, count, the one primary action. The open item heads its
   own pane in Review's shape: its name large with its actions on that line

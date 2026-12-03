@@ -1270,7 +1270,7 @@ export function SessionSearch({
     >
       <Modal.Content
         variant="palette"
-        width="2xl"
+        width="3xl"
         xstyle={styles.shell}
         aria-label="Command menu"
         initialFocus={inputRef}
