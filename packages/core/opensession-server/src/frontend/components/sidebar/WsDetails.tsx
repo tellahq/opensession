@@ -16,8 +16,9 @@ const styles = stylex.create({
 });
 
 /**
- * The workspace's facts at the foot of its sidebar hover card: repository
- * (switchable), branch into its target, and what its sessions started. New layout only: there the tabs
+ * The workspace's facts at the foot of its sidebar hover card: one quiet
+ * `repo ⌄ · branch → target` line (the repo name opens the switch/attach
+ * menu), and what its sessions started. New layout only: there the tabs
  * name what is open and these facts belong to the whole workspace, not one
  * tab, so the header's repo-tile card that used to hold them is gone.
  */
@@ -44,7 +45,7 @@ export function WsDetails({
             primaryRepo={main.repo || "repository"}
             branch={main.branch}
             initialAttached={main.attachedRepos || []}
-            variant="card"
+            variant="line"
           />
         ) : undefined
       }
