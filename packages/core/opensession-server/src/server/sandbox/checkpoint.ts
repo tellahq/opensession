@@ -123,11 +123,9 @@ async function excludedPaths(repo: Repo): Promise<string[]> {
 
 /** Shell for scripts that report their steps: `step <name>` prints
  *  `step <name> <ms>` (time since the previous step) on stderr, which the
- *  caller logs; stdout stays the script's result. The wall clock can step
- *  back (an NTP correction on a CI runner gave `step capture -405`), so a
- *  negative gap reads as 0. */
+ *  caller logs; stdout stays the script's result. */
 export const STEP_TIMER =
-  '__t=$(date +%s%3N); step() { local n d; n=$(date +%s%3N); d=$((n - __t)); echo "step $1 $((d < 0 ? 0 : d))" >&2; __t=$n; }';
+  '__t=$(date +%s%3N); step() { local n; n=$(date +%s%3N); echo "step $1 $((n - __t))" >&2; __t=$n; }';
 
 /** A script's stderr without its `step` lines. */
 export function withoutSteps(stderr: string): string {
