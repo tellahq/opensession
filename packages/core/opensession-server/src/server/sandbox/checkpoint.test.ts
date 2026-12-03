@@ -23,6 +23,7 @@ import {
   checkpointRef,
   checkpointScript,
   restorableCheckpoint,
+  stepTimings,
   withoutSteps,
 } from "./checkpoint";
 import {
@@ -151,6 +152,16 @@ describe("checkpointLandScript", () => {
     expect(withoutSteps(relanded.stderr.toString())).toBe("");
     expect(relanded.exitCode).toBe(0);
     expect(existsSync(lock)).toBe(false);
+  });
+});
+
+describe("step lines", () => {
+  // The timer reads the wall clock, which can step back mid-script.
+  test("a negative step time is still a step line", () => {
+    const stderr = "step fetch 12\nstep capture -780\nfatal: real error\n";
+
+    expect(withoutSteps(stderr)).toBe("fatal: real error\n");
+    expect(stepTimings(stderr)).toBe("fetch 12ms, capture -780ms");
   });
 });
 
