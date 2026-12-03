@@ -34,6 +34,24 @@ describe("parseLoopCommand", () => {
     });
   });
 
+  test("reads an optional bracketed name before the prompt", () => {
+    expect(
+      parseLoopCommand("15m for 2h [Import queue] check the queue"),
+    ).toEqual({
+      intervalMinutes: 15,
+      forMinutes: 120,
+      title: "Import queue",
+      prompt: "check the queue",
+    });
+    // A markdown link is part of the prompt, not a name.
+    expect(
+      parseLoopCommand("15m [the PR](https://example.test) check"),
+    ).toEqual({
+      intervalMinutes: 15,
+      prompt: "[the PR](https://example.test) check",
+    });
+  });
+
   test("raises short intervals and caps long durations", () => {
     expect(parseLoopCommand("1m for 48h go")).toMatchObject({
       intervalMinutes: 5,
@@ -74,6 +92,28 @@ describe("loopCommandFor", () => {
     expect(
       loopCommandFor({ every_minutes: 5, for_minutes: 120, prompt: " go " }),
     ).toEqual({ command: "/loop 5m for 120m go" });
+  });
+
+  test("names the loop when given a title", () => {
+    expect(
+      loopCommandFor({
+        every_minutes: 15,
+        for_minutes: 60,
+        title: " PR [576]\n score ",
+        prompt: "check it",
+      }),
+    ).toEqual({ command: "/loop 15m for 60m [PR 576 score] check it" });
+    const command = loopCommandFor({
+      every_minutes: 15,
+      for_minutes: 60,
+      title: "PR score",
+      prompt: "check it",
+    });
+    expect(
+      parseLoopCommand(
+        "command" in command ? command.command.slice("/loop ".length) : "",
+      ),
+    ).toMatchObject({ title: "PR score", prompt: "check it" });
   });
 
   test("needs both bounds and no one-off time", () => {

@@ -63,7 +63,6 @@ import {
   radius,
   space,
   text,
-  tint,
   weight,
 } from "../ui/tokens.stylex";
 
@@ -287,15 +286,6 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     gap: space.s2,
-  },
-  automation: {
-    borderRadius: radius.sm,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: tint.yellow16,
-    paddingInline: space.s6,
-    paddingBlock: geometry.hairline,
-    fontSize: text.meta,
-    color: color.yellow,
   },
   group: {
     paddingInline: space.s12,
@@ -965,6 +955,19 @@ function FilterMenu<Value extends string>({
   );
 }
 
+/** Who a session's hint names: the automation that ran it, or the person
+ *  who started it. An automation's name is plain text like a person's (a
+ *  chip wrapped and shouted), and is left out when the title already says
+ *  it, as a run titled after its automation usually does. */
+export function sessionByline(s: UnifiedSession): string | undefined {
+  if (!s.automation) return s.startedBy || undefined;
+  const title = s.title.toLowerCase();
+  const name = s.automation.toLowerCase();
+  return title.includes(name) || name.includes(title)
+    ? undefined
+    : s.automation;
+}
+
 /** What one result row shows: a coloured lead, one line of name and a
  *  short faint hint, and a coloured status at the end. The long sentence
  *  an action carries is for search only; a conversation hit keeps its
@@ -972,7 +975,6 @@ function FilterMenu<Value extends string>({
 interface RowView {
   lead: React.ReactNode;
   title: string;
-  badge?: React.ReactNode;
   hint?: string;
   snippet?: string;
   status?: { label: string; tone: DotTone };
@@ -1055,10 +1057,7 @@ function paletteRow(result: PaletteResult): RowView {
       </span>
     ),
     title: s.title,
-    badge: s.automation ? (
-      <span {...stylex.props(styles.automation)}>{s.automation}</span>
-    ) : undefined,
-    hint: s.automation || !s.startedBy ? place : `${s.startedBy} · ${place}`,
+    hint: [sessionByline(s), place].filter(Boolean).join(" · "),
     snippet: result.snippet,
     status: meta,
     time: relativeTime(s.lastActivity),
@@ -1560,7 +1559,6 @@ export function SessionSearch({
                       <span {...stylex.props(styles.truncate, styles.title)}>
                         {row.title}
                       </span>
-                      {row.badge}
                       {row.hint && (
                         <span {...stylex.props(styles.truncate, styles.hint)}>
                           {row.hint}
