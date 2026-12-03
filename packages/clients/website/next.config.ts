@@ -6,6 +6,15 @@ const config: NextConfig = {
   turbopack: {
     // The preview imports the production web client from this monorepo.
     root: path.resolve(__dirname, "../../.."),
+    rules: {
+      "*.{ts,tsx}": {
+        condition: {
+          path: /opensession-server\/src\/frontend\//,
+          content: /@stylexjs\/stylex/,
+        },
+        loaders: [path.resolve(__dirname, "stylex-loader.cjs")],
+      },
+    },
   },
   async rewrites() {
     return [{ source: "/product-demo.html", destination: "/product-demo" }];
