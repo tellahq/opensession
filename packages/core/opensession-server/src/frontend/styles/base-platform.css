@@ -104,6 +104,11 @@ body.pointer-dragging :is(iframe, webview, embed, object) {
    right under the project must not fade, but one pushed up out of its
    lane is cut there.
 
+   While the sidebar is dragged (`body.resizing-sidebar`) every row is cut
+   hard, without the mask: each pointer move resizes the rows, and on macOS
+   a masked box resized every frame is now and then drawn without its mask,
+   so rows blinked out mid-drag. The fade comes back on the drop.
+
    Scroll-driven animations rather than a scroll listener: the browser runs
    them in step with the scroll, where a listener runs after the frame it
    reacts to is drawn. `view()` reads the nearest scroll container above the
@@ -149,7 +154,7 @@ body.pointer-dragging :is(iframe, webview, embed, object) {
     animation-timing-function: linear;
     animation-fill-mode: both;
   }
-  [data-pin-clip="fade"] {
+  body:not(.resizing-sidebar) [data-pin-clip="fade"] {
     mask-image: linear-gradient(
       transparent var(--pin-cut),
       #000 calc(var(--pin-cut) + var(--pin-fade))
@@ -164,7 +169,7 @@ body.pointer-dragging :is(iframe, webview, embed, object) {
       exit-crossing 0% exit-crossing calc(100% + 24px),
       exit-crossing 12px exit-crossing 24px;
   }
-  [data-pin-clip="cut"] {
+  :is([data-pin-clip="cut"], body.resizing-sidebar [data-pin-clip]) {
     animation-name: sidebar-pin-cut;
     animation-timeline: view(block var(--pin-line, 0px) 0px);
     animation-range: exit-crossing 0% exit-crossing 100%;

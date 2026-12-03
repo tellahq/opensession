@@ -130,6 +130,12 @@ export const paneScale = stylex.defineConsts({
    *  and its top corners (and a split's gap) are cut out instead. */
   backdropFill:
     "linear-gradient(transparent calc(var(--desktop-header-h) - 1px), var(--bg) 0)",
+  /** The panel's top-left corner: 0 under an open first tab. */
+  panelCorner: "var(--panel-tl)",
+  /** While the sidebar is dragged over the macOS material the cut goes
+   *  (app-shell-classes `SIDEBAR_DRAG_BACKDROP`) and the page is a rounded
+   *  box of its own, ending where the side panel's gap starts. */
+  dragPageRight: "calc(100% - var(--panel-hole-x, 100%))",
   backdropCut:
     "linear-gradient(#000 0 0) subtract, var(--pane-corner-tl) left 0 top calc(var(--desktop-header-h) - 1px) / var(--panel-tl) var(--panel-tl) no-repeat, var(--pane-corner-tr) right 0 top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--split-hole, none), var(--panel-hole, none)",
   /** A split's gap and the two pages' inner corners at either end of it,
