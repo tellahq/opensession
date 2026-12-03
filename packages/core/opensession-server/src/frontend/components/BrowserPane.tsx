@@ -285,12 +285,20 @@ export const browserStyles = stylex.create({
   },
 });
 
-export function BrowserLoading({ name }: { name: string }) {
+/** Covers the page until it loads, in the fill of the tab it hangs from:
+ *  the page in the main tabs, the panel's plate in the side panel. */
+export function BrowserLoading({
+  name,
+  inPanel = false,
+}: {
+  name: string;
+  inPanel?: boolean;
+}) {
   return (
     <div
       role="status"
       aria-label={`Loading ${name}`}
-      {...stylex.props(styles.loading)}
+      {...stylex.props(styles.loading, inPanel && styles.loadingInPanel)}
     >
       <PageLoader {...stylex.props(styles.loader)} />
     </div>
@@ -475,8 +483,9 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: color.panel,
+    backgroundColor: color.page,
   },
+  loadingInPanel: { backgroundColor: color.panelSurface },
   toolbar: {
     display: "flex",
     minHeight: controlHeight.touch,
