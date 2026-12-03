@@ -7,7 +7,6 @@ import {
   toolDisplayName,
 } from "@tellahq/opensession-protocol/tool-presentation";
 import { channelPage } from "../lib/channel-page";
-import { channelScale } from "../lib/channels.stylex";
 import { needsYouScale } from "../lib/pages.stylex";
 import {
   messageClock,
@@ -129,7 +128,7 @@ function MessageRow({
         {mine ? (
           <UserAvatar
             name={name}
-            size={36}
+            size={32}
             xstyle={styles.avatar}
             style={{ borderRadius: radius.md }}
           />
@@ -258,8 +257,9 @@ function WorkRow({ calls }: { calls: TranscriptEntry[] }) {
 
 const fadeDown = `linear-gradient(to bottom, ${color.mask} 0, ${color.mask} calc(100% - ${geometry.fadeEdge}), transparent 100%)`;
 
-// The row, gutter, face, name and time take ChannelMessageRow's own values,
-// so a session's thread and a Slack thread sit side by side unchanged.
+// The row and gutter follow ChannelMessageRow's layout on Needs you's type:
+// names and text at the item size, everything about them (time, work,
+// links) one step down at the label size.
 const styles = stylex.create({
   row: {
     display: "flex",
@@ -276,13 +276,13 @@ const styles = stylex.create({
       ":hover": { default: null, [media.hover]: color.hover },
     },
   },
-  gutter: { width: controlHeight.lg, flexShrink: 0 },
+  gutter: { width: needsYouScale.face, flexShrink: 0 },
   avatar: { marginTop: space.s2 },
   agent: {
     display: "grid",
     placeItems: "center",
-    width: controlHeight.lg,
-    height: controlHeight.lg,
+    width: needsYouScale.face,
+    height: needsYouScale.face,
     marginTop: space.s2,
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
@@ -292,13 +292,13 @@ const styles = stylex.create({
   body: { minWidth: 0, flex: "1 1 0%" },
   head: { display: "flex", alignItems: "baseline", gap: space.s8 },
   author: {
-    fontSize: text.body,
+    fontSize: text.itemTitle,
     lineHeight: leading.body,
     fontWeight: weight.strong,
     color: color.fg,
   },
   time: {
-    fontSize: text.meta,
+    fontSize: text.label,
     fontWeight: weight.regular,
     color: color.faint,
     fontVariantNumeric: "tabular-nums",
@@ -313,8 +313,8 @@ const styles = stylex.create({
     paddingBlock: space.s2,
     minHeight: { default: null, [media.phone]: controlHeight.touch },
     alignItems: "center",
-    fontSize: text.meta,
-    fontWeight: weight.strong,
+    fontSize: text.label,
+    fontWeight: weight.medium,
     color: color.link,
     textDecoration: {
       default: "none",
@@ -344,7 +344,8 @@ const styles = stylex.create({
       [media.phone]: controlHeight.touch,
     },
     paddingInline: space.s0,
-    fontSize: text.meta,
+    fontSize: text.label,
+    fontWeight: weight.regular,
     color: {
       default: color.dim,
       ":hover": { default: color.dim, [media.hover]: color.fg },
@@ -365,7 +366,7 @@ const styles = stylex.create({
     display: "flex",
     gap: space.s8,
     minWidth: 0,
-    fontSize: text.meta,
+    fontSize: text.label,
     color: color.faint,
   },
   callName: { flexShrink: 0, color: color.dim },
@@ -391,10 +392,10 @@ const styles = stylex.create({
     paddingTop: space.s4,
     paddingBottom: space.s4,
     paddingRight: space.s8,
-    paddingLeft: channelScale.messageText,
+    paddingLeft: needsYouScale.messageText,
     minHeight: { default: null, [media.phone]: controlHeight.touch },
-    fontSize: text.meta,
-    fontWeight: weight.strong,
+    fontSize: text.label,
+    fontWeight: weight.medium,
     color: color.link,
     textDecoration: {
       default: "none",
