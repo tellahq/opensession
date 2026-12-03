@@ -412,10 +412,12 @@ and keep the newest wording when a later ruling replaces an older one.
   rounder corner and draws no hairline seams: the field and its filters sit
   on the glass, the header grows a divider only once results scroll under
   it (`useScrollEdge`), and the footer has no rule. Filters are soft pills.
-  A result row's name is `text.itemTitle`; the lit row is a soft accent
-  wash and its glyph sits on a plate that turns into the glossy accent
-  bubble, so the selection reads in the theme's colour. Not detectable in
-  source; check `/` with the command menu open. (2026-12-03)
+  A result row is one line: a `text.itemTitle` name with a short faint
+  hint after it, never a sentence under it (only a conversation hit keeps
+  its matched line). Colour does the finding: actions lead with a
+  `GlyphTile` in their own tone (Settings sections reuse the nav's),
+  statuses are coloured words, and the lit row is a soft accent wash. Not
+  detectable in source; check `/` with the command menu open. (2026-12-03)
 
 ### Charts
 
