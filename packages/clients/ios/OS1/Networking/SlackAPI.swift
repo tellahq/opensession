@@ -77,6 +77,52 @@ enum SlackAPI {
         return users
     }
 
+    private struct ConversationInfo: Decodable, Sendable {
+        let name: String?
+        let kind: String?
+    }
+
+    private struct LinkResponse: Decodable, Sendable {
+        let url: String?
+    }
+
+    /// Labels looked up for thread cards, so each conversation is asked once.
+    private static var conversationLabels: [String: Task<String?, Never>] = [:]
+
+    /// `#name` for a channel, the person's name for a direct message, as the
+    /// web's Channels list writes it. Nil when Slack is not reachable.
+    static func conversationLabel(id: String) async -> String? {
+        let key = (ServerConfig.shared.baseURL?.absoluteString ?? "") + "|" + id
+        if let task = conversationLabels[key] { return await task.value }
+        let task = Task<String?, Never> {
+            guard let data = try? await request("/api/slack/channels/\(encodePath(id))"),
+                  let info = try? JSONDecoder().decode(ConversationInfo.self, from: data),
+                  let name = info.name, !name.isEmpty
+            else { return nil }
+            return info.kind == "dm" || info.kind == "group" ? name : "#\(name)"
+        }
+        conversationLabels[key] = task
+        let label = await task.value
+        if label == nil { conversationLabels[key] = nil }
+        return label
+    }
+
+    /// The thread's own link in Slack, through the person's grant. Falls back
+    /// to Slack's redirect into the channel when the permalink is not there.
+    static func threadLink(channel: String, threadTs: String) async -> URL? {
+        let ts = threadTs.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? threadTs
+        if let data = try? await request(
+            "/api/slack/channels/\(encodePath(channel))/permalink?ts=\(ts)"
+        ),
+           let link = try? JSONDecoder().decode(LinkResponse.self, from: data).url,
+           let url = URL(string: link) {
+            return url
+        }
+        var redirect = URLComponents(string: "https://slack.com/app_redirect")
+        redirect?.queryItems = [URLQueryItem(name: "channel", value: channel)]
+        return redirect?.url
+    }
+
     /// Configured Slack destinations for deliberate, human-authored posts.
     static func channels(sessionId: String) async throws -> ChannelsResponse {
         let session = encodePath(sessionId)

@@ -2054,7 +2054,8 @@ struct SessionView: View {
                 forkState.enter(messageId: entry.id)
             } : nil,
             failureContinuation: continuation,
-            youShouldKnow: YouShouldKnowAction(viewModel: viewModel)
+            youShouldKnow: YouShouldKnowAction(viewModel: viewModel),
+            slackOrigin: viewModel.session.slackOriginThread
         )
         .id(block.id)
         .transcriptTail(block.id == tailId)
