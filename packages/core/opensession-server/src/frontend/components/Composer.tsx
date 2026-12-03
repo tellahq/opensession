@@ -164,6 +164,9 @@ const styles = stylex.create({
     position: { default: null, [LIGHTBOX_LIFT]: "relative" },
     zIndex: { default: null, [LIGHTBOX_LIFT]: layer.lightboxComposer },
   },
+  /** A host's reply box (restAsPill) takes its host's width; the session
+   *  column cap would centre it with a gap at each side. */
+  columnFill: { maxWidth: "none" },
   /** Flaps folded out from behind the box, stacked as one panel (the seam
    *  between two of them is squared in ui/composer-flap). */
   flaps: { display: "flex", flexDirection: "column" },
@@ -181,6 +184,9 @@ const styles = stylex.create({
   /** A host's pill (restAsPill) sits flush in its host's column, opening into
    *  the box in place, rather than floating in from the phone's edges. */
   pillFlush: { marginInline: space.s0 },
+  /** ...and is a true capsule at every width, as the phone pill is: a
+   *  squircle at a pill's radius flattens the ends into a slab. */
+  pillRound: { ["cornerShape"]: "round" },
   /** A mirror behind the field: the code tint, the completion, the guess.
    *  It takes the field's own metrics (composer.field), so every glyph lands
    *  where the textarea puts it. */
@@ -1707,7 +1713,7 @@ export function Composer({
     "--composer-wash": noteSurface("var(--composer-surface)"),
   };
   return (
-    <div {...stylex.props(styles.column)}>
+    <div {...stylex.props(styles.column, restAsPill && styles.columnFill)}>
       {/* Queued/steered messages fold out from behind the composer box —
           a sibling flap tucked under its top edge, not a box-in-box. */}
       {/* Stacked flaps read as one panel: only the top one keeps its rounded-xs
@@ -1774,6 +1780,7 @@ export function Composer({
             noteMode && composerBoxStyles.washOn,
             disabled && styles.disabled,
             composerBoxStyles.material,
+            minimized && restAsPill && styles.pillRound,
           ).className ?? ""
         }`}
         style={surfaceStyle}
