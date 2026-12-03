@@ -206,6 +206,12 @@ interface Props {
    * (PrSurfaceButton), opening the summary card or the docked panel.
    */
   surfaceToggle?: { pressed: boolean; onToggle: () => void };
+  /**
+   * Header only: the workspace summary card is showing, and its PR band
+   * carries the action (Fix checks, Fixing, Merge...), so the header leaves
+   * it out rather than showing the same button twice.
+   */
+  actionInSummary?: boolean;
   /** Header only: drawn instead of nothing while there is no PR to show. */
   fallback?: React.ReactNode;
 }
@@ -580,6 +586,7 @@ export function PrStatusBar({
   running,
   refreshTick,
   surfaceToggle,
+  actionInSummary,
   fallback,
 }: Props) {
   const presentation = sessionPrPresentation(prs);
@@ -1626,9 +1633,11 @@ export function PrStatusBar({
   // The window row keeps the PR to a glyph and its number. The action waits
   // in the chip's hover card, except while it is in flight (a push running,
   // a merge's undo window, a prompt the agent is on), when the row shows it
-  // so it can't vanish with the card.
+  // so it can't vanish with the card. While the summary card is showing, its
+  // band already holds that button, so the row leaves it out.
   if (variant === "header" && pr) {
-    const actionLive = !!busy || mergePhase === "scheduled" || !!prompted;
+    const actionLive =
+      !actionInSummary && (!!busy || mergePhase === "scheduled" || !!prompted);
     return (
       <div {...stylex.props(prBarStyles.head)}>
         {!surfaceToggle && (
@@ -1715,7 +1724,7 @@ export function PrStatusBar({
             {error}
           </span>
         )}
-        {renderAction()}
+        {actionInSummary ? forceConfirmation : renderAction()}
         {/* No PR of its own: the panel button counts the others, in their
             worst tone, merged glyph once they have all landed. */}
         {surfaceToggle && (
