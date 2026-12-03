@@ -38,6 +38,7 @@ import { dirname } from "node:path";
 import { discoverMcpOauth, OauthDiscoveryError } from "./mcp-oauth-discovery";
 import { configuredIngress, configuredServer, productName } from "./config";
 import { statePath } from "./paths";
+import { writeFileAtomicAsync } from "./shared/atomic-write";
 import { resolveTeammate } from "./shared/user-mappings";
 import {
   cachedJsonFileCopy,
@@ -732,9 +733,11 @@ export const MCP_RELAY_GRANT_HEADER = "x-opensession-grant-user";
 /** Resends of a refresh that got no definite answer, right after it, for a
  *  server whose mcp-config.json entry sets `oauthRefreshGraceSeconds`: the
  *  window in which its provider answers a replayed refresh token with the
- *  same rotated tokens (WorkOS AuthKit documents 30 s). A reply lost to a
- *  timeout or a proxy error is then recovered. Other providers may treat a
- *  replay as theft and revoke the grant, so they get no resend. */
+ *  same rotated tokens, and after which it refuses one with invalid_grant
+ *  rather than revoking anything (WorkOS AuthKit documents both, with 30 s).
+ *  A reply lost to a timeout or a proxy error is then recovered. Other
+ *  providers may treat a replay as theft and revoke the grant, so they never
+ *  get the same refresh token twice. */
 const IN_DOUBT_RESENDS = 2;
 const IN_DOUBT_RESEND_PAUSE_MS = 500;
 /** A refresh's timeout. Shorter where resends follow, so they still land
@@ -748,9 +751,8 @@ const RESENT_REFRESH_TIMEOUT_MS = 8_000;
  * (timeout, dropped connection, crash): the provider may have rotated it and
  * lost the reply. It is written before the request and cleared once one
  * comes back, so a crash mid-request leaves it set too. Such a token is
- * presented again only once the grant's access token has expired: a provider
- * that revokes a grant whose spent token is replayed can then take nothing
- * that still works, and one that rotated nothing answers normally.
+ * presented again only to a provider with a declared replay grace period
+ * (see IN_DOUBT_RESENDS), once the access token has expired.
  */
 interface RefreshRecord {
   failedAt?: number;
@@ -825,9 +827,13 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
       if (!auth || !ref || !needsRefresh(ref.grant)) return;
       const spent = ref.grant.tokens.refreshToken!;
       const inDoubt = record.inDoubt === tokenHash(spent);
-      if (inDoubt && !isExpired(ref.grant)) return;
-      if (record.failedAt && Date.now() - record.failedAt < REFRESH_BACKOFF_MS)
-        return;
+      const graceMs = await refreshGraceMs(name);
+      // A token in doubt is presented again only to a provider that declares
+      // replays safe, and only once the access token it would replace is
+      // spent. Elsewhere the grant waits for a reconnect, which the UI shows.
+      if (inDoubt && !(graceMs && isExpired(ref.grant))) return;
+      const failedAt = Math.max(record.failedAt ?? 0, await readBackoff(path));
+      if (Date.now() - failedAt < REFRESH_BACKOFF_MS) return;
       if (inDoubt)
         console.error(
           `[mcp-oauth] retrying refresh for ${name}/${slotLabel(slot)}: an earlier attempt with this refresh token got no answer and the access token has expired`,
@@ -841,7 +847,6 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
         await syncStoreDir();
         await writeRefreshRecord(lock, { inDoubt: tokenHash(spent) });
       }
-      const graceMs = await refreshGraceMs(name);
       const timeoutMs = graceMs
         ? RESENT_REFRESH_TIMEOUT_MS
         : REFRESH_TIMEOUT_MS;
@@ -863,11 +868,10 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
       }
       if (lock && outcome.kind === "rejected" && !doubted)
         await writeRefreshRecord(lock, { failedAt: Date.now() });
+      // The guard written before the request stays untouched: rewriting it
+      // to add a timestamp could leave it empty after a crash mid-write.
       if (lock && outcome.kind !== "ok" && doubted)
-        await writeRefreshRecord(lock, {
-          inDoubt: tokenHash(spent),
-          failedAt: Date.now(),
-        });
+        await writeFileAtomicAsync(backoffPath(path), String(Date.now()));
       if (outcome.kind !== "ok") return;
       const next = outcome.grant;
       const saved = await updateStore((fresh) => {
@@ -898,6 +902,19 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
     .finally(() => refreshing.delete(key));
   refreshing.set(key, run);
   return run;
+}
+
+/** When a grant's last refresh went unanswered, kept beside its lock file
+ *  rather than in it, so recording it never touches the replay guard. */
+function backoffPath(lockPath: string): string {
+  return `${lockPath}.backoff`;
+}
+
+async function readBackoff(lockPath: string): Promise<number> {
+  const at = Number(
+    await readFile(backoffPath(lockPath), "utf8").catch(() => ""),
+  );
+  return Number.isFinite(at) ? at : 0;
 }
 
 async function refreshGraceMs(name: string): Promise<number> {

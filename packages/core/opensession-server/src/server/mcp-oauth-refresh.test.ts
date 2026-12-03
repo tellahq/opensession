@@ -110,7 +110,10 @@ afterAll(() => rmSync(storePath, { force: true }));
 function clearLocks() {
   const dir = dirname(storePath);
   for (const f of readdirSync(dir))
-    if (f.startsWith(`${basename(storePath)}.`) && f.endsWith(".lock"))
+    if (
+      f.startsWith(`${basename(storePath)}.`) &&
+      (f.endsWith(".lock") || f.endsWith(".lock.backoff"))
+    )
       rmSync(join(dir, f), { force: true });
 }
 
@@ -289,7 +292,9 @@ test("the relay grant names no person when it falls back to the shared grant", a
 function endBackoff() {
   const dir = dirname(storePath);
   for (const f of readdirSync(dir))
-    if (f.startsWith(`${basename(storePath)}.`) && f.endsWith(".lock")) {
+    if (f.startsWith(`${basename(storePath)}.`) && f.endsWith(".backoff"))
+      rmSync(join(dir, f), { force: true });
+    else if (f.startsWith(`${basename(storePath)}.`) && f.endsWith(".lock")) {
       const path = join(dir, f);
       const record = JSON.parse(readFileSync(path, "utf8") || "{}");
       if (record.failedAt) record.failedAt = 0;
@@ -375,7 +380,7 @@ test("a provider with no declared grace period gets no resend", async () => {
   }
 });
 
-test("a refresh still in doubt waits for the access token to expire, then retries", async () => {
+test("a refresh still in doubt waits for the access token to expire, then retries only with a grace period", async () => {
   // Fifty seconds left: inside the refresh window, still usable.
   await seed(250_000);
   endpoint.server.reload({
@@ -399,14 +404,42 @@ test("a refresh still in doubt waits for the access token to expire, then retrie
   } finally {
     error.mockRestore();
   }
-  // Once it has expired, the same refresh token is tried again.
+  // Once it has expired, a provider with no declared grace period still
+  // never sees the same refresh token again: the grant waits for a reconnect.
   endpoint.server.stop(true);
   endpoint = rotatingTokenEndpoint();
   writeFileSync(storePath, JSON.stringify(storeWith(endpoint.url, 310_000)));
   await loadMcpOauthStore();
   endBackoff();
-  expect(await mcpFreshGrantHeader("Acme")).toBe("Bearer at-1");
+  expect(await mcpFreshGrantHeader("Acme")).toBeUndefined();
+  expect(endpoint.state.posts).toBe(0);
+  // One that declares a grace period gets it tried again.
+  await setGrace(30);
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBe("Bearer at-1");
+  } finally {
+    await setGrace();
+  }
   expect(endpoint.state.posts).toBe(1);
+});
+
+test("recording the backoff leaves the replay guard untouched", async () => {
+  await seed(250_000);
+  endpoint.server.reload({
+    async fetch() {
+      endpoint.state.posts++;
+      return new Response("Bad gateway", { status: 502 });
+    },
+  });
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await refreshExpiringMcpGrants();
+  } finally {
+    error.mockRestore();
+  }
+  const records = grantRecords().map((r) => JSON.parse(r));
+  expect(records).toHaveLength(1);
+  expect(Object.keys(records[0])).toEqual(["inDoubt"]);
 });
 
 test("a grant that stays expired is reported as needing a reconnect", async () => {
