@@ -619,6 +619,9 @@ export interface UnifiedSession {
   goalStartedFrom?: string;
   loop?: {
     prompt: string;
+    /** A few plain words naming what the loop watches, shown instead of the
+     *  prompt on the loop's line. Unset: the prompt is shown. */
+    title?: string;
     intervalMinutes: number;
     /** ISO time the loop stops by itself. Unset: runs until /loop stop. */
     until?: string;
