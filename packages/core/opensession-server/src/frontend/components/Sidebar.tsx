@@ -1721,6 +1721,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                 }}
                 onStartSessionRename={startSessionRename}
                 onToast={onToast}
+                confirm={confirm}
                 onOpenReview={navigation.openSessionReview}
                 onHide={(row, hidden) =>
                   hidden ? clearHides([row.key]) : hideRow(row)
