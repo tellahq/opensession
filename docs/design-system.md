@@ -91,7 +91,7 @@ growing with the number of screens.
 | Control height | 26 / 32 / 36, touch 44                                                             | `controlHeight.sm/md/lg/touch`. Nothing in between; every Button is 44 at phone width. |
 | Spacing        | 0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48                                  | `space.s<px>`. A 2px step to 16, then 4, then 8. No odd values.                        |
 | Radius         | 2, 4, 7, 12 (control), 14, 16 (popup), 18, 22, pill                                | Nothing past 22. Each `calc(<n>px * var(--rf))`, so squircle browsers get 1.35x.       |
-| Type           | meta 11, label 13, item title 14, body 15, dialog 17, section 19, page 24, stat 28 | Roles, not sizes. Each promotes one rung on phone.                                     |
+| Type           | meta 12, label 13, item title 14, body 15, dialog 17, section 19, page 24, stat 28 | Roles, not sizes. Each promotes one rung on phone.                                     |
 | Weight         | regular 400, medium 500, title (500 dark / 600 light)                              | Semibold and bold are for prose, not chrome.                                           |
 | Opacity        | disabled 0.4, muted glyph 0.6, glyph on a tone 0.8                                 | Named by meaning.                                                                      |
 | Focus          | 2px accent-ink ring, 2px offset                                                    | One treatment for every control.                                                       |
@@ -139,7 +139,7 @@ property, like the side panel plate) keep working unchanged.
      the phone Settings sheet the sheet's bar names it and `PageTitle`
      renders nothing, like `SettingsHeader`.
    - A count on an icon control is `<CountBadge>` (`ui/badge.tsx`): 16px,
-     18px on a phone, 11px semibold, a 2px cutout ring. `tone="warning"`
+     18px on a phone, 12px semibold, a 2px cutout ring. `tone="warning"`
      sits on yellow with `--on-yellow` ink (white in light, dark in dark).
    - Something new behind a piece of navigation chrome (the bell, a minibar
      place) is a red dot on the glyph's top-right corner: `Dot tone="red"`
@@ -204,7 +204,9 @@ property, like the side panel plate) keep working unchanged.
      a stream, `full` for a whole-screen phone palette. There is no width
      class. A count in a row's text that wants you (new mentions, a
      conversation's unread) is `<CountBadge inline label=…>`, including a
-     sidebar tool row's (`SidebarToolRowBody count`); a plain tally (how
+     sidebar tool row's (`SidebarToolRowBody count`): one 18px circle for
+     one digit or two (only a capped `99+` widens), digits cap-centred; a
+     plain tally (how
      many unread, how many drafts, Needs you) is a faint meta numeral
      (`SidebarToolRowBody tally`); a figure you open inside a meta line
      (the phone session bar's cost) is Button `size="inline"`.
