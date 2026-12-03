@@ -195,6 +195,11 @@ export const sidePanel = stylex.defineConsts({
    *  it (over the desktop shell's see-through material). */
   fillBelowStrip:
     "linear-gradient(transparent calc(var(--desktop-header-h) - 1px), var(--panel-surface) 0)",
+  /** The same over the workspace panel's own fill, which the panel paints
+   *  itself while the sidebar is dragged and the workspace panel's cut is
+   *  off (app-shell-classes `SIDEBAR_DRAG_BACKDROP`). */
+  dragFill:
+    "linear-gradient(transparent calc(var(--desktop-header-h) - 1px), var(--panel-surface) 0), linear-gradient(transparent calc(var(--desktop-header-h) - 1px), var(--bg) 0)",
   /** The edge's drag handle and a dragged tab's landing preview, over the
    *  panel's own floats. */
   resizeLayer: "6",

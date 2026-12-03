@@ -75,9 +75,12 @@ Pure SwiftUI with SwiftStreamingMarkdown for CommonMark/GFM rendering. See
   whose sessions carry activity past your last read goes semibold at full label
   strength instead of the usual dimmed medium, and reading a session here clears
   it in the browser too. Only sessions you have opened can be unread — the mark
-  means "new since you read it", not "never seen".
+  means "new since you read it", not "never seen". In Inbox mode, unread
+  finished work from today or yesterday joins the Needs you band beside
+  questions and mentions, and the row you open keeps its band until you open
+  another, like the web sidebar.
   Teammate @-mentions use the server's durable `/api/mentions` store: they admit
-  cross-owner work to My sessions, lift its workspace into Needs action in Inbox
+  cross-owner work to My sessions, lift its workspace into Needs you in Inbox
   mode, and show the sender's face with an @ badge. Opening the session clears
   the mention across the native and web clients.
 - **Inbox** — the server's notification inbox (`/api/notifications`): review
@@ -253,8 +256,9 @@ passed`, the whole message and nothing else) draws as one compact row per
   for the session through `/account`. Its Show usage bar switch (also in
   Settings → Preferences) is the account's synced `usage-bar` pref: when on,
   a strip above the composer shows context, spend, the account's 5-hour and
-  weekly limits and which account the session runs on. Context readouts (the
-  header ring, Conversation usage, the strip's detail) fill toward the
+  weekly limits and which account the session runs on. The composer has no
+  other usage readout: Conversation usage sits in the model menu. Context
+  readouts (Conversation usage, the strip's detail) fill toward the
   engine's compaction point and break the prompt down by part (messages,
   summary, system prompt, instructions, tools, MCP tools, skills, Other).
   Completed native sessions can also fork from the current transcript tip
@@ -277,6 +281,9 @@ passed`, the whole message and nothing else) draws as one compact row per
   fence when it refuses the source, so a streaming block stays readable.
   JSON trees reject values deeper than 64 levels. Sortable table headers share
   the body column widths and scroll with the rows when the table overflows.
+  On iOS, a Markdown table of three or more columns that would only fit as
+  narrow wrapped columns scrolls sideways instead, its prose wrapping at a
+  readable width; on a phone the scroll area spans the screen edge to edge.
 
   ```
 - **Workspace details**: tapping the session title pushes a native overview
@@ -358,6 +365,14 @@ passed`, the whole message and nothing else) draws as one compact row per
   backticks loses them, because the renderer keeps a code span's own styling
   over the link's and a tappable thing has to look tappable. This reaches the
   rows that render markdown; a user bubble is plain `Text`.
+- **Slack-started sessions**: a mention's opening prompt (who asked, the
+  thread between `---` rules, the ask and the delivery notes) is parsed by
+  `SlackThreadPrompt`, a port of the web's `lib/slack-thread-prompt.ts`. The
+  bubble shows only the ask under a "Thread in #channel" card
+  (`SlackThreadCard`) listing the thread's messages, with a video playing in
+  the message that posted it and an **Open in Slack** link out. The ask-mode
+  instruction, attachment and uploads notes and the reply note are dropped
+  from what any bubble shows; the agent's text is untouched.
 - **Assets** — the session's scratch artifacts (`GET /api/sessions/:id/assets`)
   reached five ways: the "Open" chip on a `write_asset` tool row (straight to
   that file), the chips under the turn's answer, the name of the file in the
@@ -372,7 +387,12 @@ passed`, the whole message and nothing else) draws as one compact row per
   acknowledgement. The local message appears in the transcript immediately;
   offline retries and refusals keep their status and actions attached to that
   bubble, including across relaunches. Server-accepted busy sends move into the
-  queue, exactly like the web UI. Stop sends `cancel` for the watched session.
+  queue, exactly like the web UI. A message the conversation accepted but no
+  run has picked up yet (`queue_update.pendingDeliveryIds`) fades like an
+  unsent one and offers Edit and Delete: `take_queued_prompt` /
+  `delete_queued_prompt` with its `entryId`. Delete's empty row upsert drops
+  it; Edit's `queued_prompt_taken` refills the composer. Stop sends `cancel`
+  for the watched session.
   The floating glass composer uses a
   progressive material fade so transcript content recedes cleanly beneath it;
   its full surface focuses the field and keeps a comfortable keyboard gap.

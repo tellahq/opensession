@@ -1,3 +1,4 @@
+import type { ConfirmRequest } from "../ui/confirm";
 import type { DotTone } from "../ui/status";
 import type { Place } from "./new-layout-place";
 import type { SettingsSectionKey } from "./settings-sections";
@@ -305,6 +306,15 @@ export type CtxEntry =
       until: string | null;
       /** ISO until to snooze, or null to unsnooze. */
       onPick: (until: string | null) => void;
+    }
+  /** "Change repository": the workspace's repo menu as a flyout. */
+  | {
+      kind: "repo";
+      /** The workspace's main session, whose worktree the menu moves. */
+      session: UnifiedSession;
+      /** Asks before a switch that leaves work behind; it outlives the menu. */
+      confirm: (request: ConfirmRequest) => void;
+      onToast?: (message: string) => void;
     };
 
 /** `draftOnly` discards a draft row's text and never deletes sessions. */

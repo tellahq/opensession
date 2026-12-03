@@ -22,6 +22,8 @@ import {
   IconTrash,
 } from "../icons";
 import { SidebarCtxMenu } from "./SidebarCtxMenu";
+import { workspaceMainSession } from "../../lib/sidebar-workspaces";
+import type { ConfirmRequest } from "../../ui/confirm";
 import { rowColorKey, setRowColor } from "../../lib/row-colors";
 
 export interface WorkspaceMenuTarget {
@@ -47,6 +49,8 @@ interface WorkspaceContextMenuProps {
   onStartWorkspaceRename: (workspace: Workspace) => void;
   onStartSessionRename: (session: UnifiedSession) => void;
   onToast?: (message: string) => void;
+  /** The sidebar's confirm, which stays up after this menu closes. */
+  confirm: (request: ConfirmRequest) => void;
   onOpenReview: (session: UnifiedSession) => void;
   onHide: (row: WsRow, hidden: boolean) => void;
   onArchive: (row: WsRow, source: HTMLButtonElement) => void;
@@ -72,6 +76,7 @@ export function WorkspaceContextMenu({
   onStartWorkspaceRename,
   onStartSessionRename,
   onToast,
+  confirm,
   onOpenReview,
   onHide,
   onArchive,
@@ -193,6 +198,11 @@ export function WorkspaceContextMenu({
           onToast?.("Link copied"),
         ),
     });
+  }
+  // Switching or attaching a repo lives here, not in the row's hover card.
+  const main = row ? workspaceMainSession(row) : undefined;
+  if (main && !main.desk && !main.repoLess && main.worktreeDir) {
+    entries.push({ kind: "repo", session: main, confirm, onToast });
   }
   if (first && (first.worktreeDir || first.branch)) {
     entries.push({

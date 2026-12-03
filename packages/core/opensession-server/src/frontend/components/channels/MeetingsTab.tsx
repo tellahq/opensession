@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   actionItems,
   meetingSessionPrompt,
+  readableNotes,
   withoutActionItems,
   type MeetingNote,
   type MeetingNoteSummary,
@@ -14,7 +15,7 @@ import {
   fetchMeetingNote,
   fetchMeetingNotes,
 } from "../../lib/api/meeting-notes";
-import { dayLabel, shortWhen } from "../../lib/channel-messages";
+import { dayLabel, peopleLine, shortWhen } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { renderMarkdown } from "../../lib/markdown";
 import { meetingsGeometry } from "../../lib/meetings.stylex";
@@ -36,6 +37,7 @@ import {
   space,
   stroke,
   text,
+  tracking,
   weight,
 } from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
@@ -150,58 +152,47 @@ const styles = stylex.create({
     zIndex: layer.float,
     backgroundColor: color.page,
   },
-  panelHeader: {
-    display: "flex",
-    height: space.s48,
-    flexShrink: 0,
-    alignItems: "center",
-    gap: space.s8,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderBottomColor: color.dividerSoft,
-    paddingInline: space.s20,
-  },
-  // On the Meetings page the header lines up with the page's own bar.
-  panelHeaderPage: { height: geometry.desktopHeaderHeight },
-  panelTitle: {
-    minWidth: 0,
-    flex: 1,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.itemTitle,
-    fontWeight: weight.bold,
-    color: color.fg,
-  },
   panelBody: {
     minHeight: 0,
     flex: 1,
     overflowY: "auto",
     paddingInline: space.s20,
-    paddingTop: space.s16,
     paddingBottom: meetingsGeometry.noteEndPad,
   },
+  noteHead: {
+    display: "flex",
+    minHeight: space.s48,
+    alignItems: "center",
+    gap: space.s8,
+    paddingBlock: space.s8,
+  },
+  // On the Meetings page the title sits on the page title's line.
+  noteHeadPage: { minHeight: geometry.pageHeaderRow },
   noteTitle: {
     margin: 0,
+    minWidth: 0,
+    flex: 1,
     fontSize: text.dialogTitle,
-    fontWeight: weight.strong,
+    fontWeight: weight.heading,
+    letterSpacing: tracking.tight,
+    lineHeight: leading.tight,
     color: color.fg,
   },
   noteWhen: { marginTop: space.s4, fontSize: text.label, color: color.dim },
   people: {
     marginTop: space.s12,
     display: "flex",
-    flexWrap: "wrap",
+    minWidth: 0,
     alignItems: "center",
-    columnGap: space.s12,
-    rowGap: space.s8,
+    gap: space.s8,
   },
-  person: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s6,
+  peopleNames: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
     fontSize: text.label,
-    color: color.fg,
+    color: color.dim,
   },
   start: {
     marginTop: space.s16,
@@ -489,139 +480,143 @@ export function MeetingNotePanel({
         phone ? styles.panelOver : styles.panelBeside,
       )}
     >
-      <header
-        {...stylex.props(
-          styles.panelHeader,
-          showPlace && !phone && styles.panelHeaderPage,
-        )}
-      >
-        <span {...stylex.props(styles.panelTitle)}>Meeting notes</span>
-        {!phone && (
-          <Tooltip label="Close meeting notes">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<IconX size={20} />}
-              aria-label="Close meeting notes"
-              onClick={onClose}
-            />
-          </Tooltip>
-        )}
-      </header>
-      {error ? (
-        <InlineAlert appearance="plain" xstyle={styles.centered}>
-          {error}
-        </InlineAlert>
-      ) : !note ? (
-        <div {...stylex.props(styles.panelBody)}>
-          <ListSkeleton variant="bare" rows={5} lines={2} />
-        </div>
-      ) : (
-        <div {...stylex.props(styles.panelBody)}>
-          <h2 {...stylex.props(styles.noteTitle)}>{note.title}</h2>
-          <div {...stylex.props(styles.noteWhen)}>
-            {showPlace && note.place ? `${note.place} · ` : ""}
-            {when(note.startedAt)} · {duration(note)}
-          </div>
-          <div {...stylex.props(styles.people)}>
-            {note.attendees.map((name) => (
-              <span key={name} {...stylex.props(styles.person)}>
-                <UserAvatar
-                  name={name}
-                  image={note.avatars?.[name]}
-                  size={20}
-                />
-                {name}
-              </span>
-            ))}
-          </div>
-          <div {...stylex.props(styles.start)}>
-            <Button
-              variant="primary"
-              onClick={() => start()}
-              trailing={<IconArrowRight size={20} />}
-            >
-              Start session from notes
-            </Button>
-            {note.source?.kind === "slack" &&
-              note.source.url && (
-                // Slack keeps the transcript; the notes here are its summary.
-                <Button
-                  variant="ghost"
-                  trailing={<IconArrowUpRight size={20} />}
-                  render={
-                    <a
-                      href={note.source.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    />
-                  }
-                >
-                  Open in Slack
-                </Button>
-              )}
-          </div>
-          <MarkdownBody
-            html={renderMarkdown(withoutActionItems(note.summary))}
-            // `markdown` is the prose stylesheet's hook (styles/base.css).
-            className={cn("markdown", cls(markdownStyles.root, styles.summary))}
-          />
-          {items.length > 0 && (
-            <section
-              aria-label="Action items"
-              {...stylex.props(styles.section)}
-            >
-              <h3 {...stylex.props(styles.sectionTitle)}>Action items</h3>
-              <ul {...stylex.props(styles.items)}>
-                {items.map((item) => (
-                  <li key={item} {...stylex.props(styles.item)}>
-                    <span {...stylex.props(styles.itemText)}>{item}</span>
-                    <Tooltip label="Start a session on this">
-                      <Button
-                        variant="soft"
-                        size="sm"
-                        onClick={() => start(item)}
-                        aria-label={`Start a session: ${item}`}
-                      >
-                        Start
-                      </Button>
-                    </Tooltip>
-                  </li>
-                ))}
-              </ul>
-            </section>
+      <div {...stylex.props(styles.panelBody)}>
+        {/* The note names itself: its title heads the pane, on the page
+            title's line, with Close at the end of it. */}
+        <div
+          {...stylex.props(
+            styles.noteHead,
+            showPlace && !phone && styles.noteHeadPage,
           )}
-          {note.transcript.length > 0 && (
-            <section
-              aria-label="Transcript"
-              {...stylex.props(styles.transcript)}
-            >
+        >
+          <h2 {...stylex.props(styles.noteTitle)}>{note?.title}</h2>
+          {!phone && (
+            <Tooltip label="Close">
               <Button
                 variant="ghost"
                 size="sm"
-                caret
-                aria-expanded={transcript}
-                onClick={() => setTranscript((open) => !open)}
-              >
-                {transcript ? "Hide transcript" : "Show transcript"}
-              </Button>
-              {transcript && (
-                <ol {...stylex.props(styles.lines)}>
-                  {note.transcript.map((line, index) => (
-                    <li key={index} {...stylex.props(styles.line)}>
-                      <span {...stylex.props(styles.speaker)}>{line.user}</span>
-                      <span {...stylex.props(styles.lineTime)}>
-                        {clock(line.at)}
-                      </span>
-                      <div {...stylex.props(styles.lineText)}>{line.text}</div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
+                icon={<IconX size={20} />}
+                aria-label="Close meeting notes"
+                onClick={onClose}
+              />
+            </Tooltip>
           )}
         </div>
-      )}
+        {error ? (
+          <InlineAlert appearance="plain" xstyle={styles.centered}>
+            {error}
+          </InlineAlert>
+        ) : !note ? (
+          <ListSkeleton variant="bare" rows={5} lines={2} />
+        ) : (
+          <>
+            <div {...stylex.props(styles.noteWhen)}>
+              {showPlace && note.place ? `${note.place} · ` : ""}
+              {when(note.startedAt)} · {duration(note)}
+            </div>
+            {note.attendees.length > 0 && (
+              <div {...stylex.props(styles.people)}>
+                <MeetingFaces note={note} max={5} />
+                <span {...stylex.props(styles.peopleNames)}>
+                  {peopleLine(note.attendees)}
+                </span>
+              </div>
+            )}
+            <div {...stylex.props(styles.start)}>
+              <Button variant="soft" onClick={() => start()}>
+                Start session
+              </Button>
+              {note.source?.kind === "slack" &&
+                note.source.url && (
+                  // Slack keeps the transcript; the notes here are its summary.
+                  <Button
+                    variant="ghost"
+                    trailing={<IconArrowUpRight size={20} />}
+                    render={
+                      <a
+                        href={note.source.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      />
+                    }
+                  >
+                    Open in Slack
+                  </Button>
+                )}
+            </div>
+            <MarkdownBody
+              html={renderMarkdown(
+                readableNotes(withoutActionItems(note.summary)),
+              )}
+              // `markdown` is the prose stylesheet's hook (styles/base.css).
+              className={cn(
+                "markdown",
+                cls(markdownStyles.root, styles.summary),
+              )}
+            />
+            {items.length > 0 && (
+              <section
+                aria-label="Action items"
+                {...stylex.props(styles.section)}
+              >
+                <h3 {...stylex.props(styles.sectionTitle)}>Action items</h3>
+                <ul {...stylex.props(styles.items)}>
+                  {items.map((item) => (
+                    <li key={item} {...stylex.props(styles.item)}>
+                      <span {...stylex.props(styles.itemText)}>
+                        {readableNotes(item)}
+                      </span>
+                      <Tooltip label="Start a session on this">
+                        <Button
+                          variant="soft"
+                          size="sm"
+                          onClick={() => start(item)}
+                          aria-label={`Start a session: ${item}`}
+                        >
+                          Start
+                        </Button>
+                      </Tooltip>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {note.transcript.length > 0 && (
+              <section
+                aria-label="Transcript"
+                {...stylex.props(styles.transcript)}
+              >
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  caret
+                  aria-expanded={transcript}
+                  onClick={() => setTranscript((open) => !open)}
+                >
+                  {transcript ? "Hide transcript" : "Show transcript"}
+                </Button>
+                {transcript && (
+                  <ol {...stylex.props(styles.lines)}>
+                    {note.transcript.map((line, index) => (
+                      <li key={index} {...stylex.props(styles.line)}>
+                        <span {...stylex.props(styles.speaker)}>
+                          {line.user}
+                        </span>
+                        <span {...stylex.props(styles.lineTime)}>
+                          {clock(line.at)}
+                        </span>
+                        <div {...stylex.props(styles.lineText)}>
+                          {line.text}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            )}
+          </>
+        )}
+      </div>
     </aside>
   );
 }

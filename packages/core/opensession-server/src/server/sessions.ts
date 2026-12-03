@@ -41,6 +41,7 @@ import {
 import { activeRunRecords } from "./run-journal";
 import { configuredRepos, defaultRepo, getConfigAsync } from "./config";
 import {
+  pendingPrReviewers,
   prWorkspaceReader,
   sessionPrBranch,
   shareWorkspacePrRefs,
@@ -1553,7 +1554,7 @@ function* assembleSessionSteps(
         session.prDeletions = pr.deletions;
         session.prChangedFiles = pr.changedFiles;
         session.prReviewDecision = pr.reviewDecision;
-        session.prReviewRequested = pr.reviewRequested;
+        session.prReviewRequested = pendingPrReviewers(pr);
         session.prReviewedBy = pr.reviewedBy;
         session.prAuthor = pr.author;
         session.prUpdatedAt = pr.updatedAt;

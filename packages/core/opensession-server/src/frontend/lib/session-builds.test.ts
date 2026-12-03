@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SessionBuildWire } from "@tellahq/opensession-protocol/session";
-import { hideKey, visibleBuildGroups } from "./session-builds";
+import { hideKey, prBranchKeys, visibleBuildGroups } from "./session-builds";
 
 const NOW = Date.parse("2026-10-14T12:00:00Z");
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
@@ -114,5 +114,35 @@ describe("visibleBuildGroups", () => {
     );
     // Not live, not failed, ended long ago: nothing left to show.
     expect(group).toBeUndefined();
+  });
+
+  test("leaves a branch's CI to the summary card once it has a PR", () => {
+    const builds = [
+      row({ sha: "b1", branch: "Feature-X", state: "running" }),
+      row({ sha: "b2", branch: "other", state: "running" }),
+      row({ title: "Deploy", sha: "m1", prNumber: 4, state: "running" }),
+    ];
+    const prBranches = prBranchKeys([
+      {
+        repo: "app",
+        branch: "Feature-X",
+        number: 7,
+        url: "https://github.com/Acme/App/pull/7",
+        state: "OPEN",
+      },
+      { repo: "acme/app", branch: "other", number: 6, state: "CLOSED" },
+      // A branch with no PR yet.
+      { repo: "acme/app", branch: "third" },
+    ]);
+    expect(
+      visibleBuildGroups(
+        [...builds, row({ sha: "b3", branch: "third", state: "running" })],
+        new Set(),
+        NOW,
+        prBranches,
+      )
+        .map((g) => g.sha)
+        .sort(),
+    ).toEqual(["b2", "b3", "m1"]);
   });
 });

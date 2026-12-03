@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SessionBuildWire } from "@tellahq/opensession-protocol/session";
 import { BASE_PATH } from "../lib/base";
+import { sessionPrRefs } from "../lib/session-prs";
+import type { UnifiedSession } from "../lib/types";
 import {
   buildVisual,
   hiddenBuildGroupKeys,
   isBuildLive,
   hideBuildGroup,
   hideKey,
+  prBranchKeys,
   visibleBuildGroups,
   type BuildGroup,
   type RolloutApp,
@@ -37,8 +40,10 @@ const RESYNC_WHILE_LIVE_MS = 60_000;
 /**
  * GitHub Actions runs and rollouts the session follows (server/
  * session-builds.ts): the CI of its branch and, once its PR merged, the
- * deploy of the merge commit. Fed from webhooks by the server, so the hook
- * loads the list on mount and follows `session_builds` frames.
+ * deploy of the merge commit. A branch with a PR leaves its CI to the
+ * summary card's checks, so the flap does not say it twice. Fed from
+ * webhooks by the server, so the hook loads the list on mount and follows
+ * `session_builds` frames.
  *
  * Frames are not replayed: one sent while the socket was down, or while the
  * tab slept, is gone. So the hook loads the list again on every reconnect,
@@ -50,9 +55,15 @@ const RESYNC_WHILE_LIVE_MS = 60_000;
  * is nothing to show, so the phone composer can still rest as a pill.
  */
 export function useBuildsFlap(
-  sessionId: string,
+  session: UnifiedSession,
   connected: boolean,
 ): ReactNode {
+  const sessionId = session.id;
+  // Its PRs as the summary card reads them, flat primary fields included.
+  const prBranches = useMemo(
+    () => prBranchKeys(sessionPrRefs(session)),
+    [session],
+  );
   const { addHandler } = useSessionSocket();
   const [builds, setBuilds] = useState<SessionBuildWire[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -100,7 +111,7 @@ export function useBuildsFlap(
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
-  const groups = visibleBuildGroups(builds, hidden, now);
+  const groups = visibleBuildGroups(builds, hidden, now, prBranches);
   const anyLive = groups.some((g) => g.live);
 
   // A missed final frame would leave a build running forever: while one
@@ -246,16 +257,18 @@ function BuildGroupFlap({
         </div>
       )}
       <div {...stylex.props(styles.summary)}>
-        <span {...stylex.props(styles.statusGlyph, checkTone[visual])}>
-          <CheckStatusIcon kind={visual} />
-        </span>
         <Button
           variant="quiet"
           size="sm"
-          // The title is the toggle, its chevron trailing as on the
-          // scripts flap. Negative margins keep the touch target from
-          // growing the row.
-          xstyle={styles.toggle}
+          // ui-audit-keep: a flap row's toggle holds its 16px glyph, title
+          // and chevron so one hover plate wraps them, at the row's height.
+          xstyle={composerFlap.toggle}
+          icon={
+            <span {...stylex.props(checkTone[visual])}>
+              <CheckStatusIcon kind={visual} />
+            </span>
+          }
+          iconTone="full"
           aria-expanded={open}
           aria-label={`${open ? "Hide" : "Show"} runs of ${title}`}
           onClick={onToggle}
@@ -267,7 +280,9 @@ function BuildGroupFlap({
             </span>
           }
         >
-          <span {...stylex.props(styles.truncate, styles.title)}>{title}</span>
+          <span {...stylex.props(composerFlap.toggleLabel, styles.title)}>
+            {title}
+          </span>
         </Button>
         <span {...stylex.props(styles.truncate, styles.status)}>{status}</span>
         <Tooltip label="Close" side="top">
@@ -419,18 +434,6 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
-  // The title is the toggle: hung past its own padding so the words line
-  // up with the runs' titles above, and its touch target doesn't grow the
-  // row.
-  toggle: {
-    minWidth: 0,
-    flexShrink: 1,
-    marginInlineStart: `calc(-1 * ${space.s12})`,
-    marginBlock: {
-      default: `calc(-1 * ${space.s6})`,
-      [media.phone]: `calc(-1 * ${space.s12})`,
-    },
-  },
   title: { color: color.fg },
   chevron: {
     display: "grid",
@@ -538,11 +541,12 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: space.s2,
   },
+  // The Button's icon gap, so run titles line up with the toggle's title.
   runHead: {
     display: "flex",
     minWidth: 0,
     alignItems: "center",
-    gap: space.s8,
+    gap: space.s6,
   },
   runStatus: {
     marginLeft: "auto",

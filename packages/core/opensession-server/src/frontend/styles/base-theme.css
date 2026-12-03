@@ -470,7 +470,9 @@
 	   every call site. Raw markdown and
 	   inherited UI text read these too, which keeps the whole scale together. */
   --type-root: 14px;
-  --type-meta: 11px;
+  /* Timestamps, counts, small headings. 11px read as too small beside the
+	   13-14px text around it (2026-12-03). */
+  --type-meta: 12px;
   --type-label: 13px;
   /* A row's or a setting's name. 13px, the label size, read as small next to
 	   other apps' lists (2026-11-30), so rows keep their own 14px rung. */
@@ -546,7 +548,7 @@
 	   quarter shapes, each the part of its corner square that the rounding
 	   takes away: a circle here, the squircle base-global.css swaps in
 	   where corner-shape is supported. */
-  --pane-r: calc(14px * var(--rf));
+  --pane-r: calc(12px * var(--rf));
   --pane-corner-tl: radial-gradient(
     circle farthest-side at 100% 100%,
     transparent calc(100% - 0.5px),

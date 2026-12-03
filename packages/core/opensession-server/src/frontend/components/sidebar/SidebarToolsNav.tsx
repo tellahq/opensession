@@ -14,16 +14,12 @@ import type { SupportSurface } from "../../lib/support-surface";
 import { ContextMenu, MENU_ICON } from "../../ui/menu";
 import { SidebarToolRows, type SidebarMenuTool } from "./SidebarToolsMenu";
 import { toolGlyph } from "./sidebar-tools-model";
-import {
-  sidebarToolMarker,
-  teamLensMarker,
-  toolCountScale,
-} from "../../lib/sidebar.stylex";
+import { sidebarToolMarker, teamLensMarker } from "../../lib/sidebar.stylex";
+import { CountBadge } from "../../ui/badge";
 import {
   color,
-  leading,
+  geometry,
   media,
-  radius,
   sidebarScale,
   space,
   text,
@@ -46,17 +42,22 @@ const styles = stylex.create({
   // Channels and place lists) aligns its children to the top, which put a
   // cap-trimmed label at the glyph's top edge.
   centered: { alignSelf: "center" },
-  // `rounded-full`: this pill never carried a corner-shape.
-  count: {
+  // Both counts end on the row's trailing edge. Something waiting on you
+  // is the app's one inline count badge; a plain tally (how many unread,
+  // how many drafts) is set apart by ink alone, like Needs you's count.
+  count: { marginLeft: "auto" },
+  // In the badge's column: as wide as its circle, the digits centred in it
+  // on their cap band, so a tally and a badge on the next row line up.
+  tally: {
+    flexShrink: 0,
+    minWidth: geometry.countBadgeInline,
     marginLeft: "auto",
-    borderRadius: radius.pill,
-    backgroundColor: color.accent,
-    paddingInline: space.s6,
-    paddingBlock: toolCountScale.padBlock,
+    textAlign: "center",
+    textBox: "trim-both cap alphabetic",
     fontSize: text.meta,
-    lineHeight: leading.body,
-    fontWeight: weight.strong,
-    color: color.onAccent,
+    fontWeight: weight.medium,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
   },
   // `--sidebar-nav-x` is the sidebar's own (SIDEBAR_NAV_X); the strip reads
   // it rather than setting one, so the tools sit on the same edges as the
@@ -115,11 +116,18 @@ export function SidebarToolRowBody({
   icon,
   label,
   count,
+  countLabel,
+  tally,
   active,
 }: {
   icon: React.ReactNode;
   label: string;
+  /** Something waiting on you (new mentions, tasks): the accent badge. */
   count?: number;
+  /** What the badge counts, for a screen reader ("2 new mentions"). */
+  countLabel?: string;
+  /** A plain number of things (unread conversations, drafts): faint. */
+  tally?: number;
   active: boolean;
 }) {
   return (
@@ -138,9 +146,16 @@ export function SidebarToolRowBody({
       <span className={cn(CAP_LABEL, classString(styles.centered))}>
         {label}
       </span>
-      {!!count && (
-        <span {...stylex.props(styles.count, styles.centered)}>{count}</span>
-      )}
+      {count ? (
+        <CountBadge
+          inline
+          count={count}
+          label={countLabel ?? String(count)}
+          className={classString(styles.count, styles.centered)}
+        />
+      ) : tally ? (
+        <span {...stylex.props(styles.tally, styles.centered)}>{tally}</span>
+      ) : null}
     </>
   );
 }

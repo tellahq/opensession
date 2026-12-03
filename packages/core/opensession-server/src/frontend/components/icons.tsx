@@ -322,6 +322,31 @@ export function IconSidebarRight(p: IconProps) {
   );
 }
 
+/**
+ * IconSidebarRight's frame with the column folded into a card floating in the
+ * top-right corner: the side panel shown as the summary card instead. Kept in
+ * the panel toggle's family so the two read as one surface, docked or floating,
+ * and nothing like the expand arrows that move a tab to full width.
+ */
+export function IconFloatingCard(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M6.75 4.75H17.25C18.3546 4.75 19.25 5.64543 19.25 6.75V17.25C19.25 18.3546 18.3546 19.25 17.25 19.25H6.75C5.64543 19.25 4.75 18.3546 4.75 17.25V6.75C4.75 5.64543 5.64543 4.75 6.75 4.75Z"
+      />
+      <rect
+        x="11.5"
+        y="7.5"
+        width="5"
+        height="6.5"
+        rx="1.25"
+        fill="currentColor"
+      />
+    </Svg>
+  );
+}
+
 // Mirror of IconSidebarRight — a framed panel with the divider on the left,
 // marking the collapsible left column. Same 24-grid stroke so it matches the
 // right toggle in size and weight.
@@ -642,6 +667,17 @@ export function IconSmile(p: IconProps) {
       <path {...stroke} d="M9 14.25c.75.9 1.8 1.5 3 1.5s2.25-.6 3-1.5" />
       <circle cx="9.5" cy="10" r="1" fill="currentColor" />
       <circle cx="14.5" cy="10" r="1" fill="currentColor" />
+    </Svg>
+  );
+}
+
+// "Aa": the channel composer's show and hide formatting toggle.
+export function IconTextCapitalise(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path {...stroke} d="M4.75 17.25 8 6.75l3.25 10.5M6 14.25h4" />
+      <circle {...stroke} cx="16.5" cy="14.5" r="2.75" />
+      <path {...stroke} d="M19.25 11.75v5.5" />
     </Svg>
   );
 }

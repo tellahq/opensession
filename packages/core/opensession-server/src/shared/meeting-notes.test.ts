@@ -4,6 +4,7 @@ import {
   gistOf,
   isMeetingOrigin,
   meetingSessionPrompt,
+  readableNotes,
   splitSummary,
   withoutActionItems,
 } from "./meeting-notes";
@@ -81,5 +82,21 @@ describe("meeting notes", () => {
       `<meeting-notes title="Checkout 'v2'" date="2026-12-01 09:30 UTC" people="Ada, Grace">`,
     );
     expect(prompt).toContain("- Ship behind a flag");
+  });
+});
+
+describe("readableNotes", () => {
+  test("names people without the @ and drops transcript marks", () => {
+    expect(
+      readableNotes(
+        "- @Ada Lovelace wants Friday [0:53]\n- Use cases [1:49], [2:08].\n- (@Linus) at [1:02:10]",
+      ),
+    ).toBe("- Ada Lovelace wants Friday\n- Use cases.\n- (Linus) at");
+  });
+
+  test("leaves other @ and brackets alone", () => {
+    expect(readableNotes("mail ops@example.test, see [docs] @here")).toBe(
+      "mail ops@example.test, see [docs] @here",
+    );
   });
 });

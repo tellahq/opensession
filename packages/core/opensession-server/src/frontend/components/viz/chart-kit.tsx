@@ -85,13 +85,13 @@ const styles = stylex.create({
     gap: space.s6,
   },
   readoutNote: {
-    fontSize: text.meta,
+    fontSize: text.label,
     fontWeight: weight.regular,
     color: color.faint,
   },
   readoutHint: {
     marginTop: space.s6,
-    fontSize: text.meta,
+    fontSize: text.label,
     fontWeight: weight.regular,
     color: color.faint,
   },
@@ -233,7 +233,7 @@ const styles = stylex.create({
 export const readoutStyles = stylex.create({
   title: {
     marginBottom: space.s4,
-    fontSize: text.meta,
+    fontSize: text.label,
     fontWeight: weight.strong,
     color: color.fg,
   },
@@ -242,7 +242,7 @@ export const readoutStyles = stylex.create({
     alignItems: "center",
     gap: space.s6,
     whiteSpace: "nowrap",
-    fontSize: text.meta,
+    fontSize: text.label,
     fontWeight: weight.regular,
     lineHeight: chartScale.readoutLine,
   },

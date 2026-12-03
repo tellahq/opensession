@@ -7,19 +7,21 @@ import { color, space, text } from "../ui/tokens.stylex";
 import { UserAvatar } from "./UserAvatar";
 
 /** Who was at a meeting, as an overlapping row of pictures: the first
- *  three, then how many more. `ring` is the surface the pile sits on, so
+ *  `max` (three), then how many more. `ring` is the surface the pile sits on, so
  *  each face is cut out of the one before it. Meetings' list and Library's
  *  home both draw it. */
 export function MeetingFaces({
   note,
   ring = "var(--bg)",
+  max = 3,
 }: {
   note: Pick<MeetingNoteSummary, "attendees" | "avatars">;
   ring?: string;
+  max?: number;
 }) {
   const people = [...new Set(note.attendees.filter(Boolean))];
   if (!people.length) return null;
-  const shown = people.slice(0, 3);
+  const shown = people.slice(0, max);
   const more = people.length - shown.length;
   return (
     <span

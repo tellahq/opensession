@@ -5,6 +5,7 @@ import type { CommandMenuHandle } from "../components/CommandMenuHost";
 import { getCurrentUser } from "../components/UserPicker";
 import {
   getActiveViewTabKeys,
+  saveActiveViewTab,
   type ActiveViewTab,
 } from "../lib/active-view-tab";
 import { newSessionApi, resolveWorkspaceApi } from "../lib/api";
@@ -153,25 +154,36 @@ export function useAppViewState({
   const focusReviewPr = (focus: Omit<ReviewFocus, "seq">) => {
     requestReviewFocus(setReviewFocusPr, focus);
   };
-  // Open a PR named in prose (a `repo#123` chip) as its workspace's session:
-  // the conversation that made the PR, not a Review panel beside whatever is
-  // on screen. Most clicks need no server at all (the workspace and session
-  // lists already say where the PR lives); the rest resolve first and keep the
-  // current view up meanwhile. With no session of its own yet, the PR gets a
-  // new empty one in its workspace, on its branch, so the summary card shows
-  // the PR beside a fresh chat; if that create fails the workspace composer
-  // takes over. Only an unresolvable PR falls through to the standalone
-  // route, which says there is no such PR.
+  // Open a PR as its workspace's session: the conversation that made the PR,
+  // not a Review panel. A session is the unit of work, so every way into a PR
+  // (a `repo#123` chip in prose, a sidebar PR row, a review ask) lands in a
+  // chat with the PR attached. Most opens need no server at all (the workspace
+  // and session lists already say where the PR lives); the rest resolve first
+  // and keep the current view up meanwhile. With no session of its own yet,
+  // the PR gets a new empty one in its workspace, on its branch, so the
+  // summary card shows the PR beside a fresh chat; if that create fails the
+  // workspace composer takes over. Only an unresolvable PR falls through to
+  // the standalone route, which says there is no such PR.
   const startingPrSession = useRef<string | null>(null);
-  const openPrByRef = (repo: string, number: number) => {
+  const openPrSession = (
+    pr: { repo: string; number?: number; branch?: string; title?: string },
+    options?: { replace?: boolean },
+  ) => {
+    const identity = { repo: pr.repo, number: pr.number, branch: pr.branch };
+    const toSession = (workspaceId: string, id: string) => {
+      // The workspace remembers the pane it last showed; a PR opens on its chat.
+      saveActiveViewTab(workspaceId, null);
+      setActiveViewTabState(null);
+      navigate({ view: "session", id }, options);
+    };
     const open = (workspaceId: string) => {
-      const sessionId = findPrSessionId(sessionsRef.current, workspaceId, {
-        repo,
-        number,
-      });
+      const sessionId = findPrSessionId(
+        sessionsRef.current,
+        workspaceId,
+        identity,
+      );
       if (sessionId) {
-        setActiveViewTabState(null);
-        navigate({ view: "session", id: sessionId });
+        toSession(workspaceId, sessionId);
         return;
       }
       if (startingPrSession.current === workspaceId) return;
@@ -180,13 +192,12 @@ export function useAppViewState({
         .then(({ id, session }) => {
           if (session) inject(session, { sticky: true });
           refreshWorkspaces();
-          setActiveViewTabState(null);
-          navigate({ view: "session", id });
+          toSession(workspaceId, id);
         })
         .catch(() => {
           composeInWorkspaceRef.current = workspaceId;
           setActiveViewTabState(null);
-          navigate({ view: "workspace", id: workspaceId });
+          navigate({ view: "workspace", id: workspaceId }, options);
         })
         .finally(() => {
           if (startingPrSession.current === workspaceId)
@@ -196,21 +207,29 @@ export function useAppViewState({
     const known = findPrWorkspaceId(
       workspacesRef.current,
       sessionsRef.current,
-      { repo, number },
+      identity,
     );
     if (known) {
       open(known);
       return;
     }
-    resolveWorkspaceApi({ pr: { repo, number } })
+    resolveWorkspaceApi({ pr: { ...identity, title: pr.title } })
       .then(({ workspaceId }) => {
         refreshWorkspaces();
         open(workspaceId);
       })
       .catch(() => {
-        navigate({ view: "pr", repo, number });
+        if (pr.branch !== undefined)
+          navigate(
+            { view: "pr", repo: pr.repo, branch: pr.branch, number: pr.number },
+            options,
+          );
+        else if (pr.number !== undefined)
+          navigate({ view: "pr", repo: pr.repo, number: pr.number }, options);
       });
   };
+  const openPrByRef = (repo: string, number: number) =>
+    openPrSession({ repo, number });
   useLayoutEffect(() => {
     openPrRef.current = openPrByRef;
   });
@@ -311,6 +330,7 @@ export function useAppViewState({
     setReviewFocusPr,
     takePendingReviewFocus,
     focusReviewPr,
+    openPrSession,
     suppressWsSeedRef,
     composeInWorkspaceRef,
     focusComposerOnOpen,

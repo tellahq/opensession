@@ -158,16 +158,15 @@ async function importCanvas(
     if (names.has(ref)) continue;
     const user = await resolveSlackUser(ref.slice(1)).catch(() => null);
     const name = user?.name || ref.slice(1);
-    names.set(ref, `@${name}`);
+    // By name, not as an @-mention: the notes are read, not sent.
+    names.set(ref, name);
     if (user?.avatarUrl) pictures.set(name, user.avatarUrl);
   }
   names.set(`#${channelId}`, place);
   const read = readHuddleCanvas(html, (ref) => names.get(ref) ?? ref);
   const startedAt = (file.huddle_date_start || file.created || 0) * 1000;
   const endedAt = (file.huddle_date_end || 0) * 1000 || startedAt;
-  const attendees = read.attendees.map((user) =>
-    (names.get(`@${user}`) ?? user).replace(/^@/, ""),
-  );
+  const attendees = read.attendees.map((user) => names.get(`@${user}`) ?? user);
   const avatars: Record<string, string> = {};
   for (const name of attendees) {
     const picture = pictures.get(name);

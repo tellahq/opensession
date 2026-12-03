@@ -129,12 +129,12 @@ export const STEP_TIMER =
 
 /** A script's stderr without its `step` lines. */
 export function withoutSteps(stderr: string): string {
-  return stderr.replace(/^step \S+ \d+\n?/gm, "");
+  return stderr.replace(/^step \S+ -?\d+\n?/gm, "");
 }
 
 /** `step <name> <ms>` lines from a script's stderr, as `name 12ms, …`. */
 export function stepTimings(stderr: string): string {
-  return [...stderr.matchAll(/^step (\S+) (\d+)$/gm)]
+  return [...stderr.matchAll(/^step (\S+) (-?\d+)$/gm)]
     .map(([, name, ms]) => `${name} ${ms}ms`)
     .join(", ");
 }
