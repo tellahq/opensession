@@ -110,8 +110,8 @@ interface MergedFile {
   status: string;
   from?: string;
   before: string | null;
-  /** A commit in the merge deleted or renamed away the file at `path`:
-   *  whatever is there now is another page, even if it looks edited. */
+  /** The page that was at `path` is gone, followed commit by commit as
+   *  `locate` does: whatever is there now is another page. */
   replaced?: boolean;
 }
 
@@ -1207,17 +1207,36 @@ export class DocsService {
     await this.ensureSpace(space);
     // A move whose commit is still pending is on disk, not in history yet.
     await this.flushCommits(space);
+    const found = await this.follow(space, current, version, "HEAD");
+    if (found === null) return null;
+    current = found;
+    if (current === TRASH_DIR || current.startsWith(`${TRASH_DIR}/`))
+      return null;
+    return (await this.exists(space, current)) ? current : null;
+  }
+
+  /**
+   * Where the page at `path` in commit `from` is in commit `to`, read
+   * commit by commit with renames followed; null once a commit deleted it
+   * or left it unclear which file it became. A later file at the same
+   * path, or one that matches it, is another page.
+   */
+  private async follow(
+    space: string,
+    path: string,
+    from: string,
+    to: string,
+  ): Promise<string | null> {
     const cwd = this.workDir(space);
-    const had = await git(["cat-file", "-e", `${version}:${current}`], {
+    const had = await git(["cat-file", "-e", `${from}:${path}`], {
       cwd,
       check: false,
     });
     if (had.code !== 0) return null;
-    // The first-parent chain is this checkout's own line: merges of
-    // commits pushed straight to the shared repository show as their diff
-    // against it, so their renames count too. Each commit starts with a
-    // \x01 field with its hash; its changes follow as NUL-separated
-    // status and paths.
+    // The first-parent chain is the line `to` is on: a merge shows as its
+    // diff against that line, and what it brought in is followed on its
+    // own below. Each commit starts with a \x01 field with its parents
+    // and note; its changes follow as NUL-separated status and paths.
     const { stdout } = await git(
       [
         "log",
@@ -1229,8 +1248,8 @@ export class DocsService {
         "--name-status",
         "-z",
         `--notes=${OURS_NOTES}`,
-        "--format=%x01%H%x02%P%x02%N",
-        `${version}..HEAD`,
+        "--format=%x01%P%x02%N",
+        `${from}..${to}`,
       ],
       { cwd },
     );
@@ -1238,15 +1257,31 @@ export class DocsService {
       [];
     for (const field of stdout.split("\0")) {
       if (field.startsWith("\x01")) {
-        const [, parents = "", note = ""] = field.slice(1).split("\x02");
+        const [parents = "", note = ""] = field.slice(1).split("\x02");
+        const list = parents.trim().split(" ");
         // Only a commit Docs noted as its own counts as one; a merge
         // brings in what others pushed.
-        const ours =
-          note.trim() === OURS_NOTES && !parents.trim().includes(" ");
-        commits.push({ ours, parents: parents.trim().split(" "), fields: [] });
+        const ours = note.trim() === OURS_NOTES && list.length === 1;
+        commits.push({ ours, parents: list, fields: [] });
       } else if (field) commits.at(-1)?.fields.push(field);
     }
+    let current = path;
     for (const { ours, parents, fields } of commits) {
+      // A merge's net diff hides what it brought in: a page renamed away
+      // and back looks untouched, one deleted beside an identical new file
+      // looks renamed. Follow those commits one by one instead, from
+      // where the two lines met.
+      if (parents.length > 1) {
+        const across = await this.followAcross(
+          space,
+          current,
+          parents[0],
+          parents[1],
+        );
+        if (across === null) return null;
+        current = across;
+        continue;
+      }
       let renamed: string | null = null;
       let deleted = false;
       let changed = false;
@@ -1255,10 +1290,10 @@ export class DocsService {
       for (let i = 0; i < fields.length;) {
         const status = fields[i++].trim();
         if (status.startsWith("R") || status.startsWith("C")) {
-          const from = fields[i++];
-          const to = fields[i++];
-          if (from !== current) continue;
-          if (status.startsWith("R")) renamed = to;
+          const source = fields[i++];
+          const target = fields[i++];
+          if (source !== current) continue;
+          if (status.startsWith("R")) renamed = target;
           else copied = true;
         } else {
           const file = fields[i++];
@@ -1270,13 +1305,6 @@ export class DocsService {
       }
       if (renamed) current = renamed;
       else if (deleted) return null;
-      // A merge shows only its net change on this line; what it brought
-      // in is read commit by commit, as a live page is (mergeRemote).
-      else if (
-        parents.length > 1 &&
-        (await this.deletedBetween(space, parents[0], parents[1])).has(current)
-      )
-        return null;
       // The page's path changed while another page appeared beside it.
       // A move with a new page put at the old path looks just like this
       // to git when the page is small or was rewritten, and no text check
@@ -1286,9 +1314,30 @@ export class DocsService {
       else if (changed && copied) return null;
       else if (changed && added.length && !ours) return null;
     }
-    if (current === TRASH_DIR || current.startsWith(`${TRASH_DIR}/`))
-      return null;
-    return (await this.exists(space, current)) ? current : null;
+    return current;
+  }
+
+  /**
+   * Where the page at `path` in `ours` is after merging `theirs`, judged
+   * by `theirs`' own commits since the two lines met. A page made on our
+   * side only is untouched by them.
+   */
+  private async followAcross(
+    space: string,
+    path: string,
+    ours: string,
+    theirs: string,
+  ): Promise<string | null> {
+    const cwd = this.workDir(space);
+    const met = await git(["merge-base", ours, theirs], { cwd, check: false });
+    const base = met.stdout.trim();
+    if (!base) return path;
+    const shared = await git(["cat-file", "-e", `${base}:${path}`], {
+      cwd,
+      check: false,
+    });
+    if (shared.code !== 0) return path;
+    return this.follow(space, path, base, theirs);
   }
 
   async createPage(
@@ -1994,22 +2043,12 @@ export class DocsService {
   private async merged(space: string, changes: MergedFile[]) {
     if (!changes.length) return;
     this.state(space).index = null;
-    // Everything merged came from outside. A page changed beside a new
-    // one (or a copy of it) may have been moved with its path reused:
-    // the same rule as `locate`.
-    const pageAdded = changes.some(
-      (c) => (c.status === "A" || c.status === "C") && isPagePath(c.path),
-    );
-    const copiedFrom = new Set(
-      changes.filter((c) => c.status === "C").map((c) => c.from),
-    );
     for (const { path, status, from, before, replaced } of changes) {
       if (!isPagePath(path)) continue;
       // A rename: its open page follows it, as for a move made here.
       if (status === "R" && from && isPagePath(from))
         this.hooks.onMove?.(space, from, path);
-      if (status === "M" && (replaced || pageAdded || copiedFrom.has(path)))
-        this.hooks.onUnclear?.(space, path);
+      if (replaced) this.hooks.onUnclear?.(space, path);
       const text = await readFile(this.abs(space, path), "utf8").catch(
         () => null,
       );
@@ -2046,30 +2085,67 @@ export class DocsService {
       { cwd },
     );
     const fields = stdout.split("\0").filter(Boolean);
-    const deleted = await this.deletedBetween(space, before, remote);
-    const files: Omit<MergedFile, "before">[] = [];
+    const diff: { path: string; status: string; from?: string }[] = [];
     for (let i = 0; i < fields.length;) {
       const status = fields[i++].trim().charAt(0);
       if (status === "R" || status === "C") {
         const from = fields[i++];
-        files.push({ path: fields[i++], status, from });
-      } else {
-        const path = fields[i++];
-        files.push({ path, status, replaced: deleted.has(path) });
-      }
+        diff.push({ path: fields[i++], status, from });
+      } else diff.push({ path: fields[i++], status });
     }
-    // A page replaced by an identical one has no change across the push,
-    // and is still another page.
-    const listed = new Set(files.map((file) => file.path));
-    for (const path of deleted)
-      if (
-        !listed.has(path) &&
-        isPagePath(path) &&
-        (await this.exists(space, path))
-      )
-        files.push({ path, status: "M", replaced: true });
+    // Every page the push may have moved, deleted or replaced: the net
+    // diff, and any path one of its commits deleted or renamed away, which
+    // a later commit may have put back.
+    const gone = await git(
+      [
+        "log",
+        "--no-renames",
+        "--diff-filter=D",
+        "--name-only",
+        "--format=",
+        "-z",
+        `${before}..${remote}`,
+      ],
+      { cwd },
+    );
+    const candidates = new Set(gone.stdout.split("\0").filter(Boolean));
+    for (const { path, from } of diff) {
+      candidates.add(path);
+      if (from) candidates.add(from);
+    }
+    // Each page's identity, followed commit by commit as `locate` does,
+    // decides what happened to it, whatever the net diff shows.
+    const files = new Map<string, Omit<MergedFile, "before">>();
+    for (const page of candidates) {
+      if (!isPagePath(page)) continue;
+      const had = await git(["cat-file", "-e", `${before}:${page}`], {
+        cwd,
+        check: false,
+      });
+      if (had.code !== 0) continue;
+      const now = await this.followAcross(space, page, before, remote);
+      if (now === page) continue;
+      if (now !== null && (await this.exists(space, now))) {
+        files.set(now, { path: now, status: "R", from: page });
+      }
+      if (await this.exists(space, page))
+        files.set(page, { path: page, status: "M", replaced: true });
+      else if (now === null || !files.has(now))
+        files.set(page, { path: page, status: "D" });
+    }
+    // The rest: pages new to this checkout, edits, and other files. A
+    // rename git guessed from content is a new file unless the page's own
+    // history went there.
+    for (const { path, status, from } of diff) {
+      if (files.has(path)) continue;
+      if (status === "R") {
+        files.set(path, { path, status: "A" });
+        if (from && !files.has(from))
+          files.set(from, { path: from, status: "D" });
+      } else files.set(path, { path, status, from });
+    }
     return Promise.all(
-      files.map(async (file) => {
+      [...files.values()].map(async (file) => {
         // A renamed page's before is the file it was renamed from.
         const was = file.status === "R" ? file.from : file.path;
         const old = await git(["show", `${before}:${was}`], {
@@ -2079,31 +2155,6 @@ export class DocsService {
         return { ...file, before: old.code === 0 ? old.stdout : null };
       }),
     );
-  }
-
-  /**
-   * Files some commit in `from..to` deleted or moved away, read commit by
-   * commit: a page deleted and another made at its path in a later commit
-   * looks edited (or unchanged) across the range, and is another page.
-   */
-  private async deletedBetween(
-    space: string,
-    from: string,
-    to: string,
-  ): Promise<Set<string>> {
-    const { stdout } = await git(
-      [
-        "log",
-        "--no-renames",
-        "--diff-filter=D",
-        "--name-only",
-        "--format=",
-        "-z",
-        `${from}..${to}`,
-      ],
-      { cwd: this.workDir(space) },
-    );
-    return new Set(stdout.split("\0").filter(Boolean));
   }
 
   /** Pick up commits pushed straight to the bare repository. */

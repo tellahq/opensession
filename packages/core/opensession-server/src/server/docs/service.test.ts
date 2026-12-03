@@ -1229,6 +1229,105 @@ describe("docs service", () => {
     await git(["push", "-q", "origin", "main"], { cwd: clone });
   }
 
+  /** Push one commit per step from a clone of the shared repository. */
+  async function pushSteps(
+    base: string,
+    steps: ((clone: string) => Promise<void>)[],
+  ) {
+    const clone = join(base, `clone-${Math.random().toString(36).slice(2)}`);
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    const env = {
+      GIT_AUTHOR_NAME: "S",
+      GIT_AUTHOR_EMAIL: "s@example.test",
+      GIT_COMMITTER_NAME: "S",
+      GIT_COMMITTER_EMAIL: "s@example.test",
+    };
+    for (const step of steps) {
+      await step(clone);
+      await git(["add", "-A"], { cwd: clone });
+      await git(["commit", "-qm", "Step"], { cwd: clone, env });
+    }
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+  }
+
+  /** Give the checkout a commit the shared repository lacks, so taking a
+   *  push makes a merge. */
+  async function divergeCheckout(base: string) {
+    const work = join(base, "work", "team");
+    await writeFile(join(work, "Other.md"), "# Other\n");
+    await git(["add", "Other.md"], { cwd: work });
+    await git(["commit", "-qm", "Local"], { cwd: work });
+  }
+
+  test("a page renamed away and back keeps its pinned editor and its edits", async () => {
+    const { service, collab, clients, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      { path: "Plan.md", version: version! },
+    );
+    a.hello();
+    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(0, "Unsaved. ");
+    await divergeCheckout(base);
+    const mv = (from: string, to: string) => async (clone: string) => {
+      await git(["mv", from, to], { cwd: clone });
+    };
+    await pushSteps(base, [
+      mv("Plan.md", "Roadmap.md"),
+      mv("Roadmap.md", "Plan.md"),
+    ]);
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(a.controls).not.toContainEqual(
+      expect.objectContaining({ t: "error" }),
+    );
+    expect(await service.locate("team", "Plan.md", version!)).toBe("Plan.md");
+    await collab.flush("team", []);
+    const file = await readFile(join(base, "work", "team", "Plan.md"), "utf8");
+    expect(file).toContain("Unsaved. Launch in March.");
+  }, 30_000);
+
+  test("a page deleted beside an identical new page is not followed there", async () => {
+    const { service, collab, clients, base } = await setup();
+    const markdown = "# Plan\n\nLaunch in March.\n";
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown,
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      { path: "Plan.md", version: version! },
+    );
+    a.hello();
+    await divergeCheckout(base);
+    await pushSteps(base, [
+      async (clone) => {
+        await git(["rm", "-q", "Plan.md"], { cwd: clone });
+      },
+      async (clone) => {
+        await writeFile(join(clone, "Roadmap.md"), markdown);
+      },
+    ]);
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(a.controls).toContainEqual({ t: "removed" });
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+  }, 30_000);
+
   test("a pinned editor leaves when its page is replaced by an identical one", async () => {
     const { service, collab, clients, base } = await setup();
     const markdown = "# Plan\n\nLaunch in March.\n";
