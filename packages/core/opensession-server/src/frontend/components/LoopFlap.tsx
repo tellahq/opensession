@@ -78,7 +78,9 @@ export function LoopFlap({
             </span>
           }
         >
-          <span {...stylex.props(styles.truncate, styles.title)}>{name}</span>
+          <span {...stylex.props(composerFlap.toggleLabel, styles.title)}>
+            {name}
+          </span>
         </Button>
         <span {...stylex.props(styles.truncate, styles.status)}>
           {schedule}
