@@ -383,7 +383,12 @@ passed`, the whole message and nothing else) draws as one compact row per
   acknowledgement. The local message appears in the transcript immediately;
   offline retries and refusals keep their status and actions attached to that
   bubble, including across relaunches. Server-accepted busy sends move into the
-  queue, exactly like the web UI. Stop sends `cancel` for the watched session.
+  queue, exactly like the web UI. A message the conversation accepted but no
+  run has picked up yet (`queue_update.pendingDeliveryIds`) fades like an
+  unsent one and offers Edit and Delete: `take_queued_prompt` /
+  `delete_queued_prompt` with its `entryId`. Delete's empty row upsert drops
+  it; Edit's `queued_prompt_taken` refills the composer. Stop sends `cancel`
+  for the watched session.
   The floating glass composer uses a
   progressive material fade so transcript content recedes cleanly beneath it;
   its full surface focuses the field and keeps a comfortable keyboard gap.
