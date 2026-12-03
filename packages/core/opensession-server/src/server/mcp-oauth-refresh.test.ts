@@ -388,6 +388,29 @@ test("a refresh with a grace period does not follow a redirect", async () => {
   expect(storedTokens().refreshToken).toBe("rt-0");
 });
 
+test("a redirected refresh records the endpoint that issued the tokens", async () => {
+  await seed(310_000);
+  const target = rotatingTokenEndpoint();
+  endpoint.server.reload({
+    async fetch() {
+      endpoint.state.posts++;
+      return new Response(null, {
+        status: 307,
+        headers: { Location: target.url },
+      });
+    },
+  });
+  try {
+    expect(await mcpFreshGrantHeader("Acme")).toBeDefined();
+  } finally {
+    target.server.stop(true);
+  }
+  expect(target.state.posts).toBe(1);
+  const shared = JSON.parse(readFileSync(storePath, "utf8")).Acme.shared;
+  expect(shared.tokens.refreshToken).toBe("rt-1");
+  expect(shared.issuer.tokenEndpoint).toBe(target.url);
+});
+
 test("a grace period declared for a different server is ignored", async () => {
   await seed(310_000);
   writeFileSync(

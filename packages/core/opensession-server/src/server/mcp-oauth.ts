@@ -658,14 +658,13 @@ export async function completeMcpOauthFlow(
     code_verifier: flow.verifier,
   });
   if (auth.resource) body.set("resource", auth.resource);
-  const res = (await (
-    await fetch(auth.endpoints.token, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-      signal: AbortSignal.timeout(15_000),
-    })
-  ).json()) as {
+  const response = await fetch(auth.endpoints.token, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+    signal: AbortSignal.timeout(15_000),
+  });
+  const res = (await response.json()) as {
     access_token?: string;
     refresh_token?: string;
     expires_in?: number;
@@ -686,7 +685,7 @@ export async function completeMcpOauthFlow(
     },
     updatedAt: new Date().toISOString(),
     ...(completedBy ? { connectedBy: completedBy } : {}),
-    issuer: { serverUrl: auth.serverUrl, tokenEndpoint: auth.endpoints.token },
+    issuer: issuerOf(auth, response),
   };
   await updateStore((fresh) => {
     const entry = fresh[flow.name];
@@ -986,6 +985,16 @@ async function attemptRefresh(
   }
 }
 
+/** The endpoint that issued a token response: the one it came from after
+ *  any redirect, so a grace period declared for the registered endpoint
+ *  never covers tokens a redirect target issued. */
+function issuerOf(auth: ServerAuth, response: Response): Grant["issuer"] {
+  return {
+    serverUrl: auth.serverUrl,
+    tokenEndpoint: response.url || auth.endpoints.token,
+  };
+}
+
 /** RFC 6749 section 5.2 token endpoint error codes. */
 const OAUTH_TOKEN_ERRORS = new Set([
   "invalid_request",
@@ -1063,7 +1072,7 @@ async function requestRefresh(
   // The endpoint that just honoured this refresh token issued the grant.
   const next: Grant = {
     ...grant,
-    issuer: { serverUrl: auth.serverUrl, tokenEndpoint: auth.endpoints.token },
+    issuer: issuerOf(auth, response),
     tokens: {
       accessToken: res.access_token,
       refreshToken: res.refresh_token || grant.tokens.refreshToken,
