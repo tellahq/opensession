@@ -1344,32 +1344,15 @@ export function WorkspaceSummaryBody({
         {assetEntries.length > 0 && (
           <div {...stylex.props(group)}>
             <div {...stylex.props(wsSummary.section, styles.assetsHeading)}>
-              {/* The count sits inside the link, before its chevron, so the
-                  heading reads "Assets 4 >" as one fact. */}
-              {onOpenAssets ? (
-                // The section's name is its link to the full Assets tab, the
-                // way Review's is, pulled back by its own padding.
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  xstyle={styles.reviewLink}
-                  trailing={<IconChevronRight size={20} />}
-                  onClick={() => go(onOpenAssets)}
-                  aria-label="Open assets"
-                >
-                  Assets
-                  <span {...stylex.props(wsSummary.count, styles.headingCount)}>
-                    {assetEntries.length}
-                  </span>
-                </Button>
-              ) : (
-                <>
-                  <span>Assets</span>
-                  <span {...stylex.props(wsSummary.count, styles.headingCount)}>
-                    {assetEntries.length}
-                  </span>
-                </>
-              )}
+              {/* A heading, not a link: each tile opens its own preview, and
+                  the preview pages through the rest. The count shares the
+                  label's baseline, so the smaller digits sit on its line. */}
+              <span {...stylex.props(styles.assetsLabel)}>
+                <span>Assets</span>
+                <span {...stylex.props(wsSummary.count, styles.headingCount)}>
+                  {assetEntries.length}
+                </span>
+              </span>
             </div>
             <div {...stylex.props(wsSummary.strip)}>
               {shown.map((entry) => (
@@ -1587,8 +1570,12 @@ const styles = stylex.create({
     WebkitBackdropFilter: blur.dropWash,
     backdropFilter: blur.dropWash,
   },
-  assetsHeading: {
+  assetsLabel: {
+    display: "flex",
+    alignItems: "baseline",
     gap: space.s6,
+  },
+  assetsHeading: {
     height: {
       default: null,
       [media.phone]: controlHeight.touch,

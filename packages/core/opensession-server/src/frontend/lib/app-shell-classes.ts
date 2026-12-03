@@ -69,6 +69,18 @@ const ROW_SEE_THROUGH =
 const ROW_SEE_THROUGH_UNLIT =
   ":is(html:is(.material-backdrop, [data-material=glass]):not([data-lightbox-composer]) [data-new-layout] *):has([data-pane-top-row]:not([data-in-panel]) > :not(:empty))";
 
+/** That panel over the macOS material while the sidebar is dragged, with no
+ *  split in it. Every pointer move resizes the panel, and on macOS a masked
+ *  box that changes size every frame is drawn without its mask now and
+ *  then: the whole panel blinked out, or showed in bands, mid-drag. So for
+ *  the drag the cut goes and the conversation's page is a rounded `::after`
+ *  behind the content, ending where the side panel's gap starts. The side
+ *  panel paints its own fill there, and its gap goes clear (PanelGap). A
+ *  split's gap would need a second box, so a split keeps the cut. More
+ *  specific than ROW_SEE_THROUGH_UNLIT and ROW_BACKDROP, so it wins. */
+const SIDEBAR_DRAG_BACKDROP =
+  ":is(html.material-backdrop:not([data-lightbox-composer]) body.resizing-sidebar [data-new-layout] *):has([data-pane-top-row]:not([data-in-panel]) > :not(:empty)):not(:has([data-tab-split]))";
+
 /** The window row's height beside the minibar, keyed on the platform the
  *  way the desktop shell places its traffic lights. */
 const BROWSER_ROW = ":is(html:not(.wco) [data-minibar] ~ *)";
@@ -226,7 +238,11 @@ export const appShellStyles = stylex.create({
       default: color.page,
       [ROW_BACKDROP]: color.transparent,
     },
-    backgroundImage: { default: null, [ROW_BACKDROP]: paneScale.backdropFill },
+    backgroundImage: {
+      default: null,
+      [ROW_BACKDROP]: paneScale.backdropFill,
+      [SIDEBAR_DRAG_BACKDROP]: "none",
+    },
     boxShadow: {
       default: null,
       [media.desktop]: {
@@ -263,7 +279,11 @@ export const appShellStyles = stylex.create({
     borderTopLeftRadius: { default: null, [NO_ROW]: paneScale.radius },
     borderTopRightRadius: { default: null, [NO_ROW]: paneScale.radius },
     ["cornerShape"]: "var(--cs)",
-    mask: { default: null, [ROW_SEE_THROUGH_UNLIT]: paneScale.backdropCut },
+    mask: {
+      default: null,
+      [ROW_SEE_THROUGH_UNLIT]: paneScale.backdropCut,
+      [SIDEBAR_DRAG_BACKDROP]: "none",
+    },
     // The gaps between pages are chrome too (lib/pane-gap-classes): a
     // split's (SessionSplit) and the side panel's (PanelGap). Each is cut out
     // the same way: the gap itself, and the two pages' inner corners at
@@ -324,15 +344,41 @@ export const appShellStyles = stylex.create({
     },
     "::after": {
       content: { default: null, [ROW]: '""' },
-      display: { default: null, [ROW_SEE_THROUGH]: "none" },
+      display: {
+        default: null,
+        [ROW_SEE_THROUGH]: "none",
+        [SIDEBAR_DRAG_BACKDROP]: "block",
+      },
       pointerEvents: "none",
       position: "absolute",
-      insetInline: 0,
+      left: 0,
+      right: { default: 0, [SIDEBAR_DRAG_BACKDROP]: paneScale.dragPageRight },
       top: paneScale.rowLine,
-      zIndex: layer.shellOverlay,
-      height: paneScale.radius,
-      backgroundColor: color.sidebar,
-      mask: paneScale.cornerPaint,
+      bottom: { default: null, [SIDEBAR_DRAG_BACKDROP]: 0 },
+      zIndex: { default: layer.shellOverlay, [SIDEBAR_DRAG_BACKDROP]: -1 },
+      height: { default: paneScale.radius, [SIDEBAR_DRAG_BACKDROP]: "auto" },
+      backgroundColor: {
+        default: color.sidebar,
+        [SIDEBAR_DRAG_BACKDROP]: color.page,
+      },
+      mask: { default: paneScale.cornerPaint, [SIDEBAR_DRAG_BACKDROP]: "none" },
+      borderTopLeftRadius: {
+        default: null,
+        [SIDEBAR_DRAG_BACKDROP]: paneScale.panelCorner,
+      },
+      borderTopRightRadius: {
+        default: null,
+        [SIDEBAR_DRAG_BACKDROP]: paneScale.radius,
+      },
+      borderBottomLeftRadius: {
+        default: null,
+        [SIDEBAR_DRAG_BACKDROP]: paneScale.radius,
+      },
+      borderBottomRightRadius: {
+        default: null,
+        [SIDEBAR_DRAG_BACKDROP]: paneScale.radius,
+      },
+      ["cornerShape"]: "var(--cs)",
     },
   },
   /** The pane's share of the window row in the desktop shell (see

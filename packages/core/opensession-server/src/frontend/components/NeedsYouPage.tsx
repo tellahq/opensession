@@ -286,7 +286,7 @@ export function NeedsYouPage({
                     Mark as read
                   </Button>
                 </div>
-                <div {...stylex.props(channelPage.card)}>
+                <div {...stylex.props(channelPage.card, styles.card)}>
                   {!slice ? (
                     <LoadingState xstyle={channelState.pad24} />
                   ) : "error" in slice ? (
@@ -445,11 +445,12 @@ const styles = stylex.create({
   bad: { color: color.red },
   faint: { color: color.faint },
   merged: { color: color.purple },
-  // The box's edges line up with the faces above it, and it keeps the same
-  // distance from the card's bottom as from its sides.
+  card: { borderRadius: needsYouScale.cardRadius },
+  // The box sits the same small distance from the card's sides and bottom
+  // (with the card's own 4px padding), concentric with its corners.
   reply: {
-    paddingInline: space.s20,
+    paddingInline: space.s4,
     paddingTop: space.s8,
-    paddingBottom: space.s20,
+    paddingBottom: space.s4,
   },
 });

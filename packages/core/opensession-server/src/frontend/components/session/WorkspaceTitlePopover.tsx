@@ -255,56 +255,77 @@ export function WorkspaceFacts({
     : Boolean(repoId || created || usages.length > 0 || branch);
   if (!hasFacts && started.length === 0) return null;
 
+  // The hover card's one quiet line: `repo ⌄ · branch → target`, no labels.
+  // The repo name is the switch/attach menu itself, so it stays reachable.
+  const line = compact && (repoId || branch) && (
+    <div {...stylex.props(styles.line)}>
+      {repoId &&
+        (repoControl ? (
+          <span {...stylex.props(styles.lineRepo)}>{repoControl}</span>
+        ) : (
+          <span {...stylex.props(styles.truncate, styles.lineRepoText)}>
+            {repo?.label || repoId}
+          </span>
+        ))}
+      {repoId && branch && (
+        <span aria-hidden="true" {...stylex.props(styles.fixed, styles.faint)}>
+          ·
+        </span>
+      )}
+      {branch && (
+        <span
+          {...stylex.props(styles.value)}
+          title={target ? `${branch} into ${target}` : branch}
+        >
+          <span {...stylex.props(styles.truncate)}>{branch}</span>
+          {target && (
+            <>
+              <IconArrowRight
+                size={16}
+                dense
+                {...stylex.props(styles.fixed, styles.faint)}
+              />
+              <span {...stylex.props(styles.fixed)}>{target}</span>
+            </>
+          )}
+        </span>
+      )}
+    </div>
+  );
+
   return (
     <div className={className}>
-      <dl {...stylex.props(styles.list)}>
-        {repoId && (
-          <Fact icon={<IconRepo size={20} />} label="Repository">
-            <span {...stylex.props(styles.value)}>
-              {repoControl ?? (
-                <span {...stylex.props(styles.truncate)}>
-                  {repo?.label || repoId}
-                </span>
-              )}
-            </span>
-          </Fact>
-        )}
-        {compact && branch && (
-          <Fact icon={<IconBranches size={20} />} label="Branch">
-            <span
-              {...stylex.props(styles.value, styles.dim)}
-              title={target ? `${branch} into ${target}` : branch}
-            >
-              <span {...stylex.props(styles.truncate)}>{branch}</span>
-              {target && (
-                <>
-                  <IconArrowRight
-                    size={16}
-                    dense
-                    {...stylex.props(styles.fixed, styles.faint)}
-                  />
-                  <span {...stylex.props(styles.fixed)}>{target}</span>
-                </>
-              )}
-            </span>
-          </Fact>
-        )}
-        {!compact && created && (
-          <Fact icon={<IconClock size={20} />} label="Created">
-            <span title={fullTime(created)}>{relativeTime(created)}</span>
-          </Fact>
-        )}
-        {!compact && usages.length > 0 && (
-          <>
-            <Fact icon={<IconDollarCircle size={20} />} label="Agent cost">
-              <span title={scope}>{fmtUsd(cost)}</span>
+      {line}
+      {!compact && (
+        <dl {...stylex.props(styles.list)}>
+          {repoId && (
+            <Fact icon={<IconRepo size={20} />} label="Repository">
+              <span {...stylex.props(styles.value)}>
+                {repoControl ?? (
+                  <span {...stylex.props(styles.truncate)}>
+                    {repo?.label || repoId}
+                  </span>
+                )}
+              </span>
             </Fact>
-            <Fact icon={<IconTokens size={20} />} label="Tokens">
-              <span title={scope}>{fmtTokens(tokens)}</span>
+          )}
+          {created && (
+            <Fact icon={<IconClock size={20} />} label="Created">
+              <span title={fullTime(created)}>{relativeTime(created)}</span>
             </Fact>
-          </>
-        )}
-      </dl>
+          )}
+          {usages.length > 0 && (
+            <>
+              <Fact icon={<IconDollarCircle size={20} />} label="Agent cost">
+                <span title={scope}>{fmtUsd(cost)}</span>
+              </Fact>
+              <Fact icon={<IconTokens size={20} />} label="Tokens">
+                <span title={scope}>{fmtTokens(tokens)}</span>
+              </Fact>
+            </>
+          )}
+        </dl>
+      )}
       {!compact && branch && (
         <>
           <div {...stylex.props(styles.divider)} />
@@ -429,6 +450,20 @@ const styles = stylex.create({
   },
   facts: { marginTop: space.s12 },
   list: { margin: 0, display: "flex", flexDirection: "column" },
+  // The hover card's `repo ⌄ · branch → target`: one quiet line in the
+  // dim ink, the branch giving way first when it runs long.
+  line: {
+    display: "flex",
+    minWidth: 0,
+    minHeight: controlHeight.sm,
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  // The repo keeps its whole name up to half the line; the branch truncates.
+  lineRepo: { display: "flex", flexShrink: 0, minWidth: 0, maxWidth: "50%" },
+  lineRepoText: { flexShrink: 0, maxWidth: "50%" },
   value: {
     display: "flex",
     minWidth: 0,
