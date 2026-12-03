@@ -9,7 +9,7 @@ import * as stylex from "@stylexjs/stylex";
 
 /** A tab's corner: the browser panel's corner (`--pane-r`, base-theme.css),
  *  so the panel under the first tab keeps one radius down its left edge. */
-const TAB_RADIUS = "calc(14px * var(--rf))";
+const TAB_RADIUS = "calc(12px * var(--rf))";
 
 /** Session tab strip (lib/session-tab-classes.ts). */
 export const tabScale = stylex.defineConsts({
