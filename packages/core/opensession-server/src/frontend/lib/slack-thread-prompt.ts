@@ -31,6 +31,17 @@ const ASK_NOTE_RE =
 const ATTACHED_NOTE_RE =
   /\n*Attached files:\n(?:- [^\n]+ \([^\n)]*\) — [^\n]+(?:\n|$))+\s*$/;
 
+/**
+ * The reply-delivery note a Slack turn ends with (SLACK_SESSION_NOTE in
+ * agents/slack/session-reply.ts), after the notes above.
+ */
+const SESSION_NOTE_RE =
+  /\n*This turn came from Slack\. Your final reply is delivered to that thread automatically;[\s\S]*$/;
+
+/** The uploads note the server adds when it stages files on disk. */
+const UPLOADS_NOTE_RE =
+  /\n*\[The user attached \d+ file\(s\), saved to disk — read them with your file tools if relevant:\n[\s\S]*?\n\]\s*$/;
+
 const FILE_MARK_RE = /\s*\[attached: ([^\]\n]+)\]/g;
 
 /** One `**Name**: text` (or unresolved `[U123]: text`) message per block. */
@@ -38,7 +49,13 @@ const MESSAGE_RE = /^(?:\*\*([^*\n]{1,80})\*\*|\[([A-Z0-9]{2,20})\]):\s?/;
 
 /** Drop the plumbing a Slack delivery appends to any message. */
 export function stripSlackDeliveryNotes(text: string): string {
-  return text.replace(ATTACHED_NOTE_RE, "").replace(ASK_NOTE_RE, "").trimEnd();
+  return text
+    .trimEnd()
+    .replace(SESSION_NOTE_RE, "")
+    .replace(UPLOADS_NOTE_RE, "")
+    .replace(ATTACHED_NOTE_RE, "")
+    .replace(ASK_NOTE_RE, "")
+    .trimEnd();
 }
 
 function parseMessages(context: string): SlackThreadMessage[] {

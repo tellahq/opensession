@@ -1293,6 +1293,7 @@ export function SessionViewerChrome({
                             ? { pressed: false, onToggle: toggleSurface }
                             : undefined
                         }
+                        actionInSummary={summaryVisible}
                         fallback={prCarriesToggle ? surfaceToggle : undefined}
                       />
                     )}
