@@ -117,6 +117,14 @@ export const catchUpScale = stylex.defineConsts({
 export const needsYouScale = stylex.defineConsts({
   askMax: "8lh",
   answerMax: "18lh",
+  /** A face in a thread, and the session's tile beside its title. */
+  face: "32px",
+  /** The faces' left edge in the card: the card's 4px padding and the
+   *  row's 20px inset. The heading's tile stands on the same edge. */
+  faceEdge: "24px",
+  /** Where a message's text starts in its row: the row's 20px inset, the
+   *  32px face and the 8px gap after it. */
+  messageText: "60px",
 });
 
 /** Board: the tile columns' cap, and a single picture's frame in a tile. */
