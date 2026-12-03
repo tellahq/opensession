@@ -234,16 +234,18 @@ function ScriptRunRow({
         />
       )}
       <div {...stylex.props(styles.row)}>
-        <span {...sx(styles.fixed, checkToneClass(visual))}>
-          <CheckStatusIcon kind={visual} />
-        </span>
         <Button
           variant="quiet"
           size="sm"
-          // The title is the toggle, its chevron trailing as on a work
-          // fold. Negative margins keep the touch target from growing the
-          // row.
-          xstyle={styles.toggle}
+          // ui-audit-keep: a flap row's toggle holds its 16px glyph, title
+          // and chevron so one hover plate wraps them, at the row's height.
+          xstyle={composerFlap.toggle}
+          icon={
+            <span className={checkToneClass(visual)}>
+              <CheckStatusIcon kind={visual} />
+            </span>
+          }
+          iconTone="full"
           aria-expanded={open}
           aria-label={`${open ? "Hide" : "Show"} output of ${name}`}
           onClick={() => setOpen((value) => !value)}
@@ -409,17 +411,6 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-  },
-  // The title is the toggle: hung past its own padding so the words keep
-  // the row's line, and its touch target doesn't grow the row.
-  toggle: {
-    minWidth: 0,
-    flexShrink: 1,
-    marginInlineStart: `calc(-1 * ${space.s6})`,
-    marginBlock: {
-      default: `calc(-1 * ${space.s6})`,
-      [media.phone]: `calc(-1 * ${space.s12})`,
-    },
   },
   title: { color: color.fg },
   chevron: {

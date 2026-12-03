@@ -246,16 +246,18 @@ function BuildGroupFlap({
         </div>
       )}
       <div {...stylex.props(styles.summary)}>
-        <span {...stylex.props(styles.statusGlyph, checkTone[visual])}>
-          <CheckStatusIcon kind={visual} />
-        </span>
         <Button
           variant="quiet"
           size="sm"
-          // The title is the toggle, its chevron trailing as on the
-          // scripts flap. Negative margins keep the touch target from
-          // growing the row.
-          xstyle={styles.toggle}
+          // ui-audit-keep: a flap row's toggle holds its 16px glyph, title
+          // and chevron so one hover plate wraps them, at the row's height.
+          xstyle={composerFlap.toggle}
+          icon={
+            <span {...stylex.props(checkTone[visual])}>
+              <CheckStatusIcon kind={visual} />
+            </span>
+          }
+          iconTone="full"
           aria-expanded={open}
           aria-label={`${open ? "Hide" : "Show"} runs of ${title}`}
           onClick={onToggle}
@@ -421,18 +423,6 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
-  // The title is the toggle: hung past its own padding so the words line
-  // up with the runs' titles above, and its touch target doesn't grow the
-  // row.
-  toggle: {
-    minWidth: 0,
-    flexShrink: 1,
-    marginInlineStart: `calc(-1 * ${space.s12})`,
-    marginBlock: {
-      default: `calc(-1 * ${space.s6})`,
-      [media.phone]: `calc(-1 * ${space.s12})`,
-    },
-  },
   title: { color: color.fg },
   chevron: {
     display: "grid",
@@ -540,11 +530,12 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: space.s2,
   },
+  // The Button's icon gap, so run titles line up with the toggle's title.
   runHead: {
     display: "flex",
     minWidth: 0,
     alignItems: "center",
-    gap: space.s8,
+    gap: space.s6,
   },
   runStatus: {
     marginLeft: "auto",

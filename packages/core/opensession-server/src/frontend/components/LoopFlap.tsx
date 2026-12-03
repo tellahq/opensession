@@ -59,13 +59,18 @@ export function LoopFlap({
         </p>
       )}
       <div {...stylex.props(styles.row)}>
-        <span {...stylex.props(styles.glyph)}>
-          <IconRefresh size={16} dense />
-        </span>
         <Button
           variant="quiet"
           size="sm"
-          xstyle={styles.toggle}
+          // ui-audit-keep: a flap row's toggle holds its 16px glyph, title
+          // and chevron so one hover plate wraps them, at the row's height.
+          xstyle={composerFlap.toggle}
+          icon={
+            <span {...stylex.props(styles.glyph)}>
+              <IconRefresh size={16} dense />
+            </span>
+          }
+          iconTone="full"
           aria-expanded={open}
           aria-label={`${open ? "Hide" : "Show"} what this loop checks`}
           onClick={() => setOpen((value) => !value)}
@@ -124,17 +129,6 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-  },
-  // The prompt is the toggle: hung past its own padding so the words keep
-  // the row's line, and its touch target doesn't grow the row.
-  toggle: {
-    minWidth: 0,
-    flexShrink: 1,
-    marginInlineStart: `calc(-1 * ${space.s6})`,
-    marginBlock: {
-      default: `calc(-1 * ${space.s6})`,
-      [media.phone]: `calc(-1 * ${space.s12})`,
-    },
   },
   title: { color: color.fg },
   chevron: {

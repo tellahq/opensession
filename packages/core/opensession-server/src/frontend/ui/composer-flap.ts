@@ -1,5 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
-import { color, corner, geometry, radius, space } from "./tokens.stylex";
+import {
+  color,
+  corner,
+  geometry,
+  media,
+  radius,
+  space,
+  stroke,
+} from "./tokens.stylex";
 
 /**
  * A flap that folds out from behind the composer: the queue, the run status,
@@ -36,6 +44,21 @@ export const composerFlap = stylex.create({
     paddingInline: space.s14,
     paddingTop: space.s10,
     paddingBottom: space.s24,
+  },
+  /**
+   * A flap row's toggle: a quiet sm Button holding the row's glyph, title
+   * and chevron, so its hover plate wraps all three. It hangs past its own
+   * padding and border so the glyph keeps the flap's edge, and the
+   * negative block margins keep its touch target from growing the row.
+   */
+  toggle: {
+    minWidth: 0,
+    flexShrink: 1,
+    marginInlineStart: `calc(-1 * (${space.s8} + ${stroke.hairline}))`,
+    marginBlock: {
+      default: `calc(-1 * ${space.s6})`,
+      [media.phone]: `calc(-1 * ${space.s12})`,
+    },
   },
   /**
    * A flap row's title inside its toggle Button, cut off with an ellipsis.
