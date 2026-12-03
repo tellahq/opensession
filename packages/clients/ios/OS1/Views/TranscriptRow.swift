@@ -39,6 +39,9 @@ struct TranscriptRow: View {
     /// Gives a You should know note its answers. Without it (a surface with
     /// no composer) the note reads as an ordinary notice.
     var youShouldKnow: YouShouldKnowAction? = nil
+    /// The Slack thread a mention started this session from: the opening
+    /// bubble's thread card names its channel and links out to it.
+    var slackOrigin: SlackThreadRef? = nil
 
     var body: some View {
         switch block {
@@ -111,7 +114,8 @@ struct TranscriptRow: View {
                     pendingDeliveryIds: pendingDeliveryIds,
                     onEditPending: onEditPending,
                     onDeletePending: onDeletePending,
-                    onFork: onForkMessage
+                    onFork: onForkMessage,
+                    slackOrigin: slackOrigin
                 )
             } else if entry.isAssistant, entry.isReasoning == true {
                 ReasoningStepRow(
@@ -259,8 +263,48 @@ struct UserBubble: View {
     var onEditPending: ((TranscriptEntry) -> Void)?
     var onDeletePending: ((TranscriptEntry) -> Void)?
     var onFork: ((TranscriptEntry) -> Void)? = nil
+    var slackOrigin: SlackThreadRef? = nil
 
     @Environment(\.colorScheme) private var colorScheme
+
+    /// What the bubble shows. A Slack mention arrives as the thread it was
+    /// asked in plus the ask: the thread shows as a card over the bubble,
+    /// which keeps only the ask. The attachment note and the ask-mode
+    /// instruction are for the agent, so no bubble shows them. Display only:
+    /// the entry's text, which Copy and Edit use, is untouched.
+    private struct Display {
+        var text: String
+        var thread: SlackThreadPrompt?
+        var threadVideos: [String: String] = [:]
+        var videos: [String]
+    }
+
+    private var display: Display {
+        let raw = entry.text
+        let videos = entry.videos ?? []
+        // A clamped entry is only the head of the message: its tail, where
+        // the notes sit, is not here to read.
+        guard entry.contentClamped != true else {
+            return Display(text: raw, videos: videos)
+        }
+        if raw.contains(" asked in a Slack thread:"),
+           let thread = SlackThreadPrompt.parse(raw) {
+            let placed = thread.placeVideos(videos)
+            return Display(
+                text: thread.request,
+                thread: thread,
+                threadVideos: placed.placed,
+                videos: placed.rest
+            )
+        }
+        let mayCarryNotes = raw.contains("Attached files:")
+            || raw.contains("Do not change repository code unless asked.")
+            || raw.contains("This turn came from Slack.")
+        return Display(
+            text: mayCarryNotes ? SlackThreadPrompt.stripDeliveryNotes(raw) : raw,
+            videos: videos
+        )
+    }
 
     private var outboxItem: Outbox.Item? {
         guard entry.id.hasPrefix("local-") else { return nil }
@@ -315,15 +359,24 @@ struct UserBubble: View {
                     sessionId: sessionId,
                     alignment: .trailing
                 )
+                let display = display
+                if let thread = display.thread {
+                    SlackThreadCard(
+                        thread: thread,
+                        sessionId: sessionId,
+                        origin: slackOrigin,
+                        videos: display.threadVideos
+                    )
+                }
                 ConversationVideoStrip(
-                    sources: entry.videos ?? [],
+                    sources: display.videos,
                     sessionId: sessionId,
                     alignment: .trailing
                 )
                 // Trailing blank lines (a send with attachments often ends
                 // in "\n\n") would draw as empty rows inside the bubble; the
                 // web trims them the same way.
-                let bubbleText = entry.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                let bubbleText = display.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !bubbleText.isEmpty {
                     let shape = MessageBubbleShape(singleLineHeight: singleLineHeight)
                     Text(bubbleText)

@@ -150,6 +150,11 @@ struct Session: Identifiable, Decodable, Equatable, Hashable {
     /// The agent-published demo of a user-visible change, rendered inline in
     /// the transcript where it was published.
     var walkthrough: SessionWalkthrough?
+    /// The Slack thread a mention started this session from. The opening
+    /// bubble's thread card names its channel and links out to it.
+    var slackOrigin: SlackThreadRef?
+    /// Older Slack-sourced sessions carry only this.
+    var slackThread: SlackThreadRef?
     /// The root-relative route the agent recorded for the feature under test
     /// (`set_portal_path`). The PR preview link opens here.
     var previewPath: String?
@@ -179,6 +184,13 @@ struct Session: Identifiable, Decodable, Equatable, Hashable {
             || [createdBy, startedBy].contains { name in
                 name?.trimmingCharacters(in: .whitespaces).lowercased() == "automation"
             }
+    }
+
+    /// The Slack thread this session was started from, when it was.
+    var slackOriginThread: SlackThreadRef? {
+        [slackOrigin, slackThread].compactMap { $0 }.first { ref in
+            !ref.channel.isEmpty && !ref.threadTs.isEmpty
+        }
     }
 
     /// The ordinary user entries belong to this person when they carry no

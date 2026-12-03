@@ -358,6 +358,14 @@ passed`, the whole message and nothing else) draws as one compact row per
   backticks loses them, because the renderer keeps a code span's own styling
   over the link's and a tappable thing has to look tappable. This reaches the
   rows that render markdown; a user bubble is plain `Text`.
+- **Slack-started sessions**: a mention's opening prompt (who asked, the
+  thread between `---` rules, the ask and the delivery notes) is parsed by
+  `SlackThreadPrompt`, a port of the web's `lib/slack-thread-prompt.ts`. The
+  bubble shows only the ask under a "Thread in #channel" card
+  (`SlackThreadCard`) listing the thread's messages, with a video playing in
+  the message that posted it and an **Open in Slack** link out. The ask-mode
+  instruction, attachment and uploads notes and the reply note are dropped
+  from what any bubble shows; the agent's text is untouched.
 - **Assets** — the session's scratch artifacts (`GET /api/sessions/:id/assets`)
   reached five ways: the "Open" chip on a `write_asset` tool row (straight to
   that file), the chips under the turn's answer, the name of the file in the
