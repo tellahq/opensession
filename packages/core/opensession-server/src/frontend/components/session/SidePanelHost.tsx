@@ -60,9 +60,9 @@ import { ContextMenu, MENU_ICON, MenuLabel } from "../../ui/menu";
 import { ListRow } from "../../ui/list-row";
 import { Tooltip } from "../../ui/tooltip";
 import {
-  IconCollapse,
   IconExpand,
   IconFile,
+  IconFloatingCard,
   IconGlobe,
   IconHash,
   IconMessages,
@@ -519,7 +519,7 @@ export function SidePanelHost({
           <Button
             variant="ghost"
             size="md"
-            icon={<IconCollapse size={22} />}
+            icon={<IconFloatingCard size={22} />}
             aria-label="Show as card"
             onClick={onShowAsCard}
           />
