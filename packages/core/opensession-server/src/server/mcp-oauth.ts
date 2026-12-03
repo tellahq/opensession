@@ -615,7 +615,7 @@ export async function completeMcpOauthFlow(
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body,
-        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(15_000),
       })
     ).json()) as any;
     const tok = preset.extract(res);
@@ -657,7 +657,7 @@ export async function completeMcpOauthFlow(
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body,
-      signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(15_000),
     })
   ).json()) as {
     access_token?: string;
@@ -729,10 +729,12 @@ const REFRESH_BACKOFF_MS = 60_000;
 /** Relay response header naming the personal grant a request carried. */
 export const MCP_RELAY_GRANT_HEADER = "x-opensession-grant-user";
 
-/** Resends of a refresh that got no definite answer, right after it. AuthKit
- *  answers a refresh token replayed within 30 s of its exchange with the same
- *  rotated tokens, so a reply lost to a timeout or a proxy error is recovered
- *  here; a resend after that window is refused with invalid_grant. */
+/** Resends of a refresh that got no definite answer, right after it, for a
+ *  server whose mcp-config.json entry sets `oauthRefreshGraceSeconds`: the
+ *  window in which its provider answers a replayed refresh token with the
+ *  same rotated tokens (WorkOS AuthKit documents 30 s). A reply lost to a
+ *  timeout or a proxy error is then recovered. Other providers may treat a
+ *  replay as theft and revoke the grant, so they get no resend. */
 const IN_DOUBT_RESENDS = 2;
 const IN_DOUBT_RESEND_PAUSE_MS = 500;
 const REFRESH_TIMEOUT_MS = 8_000;
@@ -836,10 +838,14 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
         await syncStoreDir();
         await writeRefreshRecord(lock, { inDoubt: tokenHash(spent) });
       }
+      const graceMs = await refreshGraceMs(name);
+      const sentAt = Date.now();
       let outcome = await attemptRefresh(name, slot, auth, ref);
       for (
         let resend = 0;
-        outcome.kind === "unknown" && resend < IN_DOUBT_RESENDS;
+        outcome.kind === "unknown" &&
+        resend < IN_DOUBT_RESENDS &&
+        Date.now() + IN_DOUBT_RESEND_PAUSE_MS < sentAt + graceMs;
         resend++
       ) {
         await Bun.sleep(IN_DOUBT_RESEND_PAUSE_MS);
@@ -882,6 +888,12 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
     .finally(() => refreshing.delete(key));
   refreshing.set(key, run);
   return run;
+}
+
+async function refreshGraceMs(name: string): Promise<number> {
+  const { readMcpConfig } = await import("./connections");
+  const seconds = readMcpConfig().mcpServers[name]?.oauthRefreshGraceSeconds;
+  return typeof seconds === "number" && seconds > 0 ? seconds * 1000 : 0;
 }
 
 async function attemptRefresh(
@@ -1126,15 +1138,20 @@ function needsReconnect(grant: Grant): boolean {
   );
 }
 
-/** Connection status for the UI: who's connected on each grant, and which
- *  of those grants no longer work until someone reconnects them. */
-export function mcpOauthStatus(name: string): {
+/** Connection status for the UI: who's connected on each grant, whether the
+ *  workspace grant still works, and whether `viewer`'s own grant does
+ *  (nobody else's: whose sign-in broke is that person's business). */
+export function mcpOauthStatus(
+  name: string,
+  viewer?: string,
+): {
   shared?: { connectedBy?: string; updatedAt: string; expired?: true };
   users: string[];
-  expiredUsers: string[];
+  expired?: true;
 } {
   const auth = readStore()[name];
-  const users = Object.entries(auth?.users || {});
+  const slot = userSlot(viewer);
+  const own = slot ? grantRef(auth, slot) : undefined;
   return {
     ...(auth?.shared
       ? {
@@ -1145,10 +1162,8 @@ export function mcpOauthStatus(name: string): {
           },
         }
       : {}),
-    users: users.map(([teamName]) => teamName),
-    expiredUsers: users
-      .filter(([, grant]) => needsReconnect(grant))
-      .map(([teamName]) => teamName),
+    users: Object.keys(auth?.users || {}),
+    ...(own && needsReconnect(own.grant) ? { expired: true as const } : {}),
   };
 }
 

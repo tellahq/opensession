@@ -127,7 +127,7 @@ export function YourAccounts() {
         <SettingCard>
           {oauthServers.map((s) => {
             const mine = s.users.some(isMe);
-            const expired = mine && !!s.expiredUsers?.some(isMe);
+            const expired = mine && !!s.expired;
             const slack = s.name.toLowerCase() === "slack";
             return (
               <SettingRow key={s.name} xstyle={styles.serviceRow}>

@@ -112,9 +112,9 @@ export interface ToolAccountDto {
   shared?: { connectedBy?: string; expired?: true };
   /** Team members who have connected their own account. */
   users: string[];
-  /** Those of `users` whose sign-in stopped working: the token expired and
-   *  could not be renewed, so only reconnecting restores it. */
-  expiredUsers?: string[];
+  /** Your own sign-in stopped working: its token expired and could not be
+   *  renewed, so only reconnecting restores it. */
+  expired?: true;
 }
 
 /**
