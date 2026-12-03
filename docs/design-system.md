@@ -202,8 +202,11 @@ property, like the side panel plate) keep working unchanged.
    - A dialog's width is `Modal.Content`'s `width`, one closed scale: `sm` 24rem, `md` 28rem (the default), `lg`
      32rem, `xl` 36rem, `2xl` 42rem, `3xl` 48rem, `media` for a picture or
      a stream, `full` for a whole-screen phone palette. There is no width
-     class. A count in a row's text (a conversation's unread) is
-     `<CountBadge inline label=…>`; a figure you open inside a meta line
+     class. A count in a row's text that wants you (new mentions, a
+     conversation's unread) is `<CountBadge inline label=…>`, including a
+     sidebar tool row's (`SidebarToolRowBody count`); a plain tally (how
+     many unread, how many drafts, Needs you) is a faint meta numeral
+     (`SidebarToolRowBody tally`); a figure you open inside a meta line
      (the phone session bar's cost) is Button `size="inline"`.
    - A session tab is 200px wide at most (`--container-tab`), and the new
      layout's session tabs are exactly that. What a collapsed sidebar leaves
