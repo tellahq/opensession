@@ -93,6 +93,7 @@ import {
   IconPaperclip,
   IconQuote,
   IconSmile,
+  IconTextCapitalise,
   IconStrikethrough,
 } from "../icons";
 import { UserAvatar } from "../UserAvatar";
@@ -204,7 +205,6 @@ function suggestionKey(suggestion: Suggestion): string {
 
 const ATTACH_GLYPH = <IconPaperclip size={22} />;
 
-// Slack's "Aa": the formatting row's show and hide toggle.
 /** What a conversation hands its composer: files dropped anywhere on it. */
 export interface ComposerHandle {
   addFiles: (files: File[]) => void;
@@ -972,13 +972,6 @@ const COLORS =
   "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke";
 
 const styles = stylex.create({
-  /** Slack's "Aa": the formatting row's show and hide toggle. */
-  formattingGlyph: {
-    fontSize: text.body,
-    fontWeight: weight.medium,
-    textDecorationLine: "underline",
-    textUnderlineOffset: geometry.underlineOffset,
-  },
   divider: {
     marginInline: space.s4,
     height: space.s20,
@@ -1158,9 +1151,8 @@ const styles = stylex.create({
   },
 });
 
-const FORMATTING_GLYPH = (
-  <span {...stylex.props(styles.formattingGlyph)}>Aa</span>
-);
+// Slack's "Aa": the formatting row's show and hide toggle.
+const FORMATTING_GLYPH = <IconTextCapitalise size={22} />;
 
 /** The composer's styled layer, one look per kind of run. */
 const draftLook = stylex.create({

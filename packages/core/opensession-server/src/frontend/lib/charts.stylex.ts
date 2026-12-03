@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
  *  a stat tile's figure, and a tooltip centred on the reading it raises. */
 export const chartScale = stylex.defineConsts({
   /** One row of a chart's hover readout. */
-  readoutLine: "18px",
+  readoutLine: "20px",
   /** A stat tile's figure: the stat type's own line, pulled together. */
   statLine: "var(--type-stat-line)",
   statTracking: "-0.025em",

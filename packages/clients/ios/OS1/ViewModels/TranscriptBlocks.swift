@@ -605,6 +605,8 @@ enum TranscriptGrouping {
                     items.append(.entry(entry))
                 }
             default:
+                // A deleted waiting message comes back as an empty row.
+                if PendingMessage.isEmptied(entry) { continue }
                 items.append(.entry(entry))
             }
         }

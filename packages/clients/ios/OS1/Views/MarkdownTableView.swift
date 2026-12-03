@@ -42,8 +42,14 @@ struct MarkdownTableView: View {
     @Environment(\.transcriptAnchorEntryId) private var anchorEntryId
     /// A Markdown file frames its tables; a chat message keeps them open.
     @Environment(\.markdownPresentation) private var presentation
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
 
     @State private var available: CGFloat = 0
+    /// How far the message column sits in from the transcript's edges, so a
+    /// scrolling table on a phone can run from screen edge to screen edge.
+    @State private var bleed = TableBleed()
 
     private var framed: Bool { presentation == .document }
 
@@ -55,6 +61,15 @@ struct MarkdownTableView: View {
             Color.clear
                 .frame(height: 0)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+                .onGeometryChange(for: TableBleed.self) { proxy in
+                    // The transcript's scroll view spans the screen; the
+                    // message column is padded in from it.
+                    guard let container = proxy.bounds(of: .scrollView) else { return TableBleed() }
+                    return TableBleed(
+                        leading: max(0, -container.minX),
+                        trailing: max(0, container.maxX - proxy.size.width)
+                    )
+                } action: { bleed = $0 }
             if available > 0 {
                 let layout = TableLayoutPlan(
                     table: measured,
@@ -62,11 +77,18 @@ struct MarkdownTableView: View {
                     gutter: Self.gutter,
                     headerAccessoryWidth: sortControls == nil ? 0 : Self.sortAccessoryWidth
                 )
-                if layout.fits {
-                    grid(layout)
+                if sortControls == nil, !framed, let scrolling = TableScrollPlan(
+                    table: measured,
+                    grid: layout,
+                    available: available,
+                    gutter: Self.gutter
+                ) {
+                    scrollingGrid(scrolling.widths)
+                } else if layout.fits {
+                    grid(layout.widths)
                 } else if sortControls != nil {
                     ScrollView(.horizontal) {
-                        grid(layout)
+                        grid(layout.widths)
                     }
                     .contentShape(Rectangle())
                 } else {
@@ -90,13 +112,13 @@ struct MarkdownTableView: View {
     private var measured: MeasuredTable { MeasuredTable.cached(for: table) }
 
     @ViewBuilder
-    private func grid(_ layout: TableLayoutPlan) -> some View {
+    private func grid(_ widths: [CGFloat]) -> some View {
         let rows = VStack(alignment: .leading, spacing: 0) {
-            row(measured.headers, widths: layout.widths, isHeader: true)
+            row(measured.headers, widths: widths, isHeader: true)
             ForEach(Array(measured.rows.enumerated()), id: \.offset) { index, cells in
                 row(
                     cells,
-                    widths: layout.widths,
+                    widths: widths,
                     isHeader: false,
                     isLast: index == measured.rows.count - 1
                 )
@@ -113,6 +135,36 @@ struct MarkdownTableView: View {
         } else {
             rows
         }
+    }
+
+    /// A phone table too wide to read as wrapped columns: prose columns wrap
+    /// at a readable width and the table scrolls sideways. On a phone the
+    /// scroll view itself spans the screen, edge to edge: the table starts in
+    /// line with the text and scrolls out to the screen edge, and a swipe
+    /// anywhere across the row moves it, margins included. The indicator
+    /// flashes when it appears so the rest of the table is clearly there.
+    private func scrollingGrid(_ widths: [CGFloat]) -> some View {
+        let insets = edgeToEdge
+            ? EdgeInsets(top: 0, leading: bleed.leading, bottom: 0, trailing: bleed.trailing)
+            : EdgeInsets()
+        return ScrollView(.horizontal) {
+            grid(widths)
+        }
+        .contentMargins(.horizontal, insets, for: .scrollContent)
+        .contentMargins(.horizontal, insets, for: .scrollIndicators)
+        .scrollIndicators(.visible)
+        .scrollIndicatorsFlash(onAppear: true)
+        .contentShape(Rectangle())
+        .padding(.leading, -insets.leading)
+        .padding(.trailing, -insets.trailing)
+    }
+
+    private var edgeToEdge: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact
+        #else
+        false
+        #endif
     }
 
     @ViewBuilder
@@ -212,7 +264,7 @@ struct MarkdownTableView: View {
     private static let gutter: CGFloat = 16
     #endif
     #if os(iOS)
-    private static let bodyFont = Font.system(size: 15)
+    private static let bodyFont = Font.system(size: 14)
     private static let headerFont = Font.system(size: 12, weight: .semibold)
     private static let cellPadding: CGFloat = 7
     private static let headerPadding: CGFloat = 5
@@ -391,7 +443,7 @@ enum MarkdownCellText {
 
     private static func size(isHeader: Bool) -> CGFloat {
         #if os(iOS)
-        isHeader ? 12 : 15
+        isHeader ? 12 : 14
         #else
         isHeader ? 11 : 12
         #endif
@@ -517,5 +569,66 @@ struct TableLayoutPlan {
     private static let hardMinimum: CGFloat = 64
     #else
     private static let hardMinimum: CGFloat = 52
+    #endif
+}
+
+// MARK: - Scrolling
+
+/// The transcript margin on each side of a message column.
+struct TableBleed: Equatable {
+    var leading: CGFloat = 0
+    var trailing: CGFloat = 0
+}
+
+/// When a phone table scrolls sideways instead of squeezing into the width.
+///
+/// Three or more columns of prose fit a phone only by wrapping every column
+/// to a couple of words a line, which turns each row into a tall, narrow
+/// tower. Past that point the columns keep a readable width instead: short
+/// columns stay one line, prose wraps at `widestColumn`, and the table scrolls.
+/// Two-column tables (a label and its sentence) still wrap to fit, and so
+/// does anything that fits without squeezing.
+struct TableScrollPlan {
+    let widths: [CGFloat]
+
+    init?(
+        table: MeasuredTable,
+        grid: TableLayoutPlan,
+        available: CGFloat,
+        gutter: CGFloat,
+        narrowestReadableColumn: CGFloat = Self.narrowestReadableColumn,
+        widestColumn: CGFloat = Self.widestColumn
+    ) {
+        let columns = table.ideals.count
+        guard narrowestReadableColumn > 0, columns >= 3, available > 0, !table.rows.isEmpty else {
+            return nil
+        }
+        if grid.fits {
+            // Squeezed: some column wraps, and to a width too narrow to read.
+            let squeezed = zip(grid.widths, table.ideals).contains { width, ideal in
+                width < ideal - 1 && width < narrowestReadableColumn
+            }
+            guard squeezed else { return nil }
+        }
+        let widths = zip(table.ideals, table.minimums).map { ideal, minimum in
+            ceil(min(ideal, max(widestColumn, minimum)))
+        }
+        // Readable widths that happen to fit need no scrolling.
+        guard widths.reduce(0, +) + gutter * CGFloat(columns - 1) > available else { return nil }
+        self.widths = widths
+    }
+
+    #if os(iOS)
+    /// About 20 characters of table text: below this a wrapped prose column
+    /// reads a couple of words a line.
+    static let narrowestReadableColumn: CGFloat = 150
+    /// Where a prose column wraps once the table scrolls: about 24
+    /// characters, so two columns share a phone's width with the next one peeking.
+    static let widestColumn: CGFloat = 160
+    #else
+    /// Zero turns this off: a Mac window has the width for the grid, and
+    /// keeps the library's scrolling table for the rare one wider still.
+    static let narrowestReadableColumn: CGFloat = 0
+    static let widestColumn: CGFloat = 0
     #endif
 }

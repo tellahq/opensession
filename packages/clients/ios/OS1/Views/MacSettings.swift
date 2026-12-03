@@ -82,6 +82,7 @@ struct MacSettingsView: View {
         case "keychain": return .keychain
         case "memory": return .memory
         case "providers": return .providers
+        case "appearance": return .appearance
         default: break
         }
         #endif

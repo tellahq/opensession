@@ -344,8 +344,10 @@ private final class PresentationSocket: SessionSocket {
     ) {}
     func steerQueued(sessionId: String, queueId: String) {}
     func deleteQueued(sessionId: String, queueId: String) {}
+    func deleteQueued(sessionId: String, entryId: String) {}
     func interruptQueued(sessionId: String, queueId: String) {}
     func takeQueued(sessionId: String, queueId: String) {}
+    func takeQueued(sessionId: String, entryId: String) {}
     func takeSteered(sessionId: String, queueId: String) {}
     func reorderQueued(sessionId: String, order: [String]) {}
     func cancelWatchedRun() {}

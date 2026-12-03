@@ -15,7 +15,7 @@ import {
 } from "../ui/tokens.stylex";
 import { appBodyMarker } from "../ui/markers.stylex";
 import { sidePanel, workspaceMedia } from "./workspace.stylex";
-import { chromeMaterial } from "./shell.stylex";
+import { chromeMaterial, paneScale } from "./shell.stylex";
 import { focusStyles } from "../ui/focus-styles";
 import { classString } from "../ui/sx";
 
@@ -41,6 +41,10 @@ import { classString } from "../ui/sx";
 /** A drag of the panel's edge is under way (useSidePanel sets the class on
  *  <body>, which React never renders). */
 const RESIZING = ":is(body.resizing-panel *)";
+/** The sidebar's edge is being dragged over the desktop shell's material.
+ *  More specific than GLASS_PANEL_BACKDROP and MATERIAL, so it wins. */
+const SIDEBAR_DRAG_BACKDROP =
+  ":is(html.material-backdrop body.resizing-sidebar [data-new-layout] [data-minibar] ~ [data-workspace-shell] *)";
 /** The active tab (`PANEL_TAB_ACTIVE` carries the hook). */
 const RESTING_TAB = ":not(.panel-tab-active)";
 /** The desktop shell paints its own see-through material behind the app. */
@@ -130,8 +134,11 @@ export const sessionPanel = stylex.create({
       },
     },
     // Glass draws the seam and the tinted surface below the row itself.
+    // While the sidebar is dragged the panel also paints the workspace
+    // panel's fill under its own (SIDEBAR_DRAG_BACKDROP).
     backgroundImage: {
       default: null,
+      [SIDEBAR_DRAG_BACKDROP]: sidePanel.dragFill,
       [workspaceMedia.paneWide]: {
         default: null,
         [MATERIAL]: {
@@ -184,6 +191,14 @@ export const sessionPanel = stylex.create({
         [GLASS_PANEL]: chromeMaterial.panelBox,
       },
     },
+    // While the sidebar is dragged over the macOS material the workspace
+    // panel's cut is off (app-shell-classes `SIDEBAR_DRAG_BACKDROP`), so the
+    // panel paints its own fill and rounds its own corner by the gap.
+    borderBottomLeftRadius: {
+      default: null,
+      [SIDEBAR_DRAG_BACKDROP]: paneScale.radius,
+    },
+    ["cornerShape"]: "var(--cs)",
     "--bg-panel": "var(--panel-plate)",
     transitionProperty: {
       default: "width, min-width, opacity",

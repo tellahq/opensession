@@ -48,7 +48,7 @@
     "react-dom": "^19.0.0",
     "recharts": "^3.11.3",
     "scheduler": "0.27.0",
-    "sharp": "0.35.4",
+    "sharp": "0.35.5",
     "shiki": "3.23.0",
     "swr": "^2.3.6",
     "typescript": "^5.7.0",

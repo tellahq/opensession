@@ -71,6 +71,28 @@ describe("getGitStatus", () => {
       behind: 0,
     });
   });
+  test("a feature branch tracking its base counts base commits as behind base, not behind upstream", async () => {
+    const { repo, origin } = await makeRepo();
+    // `git worktree add -b feature <dir> origin/main` leaves this tracking.
+    await git(repo, "branch", "--set-upstream-to", "origin/main", "feature");
+    const other = join(repo, "..", "other");
+    await $`git clone -q ${origin} ${other}`.quiet();
+    await git(other, "config", "user.email", "test@example.com");
+    await git(other, "config", "user.name", "Test User");
+    writeFileSync(join(other, "landed.txt"), "landed\n");
+    await git(other, "add", "landed.txt");
+    await git(other, "commit", "-m", "Landed elsewhere");
+    await git(other, "push", "origin", "main");
+    await git(repo, "fetch", "origin", "main");
+
+    expect(await getGitStatus(repo, "main")).toMatchObject({
+      branch: "feature",
+      hasUpstream: false,
+      ahead: 0,
+      behind: 0,
+      behindBase: 1,
+    });
+  });
 });
 
 describe("gitPull from base", () => {

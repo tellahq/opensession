@@ -511,8 +511,18 @@ export const sidebarStyles = stylex.create({
     flex: "1 1 0%",
     overflow: "hidden",
     whiteSpace: "nowrap",
-    WebkitMaskImage: `linear-gradient(to right, ${color.mask} ${scale.titleFade}, transparent)`,
-    maskImage: `linear-gradient(to right, ${color.mask} ${scale.titleFade}, transparent)`,
+    // While the sidebar is dragged every title changes width each frame, and
+    // on macOS a masked box resized every frame is now and then drawn
+    // without its mask: titles blinked out mid-drag. They clip hard until
+    // the drop instead (shell-resize, app-shell-classes).
+    WebkitMaskImage: {
+      default: `linear-gradient(to right, ${color.mask} ${scale.titleFade}, transparent)`,
+      ":is(body.resizing-sidebar *)": "none",
+    },
+    maskImage: {
+      default: `linear-gradient(to right, ${color.mask} ${scale.titleFade}, transparent)`,
+      ":is(body.resizing-sidebar *)": "none",
+    },
     fontSize: { default: text.body, [media.desktop]: text.itemTitle },
     lineHeight: scale.titleLeading,
     fontWeight: {

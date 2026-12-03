@@ -7,15 +7,19 @@ import * as stylex from "@stylexjs/stylex";
  * against belongs in ui/tokens.stylex.ts.
  */
 
+/** A tab's corner: the browser panel's corner (`--pane-r`, base-theme.css),
+ *  so the panel under the first tab keeps one radius down its left edge. */
+const TAB_RADIUS = "calc(12px * var(--rf))";
+
 /** Session tab strip (lib/session-tab-classes.ts). */
 export const tabScale = stylex.defineConsts({
   /** A tab's corner, and the flare at an attached tab's foot. */
-  radius: "calc(16px * var(--rf))",
+  radius: TAB_RADIUS,
   /** The flare's box: the corner rounded up to whole pixels, so a fractional
    *  edge cannot let the clipped shadow under it bleed a line. */
-  flare: "round(up, calc(16px * var(--rf)), 1px)",
+  flare: `round(up, ${TAB_RADIUS}, 1px)`,
   /** The flare's fill: a spread shadow the size of the box, in the tab's. */
-  flareFill: "0 0 0 calc(16px * var(--rf)) var(--tab-fill)",
+  flareFill: `0 0 0 ${TAB_RADIUS} var(--tab-fill)`,
   /** The tabs' width cap, and in a split strip never past the column. */
   width: "200px",
   maxWidth: "min(200px, 100cqw)",
@@ -130,6 +134,12 @@ export const paneScale = stylex.defineConsts({
    *  and its top corners (and a split's gap) are cut out instead. */
   backdropFill:
     "linear-gradient(transparent calc(var(--desktop-header-h) - 1px), var(--bg) 0)",
+  /** The panel's top-left corner: 0 under an open first tab. */
+  panelCorner: "var(--panel-tl)",
+  /** While the sidebar is dragged over the macOS material the cut goes
+   *  (app-shell-classes `SIDEBAR_DRAG_BACKDROP`) and the page is a rounded
+   *  box of its own, ending where the side panel's gap starts. */
+  dragPageRight: "calc(100% - var(--panel-hole-x, 100%))",
   backdropCut:
     "linear-gradient(#000 0 0) subtract, var(--pane-corner-tl) left 0 top calc(var(--desktop-header-h) - 1px) / var(--panel-tl) var(--panel-tl) no-repeat, var(--pane-corner-tr) right 0 top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--split-hole, none), var(--panel-hole, none)",
   /** A split's gap and the two pages' inner corners at either end of it,
@@ -201,6 +211,9 @@ export const splitScale = stylex.defineConsts({
 export const minibarScale = stylex.defineConsts({
   /** The rail: a 40px tile and 8px either side. */
   width: "56px",
+  /** The rail's top in a shell on the 48px window row: 4px under the 40px
+   *  the 44px row takes, so the first place stays on the place title. */
+  shellTopFixedRow: "44px",
   /** A place's unread dot rides 2px past its glyph's top-right corner. */
   dotBleed: "-2px",
 });

@@ -176,11 +176,6 @@ export const presenceScale = stylex.defineConsts({
   awayFilter: "grayscale(100%)",
 });
 
-/** A tool row's count pill: a pixel of padding above and below. */
-export const toolCountScale = stylex.defineConsts({
-  padBlock: "1px",
-});
-
 /** The sidebar column (components/AppSidebar). */
 export const sidebarColumn = stylex.defineConsts({
   /** Where list icons sit from the column's left edge. */

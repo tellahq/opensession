@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import {
   SIDEBAR_ITEM_KEY_ATTRIBUTE,
   nextRenderedSidebarItem,
+  openSidebarItemAfterSelected,
+  registerSidebarNext,
 } from "./sidebar-next";
 
 function item(key?: string) {
@@ -62,5 +64,23 @@ describe("nextRenderedSidebarItem", () => {
     expect(
       nextRenderedSidebarItem([current, next], null, "session:current"),
     ).toBe(next);
+  });
+});
+
+describe("openSidebarItemAfterSelected", () => {
+  test("asks the mounted sidebar, and nothing once it unmounts", () => {
+    expect(openSidebarItemAfterSelected()).toBe(false);
+    const unregister = registerSidebarNext(() => true);
+    expect(openSidebarItemAfterSelected()).toBe(true);
+    unregister();
+    expect(openSidebarItemAfterSelected()).toBe(false);
+  });
+
+  test("a stale unregister leaves the newer sidebar in place", () => {
+    const first = registerSidebarNext(() => false);
+    const second = registerSidebarNext(() => true);
+    first();
+    expect(openSidebarItemAfterSelected()).toBe(true);
+    second();
   });
 });
