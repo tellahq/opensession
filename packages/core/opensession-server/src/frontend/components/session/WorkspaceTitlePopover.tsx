@@ -21,7 +21,6 @@ import { ListRow } from "../../ui/list-row";
 import { OverflowFadeText } from "../../ui/overflow-fade-text";
 import { Popover } from "../../ui/popover";
 import {
-  IconArrowRight,
   IconBranches,
   IconClock,
   IconDollarCircle,
@@ -186,8 +185,9 @@ export function WorkspaceTitlePopover({
 /**
  * The workspace's facts (repository, age, spend, branches), shared by the
  * title card and, in the new layout, the sidebar workspace row's hover card.
- * The hover card is `compact`: the row already shows its age, spend lives in
- * the usage views, and the branch and its target share one row.
+ * The hover card is `compact` and lists only what started here: the row's
+ * tile already names the repo, its PR chip says where the work goes, and
+ * repo switching lives in the row's right-click menu.
  */
 export function WorkspaceFacts({
   session,
@@ -208,7 +208,7 @@ export function WorkspaceFacts({
   repoControl?: ReactNode;
   /** Whether the surface is open: the target branch is fetched only then. */
   active: boolean;
-  /** Repository, branch and what started here only. */
+  /** What started here only. */
   compact?: boolean;
   className?: string;
   /** Close the surface when one of the started sessions opens. */
@@ -228,7 +228,7 @@ export function WorkspaceFacts({
   // target branch is the one fact here that needs a request. SWR shares the
   // answer with the side panel's git status.
   const git = useSessionGitResource(session.id, repoId, {
-    enabled: active && Boolean(repoId && session.worktreeDir),
+    enabled: active && !compact && Boolean(repoId && session.worktreeDir),
   }).data;
 
   // The open session is hydrated and fresher than its list row.
@@ -250,53 +250,13 @@ export function WorkspaceFacts({
     rows.length > 1 ? `Across ${rows.length} sessions` : "This session";
   // Nothing to list (a repo-less chat that started nothing): no section, so
   // the caller's divider does not end the card on an empty band.
-  const hasFacts = compact
-    ? Boolean(repoId || branch)
-    : Boolean(repoId || created || usages.length > 0 || branch);
+  const hasFacts =
+    !compact && Boolean(repoId || created || usages.length > 0 || branch);
   if (!hasFacts && started.length === 0) return null;
-
-  // The hover card's one quiet line: `repo ⌄ · branch → target`, no labels.
-  // The repo name is the switch/attach menu itself, so it stays reachable.
-  const line = compact && (repoId || branch) && (
-    <div {...stylex.props(styles.line)}>
-      {repoId &&
-        (repoControl ? (
-          <span {...stylex.props(styles.lineRepo)}>{repoControl}</span>
-        ) : (
-          <span {...stylex.props(styles.truncate, styles.lineRepoText)}>
-            {repo?.label || repoId}
-          </span>
-        ))}
-      {repoId && branch && (
-        <span aria-hidden="true" {...stylex.props(styles.fixed, styles.faint)}>
-          ·
-        </span>
-      )}
-      {branch && (
-        <span
-          {...stylex.props(styles.value)}
-          title={target ? `${branch} into ${target}` : branch}
-        >
-          <span {...stylex.props(styles.truncate)}>{branch}</span>
-          {target && (
-            <>
-              <IconArrowRight
-                size={16}
-                dense
-                {...stylex.props(styles.fixed, styles.faint)}
-              />
-              <span {...stylex.props(styles.fixed)}>{target}</span>
-            </>
-          )}
-        </span>
-      )}
-    </div>
-  );
 
   return (
     <div className={className}>
-      {line}
-      {!compact && (
+      {hasFacts && (
         <dl {...stylex.props(styles.list)}>
           {repoId && (
             <Fact icon={<IconRepo size={20} />} label="Repository">
@@ -326,7 +286,7 @@ export function WorkspaceFacts({
           )}
         </dl>
       )}
-      {!compact && branch && (
+      {hasFacts && branch && (
         <>
           <div {...stylex.props(styles.divider)} />
           <dl {...stylex.props(styles.list)}>
@@ -353,7 +313,7 @@ export function WorkspaceFacts({
       )}
       {started.length > 0 && (
         <>
-          <div {...stylex.props(styles.divider)} />
+          {hasFacts && <div {...stylex.props(styles.divider)} />}
           <div {...stylex.props(styles.note, styles.noteAbove)}>
             Started here
           </div>
@@ -450,20 +410,6 @@ const styles = stylex.create({
   },
   facts: { marginTop: space.s12 },
   list: { margin: 0, display: "flex", flexDirection: "column" },
-  // The hover card's `repo ⌄ · branch → target`: one quiet line in the
-  // dim ink, the branch giving way first when it runs long.
-  line: {
-    display: "flex",
-    minWidth: 0,
-    minHeight: controlHeight.sm,
-    alignItems: "center",
-    gap: space.s6,
-    fontSize: text.label,
-    color: color.dim,
-  },
-  // The repo keeps its whole name up to half the line; the branch truncates.
-  lineRepo: { display: "flex", flexShrink: 0, minWidth: 0, maxWidth: "50%" },
-  lineRepoText: { flexShrink: 0, maxWidth: "50%" },
   value: {
     display: "flex",
     minWidth: 0,
@@ -476,8 +422,6 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   dim: { color: color.dim },
-  faint: { color: color.faint },
-  fixed: { flex: "none" },
   divider: {
     marginBlock: space.s12,
     height: stroke.hairline,
