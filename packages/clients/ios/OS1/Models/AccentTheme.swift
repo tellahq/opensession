@@ -15,19 +15,23 @@ import UIKit
 /// the two hexes it wears in light and dark.
 ///
 /// What sits ON the accent is deliberately NOT part of that table. Jewel tones
-/// take white ink and honey takes black. The contrast test guards that rule,
-/// so replacing either hex cannot ship an illegible glyph.
+/// and Honey take white ink, Lime takes a dark green of its own hue, and Black
+/// inverts. The contrast test guards that rule, so replacing a hex cannot ship
+/// an illegible glyph.
 ///
-/// The cases are a walk around the hue wheel from the blues. `lime` is the id
-/// Honey is stored under and `pink` the one Orchid is stored under: the raw
-/// value is persisted per device, so it outlives the colour it was named for.
-/// Renaming a case resets everyone who chose it, so migrate in `AccentStore`.
+/// The cases are a walk around the hue wheel from the blues, in the web's
+/// order. Mind the ids: `lime` is the id Honey is stored under, so Lime is
+/// `chartreuse`. The raw value is persisted per device and shared with the web,
+/// so it outlives the colour it was named for. Renaming a case resets everyone
+/// who chose it, so migrate in `AccentStore`.
 enum AccentTheme: String, CaseIterable, Identifiable, Sendable {
     case sky
     case indigo
+    case pink
     case coral
     case orange
     case lime
+    case chartreuse
     case green
     case mono
 
@@ -39,9 +43,11 @@ enum AccentTheme: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .sky: "Sky"
         case .indigo: "Indigo"
+        case .pink: "Pink"
         case .coral: "Coral"
         case .orange: "Tangerine"
         case .lime: "Honey"
+        case .chartreuse: "Lime"
         case .green: "Clover"
         case .mono: "Black"
         }
@@ -54,15 +60,18 @@ enum AccentTheme: String, CaseIterable, Identifiable, Sendable {
     ///
     /// Honey keeps one value in both appearances: yellow only exists at high
     /// lightness, so a value deep enough to separate from a white page still
-    /// reads as gold on a dark one. Black has no hue at all and inverts with
-    /// the page, which is why it is the only fill whose glyph changes.
+    /// reads as gold on a dark one. Lime is the same case in green, a light
+    /// fill with one value. Black has no hue at all and inverts with the page,
+    /// which is why it is the only fill whose glyph changes with appearance.
     var fills: (light: UInt32, dark: UInt32) {
         switch self {
         case .sky: (0x1C_7D_B4, 0x24_95_D6)
         case .indigo: (0x35_6D_F3, 0x53_86_F6)
+        case .pink: (0xD0_22_7F, 0xF0_28_9A)
         case .coral: (0xDD_23_3A, 0xF7_36_48)
         case .orange: (0xC6_52_1A, 0xEB_62_21)
         case .lime: (0xEE_C7_5C, 0xEE_C7_5C)
+        case .chartreuse: (0xA9_E0_35, 0xA9_E0_35)
         case .green: (0x1D_88_42, 0x24_A3_51)
         case .mono: (0x00_00_00, 0xFF_FF_FF)
         }
@@ -70,17 +79,20 @@ enum AccentTheme: String, CaseIterable, Identifiable, Sendable {
 
     /// The fill a control uses to say "on": a switch track, a checkbox box.
     ///
-    /// Every accent resolves straight through to its own fill except the two
+    /// Every accent resolves straight through to its own fill except the three
     /// that cannot carry that job. Honey is 1.3:1 against a white page and its
     /// glyph is the 1.62:1 that only works at the size of an arrow in a disc,
     /// so a yellow track reads as neither on nor off in either appearance.
     /// Black's fill inverts with the page, so in dark mode it is a white track
     /// with a white knob, and the ink ramp has nowhere left to deepen into.
     /// Both borrow Sky, which is where the web's --accent-control lands too.
+    /// Lime is 1.6:1 against a white page and cannot carry the white knob, so
+    /// it deepens into its own green instead, as the web does.
     var controlFills: (light: UInt32, dark: UInt32) {
         let borrowed = AccentTheme.sky.fills.dark
         return switch self {
         case .lime: (borrowed, borrowed)
+        case .chartreuse: (0x4A_85_06, 0x4A_85_06)
         // Light mode's own black plate reads perfectly well; only the white one
         // has to give way.
         case .mono: (fills.light, borrowed)
@@ -105,28 +117,40 @@ enum AccentTheme: String, CaseIterable, Identifiable, Sendable {
         ))
     }
 
-    /// The accent as foreground ink on the page. Honey's fill is a plate
-    /// colour, and as a label or icon it has to clear text contrast, so it
-    /// deepens on light surfaces.
+    /// The accent as foreground ink on the page. Honey's and Lime's fills are
+    /// plate colours, and as a label or icon they have to clear text contrast,
+    /// so they deepen on light surfaces.
     var accentInk: Color {
-        guard self == .lime else { return accent }
+        guard let light = inkLight else { return accent }
         return Color(platformColor: AccentTheme.dynamic(
-            light: AccentTheme.platformColor(0x8D_71_10),
+            light: AccentTheme.platformColor(light),
             dark: AccentTheme.platformColor(fills.dark)
         ))
+    }
+
+    /// The deeper light-mode ink of the two light fills; nil for every accent
+    /// whose fill already reads as ink.
+    var inkLight: UInt32? {
+        switch self {
+        case .lime: 0x8D_71_10
+        case .chartreuse: 0x3F_7A_00
+        default: nil
+        }
     }
 
     /// Your own message bubble: the fill softened into the surface it
     /// replaces, so your turns are easy to spot in a long chat. Opaque, so the
     /// body text keeps its contrast. 12% into white in light; 22% into the
     /// dark bubble grey, because a thinner wash disappears on a dark page.
-    /// Honey is about as light as the page, so 12% of it leaves the bubble
-    /// almost invisible: in light it washes 20% of a deeper gold instead.
-    /// Same mix as the web's --bubble-user.
+    /// Honey and Lime are about as light as the page, so 12% of them leaves
+    /// the bubble almost invisible: in light they wash 20% of a deeper form of
+    /// their hue instead. Same mix as the web's --bubble-user.
     var userBubble: Color {
-        let light = self == .lime
-            ? AccentTheme.blend(0xF0_B4_00, toward: 0xFF_FF_FF, by: 0.80)
-            : AccentTheme.blend(fills.light, toward: 0xFF_FF_FF, by: 0.88)
+        let light = switch self {
+        case .lime: AccentTheme.blend(0xF0_B4_00, toward: 0xFF_FF_FF, by: 0.80)
+        case .chartreuse: AccentTheme.blend(0x7C_C4_00, toward: 0xFF_FF_FF, by: 0.80)
+        default: AccentTheme.blend(fills.light, toward: 0xFF_FF_FF, by: 0.88)
+        }
         return Color(platformColor: AccentTheme.dynamic(
             light: AccentTheme.platformColor(light),
             dark: AccentTheme.platformColor(
@@ -165,10 +189,13 @@ enum AccentTheme: String, CaseIterable, Identifiable, Sendable {
     /// What sits on top of the fill: the glyph in the send disc and every other
     /// prominent accent control. Every accent takes white, including Honey,
     /// whose 1.62:1 is the palette's one deliberate low-contrast pairing and
-    /// only ever carries a glyph. Black inverts with the page instead.
+    /// only ever carries a glyph. Lime takes a dark green of its own hue, as on
+    /// the web, and Black inverts with the page.
     var onAccent: Color {
-        guard self == .mono else { return .white }
-        return Color(platformColor: AccentTheme.dynamic(light: .white, dark: .black))
+        Color(platformColor: AccentTheme.dynamic(
+            light: AccentTheme.platformColor(glyph(dark: false)),
+            dark: AccentTheme.platformColor(glyph(dark: true))
+        ))
     }
 
     /// A flat, appearance-independent swatch — for anywhere the two values have
@@ -177,16 +204,22 @@ enum AccentTheme: String, CaseIterable, Identifiable, Sendable {
         Color(platformColor: AccentTheme.platformColor(dark ? fills.dark : fills.light))
     }
 
-    /// Whether this accent's fixed glyph is white. Together with
+    /// The glyph this accent's plate carries in one appearance. Together with
     /// `glyphContrast` this lets the test suite reject replacement colours too
-    /// pale to carry the palette's chosen ink.
-    func glyphIsWhite(dark: Bool) -> Bool { self != .mono || !dark }
+    /// pale, or too deep, to carry the palette's chosen ink.
+    func glyph(dark: Bool) -> UInt32 {
+        switch self {
+        case .chartreuse: 0x1D_33_00
+        case .mono where dark: 0x00_00_00
+        default: 0xFF_FF_FF
+        }
+    }
 
-    /// How much contrast the derived glyph gets on this fill.
+    /// How much contrast the glyph gets on this fill.
     func glyphContrast(dark: Bool) -> Double {
         let fill = AccentTheme.luminance(dark ? fills.dark : fills.light)
-        let glyph = glyphIsWhite(dark: dark) ? 1.0 : 0.0
-        return (max(fill, glyph) + 0.05) / (min(fill, glyph) + 0.05)
+        let ink = AccentTheme.luminance(glyph(dark: dark))
+        return (max(fill, ink) + 0.05) / (min(fill, ink) + 0.05)
     }
 
     // ── Colour maths ──────────────────────────────────────────────────────
@@ -256,7 +289,12 @@ extension Color {
 /// threaded through a hundred views.
 @Observable
 final class AccentStore {
-    static let shared = AccentStore()
+    /// Screenshot rig hook: `OS1_ACCENT=<raw value>` shows that accent for
+    /// this launch only. It is neither saved nor published, so a capture never
+    /// rewrites the account's choice.
+    static let shared = AccentStore(
+        capture: ProcessInfo.processInfo.environment["OS1_ACCENT"].flatMap(AccentTheme.init(rawValue:))
+    )
 
     /// Shares the `os1.appearance.*` namespace with the light/dark setting it
     /// sits beside. The device still owns the selection; publishing its value
@@ -274,8 +312,12 @@ final class AccentStore {
         }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, capture: AccentTheme? = nil) {
         self.defaults = defaults
+        if let capture {
+            theme = capture
+            return
+        }
         let stored = defaults.string(forKey: Self.defaultsKey) ?? ""
         // Preserve selections across palette replacements rather than silently
         // resetting someone to the default accent.
@@ -283,7 +325,6 @@ final class AccentStore {
         case "blue": AccentTheme.sky.rawValue
         case "gold": AccentTheme.lime.rawValue
         case "purple": AccentTheme.coral.rawValue
-        case "pink": AccentTheme.coral.rawValue
         case "brown": AccentTheme.orange.rawValue
         case "teal": AccentTheme.sky.rawValue
         default: stored

@@ -546,7 +546,7 @@
 	   quarter shapes, each the part of its corner square that the rounding
 	   takes away: a circle here, the squircle base-global.css swaps in
 	   where corner-shape is supported. */
-  --pane-r: calc(14px * var(--rf));
+  --pane-r: calc(12px * var(--rf));
   --pane-corner-tl: radial-gradient(
     circle farthest-side at 100% 100%,
     transparent calc(100% - 0.5px),

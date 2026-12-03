@@ -2190,6 +2190,72 @@ final class SendDraftTests: XCTestCase {
         XCTAssertTrue(viewModel.deliveringItems.isEmpty)
     }
 
+    /// A message the server holds for a run is a row in the transcript. Delete
+    /// names it by entry id, and the empty upsert the server answers with
+    /// takes the row out of the conversation.
+    func testDeletingAWaitingMessageDropsItsRowOnTheEmptyUpsert() {
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "wait for me")]
+        ))
+        viewModel.handle(.queueUpdate(
+            sessionId: "bks-1", queued: [], steered: [], pendingDeliveryIds: ["m1"]
+        ))
+        XCTAssertEqual(viewModel.pendingDeliveryIds, ["m1"])
+
+        viewModel.deletePendingMessage(viewModel.entries[0])
+        XCTAssertEqual(socket.deletedEntryIds, ["m1"])
+        XCTAssertTrue(socket.deletedQueueIds.isEmpty)
+
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "")]
+        ))
+        viewModel.handle(.queueUpdate(sessionId: "bks-1", queued: [], steered: []))
+        XCTAssertFalse(viewModel.displayBlocks.contains { $0.id == "m1" })
+        XCTAssertTrue(viewModel.pendingDeliveryIds.isEmpty)
+    }
+
+    /// Edit takes the waiting message back through queued_prompt_taken: its
+    /// text lands in the composer, the row goes, and nothing is sent again.
+    func testEditingAWaitingMessageRefillsTheComposerWithoutSendingIt() {
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "fix this")]
+        ))
+        viewModel.handle(.queueUpdate(
+            sessionId: "bks-1", queued: [], steered: [], pendingDeliveryIds: ["m1"]
+        ))
+
+        viewModel.editPendingMessageInComposer(viewModel.entries[0])
+        XCTAssertEqual(socket.takenEntryIds, ["m1"])
+        XCTAssertTrue(socket.takenQueueIds.isEmpty)
+
+        let taken = #"""
+        {"type":"queued_prompt_taken","sessionId":"bks-1","queueId":"m1",
+         "item":{"id":"m1","content":"fix this","user":"Tester","editable":true}}
+        """#
+        viewModel.handle(ServerEvent.parse(Data(taken.utf8)))
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "")]
+        ))
+        viewModel.handle(.queueUpdate(sessionId: "bks-1", queued: [], steered: []))
+
+        XCTAssertEqual(viewModel.draft, "fix this")
+        XCTAssertFalse(viewModel.displayBlocks.contains { $0.id == "m1" })
+        XCTAssertTrue(viewModel.queuedItems.isEmpty)
+        XCTAssertTrue(viewModel.deliveringItems.isEmpty)
+        XCTAssertTrue(socket.prompts.isEmpty)
+        XCTAssertTrue(deliveries.isEmpty)
+    }
+
+    func testEditingAWaitingMessageKeepsADraftInProgress() {
+        viewModel.handle(.transcriptAppend(
+            sessionId: "bks-1", entries: [entry("m1", "user", text: "fix this")]
+        ))
+        viewModel.draft = "half written"
+        viewModel.editPendingMessageInComposer(viewModel.entries[0])
+        XCTAssertTrue(socket.takenEntryIds.isEmpty)
+        XCTAssertEqual(viewModel.draft, "half written")
+    }
+
     func testTwoBusySendsStackTwoChips() async {
         markRunning()
         await send("first")
@@ -2845,9 +2911,13 @@ private final class MockSocket: SessionSocket {
     }
     func steerQueued(sessionId: String, queueId: String) { steeredQueueIds.append(queueId) }
     func deleteQueued(sessionId: String, queueId: String) { deletedQueueIds.append(queueId) }
+    var deletedEntryIds: [String] = []
+    func deleteQueued(sessionId: String, entryId: String) { deletedEntryIds.append(entryId) }
     var interruptedQueueIds: [String] = []
     func interruptQueued(sessionId: String, queueId: String) { interruptedQueueIds.append(queueId) }
     func takeQueued(sessionId: String, queueId: String) { takenQueueIds.append(queueId) }
+    var takenEntryIds: [String] = []
+    func takeQueued(sessionId: String, entryId: String) { takenEntryIds.append(entryId) }
     func takeSteered(sessionId: String, queueId: String) { takenSteerIds.append(queueId) }
     func reorderQueued(sessionId: String, order: [String]) { reorders.append(order) }
     func cancelWatchedRun() {}

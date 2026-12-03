@@ -75,9 +75,12 @@ Pure SwiftUI with SwiftStreamingMarkdown for CommonMark/GFM rendering. See
   whose sessions carry activity past your last read goes semibold at full label
   strength instead of the usual dimmed medium, and reading a session here clears
   it in the browser too. Only sessions you have opened can be unread — the mark
-  means "new since you read it", not "never seen".
+  means "new since you read it", not "never seen". In Inbox mode, unread
+  finished work from today or yesterday joins the Needs you band beside
+  questions and mentions, and the row you open keeps its band until you open
+  another, like the web sidebar.
   Teammate @-mentions use the server's durable `/api/mentions` store: they admit
-  cross-owner work to My sessions, lift its workspace into Needs action in Inbox
+  cross-owner work to My sessions, lift its workspace into Needs you in Inbox
   mode, and show the sender's face with an @ badge. Opening the session clears
   the mention across the native and web clients.
 - **Inbox** — the server's notification inbox (`/api/notifications`): review
@@ -384,7 +387,12 @@ passed`, the whole message and nothing else) draws as one compact row per
   acknowledgement. The local message appears in the transcript immediately;
   offline retries and refusals keep their status and actions attached to that
   bubble, including across relaunches. Server-accepted busy sends move into the
-  queue, exactly like the web UI. Stop sends `cancel` for the watched session.
+  queue, exactly like the web UI. A message the conversation accepted but no
+  run has picked up yet (`queue_update.pendingDeliveryIds`) fades like an
+  unsent one and offers Edit and Delete: `take_queued_prompt` /
+  `delete_queued_prompt` with its `entryId`. Delete's empty row upsert drops
+  it; Edit's `queued_prompt_taken` refills the composer. Stop sends `cancel`
+  for the watched session.
   The floating glass composer uses a
   progressive material fade so transcript content recedes cleanly beneath it;
   its full surface focuses the field and keeps a comfortable keyboard gap.
