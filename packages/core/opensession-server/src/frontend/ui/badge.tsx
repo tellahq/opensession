@@ -186,6 +186,10 @@ const countStyles = stylex.create({
     height: geometry.countBadgeInline,
     minWidth: geometry.countBadgeInline,
     paddingInline: space.s0,
+    // 13px digits at every width (the meta step is 13 on a phone): about
+    // two thirds of the circle, as an iOS or Slack badge, so it reads as a
+    // full badge rather than a big disc around small type.
+    fontSize: { default: text.meta, [media.desktop]: text.label },
     letterSpacing: tracking.title,
   },
   inlineCapped: { width: null, paddingInline: space.s4 },
