@@ -19,6 +19,8 @@ import { Modal, useEnterOnMount } from "../ui/modal";
 import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
 import { RepoTile } from "./RepoTile";
+import { GlyphTile } from "./GlyphTile";
+import type { MarkTone } from "../lib/mark-tile";
 import { UserAvatar } from "./UserAvatar";
 import {
   collapsePrLinkSessions,
@@ -61,7 +63,6 @@ import {
   radius,
   space,
   text,
-  tint,
   weight,
 } from "../ui/tokens.stylex";
 
@@ -73,6 +74,13 @@ export interface CommandPaletteAction {
   keywords?: string[];
   shortcut?: string[];
   icon?: React.ReactNode;
+  /** The coloured plate the icon sits on (lib/mark-tile), so a row is
+   *  found by its colour as well as its name. Without one the icon sits on
+   *  a quiet plate (a brand tile brings its own colours). */
+  tone?: MarkTone;
+  /** A short faint word after the name, where the name alone is ambiguous
+   *  ("Settings" after "Account"). The description is only searched. */
+  hint?: string;
   run: () => void;
 }
 
@@ -149,8 +157,11 @@ const styles = stylex.create({
       ':is([aria-selected="true"])': color.accentSoft,
     },
     paddingInline: space.s10,
-    paddingBlock: space.s8,
-    minHeight: controlHeight.touch,
+    paddingBlock: space.s6,
+    minHeight: {
+      default: controlHeight.xl,
+      [media.phone]: controlHeight.touch,
+    },
     textAlign: "left",
     color: color.fg,
   },
@@ -201,12 +212,42 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: space.s2,
   },
+  /** The name and its hint on one line: the hint gives way first. */
+  line: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  hint: {
+    flexShrink: 1000,
+    minWidth: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  status: {
+    flexShrink: 0,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+  },
+  time: {
+    flexShrink: 0,
+    minWidth: searchGeometry.timeMin,
+    textAlign: "right",
+    fontSize: text.label,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+    display: { default: null, [media.narrow]: "none" },
+  },
   truncate: {
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
   title: {
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
     lineHeight: leading.snug,
@@ -245,15 +286,6 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     gap: space.s2,
-  },
-  automation: {
-    borderRadius: radius.sm,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: tint.yellow16,
-    paddingInline: space.s6,
-    paddingBlock: geometry.hairline,
-    fontSize: text.meta,
-    color: color.yellow,
   },
   group: {
     paddingInline: space.s12,
@@ -386,6 +418,19 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
+});
+
+/** A status label's ink, by its dot's tone. */
+const statusInk = stylex.create({
+  green: { color: color.green },
+  yellow: { color: color.yellow },
+  blue: { color: color.blue },
+  red: { color: color.red },
+  purple: { color: color.purple },
+  accent: { color: color.accentInk },
+  faint: { color: color.faint },
+  line: { color: color.faint },
+  current: { color: "currentColor" },
 });
 
 /** One StyleX class string, for a primitive that takes `className`. */
@@ -796,6 +841,18 @@ export function orderGroupsByScore<T>(
     .flatMap((group) => group.rows.map((r) => r.row));
 }
 
+/** The colour of prStatus: red when it needs fixing, yellow while it waits
+ *  on checks, green when it can land, accent when someone is asked. */
+function prTone(pr: OpenPr): DotTone {
+  if (pr.isDraft) return "faint";
+  if (pr.checks.failed > 0) return "red";
+  if (pr.checks.pending > 0) return "yellow";
+  if (pr.reviewDecision === "APPROVED") return "green";
+  if (pr.reviewDecision === "CHANGES_REQUESTED") return "red";
+  if (pr.reviewRequested?.length) return "accent";
+  return "faint";
+}
+
 function prStatus(pr: OpenPr): string {
   if (pr.isDraft) return "Draft";
   if (pr.checks.failed > 0)
@@ -896,6 +953,115 @@ function FilterMenu<Value extends string>({
       </Menu.Popup>
     </Menu.Root>
   );
+}
+
+/** Who a session's hint names: the automation that ran it, or the person
+ *  who started it. An automation's name is plain text like a person's (a
+ *  chip wrapped and shouted), and is left out when the title already says
+ *  it, as a run titled after its automation usually does. */
+export function sessionByline(s: UnifiedSession): string | undefined {
+  if (!s.automation) return s.startedBy || undefined;
+  const title = s.title.toLowerCase();
+  const name = s.automation.toLowerCase();
+  return title.includes(name) || name.includes(title)
+    ? undefined
+    : s.automation;
+}
+
+/** What one result row shows: a coloured lead, one line of name and a
+ *  short faint hint, and a coloured status at the end. The long sentence
+ *  an action carries is for search only; a conversation hit keeps its
+ *  matched line, because that is why the row is there. */
+interface RowView {
+  lead: React.ReactNode;
+  title: string;
+  hint?: string;
+  snippet?: string;
+  status?: { label: string; tone: DotTone };
+  time?: string;
+  keys?: string[];
+}
+
+const TILE = 28;
+
+function paletteRow(result: PaletteResult): RowView {
+  if (result.type === "action") {
+    const { action } = result;
+    const icon = action.icon;
+    const lead =
+      action.tone &&
+      React.isValidElement<{ size?: number; style?: React.CSSProperties }>(
+        icon,
+      ) ? (
+        <span {...stylex.props(styles.glyph)}>
+          <GlyphTile tone={action.tone} size={TILE} glyph={icon} />
+        </span>
+      ) : (
+        <span {...stylex.props(styles.glyph, styles.glyphPlate)}>
+          {action.icon}
+        </span>
+      );
+    return {
+      lead,
+      title: action.label,
+      hint: action.hint,
+      keys: action.shortcut,
+    };
+  }
+  if (result.type === "workspace") {
+    const ws = result.workspace;
+    const latest = ws.sessions[0];
+    const count = ws.sessions.length;
+    return {
+      lead: (
+        <span {...stylex.props(styles.glyph)}>
+          <RepoTile name={sessionRepo(latest)} size={TILE} />
+        </span>
+      ),
+      title: ws.name,
+      hint: `${repoLabel(sessionRepo(latest))} · ${count} session${count === 1 ? "" : "s"}`,
+      status: latest.archived
+        ? ARCHIVED_META
+        : STATUS_META[sessionStatus(latest)],
+      time: relativeTime(latest.lastActivity),
+    };
+  }
+  if (result.type === "pr") {
+    const pr = result.pr;
+    return {
+      lead: (
+        <span {...stylex.props(styles.glyph)}>
+          <GlyphTile
+            tone="violet"
+            size={TILE}
+            glyph={<IconPullRequest size={20} />}
+          />
+        </span>
+      ),
+      title: pr.title,
+      hint: `${repoLabel(pr.repo)} #${pr.number} · ${pr.author}`,
+      status: { label: prStatus(pr), tone: prTone(pr) },
+    };
+  }
+  const s = result.session;
+  // An archived row's run status is stale; say where it lives.
+  const meta = s.archived ? ARCHIVED_META : STATUS_META[sessionStatus(s)];
+  const place =
+    s.workspaceName && s.workspaceName !== s.title
+      ? s.workspaceName
+      : repoLabel(sessionRepo(s));
+  return {
+    lead: (
+      <span {...stylex.props(styles.glyph)}>
+        <Dot tone={meta.tone} />
+      </span>
+    ),
+    title: s.title,
+    hint: [sessionByline(s), place].filter(Boolean).join(" · "),
+    snippet: result.snippet,
+    status: meta,
+    time: relativeTime(s.lastActivity),
+  };
 }
 
 export function SessionSearch({
@@ -1369,154 +1535,9 @@ export function SessionSearch({
           {results.map((result, i) => {
             const startsGroup =
               i === 0 || results[i - 1]?.category !== result.category;
-            if (result.type === "action") {
-              return (
-                <React.Fragment key={`action:${result.action.id}`}>
-                  {startsGroup && (
-                    <div {...stylex.props(styles.group)}>{result.category}</div>
-                  )}
-                  <ListRow
-                    variant="bare"
-                    id={`command-result-${i}`}
-                    data-idx={i}
-                    type="button"
-                    role="option"
-                    aria-selected={i === active}
-                    tabIndex={-1}
-                    xstyle={[styles.item, searchRowMarker]}
-                    onMouseMove={() => setActiveKey(resultKey(result))}
-                    onClick={() => selectResult(result)}
-                  >
-                    {result.action.icon && (
-                      <span {...stylex.props(styles.glyph, styles.glyphPlate)}>
-                        {result.action.icon}
-                      </span>
-                    )}
-                    <span {...stylex.props(styles.lines)}>
-                      <span {...stylex.props(styles.truncate, styles.title)}>
-                        {result.action.label}
-                      </span>
-                      {result.action.description && (
-                        <span {...stylex.props(styles.truncate, styles.detail)}>
-                          {result.action.description}
-                        </span>
-                      )}
-                    </span>
-                    {result.action.shortcut && (
-                      <span {...stylex.props(styles.keys)}>
-                        {result.action.shortcut.map((key) => (
-                          <kbd key={key} {...stylex.props(styles.kbd)}>
-                            {key}
-                          </kbd>
-                        ))}
-                      </span>
-                    )}
-                  </ListRow>
-                </React.Fragment>
-              );
-            }
-            if (result.type === "workspace") {
-              const ws = result.workspace;
-              const latest = ws.sessions[0];
-              const count = ws.sessions.length;
-              return (
-                <React.Fragment key={`workspace:${ws.id}`}>
-                  {startsGroup && (
-                    <div {...stylex.props(styles.group)}>{result.category}</div>
-                  )}
-                  <ListRow
-                    variant="bare"
-                    id={`command-result-${i}`}
-                    data-idx={i}
-                    type="button"
-                    role="option"
-                    aria-selected={i === active}
-                    tabIndex={-1}
-                    xstyle={[styles.item, searchRowMarker]}
-                    onMouseMove={() => setActiveKey(resultKey(result))}
-                    onClick={() => selectResult(result)}
-                  >
-                    <span {...stylex.props(styles.glyph)}>
-                      <RepoTile name={sessionRepo(latest)} size={24} />
-                    </span>
-                    <span {...stylex.props(styles.lines)}>
-                      <span {...stylex.props(styles.truncate, styles.title)}>
-                        {ws.name}
-                      </span>
-                      <span {...stylex.props(styles.meta)}>
-                        <span {...stylex.props(styles.dim)}>
-                          {repoLabel(sessionRepo(latest))}
-                        </span>
-                        <span>
-                          {count} session{count === 1 ? "" : "s"}
-                        </span>
-                        <span {...stylex.props(styles.end)}>
-                          {relativeTime(latest.lastActivity)}
-                        </span>
-                      </span>
-                    </span>
-                    <span {...stylex.props(styles.side)}>
-                      {latest.archived
-                        ? ARCHIVED_META.label
-                        : STATUS_META[sessionStatus(latest)].label}
-                    </span>
-                  </ListRow>
-                </React.Fragment>
-              );
-            }
-            if (result.type === "pr") {
-              const pr = result.pr;
-              return (
-                <React.Fragment key={`pr:${pr.url}`}>
-                  {startsGroup && (
-                    <div {...stylex.props(styles.group)}>{result.category}</div>
-                  )}
-                  <ListRow
-                    variant="bare"
-                    id={`command-result-${i}`}
-                    data-idx={i}
-                    type="button"
-                    role="option"
-                    aria-selected={i === active}
-                    tabIndex={-1}
-                    xstyle={[styles.item, searchRowMarker]}
-                    onMouseMove={() => setActiveKey(resultKey(result))}
-                    onClick={() => selectResult(result)}
-                  >
-                    <span {...stylex.props(styles.glyph, styles.glyphPlate)}>
-                      <IconPullRequest size={20} />
-                    </span>
-                    <span {...stylex.props(styles.lines)}>
-                      <span {...stylex.props(styles.truncate, styles.title)}>
-                        {pr.title}
-                      </span>
-                      <span {...stylex.props(styles.meta)}>
-                        <span {...stylex.props(styles.dim)}>
-                          {repoLabel(pr.repo)} #{pr.number}
-                        </span>
-                        <span
-                          {...stylex.props(
-                            styles.capped,
-                            styles.truncate,
-                            styles.wideOnly,
-                          )}
-                        >
-                          {pr.branch}
-                        </span>
-                        <span>{pr.author}</span>
-                      </span>
-                    </span>
-                    <span {...stylex.props(styles.side)}>{prStatus(pr)}</span>
-                  </ListRow>
-                </React.Fragment>
-              );
-            }
-            const s = result.session;
-            const st = sessionStatus(s);
-            // An archived row's run status is stale; say where it lives.
-            const meta = s.archived ? ARCHIVED_META : STATUS_META[st];
+            const row = paletteRow(result);
             return (
-              <React.Fragment key={`session:${s.id}`}>
+              <React.Fragment key={resultKey(result)}>
                 {startsGroup && (
                   <div {...stylex.props(styles.group)}>{result.category}</div>
                 )}
@@ -1532,57 +1553,46 @@ export function SessionSearch({
                   onMouseMove={() => setActiveKey(resultKey(result))}
                   onClick={() => selectResult(result)}
                 >
-                  <span {...stylex.props(styles.glyph)}>
-                    <Dot tone={meta.tone} />
-                  </span>
+                  {row.lead}
                   <span {...stylex.props(styles.lines)}>
-                    <span {...stylex.props(styles.truncate, styles.title)}>
-                      {s.title}
+                    <span {...stylex.props(styles.line)}>
+                      <span {...stylex.props(styles.truncate, styles.title)}>
+                        {row.title}
+                      </span>
+                      {row.hint && (
+                        <span {...stylex.props(styles.truncate, styles.hint)}>
+                          {row.hint}
+                        </span>
+                      )}
                     </span>
-                    {result.snippet && (
+                    {row.snippet && (
                       <span {...stylex.props(styles.truncate, styles.detail)}>
-                        {result.snippet}
+                        {row.snippet}
                       </span>
                     )}
-                    <span {...stylex.props(styles.meta)}>
-                      {s.automation ? (
-                        <span {...stylex.props(styles.automation)}>
-                          {s.automation}
-                        </span>
-                      ) : (
-                        s.startedBy && <span>{s.startedBy}</span>
-                      )}
-                      {s.workspaceName && s.workspaceName !== s.title && (
-                        <span
-                          {...stylex.props(
-                            styles.capped,
-                            styles.truncate,
-                            styles.dim,
-                          )}
-                        >
-                          {s.workspaceName}
-                        </span>
-                      )}
-                      <span {...stylex.props(styles.dim)}>
-                        {sessionRepo(s)}
-                      </span>
-                      {s.branch && (
-                        <span
-                          {...stylex.props(
-                            styles.capped,
-                            styles.truncate,
-                            styles.wideOnly,
-                          )}
-                        >
-                          {s.branch}
-                        </span>
-                      )}
-                      <span {...stylex.props(styles.end)}>
-                        {relativeTime(s.lastActivity)}
-                      </span>
-                    </span>
                   </span>
-                  <span {...stylex.props(styles.side)}>{meta.label}</span>
+                  {row.status && (
+                    <span
+                      {...stylex.props(
+                        styles.status,
+                        statusInk[row.status.tone],
+                      )}
+                    >
+                      {row.status.label}
+                    </span>
+                  )}
+                  {row.time && (
+                    <span {...stylex.props(styles.time)}>{row.time}</span>
+                  )}
+                  {row.keys && (
+                    <span {...stylex.props(styles.keys)}>
+                      {row.keys.map((key) => (
+                        <kbd key={key} {...stylex.props(styles.kbd)}>
+                          {key}
+                        </kbd>
+                      ))}
+                    </span>
+                  )}
                 </ListRow>
               </React.Fragment>
             );

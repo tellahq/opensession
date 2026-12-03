@@ -390,6 +390,9 @@ export type SettingsPaletteAction = {
   category: "Navigate";
   keywords: string[];
   icon: React.ReactElement;
+  /** The section's own nav colour, so the palette row matches the nav. */
+  tone: MarkTone;
+  hint: string;
   /** The section to open. The caller owns navigation, so it stays data here. */
   section: SettingsSectionKey;
 };
@@ -419,6 +422,8 @@ export function settingsPaletteActions(
     category: "Navigate" as const,
     keywords: SETTINGS_KEYWORDS[section.key] ?? [],
     icon: React.cloneElement(section.icon, { size: PALETTE_ICON_SIZE }),
+    tone: section.tone,
+    hint: "Settings",
     section: section.key,
   }));
 }

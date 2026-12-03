@@ -47,7 +47,12 @@ import {
 } from "../hooks/useApiResources";
 import { useSessionPendingCreation } from "../hooks/useSessionPendingCreation";
 import { useDrawsNothing } from "../hooks/useDrawsNothing";
-import { assetPreviewKind, isVisualAsset } from "../lib/asset-preview";
+import { assetPreviewKind } from "../lib/asset-preview";
+import {
+  type SummaryAsset,
+  summaryAssets,
+  summaryMediaName,
+} from "../lib/summary-assets";
 import { useAssetViewMode } from "../lib/asset-view-mode";
 import { AssetViewToggle } from "./AssetViewToggle";
 import { openLightbox } from "../lib/media-lightbox";
@@ -290,9 +295,10 @@ function ReviewerAvatar({ reviewer }: { reviewer: ReviewLine }) {
  *  height it would take. */
 const ASSETS_SHOWN = 6;
 
-/** How many screenshots the strip carries. It scrolls, so this is about how
- *  many pictures the card is willing to load, not about the room it has. */
-const ASSET_FRAMES_SHOWN = 6;
+/** How many frames the Assets strip carries, saved files and the
+ *  conversation's pictures together. It scrolls, so this is about how many
+ *  pictures the card is willing to load, not about the room it has. */
+const ASSET_FRAMES_SHOWN = 12;
 const NO_LIVE_MEDIA: WorkspaceMediaItem[] = [];
 
 /** Shift rather than flip along the header row; see the Popup below. */
@@ -758,16 +764,50 @@ export function WorkspaceSummaryBody({
 
   // A capture is shown, not listed: `contact-dark.png` names a file without
   // saying what is in it. A report or a data file is the other way round, and
-  // its name IS the content. Rather than split the band down that line and
-  // leave the files stranded under a strip of pictures, the whole folder is
-  // drawn one way at a time and the heading's toggle says which. A file with
-  // nothing to show gets a glyph in the picture's place; a picture in the list
-  // gets a thumbnail in the row's rail.
-  const shown = assets.slice(
+  // its name IS the content. Rather than split the section down that line,
+  // the whole set is drawn one way at a time and the heading's toggle says
+  // which. A file with nothing to show gets a glyph in the picture's place; a
+  // picture in the list gets a thumbnail in the row's rail.
+  const { entries: assetEntries, media: chatMedia } = summaryAssets(
+    assets,
+    media,
+  );
+  const shown = assetEntries.slice(
     0,
     assetView === "preview" ? ASSET_FRAMES_SHOWN : ASSETS_SHOWN,
   );
-  const assetsHidden = assets.length - shown.length;
+  const assetsHidden = assetEntries.length - shown.length;
+
+  function entryKind(entry: SummaryAsset) {
+    return entry.kind === "media"
+      ? entry.item.kind
+      : assetPreviewKind(entry.file.path);
+  }
+  function entrySrc(entry: SummaryAsset) {
+    return entry.kind === "media"
+      ? entry.item.src
+      : sessionAssetPreviewUrl(session.id, entry.file);
+  }
+  function entryName(entry: SummaryAsset) {
+    // The folder is usually shared across a set of variants; the filename is
+    // what tells them apart.
+    return entry.kind === "media"
+      ? summaryMediaName(entry.item)
+      : entry.file.path.split("/").pop() || entry.file.path;
+  }
+  function entryTitle(entry: SummaryAsset) {
+    if (entry.kind === "file") return entry.file.path;
+    return [entry.item.sessionTitle, fullTime(entry.item.at)]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  /** A saved file opens its preview over the session; a picture from the
+   *  conversation opens the lightbox on every such picture, paging between
+   *  them while the card stays up behind it. */
+  function openEntry(entry: SummaryAsset, origin: Element) {
+    if (entry.kind === "file") openAsset(entry.file.path);
+    else openLightbox(chatMedia, entry.index, origin);
+  }
 
   async function rerunOsReview() {
     if (!pr || !canRerunOsReview || reviewStarting) return;
@@ -1315,119 +1355,46 @@ export function WorkspaceSummaryBody({
           </div>
         )}
 
-        {media.length > 0 && (
-          <div {...stylex.props(group)}>
-            {/* The strip carries recordings too, but screenshots are what
-					    people call the set, so that is the word to head it with. What
-					    separates this band from the assets under it is still the
-					    source: one is what appeared in the conversation, the other is
-					    what the session wrote. Same word the Workspace panel uses. */}
-            <div
-              {...stylex.props(wsSummary.section, styles.screenshotsHeading)}
-            >
-              <span>Screenshots</span>
-              {/* Every frame is available in the strip. Keep the count beside
-						    the label so the heading reads as one fact rather than two
-						    ends of a row. */}
-              <span {...stylex.props(wsSummary.count, styles.headingCount)}>
-                {media.length}
-              </span>
-            </div>
-            {/* No view toggle on this band, unlike Assets: a picture someone
-					    pasted into the conversation has no filename, so a row of one
-					    would be a timestamp and nothing you could act on. */}
-            <div {...stylex.props(wsSummary.strip)}>
-              {media.map((item, index) => (
-                <MediaButton
-                  key={`${item.sessionId}:${item.at}:${index}`}
-                  // One width for every frame, a lone one included. A single
-                  // picture taken up to the card's width reads as a hero in a
-                  // list of quiet rows, and pushes everything under it a
-                  // screenshot's height down for no more information.
-                  {...stylex.props(
-                    wsSummary.frame,
-                    wsSummary.framePair,
-                    wsFrameMarker,
-                  )}
-                  // Open the same complete set shown in the strip. The card stays
-                  // up behind it while the lightbox pages between frames.
-                  onClick={(event) =>
-                    openLightbox(media, index, event.currentTarget)
-                  }
-                  title={[item.sessionTitle, fullTime(item.at)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                >
-                  <span {...stylex.props(wsSummary.frameBody)}>
-                    <span {...stylex.props(wsSummary.frameMedia)}>
-                      {item.kind === "video" ? (
-                        <>
-                          <video
-                            src={`${item.src}#t=0.1`}
-                            muted
-                            playsInline
-                            preload="metadata"
-                            {...stylex.props(styles.framePicture)}
-                          />
-                          <span {...stylex.props(styles.playOverlay)}>
-                            <span {...stylex.props(styles.playDisc)}>
-                              <IconPlay size={20} />
-                            </span>
-                          </span>
-                        </>
-                      ) : (
-                        <img
-                          src={item.src}
-                          alt=""
-                          loading="lazy"
-                          {...stylex.props(styles.framePicture)}
-                        />
-                      )}
-                    </span>
-                  </span>
-                </MediaButton>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {assets.length > 0 && (
+        {/* One Assets section for everything the work produced: the files the
+				    session saved and the pictures that only appeared in the
+				    conversation. Where they came from is not something a reader
+				    sorts by, and a picture that was both shown and saved shows once. */}
+        {assetEntries.length > 0 && (
           <div {...stylex.props(group)}>
             <div {...stylex.props(wsSummary.section, styles.assetsHeading)}>
               <span {...stylex.props(styles.assetsLabel)}>
                 <span>Assets</span>
                 <span {...stylex.props(wsSummary.count, styles.headingCount)}>
-                  {assets.length}
+                  {assetEntries.length}
                 </span>
               </span>
               <AssetViewToggle mode={assetView} onChange={setAssetView} />
             </div>
             {assetView === "preview" ? (
               <div {...stylex.props(wsSummary.strip)}>
-                {shown.map((file) => (
+                {shown.map((entry) => (
                   <MediaButton
-                    key={file.path}
+                    key={entry.key}
                     // One width, however many there are: two frames plus a
                     // sliver of the next is what says the strip scrolls, and a
                     // lone picture blown up to the card reads as a hero in a
-                    // list of quiet rows. It also keeps the two strips the same
-                    // size when a card shows both.
+                    // list of quiet rows.
                     {...stylex.props(
                       wsSummary.frame,
                       wsSummary.framePair,
                       wsFrameMarker,
                     )}
-                    onClick={() => openAsset(file.path)}
-                    title={file.path}
+                    onClick={(event) => openEntry(entry, event.currentTarget)}
+                    title={entryTitle(entry)}
                   >
                     <span {...stylex.props(wsSummary.frameBody)}>
                       <span {...stylex.props(wsSummary.frameMedia)}>
-                        {assetPreviewKind(file.path) === "video" ? (
+                        {entryKind(entry) === "video" ? (
                           <>
                             <video
                               // #t=0.1 seeks to the first frame and paints it as
                               // a poster; without it the tile stays blank.
-                              src={`${sessionAssetPreviewUrl(session.id, file)}#t=0.1`}
+                              src={`${entrySrc(entry)}#t=0.1`}
                               muted
                               playsInline
                               preload="metadata"
@@ -1439,9 +1406,9 @@ export function WorkspaceSummaryBody({
                               </span>
                             </span>
                           </>
-                        ) : isVisualAsset(file.path) ? (
+                        ) : entryKind(entry) === "image" ? (
                           <img
-                            src={sessionAssetPreviewUrl(session.id, file)}
+                            src={entrySrc(entry)}
                             alt=""
                             loading="lazy"
                             {...stylex.props(styles.framePicture)}
@@ -1456,30 +1423,28 @@ export function WorkspaceSummaryBody({
                         )}
                       </span>
                       <span {...stylex.props(wsSummary.frameCaption)}>
-                        {/* The folder is usually shared across a set of
-										    variants; the filename is what tells them apart. */}
-                        {file.path.split("/").pop() || file.path}
+                        {entryName(entry)}
                       </span>
                     </span>
                   </MediaButton>
                 ))}
               </div>
             ) : (
-              shown.map((file) => (
+              shown.map((entry) => (
                 <WorkspaceSummaryRow
-                  key={file.path}
-                  onClick={() => openAsset(file.path)}
-                  title={file.path}
+                  key={entry.key}
+                  onClick={(event) => openEntry(entry, event.currentTarget)}
+                  title={entryTitle(entry)}
                 >
                   <span {...stylex.props(wsSummary.rail)}>
-                    {assetPreviewKind(file.path) === "image" ? (
+                    {entryKind(entry) === "image" ? (
                       <img
-                        src={sessionAssetPreviewUrl(session.id, file)}
+                        src={entrySrc(entry)}
                         alt=""
                         loading="lazy"
                         {...stylex.props(wsSummary.thumb)}
                       />
-                    ) : assetPreviewKind(file.path) === "video" ? (
+                    ) : entryKind(entry) === "video" ? (
                       // A poster frame at 16px is a smudge, so a recording
                       // says what it is instead.
                       <IconPlayRectangle
@@ -1490,7 +1455,9 @@ export function WorkspaceSummaryBody({
                       <IconFile size={20} {...stylex.props(wsSummary.icon)} />
                     )}
                   </span>
-                  <span {...stylex.props(wsSummary.label)}>{file.path}</span>
+                  <span {...stylex.props(wsSummary.label)}>
+                    {entry.kind === "file" ? entry.file.path : entryName(entry)}
+                  </span>
                 </WorkspaceSummaryRow>
               ))
             )}
@@ -1502,7 +1469,7 @@ export function WorkspaceSummaryBody({
               <WorkspaceSummaryRow onClick={() => go(onOpenAssets)}>
                 <span {...stylex.props(wsSummary.rail)} />
                 <span {...stylex.props(wsSummary.label, styles.viewAll)}>
-                  View all {assets.length}
+                  View all {assetEntries.length}
                 </span>
               </WorkspaceSummaryRow>
             )}
@@ -1636,9 +1603,6 @@ const styles = stylex.create({
   pickerChevron: {
     flexShrink: 0,
     color: color.faint,
-  },
-  screenshotsHeading: {
-    gap: space.s6,
   },
   headingCount: {
     color: color.faint,

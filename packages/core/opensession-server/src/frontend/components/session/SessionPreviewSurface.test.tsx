@@ -44,10 +44,28 @@ test("a non-embeddable deployment keeps the first-party fallback", () => {
   );
 
   expect(html).not.toContain("<iframe");
-  expect(html).toContain("Test this PR on real infra");
-  expect(html).toContain("Open staging");
-  expect(html).toContain("Copy link");
+  expect(html).toContain("Preview environment");
+  expect(html).toContain("Opens in a new tab");
+  expect(html).toContain(">Open<");
+  expect(html).not.toContain("Copy link");
   expect(html).toContain(`href="${STAGING_URL.replace("&", "&amp;")}"`);
+});
+
+test("the fallback names a deploy that is still building or failed", () => {
+  const line = (status: string) =>
+    renderToStaticMarkup(
+      <SessionPreviewSurface
+        surface={{
+          kind: "staging",
+          deployment: { status },
+          url: STAGING_URL,
+          shareLink,
+        }}
+      />,
+    );
+
+  expect(line("Building")).toContain("Deploying…");
+  expect(line("Error")).toContain("Deploy failed");
 });
 
 test("SessionViewer keeps preview selection and state ownership", async () => {

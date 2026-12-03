@@ -256,8 +256,9 @@ passed`, the whole message and nothing else) draws as one compact row per
   for the session through `/account`. Its Show usage bar switch (also in
   Settings → Preferences) is the account's synced `usage-bar` pref: when on,
   a strip above the composer shows context, spend, the account's 5-hour and
-  weekly limits and which account the session runs on. Context readouts (the
-  header ring, Conversation usage, the strip's detail) fill toward the
+  weekly limits and which account the session runs on. The composer has no
+  other usage readout: Conversation usage sits in the model menu. Context
+  readouts (Conversation usage, the strip's detail) fill toward the
   engine's compaction point and break the prompt down by part (messages,
   summary, system prompt, instructions, tools, MCP tools, skills, Other).
   Completed native sessions can also fork from the current transcript tip
@@ -280,6 +281,9 @@ passed`, the whole message and nothing else) draws as one compact row per
   fence when it refuses the source, so a streaming block stays readable.
   JSON trees reject values deeper than 64 levels. Sortable table headers share
   the body column widths and scroll with the rows when the table overflows.
+  On iOS, a Markdown table of three or more columns that would only fit as
+  narrow wrapped columns scrolls sideways instead, its prose wrapping at a
+  readable width; on a phone the scroll area spans the screen edge to edge.
 
   ```
 - **Workspace details**: tapping the session title pushes a native overview

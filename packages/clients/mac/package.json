@@ -12,8 +12,11 @@
     "postinstall": "sh scripts/brand-dev-electron.sh || true"
   },
   "devDependencies": {
-    "electron": "43.2.0",
+    "electron": "43.8.1",
     "electron-builder": "^26.0.12"
+  },
+  "overrides": {
+    "tar": "8.0.2"
   },
   "opensession": {
     "defaultServer": "http://127.0.0.1:3850/"
