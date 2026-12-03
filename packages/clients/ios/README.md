@@ -75,9 +75,12 @@ Pure SwiftUI with SwiftStreamingMarkdown for CommonMark/GFM rendering. See
   whose sessions carry activity past your last read goes semibold at full label
   strength instead of the usual dimmed medium, and reading a session here clears
   it in the browser too. Only sessions you have opened can be unread — the mark
-  means "new since you read it", not "never seen".
+  means "new since you read it", not "never seen". In Inbox mode, unread
+  finished work from today or yesterday joins the Needs you band beside
+  questions and mentions, and the row you open keeps its band until you open
+  another, like the web sidebar.
   Teammate @-mentions use the server's durable `/api/mentions` store: they admit
-  cross-owner work to My sessions, lift its workspace into Needs action in Inbox
+  cross-owner work to My sessions, lift its workspace into Needs you in Inbox
   mode, and show the sender's face with an @ badge. Opening the session clears
   the mention across the native and web clients.
 - **Inbox** — the server's notification inbox (`/api/notifications`): review
