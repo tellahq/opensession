@@ -39,6 +39,7 @@ export function SessionReplyComposer({
   placeholder = "Reply…",
   onReplied,
   answer,
+  restAsPill = false,
 }: {
   target: UnifiedSession;
   catalog: ReplyComposerCatalog;
@@ -47,6 +48,8 @@ export function SessionReplyComposer({
   /** The session waits on a question: typed text answers it instead of
    *  arriving as a new message. Attachments still go as a message. */
   answer?: (text: string) => void;
+  /** One quiet line until focused (ComposerConfig.restAsPill). */
+  restAsPill?: boolean;
 }) {
   const { connected, models, defaultModel, accounts, send } = catalog;
   const currentUser = useCurrentUser();
@@ -170,6 +173,7 @@ export function SessionReplyComposer({
       config={{
         draftKey,
         placeholder: connected ? placeholder : "Not connected",
+        restAsPill,
         disabled: !connected,
         sendDisabled: (text) =>
           !text.trim() && images.length === 0 && files.length === 0,

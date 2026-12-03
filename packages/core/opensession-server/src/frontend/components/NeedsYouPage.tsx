@@ -340,13 +340,8 @@ export function NeedsYouPage({
                     <div {...stylex.props(styles.reply)}>
                       <SessionReplyComposer
                         target={session}
-                        placeholder={
-                          answerable
-                            ? options.length
-                              ? "Or write an answer…"
-                              : "Answer…"
-                            : "Reply…"
-                        }
+                        restAsPill
+                        placeholder={answerable ? "Answer…" : "Reply…"}
                         answer={
                           answerable ? (text) => answer(item, text) : undefined
                         }
@@ -436,10 +431,11 @@ const styles = stylex.create({
   bad: { color: color.red },
   faint: { color: color.faint },
   merged: { color: color.purple },
-  // As ThreadsPage's reply box.
+  // The box's edges line up with the faces above it, and it keeps the same
+  // distance from the card's bottom as from its sides.
   reply: {
-    paddingInline: space.s12,
-    paddingTop: space.s6,
-    paddingBottom: space.s8,
+    paddingInline: space.s20,
+    paddingTop: space.s8,
+    paddingBottom: space.s20,
   },
 });
