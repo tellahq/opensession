@@ -148,7 +148,9 @@ function KeptFrameBox({
       )}
       data-kept-frame={frame.key}
     >
-      {frame.loading && !thumb ? <BrowserLoading name={frame.name} /> : null}
+      {frame.loading && !thumb ? (
+        <BrowserLoading name={frame.name} inPanel={panel} />
+      ) : null}
       {/* Scaled down as a thumbnail; the box and its address stay full size. */}
       <div ref={pageRef} {...stylex.props(styles.page)}>
         <iframe
