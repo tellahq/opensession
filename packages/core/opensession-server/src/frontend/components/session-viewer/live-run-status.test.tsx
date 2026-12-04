@@ -57,3 +57,40 @@ describe("a live thought names itself", () => {
     setTurnPrefs(null);
   });
 });
+
+describe("the live work heading is the run's one live line", () => {
+  test("a shut live fold at the end carries the dot, the step and the time", () => {
+    setTurnPrefs(null);
+    const store = new LiveTurnStore();
+    store.setActivity({ kind: "tool", toolName: "bash", count: 1 });
+    const html = renderToStaticMarkup(
+      <LiveRunStatusContext.Provider
+        value={{ store, since: Date.now() - 17_000, stoppingSince: null }}
+      >
+        <TranscriptBlocks live entries={entries} />
+      </LiveRunStatusContext.Provider>,
+    );
+    // A thought alone does not open the fold: the heading names the step.
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("Try curl next.");
+    expect(html).toMatch(/data-text-shimmer[^>]*><span>Running a command/);
+    expect(html).toMatch(/>17s<\/span>/);
+    expect(html).not.toMatch(/>Working<\/span>/);
+  });
+
+  test("streamed words or a stop hand the status back to the busy row", () => {
+    const store = new LiveTurnStore();
+    const release = store.claimWorkHeading();
+    expect(store.workHeadingClaimed()).toBe(true);
+    const stopping = renderToStaticMarkup(
+      <LiveRunStatusContext.Provider
+        value={{ store, since: Date.now(), stoppingSince: Date.now() }}
+      >
+        <TranscriptBlocks live entries={entries} />
+      </LiveRunStatusContext.Provider>,
+    );
+    expect(stopping).toMatch(/>Working<\/span>/);
+    release();
+    expect(store.workHeadingClaimed()).toBe(false);
+  });
+});

@@ -1,4 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { duration, ease } from "../../ui/motion";
 import { TranscriptSkeleton } from "../../ui/state";
@@ -24,6 +29,8 @@ import type { RunActivity } from "@tellahq/opensession-protocol/events";
 import { msgActivityShimmer } from "../../lib/msg-classes";
 import { TRANSCRIPT_SYNC_SPOT } from "../../lib/session-viewer-classes";
 import type { LiveTurnStore } from "../../lib/live-turn-store";
+import { useRunClock } from "../../hooks/useRunClock";
+import { useBusyRowYields } from "./live-run-status";
 
 const styles = stylex.create({
   /** The column steps aside with the workspace summary card, as the
@@ -231,20 +238,10 @@ function BusyWorking({
   since: number | null;
   activity: RunActivity | null;
 }) {
-  const [now, setNow] = useState(() => Date.now());
-  const ticking = since != null || activity?.kind === "retrying";
-  useEffect(() => {
-    if (!ticking) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      const at = Date.now();
-      setNow(at);
-      const into = since == null ? 0 : (((at - since) % 1000) + 1000) % 1000;
-      timer = setTimeout(tick, 1000 - into);
-    };
-    tick();
-    return () => clearTimeout(timer);
-  }, [ticking, since]);
+  const now = useRunClock(
+    since,
+    since != null || activity?.kind === "retrying",
+  );
   const status = busyActivityStatus(
     since == null ? 0 : now - since,
     activity,
@@ -376,9 +373,17 @@ export function BusyInline({
     liveTurnStore.getActivity,
     liveTurnStore.getNoActivity,
   );
-  // The row stays for the whole run, under streamed words too: it is one
-  // dot and a short count, so a line wrap above moves it without the jolt a
-  // sentence of status copy used to make.
+  // A live work fold at the transcript's end says the same thing in its
+  // heading ("● Running a command 17s ›"), so the row steps aside until
+  // streamed words, a compaction, a retry or a stop need it again.
+  const yields = useBusyRowYields(liveTurnStore, stoppingSince);
+  useLayoutEffect(() => {
+    onLayout?.();
+  }, [yields, onLayout]);
+  if (yields) return null;
+  // Otherwise the row stays for the whole run, under streamed words too: it
+  // is one dot and a short count, so a line wrap above moves it without the
+  // jolt a sentence of status copy used to make.
   return (
     <motion.div
       initial={reducedMotion ? false : { height: 0, opacity: 0 }}

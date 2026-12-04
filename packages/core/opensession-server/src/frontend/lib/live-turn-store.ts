@@ -97,6 +97,9 @@ export class LiveTurnStore {
   /** The phase the engine last reported for the running turn. Held beside the
    * snapshot rather than in it: a phase change must not repaint the bubble. */
   private activity: RunActivity | null = null;
+  /** Live work folds at the transcript's end whose heading shows the run's
+   * dot and time, so the busy row under them steps aside. */
+  private workHeadings = 0;
 
   constructor() {
     startSessionPerfObservers();
@@ -116,6 +119,19 @@ export class LiveTurnStore {
   textLength = () => this.buffer.text.length;
   getActivity = () => this.activity;
   getNoActivity = () => null;
+  hasShownText = () => Boolean(this.snapshot.text);
+  workHeadingClaimed = () => this.workHeadings > 0;
+
+  /** A live work fold at the end of the transcript carries the run's status
+   * in its heading. Returns the release, for an effect's cleanup. */
+  claimWorkHeading = () => {
+    this.workHeadings += 1;
+    this.emit();
+    return () => {
+      this.workHeadings -= 1;
+      this.emit();
+    };
+  };
 
   setActivity(activity: RunActivity | null | undefined) {
     const next = activity ?? null;

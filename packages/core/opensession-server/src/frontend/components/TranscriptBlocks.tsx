@@ -203,6 +203,17 @@ type ReviewBlockRole =
   | { kind: "user-message" }
   | { kind: "other" };
 
+/** An update the agent wrote to the person mid-turn, which opens a live work
+ * fold under the default preference. A thought does not: the shut fold's
+ * live heading already names it, and the steps stay one click away. */
+function isNarration(entry: TranscriptEntry): boolean {
+  return (
+    entry.type === "assistant" &&
+    !entry.isReasoning &&
+    !isLegacyReasoningHeading(entry.content)
+  );
+}
+
 /** The same classification that chooses MessageBubble's presentation also
  * decides whether a row starts or ends a review phase. Several operational
  * notices have a legacy `type: "user"` wire shape, so the raw type alone
@@ -966,9 +977,7 @@ const LoadedTranscriptBlocks = function LoadedTranscriptBlocks({
         blocks.push({
           kind: "turn",
           items: before,
-          expandWhileRunning: before.some(
-            (entry) => entry.type === "assistant",
-          ),
+          expandWhileRunning: before.some(isNarration),
         });
       }
       blocks.push({ kind: "entry", entry: turn[reply]! });
@@ -1002,7 +1011,7 @@ const LoadedTranscriptBlocks = function LoadedTranscriptBlocks({
       blocks.push({
         kind: "turn",
         items: work,
-        expandWhileRunning: work.some((entry) => entry.type === "assistant"),
+        expandWhileRunning: work.some(isNarration),
       });
     }
     if (final) blocks.push({ kind: "entry", entry: final });
