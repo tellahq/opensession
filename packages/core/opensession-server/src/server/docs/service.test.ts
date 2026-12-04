@@ -1570,6 +1570,7 @@ describe("docs service", () => {
     if (steps.main) await steps.main(clone);
     else await writeFile(join(clone, "Main.md"), "# Main\n");
     await commit("Main");
+    // A merge that stops on a conflict is left for `resolve` to settle.
     await git(
       [
         "merge",
@@ -1578,7 +1579,7 @@ describe("docs service", () => {
         "--no-commit",
         ...lines.map((_, index) => `side-${index}`),
       ],
-      { cwd: clone, env },
+      { cwd: clone, env, check: !steps.resolve },
     );
     await steps.resolve?.(clone);
     await git(["add", "-A"], { cwd: clone });
@@ -1717,8 +1718,12 @@ describe("docs service", () => {
       expect(history.map((entry) => entry.sha)).toContain(version);
     }, 30_000);
 
-  for (const taken of [false, true])
-    test(`a page is followed past a merged line that gave its old path to another page${taken ? ", and it the path of a third" : ""}`, async () => {
+  for (const [taken, link] of [
+    [false, false],
+    [true, false],
+    [true, true],
+  ])
+    test(`a page is followed past a merged line that gave its old path to another ${link ? "file, a link" : "page"}${taken ? ", and it the path of a third" : ""}`, async () => {
       const { service, collab, closes, base, a, version } =
         await planWithUnsavedEdit(false);
       await collab.flush("team", []);
@@ -1732,8 +1737,8 @@ describe("docs service", () => {
           (clone) => writeFile(join(clone, "Roadmap.md"), "# Old roadmap\n"),
         ]);
       // A line renames the page, rewrites it, and makes another page at its
-      // old path. Merged in, that shows on the main line as Plan.md changed
-      // and Roadmap.md made.
+      // old path, or puts a link there. Merged in, that shows on the main
+      // line as Plan.md changed, or changed in kind, and Roadmap.md made.
       const rewritten = "# Roadmap\n\nEverything here is new.\n";
       const other = "# Plan\n\nA different plan altogether.\n";
       await pushMerge(base, {
@@ -1742,7 +1747,10 @@ describe("docs service", () => {
           ...(taken ? [(clone: string) => rm(join(clone, "Roadmap.md"))] : []),
           (clone) => rename(join(clone, "Plan.md"), join(clone, "Roadmap.md")),
           (clone) => writeFile(join(clone, "Roadmap.md"), rewritten),
-          (clone) => writeFile(join(clone, "Plan.md"), other),
+          (clone) =>
+            link
+              ? symlink("Roadmap.md", join(clone, "Plan.md"))
+              : writeFile(join(clone, "Plan.md"), other),
         ],
       });
       await service.syncFromBare("team");
@@ -1760,7 +1768,8 @@ describe("docs service", () => {
         ],
         resolve: async (clone) => {
           await rename(join(clone, "Roadmap.md"), join(clone, "Strategy.md"));
-          await writeFile(join(clone, "Plan.md"), other);
+          await rm(join(clone, "Plan.md"), { force: true });
+          if (!link) await writeFile(join(clone, "Plan.md"), other);
         },
       });
       await service.syncFromBare("team");

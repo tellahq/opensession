@@ -1966,8 +1966,9 @@ export class DocsService {
         }
         const file = fields[i++];
         if (file !== current) {
-          if ((status === "D" || status === "M") && isPagePath(file))
-            changed.add(file);
+          // Whatever the change: gone, edited, or become a link. Only a
+          // path that was not there before is left out.
+          if (status !== "A" && isPagePath(file)) changed.add(file);
           continue;
         }
         hit = true;
