@@ -1312,6 +1312,9 @@ export class DocsService {
           else changed = true;
         }
       }
+      // Renamed to something that is not a page (Plan.md to Plan.txt):
+      // the page ended there, as if deleted.
+      if (renamed && !isPagePath(renamed)) return null;
       if (renamed) current = renamed;
       else if (deleted) return null;
       // The page's path changed while another page appeared beside it.

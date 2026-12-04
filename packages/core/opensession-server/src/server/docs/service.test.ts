@@ -1294,6 +1294,41 @@ describe("docs service", () => {
     await git(["commit", "-qm", "Local"], { cwd: work });
   }
 
+  test("a page a push renames to a file that is not Markdown ends for its editors", async () => {
+    const { service, collab, clients, closes, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const a = new FakeClient("a", collab);
+    const b = new FakeClient("b", collab);
+    clients.set("a", a);
+    clients.set("b", b);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      { path: "Plan.md", version: version! },
+    );
+    a.hello();
+    await collab.open("b", "team", "Plan.md", { name: "Bo" });
+    b.hello();
+    await divergeCheckout(base);
+    await pushSteps(base, [
+      async (clone) => {
+        await git(["mv", "Plan.md", "Plan.txt"], { cwd: clone });
+      },
+    ]);
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+    // Nobody is left editing a page that is no longer one.
+    expect(closes.has("a")).toBe(true);
+    expect(closes.has("b")).toBe(true);
+    expect(collab["rooms"].size).toBe(0);
+  }, 30_000);
+
   test("a page renamed away and back keeps its pinned editor and its edits", async () => {
     const { service, collab, clients, base } = await setup();
     const { version } = await service.createPage("team", {
