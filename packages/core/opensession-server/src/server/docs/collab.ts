@@ -122,9 +122,9 @@ function control(message: CollabControl): Uint8Array {
 
 export class DocsCollab {
   private readonly rooms = new Map<string, Room>();
-  /** Saved Yjs states being deleted, by file: a room loading one waits,
-   *  so it never picks up the identity of a page that is gone. */
-  private readonly stateDrops = new Map<string, Promise<void>>();
+  /** The last read, write, move or delete of each saved Yjs state file:
+   *  the next waits for it (`onStateFiles`). */
+  private readonly stateQueue = new Map<string, Promise<void>>();
   private readonly conns = new Map<string, Conn>();
   /** Pages under a move or delete (`fence`), by room key, whether or not
    *  a room is open: new editors wait until it finishes. */
@@ -202,38 +202,57 @@ export class DocsCollab {
     return join(this.stateDir, space, `${hash}.ystate`);
   }
 
-  private async loadState(
-    space: string,
-    path: string,
-  ): Promise<Uint8Array | null> {
-    const file = this.statePath(space, path);
-    await this.stateDrops.get(file);
-    const bytes = await readFile(file).catch(() => null);
-    return bytes ? new Uint8Array(bytes) : null;
+  /**
+   * Run `op` on these state files once every earlier operation on any of
+   * them is done, one at a time per file. Loads, saves, moves and deletes
+   * all go through here, so a delete is never undone by a write that
+   * started before it, and a load never sees a state that is going.
+   */
+  private onStateFiles<T>(files: string[], op: () => Promise<T>): Promise<T> {
+    const run = Promise.all(
+      files.map((file) => this.stateQueue.get(file)),
+    ).then(op);
+    const settled = run.then(
+      () => {},
+      () => {},
+    );
+    for (const file of files) this.stateQueue.set(file, settled);
+    void settled.then(() => {
+      for (const file of files)
+        if (this.stateQueue.get(file) === settled) this.stateQueue.delete(file);
+    });
+    return run;
   }
 
-  /** Delete a page's saved Yjs state; loads of it wait until it is gone. */
-  private dropState(space: string, path: string) {
+  private loadState(space: string, path: string): Promise<Uint8Array | null> {
     const file = this.statePath(space, path);
-    const dropped = (this.stateDrops.get(file) ?? Promise.resolve())
-      .then(() => rm(file, { force: true }))
-      .catch(() => {});
-    this.stateDrops.set(file, dropped);
-    void dropped.then(() => {
-      if (this.stateDrops.get(file) === dropped) this.stateDrops.delete(file);
+    return this.onStateFiles([file], async () => {
+      const bytes = await readFile(file).catch(() => null);
+      return bytes ? new Uint8Array(bytes) : null;
     });
   }
 
-  private async saveState(room: Room) {
+  /** Delete a page's saved Yjs state, after any write already queued. */
+  private dropState(space: string, path: string) {
+    const file = this.statePath(space, path);
+    void this.onStateFiles([file], () => rm(file, { force: true })).catch(
+      () => {},
+    );
+  }
+
+  private saveState(room: Room): Promise<void> {
     const file = this.statePath(room.space, room.path);
-    await mkdir(join(this.stateDir, room.space), { recursive: true });
-    // A save and a change from outside can store the state at once: each
-    // writes its own temporary file, so neither renames the other's away.
-    const tmp = `${file}.${randomUUID()}.tmp`;
-    await writeFile(tmp, Y.encodeStateAsUpdate(room.doc));
-    await rename(tmp, file).catch(async (error: unknown) => {
-      await rm(tmp, { force: true });
-      throw error;
+    return this.onStateFiles([file], async () => {
+      // The page ended, or moved on, while this waited: its state would
+      // bring back an identity that is gone, or land at an old path.
+      if (room.gone || this.statePath(room.space, room.path) !== file) return;
+      await mkdir(join(this.stateDir, room.space), { recursive: true });
+      const tmp = `${file}.${randomUUID()}.tmp`;
+      await writeFile(tmp, Y.encodeStateAsUpdate(room.doc));
+      await rename(tmp, file).catch(async (error: unknown) => {
+        await rm(tmp, { force: true });
+        throw error;
+      });
     });
   }
 
@@ -836,7 +855,8 @@ export class DocsCollab {
       parked: `${this.statePath(space, from)}.moving-${i}`,
       to: this.statePath(space, to),
     }));
-    void (async () => {
+    const files = states.flatMap(({ from, to }) => [from, to]);
+    void this.onStateFiles(files, async () => {
       await mkdir(join(this.stateDir, space), { recursive: true });
       await Promise.all(
         states.map(({ from, parked }) => rename(from, parked).catch(() => {})),
@@ -847,7 +867,7 @@ export class DocsCollab {
       await Promise.all(
         states.map(({ parked, to }) => rename(parked, to).catch(() => {})),
       );
-    })().catch(() => {});
+    }).catch(() => {});
     const detached: Array<{ room: Room; to: string }> = [];
     for (const [from, to] of moves) {
       const room = this.rooms.get(roomKey(space, from));

@@ -1539,6 +1539,33 @@ describe("docs service", () => {
     expect(epochOf(c)).not.toBe(before);
   }, 30_000);
 
+  test("a state write under way when a push replaces the page does not bring its identity back", async () => {
+    const { service, collab, clients, base } = await setup();
+    const markdown = "# Plan\n\nLaunch in March.\n";
+    await service.createPage("team", { title: "Plan", markdown });
+    const b = new FakeClient("b", collab);
+    clients.set("b", b);
+    await collab.open("b", "team", "Plan.md", { name: "Bo" });
+    b.hello();
+    await tick(20);
+    const before = epochOf(b);
+    expect(before).toBeString();
+    // The room is storing its state (after an edit or a merge) as a push
+    // that replaced the page retires it; nothing retires it again.
+    const [room] = collab["rooms"].values();
+    const writing = collab["saveState"](room);
+    collab.retire("team", "Plan.md");
+    await writing.catch(() => {});
+    await tick(50);
+    const c = new FakeClient("c", collab);
+    clients.set("c", c);
+    await collab.open("c", "team", "Plan.md", { name: "Bo" });
+    c.hello();
+    await tick(20);
+    expect(epochOf(c)).toBeString();
+    expect(epochOf(c)).not.toBe(before);
+  }, 30_000);
+
   test("a room someone rejoined and left again winds down after their save", async () => {
     const { service, collab, clients, base } = await setup();
     await service.createPage("team", {
