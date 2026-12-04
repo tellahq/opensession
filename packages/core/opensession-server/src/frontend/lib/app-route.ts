@@ -1,3 +1,7 @@
+import {
+  docsLinkTail,
+  docsPathFromLink,
+} from "@tellahq/opensession-protocol/docs-page";
 import type { DocsPagePin } from "../../shared/docs/types";
 import { BASE_PATH, stripBasePath } from "./base";
 import {
@@ -266,11 +270,7 @@ export function parseRoute(pathname: string): Route {
   if (docs) {
     const route: Extract<Route, { view: "docs" }> = { view: "docs" };
     if (docs[1]) route.space = decodeURIComponent(docs[1]);
-    if (docs[1] && docs[2])
-      route.path = `${docs[2]
-        .split("/")
-        .map((part) => decodeURIComponent(part))
-        .join("/")}.md`;
+    if (docs[1] && docs[2]) route.path = docsPathFromLink(docs[2]);
     return route;
   }
 
@@ -395,13 +395,7 @@ export function routePath(route: Route): string {
     case "docs":
       return route.space
         ? `${BASE_PATH}/docs/${encodeURIComponent(route.space)}${
-            route.path
-              ? `/${route.path
-                  .replace(/\.md$/i, "")
-                  .split("/")
-                  .map((part) => encodeURIComponent(part))
-                  .join("/")}`
-              : ""
+            route.path ? `/${docsLinkTail(route.path)}` : ""
           }`
         : `${BASE_PATH}/docs`;
     case "analytics":

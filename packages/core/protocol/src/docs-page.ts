@@ -29,10 +29,27 @@ export interface DocsPageReference {
   version?: string;
 }
 
+/**
+ * A page's path as the end of its link, each part encoded. The usual `.md`
+ * drops away (`Roadmap/Q1 plan`); any other spelling of it (`Plan.MD`), or
+ * a name that would still end in one without it (`Notes.md.md`), stays, so
+ * `docsPathFromLink` gives back the exact file.
+ */
+export function docsLinkTail(path: string): string {
+  const stem = path.endsWith(".md") ? path.slice(0, -3) : null;
+  const shown = stem !== null && !/\.md$/i.test(stem) ? stem : path;
+  return shown.split("/").map(encodeURIComponent).join("/");
+}
+
+/** The page file a link's tail names: the inverse of `docsLinkTail`. */
+export function docsPathFromLink(tail: string): string {
+  const path = tail.split("/").map(decodeURIComponent).join("/");
+  return /\.md$/i.test(path) ? path : `${path}.md`;
+}
+
 /** Root-relative link a person opens the page at, as the app writes them. */
 export function docsPageLink(space: string, path: string): string {
-  const parts = path.replace(/\.md$/i, "").split("/").map(encodeURIComponent);
-  return `/docs/${encodeURIComponent(space)}/${parts.join("/")}`;
+  return `/docs/${encodeURIComponent(space)}/${docsLinkTail(path)}`;
 }
 
 /** The sentence a page tool's result starts with. */
@@ -63,10 +80,10 @@ export function mayBeDocsPageTool(
 }
 
 // A line that starts with the sentence docsPageResultLine writes. The space
-// is a bare id; the path runs to the `.md` before the optional version and
-// ". People open it at".
+// is a bare id; the path runs to the `.md` (in any case) before the
+// optional version and ". People open it at".
 const RESULT_LINE_RE =
-  /(?:^|\n)(?:Created|Saved) ([A-Za-z0-9_-]+):([^\n]+?\.md)(?: \(version ([0-9a-f]{7,64})\))?\. People open it at \/docs\//g;
+  /(?:^|\n)(?:Created|Saved) ([A-Za-z0-9_-]+):([^\n]+?\.[mM][dD])(?: \(version ([0-9a-f]{7,64})\))?\. People open it at \/docs\//g;
 
 /** Most pages one result can name: a script may write several. */
 const MAX_PAGES_PER_RESULT = 12;

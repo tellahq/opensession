@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   docsPageLink,
+  docsPathFromLink,
   docsPageResultLine,
   docsPagesFromResult,
   mayBeDocsPageTool,
@@ -72,6 +73,26 @@ describe("docs page references", () => {
     expect(mayBeDocsPageTool("mcp__opensession-docs__read_page")).toBe(false);
     expect(mayBeDocsPageTool("mcp__oc__mcp_call")).toBe(true);
     expect(mayBeDocsPageTool("Bash")).toBe(false);
+  });
+
+  test("a link names the exact file, whatever its extension's case", () => {
+    for (const path of [
+      "Plan.md",
+      "Plan.MD",
+      "Roadmap/Q1 plan.Md",
+      "Notes.md.md",
+      "Notes.MD.md",
+      "A & B/Plan.md",
+    ]) {
+      const link = docsPageLink("team", path);
+      expect(link.startsWith("/docs/team/")).toBe(true);
+      expect(docsPathFromLink(link.slice("/docs/team/".length))).toBe(path);
+    }
+    expect(docsPageLink("team", "Plan.md")).toBe("/docs/team/Plan");
+    expect(docsPageLink("team", "Plan.MD")).toBe("/docs/team/Plan.MD");
+    expect(
+      docsPagesFromResult(docsPageResultLine("Saved", "team", "Plan.MD")),
+    ).toEqual([{ space: "team", path: "Plan.MD" }]);
   });
 
   test("links encode each part of the path", () => {
