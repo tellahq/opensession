@@ -4,6 +4,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rename,
   rm,
   symlink,
   writeFile,
@@ -1615,6 +1616,82 @@ describe("docs service", () => {
     message: "This page was deleted, moved out of this space, or replaced.",
   };
 
+  /** The tip of the line the merge pushed last brought in. */
+  async function mergedTip(base: string) {
+    const { stdout } = await git(["rev-parse", "main^2"], {
+      cwd: join(base, "repos", "team.git"),
+    });
+    return stdout.trim();
+  }
+
+  const addNotes = (clone: string) =>
+    writeFile(join(clone, "Notes.md"), "# Notes\n");
+
+  test("a page keeps its editor and its versions when a line is merged a second time", async () => {
+    const { service, collab, closes, base, a, version } =
+      await planWithUnsavedEdit(false);
+    await collab.flush("team", []);
+    await service.flushCommits("team");
+    // A line that adds a page of its own is merged, goes on, and is
+    // merged again: where the two then parted is the line's own tip from
+    // the first merge. By the second time it added a line to Plan.md.
+    await pushMerge(base, { side: [addNotes] });
+    await service.syncFromBare("team");
+    await pushMerge(base, {
+      fork: await mergedTip(base),
+      main: (clone) => writeFile(join(clone, "Later.md"), "# Later\n"),
+      side: [
+        (clone) => writeFile(join(clone, "Ideas.md"), "# Ideas\n"),
+        async (clone) => {
+          const file = join(clone, "Plan.md");
+          await writeFile(
+            file,
+            `${await readFile(file, "utf8")}\nBudget next.\n`,
+          );
+        },
+      ],
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(closes.has("a")).toBe(false);
+    expect(a.controls).not.toContainEqual(PAGE_ENDED);
+    expect(a.text()).toContain("Budget next.");
+    expect(await service.locate("team", "Plan.md", version)).toBe("Plan.md");
+    const history = await service.history("team", "Plan.md");
+    expect(history.map((entry) => entry.sha)).toContain(version);
+    expect(await service.version("team", "Plan.md", version)).toBe(
+      "# Plan\n\nLaunch in March.\n",
+    );
+  }, 30_000);
+
+  test("a page made on a line that is merged twice is the same page after both", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "# Plan\n" });
+    await pushMerge(base, { side: [addNotes] });
+    await service.syncFromBare("team");
+    const read = await service.read("team", "Notes.md", true);
+    await pushMerge(base, {
+      fork: await mergedTip(base),
+      main: (clone) => writeFile(join(clone, "Later.md"), "# Later\n"),
+      side: [(clone) => writeFile(join(clone, "Ideas.md"), "# Ideas\n")],
+    });
+    await service.syncFromBare("team");
+    expect(await service.locate("team", "Notes.md", read.version!)).toBe(
+      "Notes.md",
+    );
+    // A write from the read made between the two merges still goes to it.
+    await service.writePage(
+      "team",
+      "Notes.md",
+      "# Notes\n\nMore.\n",
+      undefined,
+      undefined,
+      undefined,
+      read.version,
+    );
+    expect(await shared(base, "Notes.md")).toBe("# Notes\n\nMore.\n");
+  }, 30_000);
+
   test("a page a pushed merge commit deleted, then made again, is another page", async () => {
     const { service, base, a, markdown, version } =
       await planWithUnsavedEdit(true);
@@ -2494,6 +2571,47 @@ describe("docs service", () => {
       side: [(clone) => writeFile(join(clone, "Notes.md"), "# Notes\n")],
     });
     await service.syncFromBare("team");
+    const history = await service.history("team", "Plan.md");
+    expect(history.map((entry) => entry.sha)).toContain(first);
+    expect(await service.version("team", "Plan.md", first)).toBe("First.\n");
+    await service.restoreVersion("team", "Plan.md", first, history[0].sha);
+    expect(await shared(base, "Plan.md")).toBe("First.\n");
+  }, 30_000);
+
+  test("a page a merge itself moved to the trash keeps its versions once put back", async () => {
+    const { service, collab, clients, base, current, first } =
+      await planWithHistory();
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    const read = await service.read("team", "Plan.md", true);
+    // Both lines keep Plan.md; the merge of them moves it to the trash.
+    await pushMerge(base, {
+      resolve: async (clone) => {
+        await mkdir(join(clone, ".trash"), { recursive: true });
+        await rename(join(clone, "Plan.md"), join(clone, ".trash", "Plan.md"));
+      },
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    // The page ended there for whoever had it open or had read it.
+    expect(a.controls).toContainEqual({ t: "removed" });
+    expect(await service.locate("team", "Plan.md", current)).toBeNull();
+    await service.restoreFromTrash("team", "Plan.md");
+    expect(await service.locate("team", "Plan.md", current)).toBeNull();
+    await expect(
+      service.writePage(
+        "team",
+        "Plan.md",
+        "Third.\n",
+        undefined,
+        undefined,
+        undefined,
+        read.version,
+      ),
+    ).rejects.toThrow("moved, deleted or replaced");
+    // Its versions from before are still its own.
     const history = await service.history("team", "Plan.md");
     expect(history.map((entry) => entry.sha)).toContain(first);
     expect(await service.version("team", "Plan.md", first)).toBe("First.\n");
