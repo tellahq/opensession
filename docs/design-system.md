@@ -388,6 +388,12 @@ and keep the newest wording when a later ruling replaces an older one.
   which carries the page lists' outdent; a transcript waits as
   `TranscriptSkeleton`. A page keeps its header while it waits.
   (2026-12-02)
+- Nothing moves while a page loads: a picture reserves its box from the
+  size carried in its URL (`lib/media-size.ts`), a region that has shown
+  before holds the height it had last time (`useRememberedHeight`), not a
+  fixed number of skeleton rows, and content that would draw empty and
+  then grow (a diff before its highlighter) waits to draw whole.
+  (2026-12-02)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 
@@ -426,8 +432,22 @@ and keep the newest wording when a later ruling replaces an older one.
   nothing that changes size wears a CSS mask (corner cuts, title fades);
   it clips hard or draws its corner as a rounded box until the drop.
   (2026-12-03)
+- A side panel with a gap beside it drags by the gap itself, like a
+  split's divider (`PanelGap`): a strip centred on the gap that lights
+  one accent line down its middle, at once on hover and through the drag,
+  on glass as on flat chrome. The drag follows the pointer's travel from the press, so
+  the edge never jumps on grab. (2026-12-02)
 - A row's own action is always shown; hover does not reveal it
   (`hover-reveal`).
+- A one-line label beside a glyph centres its letters on the glyph, not
+  its line box: it sits in the cap-band trim (`CAP_LABEL`,
+  `lib/cap-label`; a Button label gets it for free), and a lowercase
+  name such as a channel trims to its x-height instead. A bare text node
+  beside a glyph reads high on a Mac. (2026-12-02)
+- Two different actions that belong together in a header (Share and
+  its one-click Copy link) are a `SplitButton` (`ui/split-button.tsx`):
+  two whole Buttons joined by one hairline seam, no press scale. One
+  action with a menu is a `caret`, not a split. (2026-12-02)
 - A settings link row (`SettingLinkRow`) takes no fill on hover: its
   chevron and trailing value darken to full ink, as macOS System Settings
   does. Other full-width rows inside a settings card hover with
@@ -498,6 +518,18 @@ and keep the newest wording when a later ruling replaces an older one.
   `GlyphTile` in their own tone (Settings sections reuse the nav's),
   statuses are coloured words, and the lit row is a soft accent wash. Not
   detectable in source; check `/` with the command menu open. (2026-12-03)
+- Menu, select and combobox rows are 32px on desktop and the 44px touch
+  height on a phone (`ui/popup-styles.ts`), so a menu never reads
+  cramped beside the sidebar it opens over. (2026-12-02)
+- A sub-page in the Settings window goes back with a round button in the
+  window's top-left corner, the close button's twin, with a breadcrumb
+  beside it, on a bar that stays put while the page scrolls
+  (`SettingsHeader pageBack`). The page draws no Back row of its own; the
+  phone sheet and a Library page keep their header's Back. (2026-12-02)
+- An action laid over a picture (remove an attached image) is an
+  `OverlayAction`: the same white disc with a soft edge and shadow in
+  every theme and material, so it stays distinct from whatever is under
+  it. (2026-12-02)
 
 ### Fields
 
