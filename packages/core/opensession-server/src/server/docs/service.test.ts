@@ -1566,6 +1566,50 @@ describe("docs service", () => {
     expect(epochOf(c)).not.toBe(before);
   }, 30_000);
 
+  test("state writes queued before a move land before it, so the moved state keeps the latest edits", async () => {
+    const { service, collab, clients } = await setup();
+    const markdown = "# Plan\n\nLaunch in March.\n";
+    await service.createPage("team", { title: "Plan", markdown });
+    const b = new FakeClient("b", collab);
+    clients.set("b", b);
+    await collab.open("b", "team", "Plan.md", { name: "Bo" });
+    b.hello();
+    await tick(20);
+    const [room] = collab["rooms"].values();
+    // A state write is under way when an outside edit adds a paragraph,
+    // whose state write queues behind it; then a rename moves the page.
+    const writing = collab["saveState"](room);
+    collab["mergeFile"](
+      room,
+      "# Plan\n\nLaunch in March.\n\nShip the beta.\n",
+      room.lastWritten,
+    );
+    collab.move("team", new Map([["Plan.md", "Roadmap.md"]]));
+    await writing.catch(() => {});
+    await tick(50);
+    expect(b.text()).toContain("Ship the beta.");
+    // Bo edits the new paragraph offline.
+    collab.close("b");
+    const added = b.doc.getXmlFragment("default").get(2) as Y.XmlElement;
+    (added.get(0) as Y.XmlText).insert(0, "Soon: ");
+    // The moved state has the paragraph with the IDs Bo's edit targets.
+    const state = await collab["loadState"]("team", "Roadmap.md");
+    expect(state).not.toBeNull();
+    const reloaded = new Y.Doc();
+    Y.applyUpdate(reloaded, state!);
+    expect(reloaded.getXmlFragment("default").toString()).toContain(
+      "Ship the beta.",
+    );
+    Y.applyUpdate(
+      reloaded,
+      Y.encodeStateAsUpdate(b.doc, Y.encodeStateVector(reloaded)),
+    );
+    const text = reloaded.getXmlFragment("default").toString();
+    expect(text).toContain("Soon: Ship the beta.");
+    expect(text.split("Ship the beta.").length).toBe(2);
+    expect(await collab["loadState"]("team", "Plan.md")).toBeNull();
+  }, 30_000);
+
   test("a room someone rejoined and left again winds down after their save", async () => {
     const { service, collab, clients, base } = await setup();
     await service.createPage("team", {

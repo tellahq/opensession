@@ -243,9 +243,11 @@ export class DocsCollab {
   private saveState(room: Room): Promise<void> {
     const file = this.statePath(room.space, room.path);
     return this.onStateFiles([file], async () => {
-      // The page ended, or moved on, while this waited: its state would
-      // bring back an identity that is gone, or land at an old path.
-      if (room.gone || this.statePath(room.space, room.path) !== file) return;
+      // The page ended while this waited: its state would bring back an
+      // identity that is gone. A move queued after this write waits for
+      // it, so a page that moved since still writes here and the move
+      // carries the state, latest edits included.
+      if (room.gone) return;
       await mkdir(join(this.stateDir, room.space), { recursive: true });
       const tmp = `${file}.${randomUUID()}.tmp`;
       await writeFile(tmp, Y.encodeStateAsUpdate(room.doc));
