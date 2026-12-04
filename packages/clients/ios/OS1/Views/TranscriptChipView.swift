@@ -311,7 +311,19 @@ final class TranscriptChipView: ChipViewBase {
             width: iconSide,
             height: iconSide
         )
-        icon(side: iconSide, color: palette.icon)?.draw(in: iconRect)
+        if chip?.kind == .session {
+            // A session leads with a dot, as on the web, not a speech bubble.
+            let side = iconSide / 2
+            palette.icon.setFill()
+            ChipPath(ovalIn: CGRect(
+                x: iconRect.midX - side / 2,
+                y: iconRect.midY - side / 2,
+                width: side,
+                height: side
+            )).fill()
+        } else {
+            icon(side: iconSide, color: palette.icon)?.draw(in: iconRect)
+        }
 
         // `labelTop`, not a fresh calculation against these bounds: the
         // attachment already told the layout where this label's baseline
@@ -533,10 +545,10 @@ extension MarkdownRenderConfig.CitationConfig {
 
 private extension TranscriptChip.Kind {
     /// The glyph, named the way the web names it: what OPENS when you follow
-    /// the chip. A conversation, a routine, a document, a branch.
-    var symbolName: String {
+    /// the chip. A routine, a document, a branch. A session draws a dot.
+    var symbolName: String? {
         switch self {
-        case .session: "bubble.left"
+        case .session: nil
         case .automation: "clock.arrow.circlepath"
         case .asset: "doc.text"
         case .pullRequest: "arrow.triangle.branch"

@@ -39,10 +39,9 @@ import { mdColor, mdGlyph, mdShadow, mdSize, prose } from "./markdown.stylex";
  * and the composer's `data-hover`.
  */
 
-const DOT_STATE =
-  ":is(:is([data-session-state=working], [data-session-state=blocked], [data-session-state=ready], [data-session-state=shipped]) > *)";
-const DOT_STATE_GLYPH =
-  ":is(:is([data-session-state=working], [data-session-state=blocked], [data-session-state=ready], [data-session-state=shipped]) > * > *)";
+// Every session chip leads with its state dot; only archived history keeps a
+// glyph (the archive crate).
+const DOT_STATE = ":is(:not([data-session-state=archived]) > *)";
 // A tone outweighs the pill's own hover and press, as `a.pr-ref[data-pr-tone]`
 // did; its hover outweighs both.
 const GREEN = ":is(a[data-pr-tone=green])";
@@ -119,7 +118,7 @@ export const chipStyles = stylex.create({
     scale: { default: null, ":active": motion.pressScale },
     /* Where that session is: the same dot a thread row leads with. */
     "--session-dot": {
-      default: null,
+      default: color.faint,
       ":is([data-session-state=working])": color.yellow,
       ":is([data-session-state=blocked])": color.blue,
       ":is([data-session-state=ready])": color.green,
@@ -204,7 +203,7 @@ export const chipStyles = stylex.create({
   assetIcon: {
     color: color.accentInk,
   },
-  /* A session in a state swaps the glyph for a dot, centred on the words. */
+  /* A session's dot, centred on the words; archived keeps the crate glyph. */
   sessionIcon: {
     transform: { default: mdSize.lift, [DOT_STATE]: "none" },
     "::before": {
@@ -231,9 +230,6 @@ export const chipStyles = stylex.create({
     strokeWidth: "1.5",
     strokeLinecap: "round",
     strokeLinejoin: "round",
-  },
-  sessionSvg: {
-    display: { default: null, [DOT_STATE_GLYPH]: "none" },
   },
   label: {
     minWidth: 0,
@@ -320,7 +316,7 @@ export const CHIP = {
   assetIcon: classString(chipStyles.icon, chipStyles.assetIcon),
   session: `session-link ${classString(chipStyles.base, chipStyles.session)}`,
   sessionIcon: `session-link-icon ${classString(chipStyles.icon, chipStyles.sessionIcon)}`,
-  sessionSvg: classString(chipStyles.svg, chipStyles.sessionSvg),
+  sessionSvg: classString(chipStyles.svg),
   sessionLabel: `session-link-label ${classString(chipStyles.label)}`,
   automation: `automation-link ${classString(chipStyles.base, chipStyles.session)}`,
   person: `person-chip ${classString(chipStyles.base, chipStyles.person)}`,

@@ -397,10 +397,12 @@ describe("session chip labels", () => {
     );
   });
 
-  it("carries the glyph, and swaps it for a state dot once the session moves", () => {
+  it("leads with a state dot, not a glyph, and follows the session's state", () => {
     setSessionTitles([[id, "Fix the sidebar hover states"]]);
     const idle = renderMarkdown(`Delegated to \`${id}\`.`);
-    expect(idle).toContain('class="session-link-icon" aria-hidden="true"');
+    expect(idle).toContain(
+      'class="session-link-icon" aria-hidden="true"></span>',
+    );
     expect(idle).toContain('data-session-state="idle"');
     expect(idle).not.toContain("· working");
 
