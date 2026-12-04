@@ -1353,25 +1353,31 @@ export class DocsService {
         "--name-status",
         "-z",
         `--notes=${OURS_NOTES}`,
-        "--format=%x01%P%x02%N",
+        "--format=%x01%P%x02%N%x02%H",
         `${from}..${to}`,
       ],
       { cwd },
     );
-    const commits: { ours: boolean; parents: string[]; fields: string[] }[] =
-      [];
+    const commits: {
+      hash: string;
+      ours: boolean;
+      parents: string[];
+      fields: string[];
+    }[] = [];
     for (const field of stdout.split("\0")) {
       if (field.startsWith("\x01")) {
-        const [parents = "", note = ""] = field.slice(1).split("\x02");
+        const [parents = "", note = "", hash = ""] = field
+          .slice(1)
+          .split("\x02");
         const list = parents.trim().split(" ");
         // Only a commit Docs noted as its own counts as one; a merge
         // brings in what others pushed.
         const ours = note.trim() === OURS_NOTES && list.length === 1;
-        commits.push({ ours, parents: list, fields: [] });
+        commits.push({ hash: hash.trim(), ours, parents: list, fields: [] });
       } else if (field) commits.at(-1)?.fields.push(field);
     }
     let current = path;
-    for (const { ours, parents, fields } of commits) {
+    for (const { hash, ours, parents, fields } of commits) {
       // A merge's net diff hides what it brought in: a page renamed away
       // and back looks untouched, one deleted beside an identical new file
       // looks renamed. Follow those commits one by one instead, from
@@ -1384,6 +1390,10 @@ export class DocsService {
           parents[1],
         );
         if (across === null) return null;
+        // The merge commit can change things itself: a resolution that
+        // deletes the page, or leaves a link at its path, ends it too.
+        const held = await git(["ls-tree", "-z", hash, "--", across], { cwd });
+        if (!/^100\d{3} blob /.test(held.stdout)) return null;
         current = across;
         continue;
       }
@@ -2227,9 +2237,12 @@ export class DocsService {
     // Every page the push may have moved, deleted or replaced: the net
     // diff, and any path one of its commits deleted, renamed away or
     // turned into a link, which a later commit may have put back.
+    // A merge among the pushed commits can delete a page itself, so its
+    // diff against each parent counts too (`-m`).
     const gone = await git(
       [
         "log",
+        "-m",
         "--no-renames",
         "--diff-filter=DT",
         "--name-only",

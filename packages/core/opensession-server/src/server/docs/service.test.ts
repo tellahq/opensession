@@ -1516,6 +1516,61 @@ describe("docs service", () => {
     expect(history.map((entry) => entry.message)).toEqual(["Step"]);
   }, 30_000);
 
+  test("a page a pushed merge commit deleted, then made again, is another page", async () => {
+    const { service, collab, clients, base } = await setup();
+    const markdown = "# Plan\n\nLaunch in March.\n";
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown,
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      { path: "Plan.md", version: version! },
+    );
+    a.hello();
+    const clone = join(base, "clone-merge");
+    await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
+    const env = {
+      GIT_AUTHOR_NAME: "S",
+      GIT_AUTHOR_EMAIL: "s@example.test",
+      GIT_COMMITTER_NAME: "S",
+      GIT_COMMITTER_EMAIL: "s@example.test",
+    };
+    const commit = async (file: string, message: string) => {
+      await writeFile(join(clone, file), `# ${message}\n`);
+      await git(["add", file], { cwd: clone });
+      await git(["commit", "-qm", message], { cwd: clone, env });
+    };
+    // Both lines keep Plan.md; the merge of them removes it, and the next
+    // commit makes a new page there from the same text.
+    await git(["checkout", "-q", "-b", "side"], { cwd: clone });
+    await commit("Side.md", "Side");
+    await git(["checkout", "-q", "main"], { cwd: clone });
+    await commit("Main.md", "Main");
+    await git(["merge", "-q", "--no-ff", "--no-commit", "side"], {
+      cwd: clone,
+      env,
+    });
+    await git(["rm", "-q", "Plan.md"], { cwd: clone });
+    await git(["commit", "-qm", "Merge side"], { cwd: clone, env });
+    await writeFile(join(clone, "Plan.md"), markdown);
+    await git(["add", "Plan.md"], { cwd: clone });
+    await git(["commit", "-qm", "New Plan"], { cwd: clone, env });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+    expect(a.controls).toContainEqual({
+      t: "error",
+      message: "This page was deleted, moved out of this space, or replaced.",
+    });
+  }, 30_000);
+
   test("a page that was a link between two pushed commits is another page", async () => {
     const { service, collab, clients, base } = await setup();
     const markdown = "# Plan\n\nLaunch in March.\n";
