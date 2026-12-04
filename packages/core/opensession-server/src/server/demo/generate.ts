@@ -32,6 +32,7 @@ import {
   DEMO_SPACE_SESSION_ID,
   DEMO_SPACE_STATUSES,
   DEMO_SPACE_WORKSPACE_ID,
+  DEMO_PR_AUTHOR,
   DEMO_REPO_FILES,
   DEMO_REPO_ID,
   DEMO_REPO_WT_PREFIX,
@@ -215,6 +216,7 @@ async function registerDemoRepo(
   } catch {}
   const repos = (config.repos as Record<string, unknown>) || {};
   const paths = (config.paths as Record<string, unknown>) || {};
+  const policy = (config.policy as { githubBotLogins?: string[] }) || {};
   const next = {
     ...config,
     repos: {
@@ -233,6 +235,14 @@ async function registerDemoRepo(
       },
     },
     paths: { ...paths, worktreesDir },
+    // The demo PR is authored by this bot, so its attribution footer counts:
+    // the PR names the session that made it, as a real instance's PRs do.
+    policy: {
+      ...policy,
+      githubBotLogins: [
+        ...new Set([...(policy.githubBotLogins || []), DEMO_PR_AUTHOR]),
+      ],
+    },
   };
   await writeJson(path, next);
   publishConfigSnapshot(path, JSON.stringify(next));

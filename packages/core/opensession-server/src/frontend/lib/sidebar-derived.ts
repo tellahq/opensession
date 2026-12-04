@@ -352,7 +352,6 @@ export function filterSidebarSessions({
 
 interface DeriveSidebarPrRowsInput {
   openPrs: OpenPr[];
-  sessions: UnifiedSession[];
   currentUser: string;
   githubLogin: string | null;
   workspaceRows: WsRow[];
@@ -369,7 +368,6 @@ interface DerivedSidebarPrRows {
 
 export function deriveSidebarPrRows({
   openPrs,
-  sessions,
   currentUser,
   githubLogin,
   workspaceRows,
@@ -377,25 +375,29 @@ export function deriveSidebarPrRows({
   filter,
   search,
 }: DeriveSidebarPrRowsInput): DerivedSidebarPrRows {
-  const reviewQueueItems = buildReviewQueue(
-    openPrs,
-    sessions,
-    currentUser,
-    githubLogin,
-  );
+  const reviewQueueItems = buildReviewQueue(openPrs, currentUser, githubLogin);
   // Index what the rows carry once; testing every PR against every row's
   // sessions in turn is a per-render cost that grows with both lists.
   const carriedByRows = new Set<string>();
+  const sessionsInRows = new Set<string>();
   for (const row of workspaceRows) {
     if (row.workspace)
       for (const key of workspaceCarriedPrKeys(row.workspace))
         carriedByRows.add(key);
-    for (const session of row.sessions)
+    for (const session of row.sessions) {
+      sessionsInRows.add(session.id);
       for (const key of sessionCarriedPrKeys(session)) carriedByRows.add(key);
+    }
   }
   const workspaceCoveredPrUrls = new Set<string>();
   for (const item of reviewQueueItems) {
-    if (prLookupKeys(item.pr).some((key) => carriedByRows.has(key)))
+    // The server names the session that made the PR. A row holding that
+    // session is the PR's row, whatever branch the session sits on; the key
+    // match covers PRs with no such session (made outside Open Session).
+    if (
+      (item.pr.sessionId && sessionsInRows.has(item.pr.sessionId)) ||
+      prLookupKeys(item.pr).some((key) => carriedByRows.has(key))
+    )
       workspaceCoveredPrUrls.add(item.pr.url);
   }
 

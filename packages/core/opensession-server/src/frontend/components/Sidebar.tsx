@@ -786,7 +786,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   const { reviewQueueItems, workspaceCoveredPrUrls, prRowItems } =
     deriveSidebarPrRows({
       openPrs: openPrs ?? [],
-      sessions,
       currentUser,
       githubLogin,
       workspaceRows: workspaceRowsInView,

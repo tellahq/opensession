@@ -1,7 +1,6 @@
 import type { UnifiedSession } from "./types";
 import type { OpenPr } from "./api";
 import { isBotAuthor } from "./pr-comments";
-import { FALLBACK_REPO, sessionRepoOr } from "./session-repo";
 
 export type ReviewBucket = "ready" | "attention" | "waiting";
 export type ReviewSource = "mine" | "requested" | "automation" | "other";
@@ -11,8 +10,8 @@ export type ReviewQueuePr = OpenPr & {
 };
 
 export interface ReviewQueueItem {
+  /** Carries `sessionId`, the session that made it, when the server knows. */
   pr: ReviewQueuePr;
-  sessionId: string | null;
   source: ReviewSource;
   bucket: ReviewBucket;
   status: string;
@@ -217,75 +216,6 @@ export function prReviewCompletion(
   return reviewer ? { by: reviewer, at: session.prUpdatedAt } : null;
 }
 
-// FALLBACK_REPO never equals a real PR repo id, so a repo-less session
-// deliberately matches no PR (see lib/session-repo for the fork rationale).
-function sessionRepo(session: UnifiedSession): string {
-  return sessionRepoOr(session, FALLBACK_REPO);
-}
-
-/**
- * One repo + branch as a single map key. The NUL separator can't occur in
- * either half, and the sentinel keeps a missing branch from colliding with an
- * empty one — so key equality means exactly what `a.repo === b.repo &&
- * a.branch === b.branch` meant.
- */
-function branchKey(repo: string, branch: string | null | undefined): string {
-  return `${repo}\u0000${branch ?? "\u0001"}`;
-}
-
-/**
- * Live sessions that OWN a PR's branch, indexed by repo+branch.
- *
- * Built once per queue instead of re-derived per PR. This used to be a
- * predicate run inside `prs.flatMap(sessions.filter(...))` — 270 open PRs
- * against 6,107 sessions is 3.3M calls, and each one re-scanned the session's
- * pr/attached/linked arrays, so a single rebuild blocked the main thread for
- * ~270ms. It reruns on every sessions update (the memo below keys on the
- * `sessions` array, which is a fresh identity each time), which put a
- * multi-hundred-millisecond stall into whatever the reader was doing —
- * scrolling a transcript, most visibly.
- *
- * Ownership is two things, both indexed here. A session normally owns its own
- * repo + branch. But a `github-pr-review` session checks the PR out on a
- * derived `<head>-os-review` branch, so its own branch never equals the PR's
- * head; the server resolves the real head (sessionPrBranch) and records it as
- * that session's `primary` PR ref, so that ref — and only that ref — also
- * counts as owning the branch. Attached, linked and non-primary discovered
- * refs are deliberately NOT ownership.
- *
- * Archived sessions are dropped up front: the only caller wants the newest
- * live owner.
- */
-function indexOwnedBranches(
-  sessions: UnifiedSession[],
-): Map<string, UnifiedSession[]> {
-  const index = new Map<string, UnifiedSession[]>();
-  for (const session of sessions) {
-    if (session.archived) continue;
-    // A session can reach the same branch twice (its own, and a primary ref
-    // naming it); it should still appear once under that key.
-    const keys = new Set<string>([
-      branchKey(sessionRepo(session), session.branch),
-    ]);
-    for (const ref of session.prs || [])
-      if (ref.source === "primary") keys.add(branchKey(ref.repo, ref.branch));
-    for (const key of keys) {
-      const owners = index.get(key);
-      if (owners) owners.push(session);
-      else index.set(key, [session]);
-    }
-  }
-  return index;
-}
-
-function newest(sessions: UnifiedSession[]): UnifiedSession | null {
-  return (
-    [...sessions].sort((a, b) =>
-      (b.lastActivity || "").localeCompare(a.lastActivity || ""),
-    )[0] || null
-  );
-}
-
 function classify(
   pr: ReviewQueuePr,
   source: ReviewSource,
@@ -344,7 +274,6 @@ export function personKey(name: string): string {
  */
 export function buildReviewQueue(
   prs: ReviewQueuePr[],
-  sessions: UnifiedSession[],
   currentUser: string,
   githubLogin: string | null,
 ): ReviewQueueItem[] {
@@ -352,19 +281,11 @@ export function buildReviewQueue(
   const github = githubLogin?.toLowerCase() || "";
   const seen = new Set<string>();
   const items: ReviewQueueItem[] = [];
-  const ownersByBranch = indexOwnedBranches(sessions);
 
   for (const pr of prs) {
     if (!pr.url || seen.has(pr.url)) continue;
     seen.add(pr.url);
 
-    // Only the newest owner is used, below. There used to be a wider
-    // `related` pass here (every session touching this PR through any
-    // attached/linked/discovered ref) that existed solely to be re-filtered
-    // down to these owners — and owning a branch already implies touching
-    // it, so it never changed the answer. Dropping it removes a second full
-    // scan of every session, per PR.
-    const owners = ownersByBranch.get(branchKey(pr.repo, pr.branch)) || [];
     const automation = isBotAuthor(pr.author);
     const requested = (pr.reviewRequested || []).some(
       (person) => person.toLowerCase() === me,
@@ -381,7 +302,6 @@ export function buildReviewQueue(
 
     items.push({
       pr,
-      sessionId: newest(owners)?.id || null,
       source,
       ...state,
     });
