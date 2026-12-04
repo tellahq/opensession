@@ -53,6 +53,8 @@ export const DEMO_LIVE_ENGINE_SESSION_ID = "ses_demolive";
 export const DEMO_ASK_SESSION_ID = "bks-demo-ask";
 export const DEMO_ASK_ENGINE_SESSION_ID = "ses_demoask";
 export const DEMO_PR_NUMBER = 128;
+/** The bot the demo PRs are authored by. Trusted, so their footers count. */
+export const DEMO_PR_AUTHOR = "acme-demo-bot";
 /** The demo coordinator's shipped thread, and the PR it merged. */
 export const DEMO_SPACE_MERGED_BRANCH = "demo/todo-empty-state";
 export const DEMO_SPACE_MERGED_PR_NUMBER = 124;
@@ -2312,7 +2314,7 @@ export function demoPrInfo(now: number, ghRepo: string, sessionId: string) {
     deletions: 3,
     changedFiles: 2,
     reviewDecision: "APPROVED",
-    author: "acme-demo-bot",
+    author: DEMO_PR_AUTHOR,
     createdAt: iso(now - 160 * 60_000),
     updatedAt: iso(now - 40 * 60_000),
     checks: { total: 5, passed: 5, failed: 0, pending: 0 },
@@ -2320,7 +2322,7 @@ export function demoPrInfo(now: number, ghRepo: string, sessionId: string) {
     mergeable: "MERGEABLE",
     reviewRequested: [],
     reviewedBy: [],
-    assignees: ["acme-demo-bot"],
+    assignees: [DEMO_PR_AUTHOR],
     sessionRef: sessionId,
   };
 }
@@ -2356,7 +2358,7 @@ export function demoPrDetails(now: number, ghRepo: string) {
     deletions: info.deletions,
     changedFiles: info.changedFiles,
     reviewDecision: "APPROVED",
-    author: "acme-demo-bot",
+    author: DEMO_PR_AUTHOR,
     body: [
       "The retry loop ran `attempt < max - 1`, skipping the final attempt and",
       "flaking under packet loss (~1 in 40 CI runs).",
@@ -2425,7 +2427,7 @@ export function demoPrDetails(now: number, ghRepo: string) {
       {
         oid: info.headRefOid,
         messageHeadline: "fix: honor the full retry budget in uploadChunk",
-        author: "acme-demo-bot",
+        author: DEMO_PR_AUTHOR,
       },
     ],
     files: [

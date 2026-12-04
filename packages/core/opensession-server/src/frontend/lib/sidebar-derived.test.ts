@@ -400,7 +400,6 @@ describe("sidebar derived data", () => {
     const visible = pr(2);
     const result = deriveSidebarPrRows({
       openPrs: [covered, visible],
-      sessions: [],
       currentUser: "Jaap",
       githubLogin: "jaap",
       workspaceRows: [
@@ -438,7 +437,6 @@ describe("sidebar derived data", () => {
     const asked = { ...pr(4), reviewRequested: ["jaap"] };
     const result = deriveSidebarPrRows({
       openPrs: [watched, asked],
-      sessions: [],
       currentUser: "Jaap",
       githubLogin: "jaap",
       workspaceRows: [],
@@ -451,6 +449,37 @@ describe("sidebar derived data", () => {
       asked.url,
     ]);
     expect(result.prRowItems[0]?.source).toBe("requested");
+  });
+
+  test("a row holding the session that made a PR covers it", () => {
+    // The session sits on another branch (a PR opened in a second repo), so
+    // only the server's word ties the two together.
+    const made = { ...pr(5), sessionId: "maker" };
+    const result = deriveSidebarPrRows({
+      openPrs: [made],
+      currentUser: "Jaap",
+      githubLogin: "jaap",
+      workspaceRows: [
+        {
+          key: "workspace-2",
+          workspace: null,
+          name: "Cross-repo work",
+          sessions: [session("maker", { branch: "elsewhere" })],
+          status: "pending",
+          lastActivity: "",
+          createdAt: "2026-08-18T10:00:00.000Z",
+          unread: false,
+          running: false,
+          owner: "jaap",
+        },
+      ],
+      workspaceDataReady: true,
+      filter: filter({ prs: "all" }),
+      search: "",
+    });
+
+    expect(result.workspaceCoveredPrUrls).toEqual(new Set([made.url]));
+    expect(result.prRowItems).toEqual([]);
   });
 
   test("derives stable activity and display ordering", () => {

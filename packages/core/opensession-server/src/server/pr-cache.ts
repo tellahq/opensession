@@ -1276,6 +1276,11 @@ export interface OpenPrEntry {
   /** What the repo's PR host supports (GitHub: everything) — one shared
    *  object per repo, so the list UI can hide host-less surfaces per row. */
   capabilities?: PrHostCapabilities;
+  /** The session that opened this PR, per its trusted attribution footer:
+   *  where the PR opens, and the row it belongs to. Absent for a PR made
+   *  outside Open Session. Clients read this; they do not guess the session
+   *  from branches. */
+  sessionId?: string;
 }
 
 export interface RecentPrEntry extends Omit<
@@ -1285,8 +1290,6 @@ export interface RecentPrEntry extends Omit<
   state: "OPEN" | "MERGED" | "CLOSED";
   additions: number;
   deletions: number;
-  /** The session named by the trusted attribution footer, when there is one. */
-  sessionId?: string;
 }
 
 /** Only trusted authors may turn a PR-body link into an in-app session route. */
@@ -1516,6 +1519,7 @@ function openPrRows(): Array<{
         : undefined;
     for (const [branch, pr] of byBranch) {
       if (pr.state !== "OPEN") continue;
+      const sessionId = trustedPrSessionId(pr);
       rows.push({
         ghRepo,
         headRefOid: pr.headRefOid,
@@ -1541,6 +1545,7 @@ function openPrRows(): Array<{
           mergeable: pr.mergeable,
           reviewRequested: pr.reviewRequested,
           ...teamRequestsField(pr.reviewRequestedTeams),
+          ...(sessionId ? { sessionId } : {}),
         },
       });
     }

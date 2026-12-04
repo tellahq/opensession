@@ -294,11 +294,7 @@ export async function resolvedPrSessionId(
     ],
     workspace: resolved.workspace,
     pr: resolved.pr,
-    // A review or fix run names the PR it works on, not one it opened.
-    footerSession:
-      footerSession && !footerSession.id.startsWith("bks-ghpr-")
-        ? footerSession
-        : null,
+    footerSession,
   });
 }
 

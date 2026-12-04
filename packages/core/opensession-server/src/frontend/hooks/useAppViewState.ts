@@ -9,6 +9,7 @@ import {
   type ActiveViewTab,
 } from "../lib/active-view-tab";
 import { openPrApi, type OpenedPr } from "../lib/api";
+import { cachedOpenPrs, cachedRecentPr } from "../lib/chip-hover";
 import { viewTabScope } from "../lib/kept-frames";
 import type { Route } from "../lib/app-route";
 import { resolveAnonymousUserPath } from "../lib/auth-ready";
@@ -33,7 +34,14 @@ export interface PrTarget {
   number?: number;
   branch?: string;
   title?: string;
+  /** The session that made it, when the entry point holds the PR's row. */
+  sessionId?: string;
 }
+
+/** Where a PR opens. Without a workspace when its session has none. */
+type PrLanding = Pick<OpenedPr, "sessionId" | "session" | "pr"> & {
+  workspaceId?: string;
+};
 
 interface UseAppViewStateOptions {
   route: Route;
@@ -167,8 +175,36 @@ export function useAppViewState({
   // the PR attached. The server picks the session and starts an empty one in
   // the PR's workspace when it has none (openPrApi); the current view stays
   // up meanwhile. Clicks that overlap share one request.
-  const openingPrs = useRef(new Map<string, Promise<OpenedPr>>());
-  const resolvePrSession = (pr: PrTarget): Promise<OpenedPr> => {
+  //
+  // Most opens need no request at all: the server names the session that
+  // made a PR on the PR itself (`sessionId`), and a live one is the server's
+  // own first answer (pickPrSession), so a loaded one opens at once.
+  const loadedMaker = (pr: PrTarget): UnifiedSession | undefined => {
+    const madeBy =
+      pr.sessionId ??
+      cachedOpenPrs().find(
+        (open) =>
+          open.repo === pr.repo &&
+          (pr.number !== undefined
+            ? open.number === pr.number
+            : open.branch === pr.branch),
+      )?.sessionId ??
+      (pr.number !== undefined
+        ? cachedRecentPr(pr.repo, pr.number)?.sessionId
+        : undefined);
+    return madeBy
+      ? sessionsRef.current.find((s) => s.id === madeBy && !s.archived)
+      : undefined;
+  };
+  const openingPrs = useRef(new Map<string, Promise<PrLanding>>());
+  const resolvePrSession = (pr: PrTarget): Promise<PrLanding> => {
+    const maker = loadedMaker(pr);
+    if (maker)
+      return Promise.resolve({
+        sessionId: maker.id,
+        workspaceId: maker.workspaceId ?? undefined,
+        pr: { repo: pr.repo, number: pr.number, branch: pr.branch },
+      });
     const key = `${pr.repo}\u0000${pr.branch ?? ""}\u0000${pr.number ?? ""}`;
     const pending = openingPrs.current.get(key);
     if (pending) return pending;
@@ -182,7 +218,10 @@ export function useAppViewState({
     openingPrs.current.set(key, opening);
     return opening;
   };
-  const showPrSession = (opened: OpenedPr, options?: { replace?: boolean }) => {
+  const showPrSession = (
+    opened: PrLanding,
+    options?: { replace?: boolean },
+  ) => {
     setActiveViewTabState(null);
     // The session's workspace can hold several PRs. Review is a tab away,
     // and should open on the one this visit came for.
@@ -190,6 +229,7 @@ export function useAppViewState({
       focusReviewPr({ ...opened.pr, workspaceId: opened.workspaceId });
     if (!opened.sessionId) {
       // No session could be started: the workspace's composer starts one.
+      if (!opened.workspaceId) return;
       composeInWorkspaceRef.current = opened.workspaceId;
       navigate({ view: "workspace", id: opened.workspaceId }, options);
       return;
@@ -200,7 +240,7 @@ export function useAppViewState({
     const session =
       opened.session ??
       sessionsRef.current.find((s) => s.id === opened.sessionId);
-    saveActiveViewTab(opened.workspaceId, null);
+    if (opened.workspaceId) saveActiveViewTab(opened.workspaceId, null);
     if (session) saveActiveViewTab(viewTabScope(session), null);
     navigate({ view: "session", id: opened.sessionId }, options);
   };
