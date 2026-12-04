@@ -382,8 +382,9 @@ and keep the newest wording when a later ruling replaces an older one.
   true circle, never the squircle a rectangle gets. (2026-12-01)
 - A plate takes the shape of the hover its button paints: the plate
   around a round-hover pill button (the next unread pill) and a composer
-  resting as one line set `cornerShape: "round"` at every width. Other
-  pills keep `radius.capsule`'s squircle. (2026-12-03)
+  resting as one line are true round pills at every width, with no
+  `corner.squircle`. Other pills keep `radius.capsule`'s squircle.
+  (2026-12-03)
 - Pictures in the transcript (images, videos, embeds, compare stills)
   take `--radius-media`, the control corner, and the half-pixel inward
   `--media-edge` outline, never a grey border frame. (2026-12-01)
