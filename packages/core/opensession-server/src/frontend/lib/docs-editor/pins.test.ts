@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { TextSelection } from "@tiptap/pm/state";
-import { linkTyped, pinPosition, pinText } from "./pins";
+import { linkAt, linkTyped, pinPosition, pinText } from "./pins";
 import { paragraph, type Peer, peers, schema, text } from "./testing/peers";
 
 /** Where `needle` starts in the page's text, as a document position. */
@@ -181,4 +181,55 @@ test("a pinned position is gone once its block was deleted", () => {
   const pinned = pinPosition(ada.state, cursor);
   bo.dispatch(bo.state.tr.delete(cursor - 1, cursor + 1));
   expect(pinned(ada.state)).toBeNull();
+});
+
+test("a subpage's link goes where the cursor was, whatever is selected by then", () => {
+  const { ada, bo } = peers([
+    paragraph(text("A sentence she selects meanwhile.")),
+    paragraph(),
+  ]);
+  // The cursor is in the empty line the slash menu left.
+  const cursor = ada.state.doc.child(0).nodeSize + 1;
+  ada.dispatch(
+    ada.state.tr.setSelection(TextSelection.create(ada.state.doc, cursor)),
+  );
+  const place = pinPosition(ada.state, ada.state.selection.from);
+  // While the page is being made she selects the sentence, and Bo adds a
+  // line above.
+  ada.dispatch(
+    ada.state.tr.setSelection(
+      TextSelection.create(
+        ada.state.doc,
+        1,
+        ada.state.doc.child(0).nodeSize - 1,
+      ),
+    ),
+  );
+  bo.dispatch(bo.state.tr.insert(0, line("Bo's line.")));
+  const at = place(ada.state);
+  const linked = at === null ? null : linkAt(ada.state, at, "Hub/Untitled");
+  expect(linked).not.toBeNull();
+  if (linked) ada.dispatch(linked);
+  const blocks: string[] = [];
+  bo.state.doc.forEach((node) => blocks.push(node.textContent));
+  expect(blocks).toEqual([
+    "Bo's line.",
+    "A sentence she selects meanwhile.",
+    " ",
+  ]);
+  expect(bo.state.doc.child(2).child(0).attrs.target).toBe("Hub/Untitled");
+  const { from, to } = ada.state.selection;
+  expect(ada.state.doc.textBetween(from, to)).toBe(
+    "A sentence she selects meanwhile.",
+  );
+});
+
+test("a subpage's link is not added once its line is gone", () => {
+  const { ada, bo } = peers([paragraph(text("First.")), paragraph()]);
+  const cursor = ada.state.doc.child(0).nodeSize + 1;
+  const place = pinPosition(ada.state, cursor);
+  bo.dispatch(bo.state.tr.delete(cursor - 1, cursor + 1));
+  expect(place(ada.state)).toBeNull();
+  // Nor between blocks, where no text is.
+  expect(linkAt(ada.state, 0, "Hub/Untitled")).toBeNull();
 });

@@ -22,7 +22,7 @@ import {
   docEditorExtensions,
   type PageLinkItem,
 } from "../../lib/docs-editor/extensions";
-import { pinPosition } from "../../lib/docs-editor/pins";
+import { linkAt, pinPosition } from "../../lib/docs-editor/pins";
 import {
   cancelSource,
   followSource,
@@ -184,19 +184,19 @@ export function DocEditor({
     pickFile: (editor) =>
       pickFiles("*/*", (files) => uploadFiles(editor, files)),
     createSubpage: (editor) => {
+      // The link goes where the cursor is now, wherever that is once the
+      // page is made, and nowhere if that line is gone by then.
+      const place = pinPosition(editor.state, editor.state.selection.from);
       void createDocsPage(space, { parent: pagePath(), title: "Untitled" })
         .then((page) => {
-          editor
-            .chain()
-            .focus()
-            .insertContent([
-              {
-                type: "wikiLink",
-                attrs: { target: page.path.replace(/\.md$/i, ""), label: null },
-              },
-              { type: "text", text: " " },
-            ])
-            .run();
+          if (!editor.isDestroyed) {
+            const at = place(editor.state);
+            const linked =
+              at === null
+                ? null
+                : linkAt(editor.state, at, page.path.replace(/\.md$/i, ""));
+            if (linked) editor.view.dispatch(linked);
+          }
           refreshDocs(space);
           onOpenPage(space, page.path);
         })

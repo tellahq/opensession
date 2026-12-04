@@ -60,6 +60,14 @@ export function pinText(state: EditorState, range: Range): Pin<Range> {
   };
 }
 
+/** A link to a page and the space typed after it. */
+function pageLink(state: EditorState, target: string) {
+  return [
+    state.schema.nodes.wikiLink.create({ target, label: null }),
+    state.schema.text(" "),
+  ];
+}
+
 /**
  * Put a link to a page where `typed` is (what was typed after `[[`, with
  * the closing brackets if they are there too). Only that range changes:
@@ -77,9 +85,20 @@ export function linkTyped(
   return state.tr.replaceWith(
     typed.from,
     Math.min(size, typed.to + (closed ? 2 : 0)),
-    [
-      state.schema.nodes.wikiLink.create({ target, label: null }),
-      state.schema.text(" "),
-    ],
+    pageLink(state, target),
   );
+}
+
+/**
+ * Put a link to a page at `pos`, in the text there. Nothing is replaced,
+ * whatever is selected. Null when `pos` is not in a line of text.
+ */
+export function linkAt(
+  state: EditorState,
+  pos: number,
+  target: string,
+): Transaction | null {
+  if (pos < 0 || pos > state.doc.content.size) return null;
+  if (!state.doc.resolve(pos).parent.inlineContent) return null;
+  return state.tr.insert(pos, pageLink(state, target));
 }
