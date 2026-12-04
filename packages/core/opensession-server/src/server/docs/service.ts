@@ -2574,15 +2574,40 @@ export class DocsService {
       state.commitTimer = null;
     }
     if (!state.firstPendingAt) {
-      // Another caller's flush may have taken the pending saves and still
-      // be committing them: they are in history only once it is done.
+      // Another caller may have taken the pending saves and still be
+      // committing them: they are in history only once it is done.
       await state.flushing;
       return;
+    }
+    try {
+      await this.exclusive(space, () => this.commitWaiting(space));
+    } catch (error) {
+      // The commit never started (the checkout could not catch up): the
+      // saves and their authors are still waiting, with nothing set to
+      // try again.
+      if (state.firstPendingAt && !state.commitTimer)
+        this.retryCommit(space, []);
+      throw error;
+    }
+  }
+
+  /**
+   * Commit the saves waiting for their commit, in their authors' names,
+   * and try again later when that fails (inside `exclusive`). The authors
+   * are taken here, under the lock, with the changes they made: whoever
+   * commits the changes has their names, and a caller still queued for
+   * the lock has taken neither.
+   */
+  private async commitWaiting(space: string): Promise<void> {
+    const state = this.state(space);
+    if (state.commitTimer) {
+      clearTimeout(state.commitTimer);
+      state.commitTimer = null;
     }
     const authors = [...state.pendingAuthors.values()];
     state.pendingAuthors.clear();
     state.firstPendingAt = 0;
-    const commit = this.commitPending(space, authors);
+    const commit = this.commitChanges(space, authors);
     const settled = commit.then(
       () => {},
       () => {},
@@ -2593,31 +2618,6 @@ export class DocsService {
     });
     try {
       await commit;
-    } catch (error) {
-      this.retryCommit(space, authors);
-      throw error;
-    }
-    state.commitFailures = 0;
-  }
-
-  private async commitPending(space: string, authors: DocsAuthor[]) {
-    await this.exclusive(space, () => this.commitChanges(space, authors));
-  }
-
-  /** `flushCommits` for a caller already inside `exclusive`: the saves
-   *  waiting for their commit go into history now, in their authors'
-   *  names, and are tried again later when that fails. */
-  private async commitWaiting(space: string): Promise<void> {
-    const state = this.state(space);
-    if (state.commitTimer) {
-      clearTimeout(state.commitTimer);
-      state.commitTimer = null;
-    }
-    const authors = [...state.pendingAuthors.values()];
-    state.pendingAuthors.clear();
-    state.firstPendingAt = 0;
-    try {
-      await this.commitChanges(space, authors);
     } catch (error) {
       this.retryCommit(space, authors);
       throw error;

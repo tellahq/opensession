@@ -489,7 +489,9 @@ export class DocsCollab {
       );
       this.transport.send(connId, encoding.toUint8Array(aw));
     }
-    for (const message of pending) this.handle(conn, message);
+    // What it sent while loading is taken as if it arrived now: held, if
+    // the page is fenced by then.
+    for (const message of pending) this.accept(conn, message);
   }
 
   message(connId: string, data: Uint8Array) {
@@ -505,10 +507,17 @@ export class DocsCollab {
       conn.queue.push(new Uint8Array(data));
       return;
     }
+    this.accept(conn, data);
+  }
+
+  /** Take a frame from an editor: into the room, or held while the page
+   *  is fenced. */
+  private accept(conn: Conn, data: Uint8Array) {
     if (conn.room.fences) {
-      // The page is moving or being deleted: apply after, at its new path.
+      // The page is moving, being deleted or being written by an agent:
+      // apply after, where the page is then.
       conn.room.held.push({
-        connId,
+        connId: conn.id,
         user: conn.user,
         data: new Uint8Array(data),
       });

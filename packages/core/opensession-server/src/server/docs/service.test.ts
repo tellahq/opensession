@@ -2467,6 +2467,100 @@ describe("docs service", () => {
     expect(roomText()).toContain("April");
   }, 30_000);
 
+  test("a write from a read holds what an editor sent while its room was still loading", async () => {
+    const { service, collab, clients, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    collab.close("a");
+    expireRooms(collab);
+    await until(() => collab["rooms"].size === 0);
+    // Ada is back with the page she had, and its room takes a while to
+    // load. What she sends meanwhile waits for it: she changes March to
+    // April, the line the agent is about to change.
+    const loading = Promise.withResolvers<void>();
+    const readSource = service.readSource.bind(service);
+    service.readSource = async (space, path) => {
+      await loading.promise;
+      return readSource(space, path);
+    };
+    const opening = collab.open("a", "team", "Plan.md", { name: "Ada" });
+    expect(collab["conns"].get("a")?.queue).toEqual([]);
+    a.hello();
+    const words = (a.doc.getXmlFragment("default").get(1) as Y.XmlElement).get(
+      0,
+    ) as Y.XmlText;
+    words.delete(10, 5);
+    words.insert(10, "April");
+    const roomText = () =>
+      [...collab["rooms"].values()][0].doc.getXmlFragment("default").toString();
+    // The room is loaded once the write has flushed it, and before the
+    // write is checked and published.
+    const flushOpen = service.hooks.flushOpen!;
+    let heldBack = false;
+    service.hooks.flushOpen = async (space, path, strict) => {
+      await flushOpen(space, path, strict);
+      loading.resolve();
+      await opening;
+      heldBack = !roomText().includes("April");
+    };
+    await service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan\n\nLaunch in May.\n",
+      undefined,
+      undefined,
+      undefined,
+      version,
+    );
+    expect(heldBack).toBe(true);
+    expect(await shared(base, "Plan.md")).toBe("# Plan\n\nLaunch in May.\n");
+    // Held, not dropped: her edit reaches the page after the write.
+    await tick(50);
+    expect(roomText()).toContain("April");
+  }, 30_000);
+
+  test("a flush queued behind a write from a read leaves that write the authors of what it commits", async () => {
+    const { service, base, version } = await planWithUnsavedEdit(false);
+    // The write saves Ada's edit, then waits for the space behind other
+    // work. A flush asked for meanwhile is queued behind the write: the
+    // write commits her edit, so her name must still be there for it.
+    const busy = Promise.withResolvers<void>();
+    const flushOpen = service.hooks.flushOpen!;
+    let flushed: Promise<void> | undefined;
+    service.hooks.flushOpen = async (space, path, strict) => {
+      await flushOpen(space, path, strict);
+      void service["exclusive"]("team", () => busy.promise);
+      setTimeout(() => {
+        flushed = service.flushCommits("team");
+        busy.resolve();
+      }, 20);
+    };
+    await service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan for Q2\n\nLaunch in March.\n",
+      { name: "Agent" },
+      undefined,
+      undefined,
+      version,
+    );
+    await flushed;
+    const log = await git(["log", "--format=%an: %s", "--", "Plan.md"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout.trim().split("\n")).toEqual([
+      "Agent: Update Plan",
+      "Ada: Edit Plan",
+      "Open Session: Create Plan",
+    ]);
+  }, 30_000);
+
   test("a failure to store an editor's state does not stop a read or write of the page", async () => {
     const { service, collab, base, version } = await planWithUnsavedEdit(false);
     // The Markdown can be written; the state file beside it cannot.
