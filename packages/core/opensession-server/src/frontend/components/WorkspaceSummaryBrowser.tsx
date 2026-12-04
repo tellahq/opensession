@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { color, space, text, weight } from "../ui/tokens.stylex";
-import { wsFrameMarker } from "../lib/workspace.stylex";
+import { wsFrameMarker, wsGroupMarker } from "../lib/workspace.stylex";
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { wideSidePanelWidth } from "../hooks/useSidePanel";
 import {
@@ -75,6 +75,12 @@ const styles = stylex.create({
   frame: {
     marginInline: space.s16,
     width: `calc(100% - ${space.s32})`,
+    // Last in the card, the page stands as far from its bottom as from its
+    // sides: this 8px plus the card's own 8px.
+    marginBottom: {
+      default: null,
+      [stylex.when.ancestor(":last-child", wsGroupMarker)]: space.s8,
+    },
   },
   frameBody: { paddingTop: space.s4 },
   loading: {
