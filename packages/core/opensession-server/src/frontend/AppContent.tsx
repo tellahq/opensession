@@ -20,6 +20,7 @@ import { CommandMenuHost } from "./components/CommandMenuHost";
 import { DeferredSettings as Settings } from "./components/DeferredSettings";
 import {
   Analytics,
+  AnalyticsWeekly,
   Archived,
   ChartMogul,
   McpAnalytics,
@@ -486,6 +487,13 @@ export function AppContent({
     setPendingSessionId,
   });
 
+  const openAnalyticsTab = (tab: "daily" | "weekly") =>
+    navigate(
+      tab === "weekly"
+        ? { view: "analytics", tab: "weekly" }
+        : { view: "analytics" },
+      { replace: true },
+    );
   // A page's Ask bar (ChartMogul): a new scratch session that opens at once,
   // through the same optimistic path as a create from the palette.
   const askFromPage = (ask: PageAskRequest) => {
@@ -1571,7 +1579,11 @@ export function AppContent({
                       addHandler={addHandler}
                     />
                   ) : route.view === "analytics" ? (
-                    <Analytics />
+                    route.tab === "weekly" ? (
+                      <AnalyticsWeekly onTab={openAnalyticsTab} />
+                    ) : (
+                      <Analytics onTab={openAnalyticsTab} />
+                    )
                   ) : route.view === "library" ? (
                     <LibraryHome navigate={navigate} />
                   ) : route.view === "chartmogul" ? (

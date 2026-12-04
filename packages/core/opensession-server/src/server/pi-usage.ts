@@ -30,7 +30,11 @@ export interface PiModelUsage {
 
 export interface PiUsageDay {
   byModel: PiModelUsage[];
-  bySession: Record<string, { requests: number; output: number }>;
+  /** `costUsd` is set on days read from the usage catalog. */
+  bySession: Record<
+    string,
+    { requests: number; output: number; costUsd?: number }
+  >;
   sessionAttribution: "measured" | "unmeasured";
   coverage: { pi: "measured" | "unmeasured" };
   input: number;
@@ -46,7 +50,10 @@ export interface PiUsageDay {
 
 export interface MutableUsage {
   byModel: Map<string, PiModelUsage>;
-  bySession: Map<string, { requests: number; output: number }>;
+  bySession: Map<
+    string,
+    { requests: number; output: number; costUsd?: number }
+  >;
 }
 const CACHE_DIR = () => stateDir("analytics-cache");
 const CACHE_VERSION = 1;
@@ -235,9 +242,11 @@ export function usageDayFromCatalog(rows: UsageDayRow[]): PiUsageDay {
       const session = bucket.bySession.get(row.sessionId) || {
         requests: 0,
         output: 0,
+        costUsd: 0,
       };
       session.requests += row.requests;
       session.output += row.output;
+      session.costUsd = (session.costUsd || 0) + row.costUsd;
       bucket.bySession.set(row.sessionId, session);
     }
   }

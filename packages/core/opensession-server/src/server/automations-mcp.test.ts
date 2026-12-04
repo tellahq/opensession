@@ -74,6 +74,7 @@ describe("automation MCP fallback", () => {
         "post_initiative_update",
         "recent_meetings",
         "suggest_idea",
+        "usage_numbers",
       ],
     );
   });

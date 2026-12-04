@@ -6,6 +6,7 @@
 
 import type { RouteContext } from "./context";
 import { buildHomeStats, getAnalytics } from "../analytics";
+import { getWeeklyUsage } from "../analytics-weekly";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -17,6 +18,11 @@ export async function handleAnalyticsRoutes(
   // Compact today/7d numbers for the Home overview strip.
   if (path === "/api/analytics/home")
     return Response.json(await buildHomeStats());
+  // Per week and per person, for Analytics → Weekly and the roadmap tool.
+  if (path === "/api/analytics/weekly")
+    return Response.json(
+      await getWeeklyUsage(Number(url.searchParams.get("weeks")) || undefined),
+    );
   if (path !== "/api/analytics") return undefined;
 
   const today = new Date().toISOString().slice(0, 10);
