@@ -1180,10 +1180,15 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
-  // A conversation's name centres its x-height on the glyph: the names are
-  // lowercase (a channel's always), and a line box or cap band centred there
-  // put their letters under the middle. The trim shrinks the box to that
-  // band, so it clips only across the line, never above or below it.
+  // A conversation's name centres halfway between its x-height and its cap
+  // band. The names are lowercase (a channel's always): a line box or cap
+  // band centred on the row read low on a Mac, and the x-height alone put
+  // the ascenders of `design-polish` high in the plate. The trim shrinks the
+  // box to the x-height, and the translate lowers that band by a quarter of
+  // the cap to x-height step, in whatever font renders. It is a transform,
+  // not padding or `top`, because layout snaps a text offset to whole CSS
+  // pixels and this step is under one; a transform lands on device pixels.
+  // The box clips only across the line, never above or below it.
   conversationName: {
     minWidth: 0,
     overflowX: "clip",
@@ -1191,6 +1196,7 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
     textBox: "trim-both ex alphabetic",
+    transform: "translateY(calc((1cap - 1ex) / 4))",
   },
   shrink0: { flexShrink: 0 },
   // A muted conversation reads one step back, as Slack's.
