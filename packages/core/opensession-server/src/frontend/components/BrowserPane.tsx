@@ -38,6 +38,7 @@ import {
 } from "../lib/frame-history";
 import { useFrameFocus } from "../hooks/useFrameFocus";
 import { useFrameLocation } from "../hooks/useFrameLocation";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { PageLoader } from "../ui/page-loader";
@@ -342,6 +343,7 @@ function BrowserToolbar({
   annotating?: boolean;
   onAnnotate?: (on: boolean) => void;
 }) {
+  const phone = useIsPhone();
   const [shown, setShown] = useState(address);
   const [draft, setDraft] = useState(address);
   if (shown !== address) {
@@ -427,7 +429,10 @@ function BrowserToolbar({
             annotating ? `Stop annotating ${name}` : `Annotate ${name}`
           }
           title={annotating ? "Stop annotating" : "Annotate"}
-        />
+        >
+          {/* Named on desktop, where the toolbar has room; an icon at phone width. */}
+          {phone ? null : "Annotate"}
+        </Button>
       ) : null}
       <Button
         variant="ghost"
