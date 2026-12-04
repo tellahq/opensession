@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { UnifiedSession } from "./types";
 import {
   buildReviewQueue,
-  prOwnerSessionId,
   prReviewCompletion,
   reviewAskerFor,
   reviewRowMatchesPersonFilter,
@@ -437,7 +436,6 @@ describe("buildReviewQueue", () => {
   test("puts a green personal PR in ready", () => {
     const [item] = buildReviewQueue(
       [pr({ number: 1, branch: "mine" })],
-      [],
       "Alex",
       "happylinks",
     );
@@ -448,7 +446,6 @@ describe("buildReviewQueue", () => {
   test("waits while an automated Open Session review is running", () => {
     const [item] = buildReviewQueue(
       [pr({ number: 14, branch: "under-review", reviewActive: true })],
-      [],
       "Alex",
       "happylinks",
     );
@@ -462,25 +459,20 @@ describe("buildReviewQueue", () => {
       branch: "automation",
       author: "opensession-bot",
     });
-    const [item] = buildReviewQueue([auto], [], "Alex", "happylinks");
+    const [item] = buildReviewQueue([auto], "Alex", "happylinks");
     expect(item.source).toBe("automation");
     expect(item.bucket).toBe("attention");
     expect(item.status).toBe("Review needed");
   });
 
-  test("keeps a bot-authored PR opt-in despite a human-owned session", () => {
+  test("keeps a bot-authored PR opt-in", () => {
     const botPr = pr({
       number: 9,
       branch: "human-session",
       author: "opensession-bot",
       person: null,
     });
-    const [item] = buildReviewQueue(
-      [botPr],
-      [session({ id: "human", branch: "human-session", startedBy: "Alex" })],
-      "Alex",
-      "happylinks",
-    );
+    const [item] = buildReviewQueue([botPr], "Alex", "happylinks");
     expect(item.source).toBe("automation");
     expect(item.bucket).toBe("attention");
   });
@@ -496,7 +488,6 @@ describe("buildReviewQueue", () => {
           reviewRequested: ["alex"],
         }),
       ],
-      [],
       "Alex",
       "happylinks",
     );
@@ -515,7 +506,6 @@ describe("buildReviewQueue", () => {
           reviewRequested: ["alex"],
         }),
       ],
-      [],
       "Alex",
       "happylinks",
     );
@@ -529,7 +519,6 @@ describe("buildReviewQueue", () => {
         pr({ number: 4, branch: "failed", checks: checks(2, 1) }),
         pr({ number: 5, branch: "conflict", mergeable: "CONFLICTING" }),
       ],
-      [],
       "Alex",
       "happylinks",
     );
@@ -545,88 +534,10 @@ describe("buildReviewQueue", () => {
         pr({ number: 6, branch: "running", checks: checks(2, 0, 1) }),
         pr({ number: 7, branch: "unknown", checks: checks(0) }),
       ],
-      [],
       "Alex",
       "happylinks",
     );
     expect(items.map((item) => item.bucket)).toEqual(["waiting", "ready"]);
-  });
-
-  test("links only a primary-branch session to the detail route", () => {
-    const target = pr({ number: 8, branch: "target" });
-    const [item] = buildReviewQueue(
-      [target],
-      [
-        session({
-          id: "attached-only",
-          branch: "another",
-          attachedRepos: [
-            { repo: "tella-fusion", branch: "target", dir: "/tmp/target" },
-          ],
-        }),
-        session({ id: "primary", branch: "target" }),
-      ],
-      "Alex",
-      "happylinks",
-    );
-    expect(item.sessionId).toBe("primary");
-  });
-
-  test("links a review session parked on its derived -os-review branch", () => {
-    const target = pr({ number: 15, branch: "add-timeline-range" });
-    const [item] = buildReviewQueue(
-      [target],
-      [
-        session({
-          id: "bks-ghpr-15-review",
-          branch: "add-timeline-range-os-review",
-          automation: "github-pr-review",
-          prs: [
-            {
-              repo: "tella-fusion",
-              branch: "add-timeline-range",
-              source: "primary",
-            },
-          ],
-        }),
-      ],
-      "Alex",
-      "happylinks",
-    );
-    expect(item.sessionId).toBe("bks-ghpr-15-review");
-  });
-
-  test("keeps a secondary PR ref out of the primary link", () => {
-    const target = pr({ number: 16, branch: "linked-elsewhere" });
-    const [item] = buildReviewQueue(
-      [target],
-      [
-        session({
-          id: "linked-only",
-          branch: "something-else",
-          prs: [
-            {
-              repo: "tella-fusion",
-              branch: "linked-elsewhere",
-              source: "linked",
-            },
-          ],
-        }),
-      ],
-      "Alex",
-      "happylinks",
-    );
-    expect(item.sessionId).toBeNull();
-  });
-
-  test("does not route an open PR through an archived session", () => {
-    const [item] = buildReviewQueue(
-      [pr({ number: 11, branch: "archived" })],
-      [session({ id: "archived", branch: "archived", archived: true })],
-      "Alex",
-      "happylinks",
-    );
-    expect(item.sessionId).toBeNull();
   });
 
   test("uses the active user's GitHub login and reviewer key", () => {
@@ -646,7 +557,6 @@ describe("buildReviewQueue", () => {
           reviewRequested: ["kent"],
         }),
       ],
-      [],
       "Kent",
       "kentdebruin",
     );
@@ -654,43 +564,5 @@ describe("buildReviewQueue", () => {
       "mine",
       "requested",
     ]);
-  });
-});
-
-describe("prOwnerSessionId", () => {
-  const run = {
-    id: "run",
-    source: "opensession",
-    repo: "opensession",
-    branch: "auto-rulings",
-    worktreeDir: null,
-    startedBy: "Rulings (automation)",
-    automation: "Rulings",
-    prNumber: 577,
-    title: "Rulings",
-    lastActivity: "2026-12-02T04:00:00.000Z",
-    createdAt: "2026-12-02T04:00:00.000Z",
-    isRunning: false,
-  } satisfies UnifiedSession;
-
-  test("finds the session that made the PR, by branch or number", () => {
-    expect(
-      prOwnerSessionId([run], { repo: "opensession", branch: "auto-rulings" }),
-    ).toBe("run");
-    expect(prOwnerSessionId([run], { repo: "opensession", number: 577 })).toBe(
-      "run",
-    );
-  });
-
-  test("has none for a PR made outside Open Session or archived", () => {
-    expect(
-      prOwnerSessionId([run], { repo: "opensession", branch: "elsewhere" }),
-    ).toBeNull();
-    expect(
-      prOwnerSessionId([{ ...run, archived: true }], {
-        repo: "opensession",
-        branch: "auto-rulings",
-      }),
-    ).toBeNull();
   });
 });

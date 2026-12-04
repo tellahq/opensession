@@ -35,7 +35,7 @@ test("folds a catalog day into per-model and per-session usage", () => {
   ]);
   // Unowned usage counts toward the day and its model, never a session.
   expect(day.bySession).toEqual({
-    "os-a": { requests: 4, output: 8 },
-    "bks-b": { requests: 2, output: 1 },
+    "os-a": { requests: 4, output: 8, costUsd: 2 },
+    "bks-b": { requests: 2, output: 1, costUsd: 1.5 },
   });
 });

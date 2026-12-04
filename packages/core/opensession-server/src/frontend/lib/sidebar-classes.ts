@@ -387,7 +387,7 @@ export const sidebarStyles = stylex.create({
   stickyLaneNested: {
     top: {
       default: null,
-      [media.desktop]: `calc(${scale.bandSlotVar} + ${scale.lineHeightVar})`,
+      [media.desktop]: `calc(${scale.bandSlotVar} + ${scale.lineHeightVar} + ${scale.bandRowsTop})`,
     },
     zIndex: { default: null, [media.desktop]: scale.nestedLaneLayer },
   },

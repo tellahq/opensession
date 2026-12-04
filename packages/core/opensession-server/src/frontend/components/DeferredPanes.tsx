@@ -22,6 +22,7 @@ export const DocPageCard = deferred(() =>
 const panes = () => import("./panes");
 
 export const Analytics = deferredExport(panes, "Analytics");
+export const AnalyticsWeekly = deferredExport(panes, "AnalyticsWeekly");
 export const ChartMogul = deferredExport(panes, "ChartMogul");
 export const McpAnalytics = deferredExport(panes, "McpAnalytics");
 export const Roadmap = deferredExport(panes, "Roadmap");

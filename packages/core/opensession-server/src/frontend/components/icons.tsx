@@ -2310,6 +2310,35 @@ export function IconEye(p: IconProps) {
   );
 }
 
+/** Solid IconEye with its iris knocked out around the pupil, so the mark
+ * reads on any surface: a diff file the reader has reviewed. */
+export function IconEyeFilled(p: IconProps) {
+  const maskId = React.useId();
+  return (
+    <Svg {...p}>
+      <defs>
+        <mask
+          id={maskId}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width="24"
+          height="24"
+        >
+          <rect width="24" height="24" fill="white" />
+          <circle cx="12" cy="12" r="3.5" fill="black" />
+          <circle cx="12" cy="12" r="1.75" fill="white" />
+        </mask>
+      </defs>
+      <path
+        d="M2.5 12C2.5 12 6.5 5 12 5C17.5 5 21.5 12 21.5 12C21.5 12 17.5 19 12 19C6.5 19 2.5 12 2.5 12Z"
+        fill="currentColor"
+        mask={`url(#${maskId})`}
+      />
+    </Svg>
+  );
+}
+
 /** IconEye with a slash — "hidden from view" (the sidebar's Hide action). */
 export function IconEyeOff(p: IconProps) {
   return (

@@ -99,9 +99,15 @@ import {
   workspaceSummarySideOffset,
 } from "../lib/workspace-summary-open";
 import {
+  SUMMARY_ASSETS_GRID_SHOWN,
+  useSummaryAssetsLayout,
+} from "../lib/summary-assets-layout";
+import {
   IconChevronDown,
   IconChevronRight,
   IconClock,
+  IconCollapse,
+  IconExpand,
   IconFile,
   IconListCircles,
   IconPlay,
@@ -577,6 +583,7 @@ export function WorkspaceSummaryBody({
   const assetsResource = useSessionAssetsResource(session.id, {
     revision: refreshTick,
   });
+  const [assetsLayout, setAssetsLayout] = useSummaryAssetsLayout();
   const overviewResource = useWorkspaceOverviewResource(
     session.workspaceId || `sessions:${session.id}`,
     session.workspaceId || null,
@@ -758,7 +765,14 @@ export function WorkspaceSummaryBody({
     assets,
     media,
   );
-  const shown = assetEntries.slice(0, ASSET_FRAMES_SHOWN);
+  const assetsGrid = assetsLayout === "grid";
+  const shown = assetEntries.slice(
+    0,
+    assetsGrid ? SUMMARY_ASSETS_GRID_SHOWN : ASSET_FRAMES_SHOWN,
+  );
+  // The grid stops loading pictures somewhere; past that the full Assets tab
+  // is the place to page through the rest.
+  const assetsHidden = assetsGrid ? assetEntries.length - shown.length : 0;
 
   function entryKind(entry: SummaryAsset) {
     return entry.kind === "media"
@@ -1324,19 +1338,6 @@ export function WorkspaceSummaryBody({
         {workRow() ??
           (leftover && <div {...stylex.props(group)}>{uncommittedRow()}</div>)}
 
-        {/* The live page, right under the work it shows and above the
-				    screenshots and assets: those strips can run to a hundred frames,
-				    and the page last in the card ended up below the fold. Not on a
-				    phone, which has no side panel to keep the page in. */}
-        {browser && !embedded && (
-          <div {...stylex.props(group)}>
-            <WorkspaceSummaryBrowser
-              frame={browser.frame}
-              onOpen={() => go(browser.onOpen)}
-            />
-          </div>
-        )}
-
         {/* One Assets section for everything the work produced: the files the
 				    session saved and the pictures that only appeared in the
 				    conversation. Where they came from is not something a reader
@@ -1353,18 +1354,44 @@ export function WorkspaceSummaryBody({
                   {assetEntries.length}
                 </span>
               </span>
+              {/* One row that scrolls, or every asset at once in a grid that
+                  fills the column. Only worth offering past the two frames
+                  the strip already shows whole. */}
+              {assetEntries.length > 2 && (
+                <Tooltip label={assetsGrid ? "Show as row" : "Show as grid"}>
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    xstyle={styles.assetsToggle}
+                    icon={
+                      assetsGrid ? (
+                        <IconCollapse size={20} />
+                      ) : (
+                        <IconExpand size={20} />
+                      )
+                    }
+                    aria-label={assetsGrid ? "Show as row" : "Show as grid"}
+                    aria-expanded={assetsGrid}
+                    onClick={() =>
+                      setAssetsLayout(assetsGrid ? "strip" : "grid")
+                    }
+                  />
+                </Tooltip>
+              )}
             </div>
-            <div {...stylex.props(wsSummary.strip)}>
+            <div
+              {...stylex.props(assetsGrid ? wsSummary.grid : wsSummary.strip)}
+            >
               {shown.map((entry) => (
                 <MediaButton
                   key={entry.key}
-                  // One width, however many there are: two frames plus a
-                  // sliver of the next is what says the strip scrolls, and a
-                  // lone picture blown up to the card reads as a hero in a
-                  // list of quiet rows.
+                  // In the strip, one width however many there are: two
+                  // frames plus a sliver of the next is what says it scrolls,
+                  // and a lone picture blown up to the card reads as a hero
+                  // in a list of quiet rows. In the grid, its cell's width.
                   {...stylex.props(
                     wsSummary.frame,
-                    wsSummary.framePair,
+                    assetsGrid ? wsSummary.gridFrame : wsSummary.framePair,
                     wsFrameMarker,
                   )}
                   onClick={(event) => openEntry(entry, event.currentTarget)}
@@ -1412,6 +1439,33 @@ export function WorkspaceSummaryBody({
                 </MediaButton>
               ))}
             </div>
+            {assetsHidden > 0 && onOpenAssets && (
+              <WorkspaceSummaryRow
+                xstyle={styles.assetsMore}
+                onClick={() => go(onOpenAssets)}
+              >
+                <span {...stylex.props(wsSummary.rail)}>
+                  <IconFile size={20} {...stylex.props(wsSummary.icon)} />
+                </span>
+                <span {...stylex.props(wsSummary.label)}>
+                  Show all {assetEntries.length}
+                </span>
+                <IconChevronRight size={20} {...stylex.props(styles.chevron)} />
+              </WorkspaceSummaryRow>
+            )}
+          </div>
+        )}
+
+        {/* The live page, after the assets: those are what the work made, so
+				    they sit with Changes, and their strip is one short row, so the
+				    taller page under it stays in view. Not on a phone, which has no
+				    side panel to keep the page in. */}
+        {browser && !embedded && (
+          <div {...stylex.props(group)}>
+            <WorkspaceSummaryBrowser
+              frame={browser.frame}
+              onOpen={() => go(browser.onOpen)}
+            />
           </div>
         )}
       </SummaryRest>
@@ -1575,6 +1629,13 @@ const styles = stylex.create({
     alignItems: "baseline",
     gap: space.s6,
   },
+  // Parked at the heading's right end, its glyph on the frames' right edge,
+  // the way the Review heading parks its "+".
+  assetsToggle: {
+    marginInlineStart: "auto",
+    marginInlineEnd: `calc(-1 * ${space.s6})`,
+  },
+  assetsMore: { marginTop: space.s4 },
   assetsHeading: {
     height: {
       default: null,

@@ -404,9 +404,36 @@ export const wsSummary = stylex.create({
     overflowY: "hidden",
     paddingInline: space.s8,
     paddingTop: space.s8,
-    paddingBottom: space.s4,
+    // Last in the card, it adds 8px to the card's own 8px, so a tile's edge
+    // stands as far from the bottom as from the sides.
+    paddingBottom: {
+      default: space.s4,
+      [stylex.when.ancestor(":last-child", wsGroupMarker)]: space.s8,
+    },
     "::-webkit-scrollbar": { display: "none" },
   },
+
+  /**
+   * The strip, expanded: the same frames wrapping into rows that fill the
+   * column, so a session with many assets shows them at once instead of two
+   * at a time. It keeps the strip's rail and padding, so switching between
+   * the two only changes where the frames go.
+   */
+  grid: {
+    marginInline: space.s8,
+    display: "grid",
+    flexShrink: 0,
+    gridTemplateColumns: summaryCard.gridColumns,
+    gap: space.s8,
+    paddingInline: space.s8,
+    paddingTop: space.s8,
+    paddingBottom: {
+      default: space.s4,
+      [stylex.when.ancestor(":last-child", wsGroupMarker)]: space.s8,
+    },
+  },
+  /** A frame in the grid: its cell's width, whatever the column holds. */
+  gridFrame: { minWidth: 0 },
 
   /** One frame in that strip. The element is a `MediaButton`, which owns
    *  the bare button, its focus ring and its zeroed line; the frame's layout
@@ -429,14 +456,16 @@ export const wsSummary = stylex.create({
   /** The picture itself. It carries a hairline because a capture's own edge
    *  is whatever it happened to end on. `color.line`, not the strong step:
    *  the frame only has to hold the picture's shape. Contained, because a
-   *  screenshot is only worth showing whole. */
+   *  screenshot is only worth showing whole. A control's corner, not a
+   *  row's: a picture this size with a 7px corner read as square in the
+   *  card's round glass. */
   frameMedia: {
     position: "relative",
     display: "block",
     aspectRatio: "16 / 9",
     width: "100%",
     overflow: "hidden",
-    borderRadius: radius.md,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
@@ -462,7 +491,7 @@ export const wsSummary = stylex.create({
     position: "absolute",
     inset: space.s0,
     zIndex: layer.overPreview,
-    borderRadius: radius.md,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     borderStyle: "solid",
     borderWidth: stroke.hairline,

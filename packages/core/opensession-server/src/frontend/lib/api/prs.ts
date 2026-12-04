@@ -1,4 +1,5 @@
 import { request } from "./request";
+import { notePreviewProtection } from "../preview-unlock";
 import type {
   UnifiedSession,
   OsReview,
@@ -88,6 +89,13 @@ export interface OpenPr {
   osReview?: OsReview;
   /** What the repo's PR host supports; absent means everything (GitHub). */
   capabilities?: PrHostCapabilities;
+  /**
+   * The session that opened this PR, as the server reads it from the PR's
+   * attribution footer. It is where the PR opens and the row it belongs to.
+   * Absent for a PR made outside Open Session. Read this; do not guess the
+   * session from branches.
+   */
+  sessionId?: string;
 }
 
 /** Every open PR in the repo, attributed to teammates by GitHub author. */
@@ -102,8 +110,6 @@ export interface RecentPr extends OpenPr {
   state: "OPEN" | "MERGED" | "CLOSED";
   additions: number;
   deletions: number;
-  /** The Open Session session that created this PR, when attributed. */
-  sessionId?: string;
 }
 
 /** Recent PRs across repos, including PRs merged outside Open Session. */
@@ -402,10 +408,12 @@ export async function fetchPr(
   options: { signal?: AbortSignal } = {},
 ): Promise<PrDetails | null> {
   const qs = prTargetQs(repo, branch);
-  return request(`/sessions/${encodeURIComponent(sessionId)}/pr${qs}`, {
-    label: "Failed to fetch PR",
-    signal: options.signal,
-  });
+  const details = await request<PrDetails | null>(
+    `/sessions/${encodeURIComponent(sessionId)}/pr${qs}`,
+    { label: "Failed to fetch PR", signal: options.signal },
+  );
+  notePreviewProtection(details?.staging);
+  return details;
 }
 
 /** Local git state (ahead/behind, dirty tree) for the status header. */

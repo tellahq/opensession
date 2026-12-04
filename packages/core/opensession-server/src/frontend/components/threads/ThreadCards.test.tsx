@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { UnifiedSession } from "../../lib/types";
 import { ThreadCardSummary } from "./ThreadCards";
+import { stepLabel } from "./useThreadActivity";
 
 function thread(overrides: Partial<UnifiedSession> = {}): UnifiedSession {
   return {
@@ -83,5 +84,40 @@ describe("thread cards under a turn", () => {
     const html = render({ goalId: "goal-1", mode: "code" });
     expect(html).toContain("Goal, between rounds");
     expect(html).not.toContain("Idle");
+  });
+});
+
+describe("a working thread's step", () => {
+  test("names an MCP call instead of dumping its arguments", () => {
+    expect(
+      stepLabel("mcp__opensession-keychain__run_with_credential", {
+        service: "acme-preview",
+        kind: "api",
+        host: "preview.example.test",
+      }),
+    ).toBe("Run with credential");
+    expect(
+      stepLabel("mcp_call", {
+        name: "opensession-keychain_run_with_credential",
+        arguments: { service: "acme-preview" },
+      }),
+    ).toBe("Run with credential");
+  });
+
+  test("says what a file or command step does", () => {
+    expect(stepLabel("Read", { file_path: "/repo/src/upload.ts" })).toBe(
+      "Reading upload.ts",
+    );
+    expect(stepLabel("edit", { path: "src/a/b.tsx" })).toBe("Editing b.tsx");
+    expect(stepLabel("Bash", { command: "git status --short" })).toBe(
+      "Running a command",
+    );
+    expect(
+      stepLabel("Bash", { command: "bun test", description: "Run the tests" }),
+    ).toBe("Run the tests");
+    expect(stepLabel("Grep", { pattern: "retry" })).toBe("Searching the code");
+    expect(
+      stepLabel("WebFetch", { url: "https://www.example.test/docs" }),
+    ).toBe("Reading example.test");
   });
 });

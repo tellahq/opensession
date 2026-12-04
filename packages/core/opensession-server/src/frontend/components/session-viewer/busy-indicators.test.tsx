@@ -65,3 +65,28 @@ describe("TranscriptSyncing", () => {
     expect(html).not.toContain("Loading transcript");
   });
 });
+
+describe("BusyInline beside a live work heading", () => {
+  test("steps aside while the heading carries the dot and the time", () => {
+    const store = new LiveTurnStore();
+    const release = store.claimWorkHeading();
+    const yielded = renderToStaticMarkup(
+      <BusyInline
+        since={Date.now()}
+        stoppingSince={null}
+        liveTurnStore={store}
+      />,
+    );
+    expect(yielded).toBe("");
+    // A stop has words only the busy row says.
+    const stopping = renderToStaticMarkup(
+      <BusyInline
+        since={Date.now()}
+        stoppingSince={Date.now()}
+        liveTurnStore={store}
+      />,
+    );
+    expect(stopping).toContain("Stopping");
+    release();
+  });
+});

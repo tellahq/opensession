@@ -1,5 +1,5 @@
 import { request } from "./request";
-import type { ExternalRef, Workspace } from "../types";
+import type { ExternalRef, UnifiedSession, Workspace } from "../types";
 
 /** One media item in the workspace-overview panel. Image srcs are lazy-load
  * refs served by /sessions/:id/transcript-image; videos stream from
@@ -238,6 +238,40 @@ export async function resolveWorkspaceApi(
     method: "POST",
     body,
     label: "Failed to resolve the workspace",
+  });
+}
+
+/** Where a PR opens: its workspace, and the session to show there. */
+export interface OpenedPr extends ResolvedWorkspace {
+  /** Absent only when the workspace has no session and starting one failed. */
+  sessionId?: string;
+  /** The session, when this call started it: nothing else has loaded it yet. */
+  session?: UnifiedSession | null;
+}
+
+/**
+ * Open a PR. The server answers with the session that holds its work (the
+ * one that made it, live or archived, else its workspace's), and starts an
+ * empty one in the PR's workspace when there is none. Every way into a PR
+ * goes through this, so they all land in the same place.
+ */
+export async function openPrApi(
+  pr: { repo: string; number?: number; branch?: string; title?: string },
+  user?: string,
+): Promise<OpenedPr> {
+  return request<OpenedPr>("/workspaces/resolve", {
+    method: "POST",
+    body: {
+      pr: {
+        repo: pr.repo,
+        number: pr.number,
+        branch: pr.branch,
+        title: pr.title,
+      },
+      open: true,
+      user,
+    },
+    label: "Failed to open the pull request",
   });
 }
 

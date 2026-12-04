@@ -32,6 +32,7 @@ beforeAll(async () => {
           label: "PR cache test",
         },
       },
+      policy: { githubBotLogins: ["acme-bot"] },
     }),
   );
   priorConfig = process.env.OPENSESSION_CONFIG;
@@ -129,5 +130,48 @@ describe("markCachedPrMerged", () => {
     );
 
     expect(swept.get("prcachetest")?.get("stack-layer-3")?.state).toBe("OPEN");
+  });
+});
+
+describe("open PR rows", () => {
+  it("name the session that made the PR, when its author is trusted", async () => {
+    const prCache = await import("./pr-cache");
+    const { loadStatePaths, statePath } = await import("./paths");
+    await prCache.flushPrCacheSnapshot();
+    await loadStatePaths();
+    writeFileSync(
+      statePath(".opensession-pr-cache.json"),
+      JSON.stringify({
+        version: 3,
+        repos: {
+          prcachetest: {
+            ours: {
+              ...openRow(801, "ours"),
+              author: "acme-bot",
+              sessionRef: "os-maker",
+            },
+            // Anyone can type a session link into a PR body.
+            stranger: {
+              ...openRow(802, "stranger"),
+              author: "someone-else",
+              sessionRef: "os-not-theirs",
+            },
+            outside: openRow(803, "outside"),
+          },
+        },
+        recentLimits: { prcachetest: 500 },
+        probeEtags: {},
+        lastFullRefresh: {},
+      }),
+    );
+    await prCache.loadPrCacheSnapshot();
+
+    const made = Object.fromEntries(
+      prCache
+        .getOpenPrSummaries()
+        .filter((pr) => pr.repo === "prcachetest")
+        .map((pr) => [pr.number, pr.sessionId]),
+    );
+    expect(made).toEqual({ 801: "os-maker", 802: undefined, 803: undefined });
   });
 });

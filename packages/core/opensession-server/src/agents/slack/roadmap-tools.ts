@@ -12,7 +12,8 @@
  *
  * Interactive sessions get every tool. An automation gets it only when a
  * person names it in the automation's MCP allowlist, and then only the
- * reads, suggest_idea, link_work and post_initiative_update
+ * reads (usage_numbers included), suggest_idea, link_work and
+ * post_initiative_update
  * (AUTOMATION_ROADMAP_TOOLS): a weekly run can keep the plan current from
  * meetings and shipped work, but never rewrite a direction, add or move an
  * initiative, or edit a product.
@@ -78,6 +79,7 @@ export const AUTOMATION_ROADMAP_TOOLS: ReadonlySet<string> = new Set([
   "get_roadmap",
   "get_initiative",
   "list_ideas",
+  "usage_numbers",
   "recent_meetings",
   "get_meeting_notes",
   "suggest_idea",
@@ -496,6 +498,44 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
           );
           return text(
             `Updated "${idea.title}" (${IDEA_STATUS_LABELS[idea.status]}).`,
+          );
+        } catch (e) {
+          return fail(e);
+        }
+      },
+    ),
+    tool(
+      "usage_numbers",
+      "Open Session's usage numbers per week (Monday to Sunday, UTC), newest first: people active, sessions started and turns by mode (code, ask, scratch), failed turns per 100, cancelled attempts, automation runs and how many failed, PRs opened and merged from sessions, and model cost at list price by provider and model, plus the same per person. Cite these in a weekly roadmap update or when judging whether a change helped.",
+      {
+        weeks: z
+          .number()
+          .optional()
+          .describe(
+            "How many weeks back, this one included. Default 4, max 26.",
+          ),
+        person: z
+          .string()
+          .optional()
+          .describe("Only this person's rows (first name, as listed)."),
+      },
+      async (args: { weeks?: number; person?: string }) => {
+        try {
+          const { getWeeklyUsage } =
+            await import("../../server/analytics-weekly");
+          const { renderWeeklyUsage, WEEKLY_USAGE_DEFAULT_WEEKS } =
+            await import("../../shared/usage-weekly");
+          const weeks = Math.max(1, Math.min(26, Math.floor(args.weeks || 4)));
+          // Read the page's own window when it covers the ask, so the tool
+          // and the page share one cached build.
+          const usage = await getWeeklyUsage(
+            Math.max(weeks, WEEKLY_USAGE_DEFAULT_WEEKS),
+          );
+          return text(
+            renderWeeklyUsage(
+              { ...usage, weeks: usage.weeks.slice(-weeks) },
+              { person: args.person },
+            ),
           );
         } catch (e) {
           return fail(e);

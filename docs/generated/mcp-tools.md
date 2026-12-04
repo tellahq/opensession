@@ -75,7 +75,7 @@ touches an in-process tool:
 | [`opensession-docs`](#opensession-docs) | 5 | interactive | – |
 | [`opensession-chartmogul`](#opensession-chartmogul) | 5 | interactive | Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one). |
 | [`opensession-mcp-analytics`](#opensession-mcp-analytics) | 3 | interactive | Only once the instance has a PostHog connection (the PostHog page in Library connects one). |
-| [`opensession-roadmap`](#opensession-roadmap) | 13 | interactive, automation | Automations get it only when their MCP allowlist names it, and then the automation build below. |
+| [`opensession-roadmap`](#opensession-roadmap) | 14 | interactive, automation | Automations get it only when their MCP allowlist names it, and then the automation build below. |
 | [`opensession-turn`](#opensession-turn) | 2 | automation | – |
 | [`opensession-health`](#opensession-health) | 1 | automation | – |
 | [`opensession-usage`](#opensession-usage) | 1 | interactive, automation | – |
@@ -84,7 +84,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-43 servers, 217 tools.
+43 servers, 218 tools.
 
 ## opensession-sessions
 
@@ -1579,6 +1579,12 @@ File a customer wish or product idea on the roadmap, with the evidence behind it
 
 Change an idea: plan it into an initiative, dismiss it, reopen it, move it to another product, or fix its title or problem. Only when the person asks.
 
+### `usage_numbers`
+
+`mcp__opensession-roadmap__usage_numbers` · input: `weeks` (number), `person` (string)
+
+Open Session's usage numbers per week (Monday to Sunday, UTC), newest first: people active, sessions started and turns by mode (code, ask, scratch), failed turns per 100, cancelled attempts, automation runs and how many failed, PRs opened and merged from sessions, and model cost at list price by provider and model, plus the same per person. Cite these in a weekly roadmap update or when judging whether a change helped.
+
 ### `recent_meetings`
 
 `mcp__opensession-roadmap__recent_meetings` · input: `days` (number), `limit` (number)
@@ -1629,7 +1635,7 @@ Add a product to the roadmap, or change one: its name and the registered reposit
 
 ### Variant · automation opted in by its allowlist (reads, meetings, suggest_idea, link_work, post_initiative_update)
 
-Built for: automation. 8 tools, without `update_idea`, `create_initiative`, `update_initiative`, `set_direction`, `save_product`.
+Built for: automation. 9 tools, without `update_idea`, `create_initiative`, `update_initiative`, `set_direction`, `save_product`.
 
 ## opensession-turn
 

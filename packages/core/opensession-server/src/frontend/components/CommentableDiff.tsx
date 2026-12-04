@@ -37,11 +37,11 @@ import {
   IconArrowUpRight,
   IconArrowUpToLine,
   IconCheckCircle,
-  IconCheckCircleFilled,
   IconChevronRight,
   IconCopy,
   IconDotsHorizontal,
   IconEye,
+  IconEyeFilled,
   IconFile,
   IconLink,
   IconPencil,
@@ -62,7 +62,6 @@ import { Button } from "../ui/button";
 import { Textarea } from "../ui/input";
 import { ListRow } from "../ui/list-row";
 import { Dot } from "../ui/status";
-import { Checkbox } from "../ui/checkbox";
 import { useResolvedTheme } from "./CodeHighlight";
 import { Spinner } from "../ui/spinner";
 import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
@@ -812,48 +811,50 @@ export function CommentableDiff({ patch, options }: Props) {
                 )}
               </span>
             )}
-            {viewedEnabled && isPhone && (
-              <Button
-                variant="ghost"
-                role="checkbox"
-                aria-checked={isViewed}
-                aria-label={`Reviewed ${base}`}
-                icon={
-                  isViewed ? (
-                    <IconCheckCircleFilled
-                      size={22}
-                      {...stylex.props(styles.green)}
+            {viewedEnabled &&
+              !isEditing && (
+                // One eye toggle, no label, the glyph of the viewed count:
+                // filled green once reviewed, a faint outline otherwise. On a
+                // pointer the outline only shows while the row is hovered or the toggle has focus, so an
+                // unreviewed list stays quiet; touch has no hover, so it stays.
+                <span
+                  {...stylex.props(
+                    styles.viewedToggle,
+                    !isViewed && !isChanged && styles.revealOnHover,
+                  )}
+                >
+                  <Tooltip
+                    label={
+                      isViewed ? "Mark as not reviewed" : "Mark as reviewed"
+                    }
+                  >
+                    <Button
+                      variant="ghost"
+                      size={isPhone ? "md" : "sm"}
+                      role="checkbox"
+                      aria-checked={isViewed}
+                      aria-label={`Reviewed ${base}`}
+                      icon={
+                        isViewed ? (
+                          <IconEyeFilled
+                            size={isPhone ? 22 : 20}
+                            {...stylex.props(styles.green)}
+                          />
+                        ) : (
+                          <IconEye
+                            size={isPhone ? 22 : 20}
+                            {...stylex.props(styles.faint)}
+                          />
+                        )
+                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleViewed(file);
+                      }}
                     />
-                  ) : (
-                    <IconCheckCircle
-                      size={22}
-                      {...stylex.props(styles.faint)}
-                    />
-                  )
-                }
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleViewed(file);
-                }}
-              />
-            )}
-            {viewedEnabled && !isPhone && !isEditing && (
-              <label
-                {...stylex.props(
-                  styles.viewed,
-                  isViewed ? styles.dim : styles.faint,
-                )}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Checkbox
-                  checked={isViewed}
-                  onCheckedChange={() => toggleViewed(file)}
-                />
-                <span {...stylex.props(isPhone && a11y.visuallyHidden)}>
-                  Reviewed
+                  </Tooltip>
                 </span>
-              </label>
-            )}
+              )}
             {viewedEnabled && isChanged && (
               <Tooltip label="You reviewed this file before later commits changed it">
                 <span
@@ -1186,7 +1187,9 @@ export function CommentableDiff({ patch, options }: Props) {
             );
           })
         : files.map(renderFile)}
-      <div {...stylex.props(styles.meta, styles.hint)}>
+      <div
+        {...stylex.props(styles.meta, styles.hint, flush && styles.hintFlush)}
+      >
         {disabled
           ? disabledHint || "Commenting is unavailable right now."
           : reviewMode
@@ -1772,19 +1775,20 @@ const styles = stylex.create({
     fontSize: text.meta,
     fontWeight: weight.regular,
   },
-  viewed: {
+  viewedToggle: {
     display: "inline-flex",
     flexShrink: 0,
-    cursor: "pointer",
-    alignItems: "center",
-    gap: space.s6,
-    paddingLeft: { default: space.s4, [media.phone]: 0 },
-    fontFamily: reviewFont.sans,
-    fontSize: text.label,
-    userSelect: "none",
-    width: { default: null, [media.phone]: controlHeight.touch },
-    height: { default: null, [media.phone]: controlHeight.touch },
-    justifyContent: { default: null, [media.phone]: "center" },
+  },
+  revealOnHover: {
+    opacity: {
+      default: null,
+      [media.hover]: 0,
+      ":focus-within": 1,
+      [stylex.when.ancestor(":hover", diffHeaderMarker)]: {
+        default: null,
+        [media.hover]: 1,
+      },
+    },
   },
   changedSince: {
     flexShrink: 0,
@@ -1906,6 +1910,8 @@ const styles = stylex.create({
     paddingLeft: space.s12,
   },
   hint: { paddingBottom: space.s8, textAlign: "center" },
+  // Edge-to-edge files leave no gap above the hint, so it brings its own.
+  hintFlush: { paddingTop: space.s16, paddingInline: space.s16 },
 
   resolved: {
     overflow: "hidden",

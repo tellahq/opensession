@@ -44,7 +44,8 @@ export type Route =
        *  belongs to this navigation alone and never to a visit by path. */
       pin?: DocsPagePin;
     }
-  | { view: "analytics" }
+  /** Analytics over a date range, or per week and per person. */
+  | { view: "analytics"; tab?: "weekly" }
   | { view: "chartmogul" }
   /** Library's home: a dashboard of what is in it, and the way to all of it. */
   | { view: "library" }
@@ -290,6 +291,7 @@ export function parseRoute(pathname: string): Route {
   }
 
   if (path === "/analytics") return { view: "analytics" };
+  if (path === "/analytics/weekly") return { view: "analytics", tab: "weekly" };
   if (path === "/chartmogul") return { view: "chartmogul" };
   if (path === "/library") return { view: "library" };
   // /mcp-analytics was the page's first name; old links still land.
@@ -399,7 +401,7 @@ export function routePath(route: Route): string {
           }`
         : `${BASE_PATH}/docs`;
     case "analytics":
-      return `${BASE_PATH}/analytics`;
+      return `${BASE_PATH}/analytics${route.tab === "weekly" ? "/weekly" : ""}`;
     case "chartmogul":
       return `${BASE_PATH}/chartmogul`;
     case "library":

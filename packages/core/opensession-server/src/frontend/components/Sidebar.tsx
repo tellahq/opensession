@@ -220,12 +220,16 @@ const styles = stylex.create({
   },
   // The band heading these lanes sit under is fixed chrome above the
   // scrollport on desktop, not a pinned row inside it, so there is no band
-  // slot for them to clear: a lane pins at the scroll's own top. Scoped here
-  // rather than on the scroll root because the bands below this list
-  // (Automations, People) still pin inside it and their lanes still have to
-  // clear them.
+  // slot for them to clear: a heading pins where the list's first one rests,
+  // under the list's top hairline of air, so it does not hop up that hairline
+  // as the list starts to scroll. Scoped here rather than on the scroll root
+  // because the bands below this list (Automations, People) still pin inside
+  // it and their lanes still have to clear them.
   listNoBand: {
-    "--sidebar-band-slot": { default: null, [media.desktop]: space.s0 },
+    "--sidebar-band-slot": {
+      default: null,
+      [media.desktop]: sidebarScale.listTop,
+    },
   },
   // Longhands, so they outrank the skeleton's own padding shorthands.
   skeleton: { paddingTop: space.s8, paddingBottom: space.s8 },
@@ -784,7 +788,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   const { reviewQueueItems, workspaceCoveredPrUrls, prRowItems } =
     deriveSidebarPrRows({
       openPrs: openPrs ?? [],
-      sessions,
       currentUser,
       githubLogin,
       workspaceRows: workspaceRowsInView,
