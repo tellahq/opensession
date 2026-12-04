@@ -1348,6 +1348,64 @@ describe("docs service", () => {
     expect(await read("Plan.md")).toContain("Roadmap typed. About roadmap.");
   }, 30_000);
 
+  test("a page deleted before another moves to its path closes its room first", async () => {
+    const { service, collab, clients, base } = await setup();
+    const open = new Map<string, FakeClient>();
+    for (const title of ["Plan", "Roadmap"]) {
+      const { version } = await service.createPage("team", {
+        title,
+        markdown: `# ${title}\n\nAbout ${title.toLowerCase()}.\n`,
+      });
+      const client = new FakeClient(title, collab);
+      clients.set(title, client);
+      await collab.open(
+        title,
+        "team",
+        `${title}.md`,
+        { name: title },
+        { path: `${title}.md`, version: version! },
+      );
+      client.hello();
+      open.set(title, client);
+    }
+    const type = (title: string, text: string) => {
+      const paragraph = open
+        .get(title)!
+        .doc.getXmlFragment("default")
+        .get(1) as Y.XmlElement;
+      (paragraph.get(0) as Y.XmlText).insert(0, text);
+    };
+    type("Plan", "Plan typed. ");
+    type("Roadmap", "Old roadmap typed. ");
+    await divergeCheckout(base);
+    await pushSteps(base, [
+      async (clone) => {
+        await git(["rm", "-q", "Roadmap.md"], { cwd: clone });
+      },
+      async (clone) => {
+        await git(["mv", "Plan.md", "Roadmap.md"], { cwd: clone });
+      },
+    ]);
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(open.get("Roadmap")!.controls).toContainEqual({ t: "removed" });
+    expect(open.get("Plan")!.controls).toContainEqual({
+      t: "moved",
+      path: "Roadmap.md",
+    });
+    // The old editor keeps typing: none of it reaches the page now there.
+    type("Roadmap", "Still typing. ");
+    await tick(50);
+    await collab.flush("team", []);
+    const file = await readFile(
+      join(base, "work", "team", "Roadmap.md"),
+      "utf8",
+    );
+    expect(file).toContain("Plan typed. About plan.");
+    expect(file).not.toContain("roadmap");
+    expect(file).not.toContain("typing");
+  }, 30_000);
+
   test("a page deleted beside an identical new page is not followed there", async () => {
     const { service, collab, clients, base } = await setup();
     const markdown = "# Plan\n\nLaunch in March.\n";

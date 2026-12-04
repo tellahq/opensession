@@ -778,7 +778,10 @@ export class DocsCollab {
   /**
    * Re-key the rooms of moved pages, from each key to its value. Every
    * source is detached before any destination is taken, so pages that
-   * swap paths, or move along a chain, each keep their own room.
+   * swap paths, or move along a chain, each keep their own room. A room
+   * still at a destination after that belongs to a page that is gone (it
+   * was deleted before another page took its path): it closes, and its
+   * saved state goes, before the moved page arrives.
    */
   move(space: string, moves: ReadonlyMap<string, string>) {
     const states = [...moves].map(([from, to], i) => ({
@@ -792,6 +795,9 @@ export class DocsCollab {
         states.map(({ from, parked }) => rename(from, parked).catch(() => {})),
       );
       await Promise.all(
+        states.map(({ to }) => rm(to, { force: true }).catch(() => {})),
+      );
+      await Promise.all(
         states.map(({ parked, to }) => rename(parked, to).catch(() => {})),
       );
     })().catch(() => {});
@@ -801,6 +807,10 @@ export class DocsCollab {
       if (!room) continue;
       this.rooms.delete(room.key);
       detached.push({ room, to });
+    }
+    for (const to of moves.values()) {
+      const stale = this.rooms.get(roomKey(space, to));
+      if (stale) this.closeRoom(stale);
     }
     for (const { room, to } of detached) {
       room.path = to;
@@ -878,7 +888,11 @@ export class DocsCollab {
   remove(space: string, path: string) {
     void rm(this.statePath(space, path), { force: true }).catch(() => {});
     const room = this.rooms.get(roomKey(space, path));
-    if (!room) return;
+    if (room) this.closeRoom(room);
+  }
+
+  /** Close a room whose page is gone: its editors leave, nothing saves. */
+  private closeRoom(room: Room) {
     room.closed = true;
     const message = control({ t: "removed" });
     for (const conn of [...room.conns.values()]) {
