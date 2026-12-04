@@ -84,9 +84,10 @@ function HistoryBody({
   const [restoring, setRestoring] = useState(false);
 
   const restore = async () => {
-    if (!sha) return;
+    const current = entries[0]?.sha;
+    if (!sha || !current) return;
     setRestoring(true);
-    const ok = await restoreDocsVersion(space, path, sha).then(
+    const ok = await restoreDocsVersion(space, path, sha, current).then(
       () => true,
       () => false,
     );

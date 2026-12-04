@@ -146,10 +146,20 @@ export function fetchDocsVersion(space: string, path: string, sha: string) {
   ).then((r) => r.markdown);
 }
 
-export function restoreDocsVersion(space: string, path: string, sha: string) {
+/**
+ * Make version `sha` the page's text again. `at` is the page's newest
+ * version as the history showed it: it says which page is meant, so the
+ * restore fails if that page moved, went, or was replaced meanwhile.
+ */
+export function restoreDocsVersion(
+  space: string,
+  path: string,
+  sha: string,
+  at: string,
+) {
   return request<{ page: DocsPage }>("/docs/restore-version", {
     method: "POST",
-    body: { space, path, sha },
+    body: { space, path, sha, at },
   }).then((r) => r.page);
 }
 

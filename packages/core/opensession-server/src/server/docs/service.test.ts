@@ -2387,6 +2387,133 @@ describe("docs service", () => {
     expect(log.stdout.trim()).toBe("Ada: Edit Plan");
   }, 30_000);
 
+  /** A page with two versions: what the history dialog has open. */
+  async function planWithHistory() {
+    const made = await setup();
+    const { service } = made;
+    await service.createPage("team", { title: "Plan", markdown: "First.\n" });
+    await service.writePage("team", "Plan.md", "Second.\n");
+    const [current, first] = await service.history("team", "Plan.md");
+    return { ...made, current: current.sha, first: first.sha };
+  }
+
+  test("a restore makes an earlier version the page's text again", async () => {
+    const { service, base, current, first } = await planWithHistory();
+    const page = await service.restoreVersion(
+      "team",
+      "Plan.md",
+      first,
+      current,
+      { name: "Bo" },
+    );
+    expect(page.markdown).toBe("First.\n");
+    expect(await shared(base, "Plan.md")).toBe("First.\n");
+    const log = await git(["log", "-1", "--format=%an: %s"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout.trim()).toBe("Bo: Restore an earlier version of Plan");
+  }, 30_000);
+
+  test("a restore keeps what an open editor had typed in the page's history", async () => {
+    const { service, collab, clients, base, current, first } =
+      await planWithHistory();
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    const words = (a.doc.getXmlFragment("default").get(0) as Y.XmlElement).get(
+      0,
+    ) as Y.XmlText;
+    words.insert(0, "Unsaved. ");
+    await service.restoreVersion("team", "Plan.md", first, current, {
+      name: "Bo",
+    });
+    expect(await shared(base, "Plan.md")).toBe("First.\n");
+    const log = await git(["log", "-2", "--format=%an: %s"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout.trim().split("\n")).toEqual([
+      "Bo: Restore an earlier version of Plan",
+      "Ada: Edit Plan",
+    ]);
+    await tick(50);
+    expect(a.text()).toContain("First.");
+  }, 30_000);
+
+  test("a restore is not written into a page that took the path", async () => {
+    const { service, base, current, first } = await planWithHistory();
+    // The page the dialog shows moves, and another is made at its path.
+    await service.move("team", "Plan.md", "Roadmap.md");
+    await service.createPage("team", { title: "Plan", markdown: "New.\n" });
+    await expect(
+      service.restoreVersion("team", "Plan.md", first, current),
+    ).rejects.toThrow("moved to Roadmap.md");
+    expect(await shared(base, "Plan.md")).toBe("New.\n");
+    expect(await shared(base, "Roadmap.md")).toBe("Second.\n");
+  }, 30_000);
+
+  test("a restore does not bring back a page that was deleted", async () => {
+    const { service, current, first } = await planWithHistory();
+    await service.remove("team", "Plan.md");
+    await expect(
+      service.restoreVersion("team", "Plan.md", first, current),
+    ).rejects.toThrow("moved, deleted or replaced");
+    expect(await service.readSource("team", "Plan.md")).toBeNull();
+  }, 30_000);
+
+  /** The authors and subjects of the checkout's latest commits. */
+  const lastCommits = async (base: string, count: number) =>
+    (
+      await git(["log", `-${count}`, "--format=%an: %s"], {
+        cwd: join(base, "work", "team"),
+      })
+    ).stdout
+      .trim()
+      .split("\n");
+
+  test("a rename does not take an open editor's unsaved edit into its own commit", async () => {
+    const { service, base } = await planWithUnsavedEdit(false);
+    // Ada has typed and not saved. Bo renames the page: the fence saves
+    // her text, and it is committed as hers before the rename is made.
+    await service.move("team", "Plan.md", "Roadmap.md", { name: "Bo" });
+    const [rename, edit] = await lastCommits(base, 2);
+    expect(edit).toBe("Ada: Edit Plan");
+    expect(rename.startsWith("Bo: ")).toBe(true);
+    // The rename's commit holds the rename only.
+    const shown = await git(["show", "-M", "--name-status", "--format="], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(shown.stdout.trim()).toBe("R100\tPlan.md\tRoadmap.md");
+  }, 30_000);
+
+  test("a delete does not take an open editor's unsaved edit into its own commit", async () => {
+    const { service, base } = await planWithUnsavedEdit(false);
+    await service.remove("team", "Plan.md", { name: "Bo" });
+    const [removal, edit] = await lastCommits(base, 2);
+    expect(edit).toBe("Ada: Edit Plan");
+    expect(removal.startsWith("Bo: ")).toBe(true);
+  }, 30_000);
+
+  test("a new page does not take a save made just before it into its own commit", async () => {
+    const { service, collab, base } = await planWithUnsavedEdit(false);
+    // Ada's save lands after the new page's own flush of waiting commits
+    // and before the page is made.
+    const flushCommits = service.flushCommits.bind(service);
+    let saved = false;
+    service.flushCommits = async (space) => {
+      await flushCommits(space);
+      if (saved) return;
+      saved = true;
+      await collab.flush("team", ["Plan.md"]);
+    };
+    await service.createPage("team", { title: "Other" }, { name: "Bo" });
+    expect(saved).toBe(true);
+    expect(await lastCommits(base, 2)).toEqual([
+      "Bo: Create Other",
+      "Ada: Edit Plan",
+    ]);
+  }, 30_000);
+
   const ALREADY = "A page is already at this path";
 
   test("a page made at a path is published like any other write", async () => {

@@ -156,22 +156,6 @@ export async function handleDocsRoutes(
         const page = await docs.call("read", space, query.get("path") ?? "");
         return Response.json({ page });
       }
-      case "PUT page": {
-        const pagePath = str(json.path);
-        if (!pagePath || typeof json.markdown !== "string")
-          return Response.json(
-            { error: "path and markdown are required." },
-            { status: 400 },
-          );
-        const page = await docs.call(
-          "writePage",
-          space,
-          pagePath,
-          json.markdown,
-          viewer.author,
-        );
-        return Response.json({ page });
-      }
       case "POST pages": {
         const page = await docs.call(
           "createPage",
@@ -289,20 +273,23 @@ export async function handleDocsRoutes(
         return Response.json({ markdown });
       }
       case "POST restore-version": {
-        const pagePath = str(json.path) ?? "";
-        const markdown = await docs.call(
-          "version",
-          space,
-          pagePath,
-          str(json.sha) ?? "",
-        );
+        const pagePath = str(json.path);
+        const sha = str(json.sha);
+        // `at`: a commit that held the page as the dialog showed it. It
+        // says which page is meant; `sha` only picks the text.
+        const at = str(json.at);
+        if (!pagePath || !sha || !at)
+          return Response.json(
+            { error: "path, sha and at are required." },
+            { status: 400 },
+          );
         const page = await docs.call(
-          "writePage",
+          "restoreVersion",
           space,
           pagePath,
-          markdown,
+          sha,
+          at,
           viewer.author,
-          `Restore an earlier version of ${pagePath.split("/").pop()?.replace(/\.md$/i, "")}`,
         );
         return Response.json({ page });
       }

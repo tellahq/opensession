@@ -16,6 +16,7 @@ export const DOCS_METHODS = [
   "trash",
   "writePage",
   "createAt",
+  "restoreVersion",
   "createPage",
   "createFolder",
   "move",

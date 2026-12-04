@@ -353,6 +353,32 @@ export class DocsService {
   }
 
   /**
+   * Run a change to the space's files that is committed on its own (a
+   * move, a delete, a new page): `exclusive`, with the saves waiting for
+   * their commit committed first, in their authors' names. The change's
+   * commit takes everything in the checkout, so a save left waiting would
+   * go into history as part of it, under the name of whoever made it.
+   */
+  private mutate<T>(space: string, task: () => Promise<T>): Promise<T> {
+    return this.exclusive(space, async () => {
+      await this.drain(space);
+      return task();
+    });
+  }
+
+  /** Commit the saves waiting for their commit (inside `exclusive`). */
+  private async drain(space: string): Promise<void> {
+    if (!this.state(space).firstPendingAt) return;
+    try {
+      await this.commitWaiting(space);
+    } catch (error) {
+      // Only the push failed: the saves are in history as their authors'
+      // and the push is tried again, as after any commit.
+      if ((await this.changedFiles(space)).length) throw error;
+    }
+  }
+
+  /**
    * Take what the shared repository has when the checkout owes it that
    * (inside the space's queue). Until it has, nothing else runs: a save
    * written over a checkout that lacks a published write would be merged
@@ -1288,9 +1314,11 @@ export class DocsService {
       }
       await this.writeAtomic(this.abs(space, clean), next);
       await this.reindex(space, clean);
+      // Still under the lock: whoever commits this file next finds its
+      // authors waiting with it.
+      this.scheduleCommit(space, authors);
       return next;
     });
-    if (written !== null) this.scheduleCommit(space, authors);
     return written;
   }
 
@@ -1337,7 +1365,7 @@ export class DocsService {
         release?.();
       }
     }
-    return this.exclusive(space, async () => {
+    return this.mutate(space, async () => {
       const current = await readFile(
         await this.plain(space, clean),
         "utf8",
@@ -1395,6 +1423,47 @@ export class DocsService {
   }
 
   /**
+   * Make an earlier version of a page its text again. `rev` picks the
+   * text; `readAt`, a commit that held the page as the person restoring
+   * saw it, says which page. It fails when that page is no longer the one
+   * at `path` (moved, deleted, or replaced by another): the old text is
+   * never written into another page, nor made into a new one.
+   */
+  async restoreVersion(
+    space: string,
+    path: string,
+    rev: string,
+    readAt: string,
+    author?: DocsAuthor,
+  ): Promise<DocsPage> {
+    for (const commit of [rev, readAt])
+      if (!/^[0-9a-f]{7,40}$/.test(commit))
+        throw new DocsError("Bad revision.");
+    await this.flushCommits(space);
+    const clean = normalizeDocPath(path);
+    if (!isPagePath(clean)) throw new DocsError("Not a page.");
+    await this.ensureSpace(space);
+    // Held like any write made after a read: what is typed meanwhile is
+    // saved first (it stays in the page's history) and applied after.
+    const release = await this.hooks.fence?.(space, [clean]);
+    try {
+      await this.hooks.flushOpen?.(space, clean, true);
+      return await this.exclusive(space, () =>
+        this.writeAfterRead(
+          space,
+          clean,
+          "",
+          `Restore an earlier version of ${pageTitle(clean)}`,
+          author,
+          { readAt, restore: rev },
+        ),
+      );
+    } finally {
+      release?.();
+    }
+  }
+
+  /**
    * Write a page for a writer that read it first (inside `exclusive`).
    *
    * The write is checked against everything pushed so far, not only what
@@ -1413,8 +1482,10 @@ export class DocsService {
     markdown: string,
     message: string,
     author: DocsAuthor | undefined,
-    /** What the writer read, or "new" for a page that must not exist. */
-    read: { base?: string; readAt?: string } | "new",
+    /** What the writer read, or "new" for a page that must not exist.
+     *  With `restore`, the page's text at that revision is written whole
+     *  in place of `markdown`, once the page is known to be the one read. */
+    read: { base?: string; readAt?: string; restore?: string } | "new",
   ): Promise<DocsPage> {
     const gone = () =>
       new DocsError(
@@ -1451,20 +1522,24 @@ export class DocsService {
             409,
           );
         }
-        const from =
-          read.base ??
-          (read.readAt === undefined
-            ? undefined
-            : await this.textAt(space, read.readAt, path));
-        if (from === undefined || from === null) throw gone();
-        if (current !== from) {
-          const merged = merge3(from, current, markdown);
-          if (merged.conflicts)
-            throw new DocsError(
-              "The page changed where you edited it since you read it. Read it again and reapply your change.",
-              409,
-            );
-          written = merged.text;
+        if (read.restore !== undefined) {
+          written = await this.version(space, path, read.restore);
+        } else {
+          const from =
+            read.base ??
+            (read.readAt === undefined
+              ? undefined
+              : await this.textAt(space, read.readAt, path));
+          if (from === undefined || from === null) throw gone();
+          if (current !== from) {
+            const merged = merge3(from, current, markdown);
+            if (merged.conflicts)
+              throw new DocsError(
+                "The page changed where you edited it since you read it. Read it again and reapply your change.",
+                409,
+              );
+            written = merged.text;
+          }
         }
         if (written === current) return this.pageAt(space, path);
       }
@@ -2029,7 +2104,7 @@ export class DocsService {
       if (!isPagePath(parent)) throw new DocsError("Parent is not a page.");
       dir = pageFolder(parent);
     } else if (input.folder) dir = normalizeDocPath(input.folder);
-    return this.exclusive(space, async () => {
+    return this.mutate(space, async () => {
       // The parent may have moved or gone while this waited for the lock.
       if (parent && !(await this.exists(space, parent)))
         throw new DocsError("Parent page not found.", 404);
@@ -2055,7 +2130,7 @@ export class DocsService {
     await this.flushCommits(space);
     await this.ensureSpace(space);
     const clean = normalizeDocPath(folder);
-    return this.exclusive(space, async () => {
+    return this.mutate(space, async () => {
       const unique = await this.uniquePath(space, clean, "folder");
       await mkdir(this.abs(space, unique), { recursive: true });
       // Git does not keep empty folders.
@@ -2088,7 +2163,7 @@ export class DocsService {
       space,
       () => this.subtreePages(space, source),
       ({ reserve, confirm }) =>
-        this.exclusive(space, async () => {
+        this.mutate(space, async () => {
           if (!(await this.exists(space, source)))
             throw new DocsError("Page not found.", 404);
           const moved = await confirm();
@@ -2159,7 +2234,7 @@ export class DocsService {
       space,
       () => this.subtreePages(space, source),
       ({ reserve, confirm }) =>
-        this.exclusive(space, async () => {
+        this.mutate(space, async () => {
           if (!(await this.exists(space, source)))
             throw new DocsError("Folder not found.", 404);
           const pages = await confirm();
@@ -2348,8 +2423,8 @@ export class DocsService {
         // upload or save to the source in between would be deleted with it
         // without reaching the destination.
         const [first, second] = [space, toSpace].sort();
-        return this.exclusive(first, () =>
-          this.exclusive(second, async () => {
+        return this.mutate(first, () =>
+          this.mutate(second, async () => {
             if (!(await this.exists(space, clean)))
               throw new DocsError("Page not found.", 404);
             moved = await confirm();
@@ -2470,7 +2545,7 @@ export class DocsService {
       space,
       () => this.subtreePages(space, clean),
       ({ confirm }) =>
-        this.exclusive(space, async () => {
+        this.mutate(space, async () => {
           if (!(await this.exists(space, clean)))
             throw new DocsError("Not found.", 404);
           const removed = await confirm();
@@ -2501,7 +2576,7 @@ export class DocsService {
   ): Promise<string> {
     await this.flushCommits(space);
     const clean = normalizeDocPath(trashPath);
-    return this.exclusive(space, async () => {
+    return this.mutate(space, async () => {
       const from = joinPath(TRASH_DIR, clean);
       if (!(await this.exists(space, from)))
         throw new DocsError("Not in trash.", 404);
@@ -2521,7 +2596,7 @@ export class DocsService {
     await this.flushCommits(space);
     const clean = normalizeDocPath(trashPath);
     if (!isPagePath(clean)) throw new DocsError("Only pages are in trash.");
-    await this.exclusive(space, async () => {
+    await this.mutate(space, async () => {
       const from = joinPath(TRASH_DIR, clean);
       // The folder goes only with its page, so a name that never was in
       // the trash removes nothing.
@@ -2563,9 +2638,9 @@ export class DocsService {
         isPagePath(ext) ? "page" : "file",
       );
       await this.writeAtomic(this.abs(space, unique), bytes);
+      this.scheduleCommit(space, author ? [author] : []);
       return unique;
     });
-    this.scheduleCommit(space, author ? [author] : []);
     return { path, link: relativeLink(page, path) };
   }
 
