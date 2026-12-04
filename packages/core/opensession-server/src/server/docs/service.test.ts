@@ -2440,6 +2440,50 @@ describe("docs service", () => {
     expect(a.text()).toContain("First.");
   }, 30_000);
 
+  test("a page's history and restore leave out the page its path held before", async () => {
+    const { service, base, current, first } = await planWithHistory();
+    // One push moves and rewrites the page, and puts another at its path.
+    await pushFromOutside(base, moveRewriteReplace);
+    await service.syncFromBare("team");
+    const april = "# Plan\n\nRun an April pilot.\n";
+    const history = await service.history("team", "Plan.md");
+    // Only the new page's one version, though git's history of the path
+    // runs on into the old page's.
+    expect(history.map((entry) => entry.message)).toEqual(["From outside"]);
+    const log = await git(["log", "--follow", "--format=%H", "--", "Plan.md"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout).toContain(first);
+    // The old page's versions are not this page's to show or restore.
+    for (const old of [first, current]) {
+      await expect(service.version("team", "Plan.md", old)).rejects.toThrow(
+        "Version not found.",
+      );
+      await expect(
+        service.restoreVersion("team", "Plan.md", old, history[0].sha),
+      ).rejects.toThrow("Version not found.");
+    }
+    expect(await shared(base, "Plan.md")).toBe(april);
+    expect(await service.version("team", "Plan.md", history[0].sha)).toBe(
+      april,
+    );
+  }, 30_000);
+
+  test("a long history is a page's own from end to end", async () => {
+    const { service } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "0\n" });
+    for (let i = 1; i <= 6; i++)
+      await service.writePage("team", "Plan.md", `${i}\n`);
+    await service.move("team", "Plan.md", "Roadmap.md");
+    await service.writePage("team", "Roadmap.md", "7\n");
+    const history = await service.history("team", "Roadmap.md");
+    expect(history).toHaveLength(9);
+    // A version from before the rename is still this page's.
+    expect(await service.version("team", "Roadmap.md", history[8].sha)).toBe(
+      "0\n",
+    );
+  }, 30_000);
+
   test("a restore is not written into a page that took the path", async () => {
     const { service, base, current, first } = await planWithHistory();
     // The page the dialog shows moves, and another is made at its path.

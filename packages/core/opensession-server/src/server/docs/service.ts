@@ -969,6 +969,12 @@ export class DocsService {
     return this.resolveWiki(index, target, from);
   }
 
+  /**
+   * A page's versions, newest first. Only its own: git's history of a
+   * path runs on into whatever was at that path before (a page that was
+   * moved away, with another put in its place), and those are versions of
+   * another page.
+   */
   async history(space: string, path: string): Promise<DocsHistoryEntry[]> {
     const clean = normalizeDocPath(path);
     await this.ensureSpace(space);
@@ -978,28 +984,63 @@ export class DocsService {
         "--follow",
         "-n",
         "100",
-        "--format=%H%x1f%an%x1f%ae%x1f%at%x1f%s%x1e",
+        "--name-only",
+        "--format=%x1e%H%x1f%an%x1f%ae%x1f%at%x1f%s%x1f",
         "--",
         clean,
       ],
       { cwd: this.workDir(space), check: false },
     );
-    return stdout
+    const entries = stdout
       .split("\x1e")
-      .map((record) => record.trim())
-      .filter(Boolean)
+      .filter((record) => record.trim())
       .map((record) => {
-        const [commit, name, email, at, subject] = record.split("\x1f");
+        const [commit, name, email, at, subject, file] = record.split("\x1f");
         return {
-          sha: commit,
-          author: { name, email },
-          at: Number(at) * 1000,
-          message: subject,
+          entry: {
+            sha: commit,
+            author: { name, email },
+            at: Number(at) * 1000,
+            message: subject,
+          },
+          // What the file was called in that commit.
+          file: file?.trim() || clean,
         };
       });
+    // The page's own versions are the newest ones, up to where the path
+    // held another page: find where that is.
+    const own = (index: number) =>
+      this.isVersionOf(
+        space,
+        clean,
+        entries[index].file,
+        entries[index].entry.sha,
+      );
+    let end = entries.length;
+    if (end && !(await own(end - 1))) {
+      let from = 0;
+      end -= 1;
+      while (from < end) {
+        const middle = (from + end) >> 1;
+        if (await own(middle)) from = middle + 1;
+        else end = middle;
+      }
+    }
+    return entries.slice(0, end).map(({ entry }) => entry);
   }
 
-  /** A page as it was at `rev` (following renames through history). */
+  /** Whether `file` in commit `rev` is the page now at `path`: followed
+   *  forward commit by commit, it is still that page there. */
+  private async isVersionOf(
+    space: string,
+    path: string,
+    file: string,
+    rev: string,
+  ): Promise<boolean> {
+    return (await this.follow(space, file, rev, "HEAD")) === path;
+  }
+
+  /** The text of the page at `path` as it was in commit `rev`. */
   async version(space: string, path: string, rev: string): Promise<string> {
     if (!/^[0-9a-f]{7,40}$/.test(rev)) throw new DocsError("Bad revision.");
     const clean = normalizeDocPath(path);
@@ -1029,6 +1070,9 @@ export class DocsService {
       check: false,
     });
     if (reachable.code !== 0) throw new DocsError("Version not found.", 404);
+    // Nor is what another page had at this path before this one.
+    if (!(await this.isVersionOf(space, clean, name, rev)))
+      throw new DocsError("Version not found.", 404);
     const result = await git(["show", `${rev}:${name}`], { cwd, check: false });
     if (result.code !== 0) throw new DocsError("Version not found.", 404);
     return result.stdout;
