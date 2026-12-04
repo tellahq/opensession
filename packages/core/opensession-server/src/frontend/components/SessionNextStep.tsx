@@ -8,7 +8,9 @@ import type { UnifiedSession, WSClientMessage } from "../lib/types";
 import { FloatingPillButton } from "../ui/floating-pill-button";
 import { color } from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
+import { IconGlobe, IconImage, IconRocket } from "./icons";
 import { PrStatusBar } from "./PrStatusBar";
+import { useLatestDirectShip } from "./ShipActions";
 
 /**
  * The session's next step, at the front of the reply row over the composer:
@@ -19,8 +21,11 @@ import { PrStatusBar } from "./PrStatusBar";
  * - Changes and no PR: the change count, then Create PR or Ship.
  * - A PR: its number and headline (checks, conflicts, review), then Fix
  *   checks, Resolve, Push or Merge, or nothing while there is only waiting.
- * - Landed: Merged, then Archive.
+ * - Landed: Merged, or Shipped after a direct ship, then Archive.
  * - Nothing changed: nothing.
+ *
+ * After the step, while there is something to open: Open portal for a
+ * running Portal, and the session's assets.
  *
  * The state and the action are `PrStatusBar`'s `next` variant, so they are
  * the same derivation and the same in-flight state as everywhere else a PR's
@@ -38,12 +43,19 @@ export interface SessionNextStepProps {
   onOpenChanges: () => void;
   onOpenPr: () => void;
   onOpenChecks: () => void;
+  /** Running Portals with a page to open, and how to open them. */
+  portalCount: number;
+  onOpenPortals: () => void;
+  assetCount: number;
+  onOpenAssets?: () => void;
 }
 
 const styles = stylex.create({
   /** Draws no box of its own: its chips are the reply row's flex items. */
   slot: { display: "contents" },
   count: { fontVariantNumeric: "tabular-nums" },
+  shipped: { display: "inline-flex", color: color.green },
+  faint: { color: color.faint },
   added: { color: color.green },
   removed: { color: color.red },
 });
@@ -64,6 +76,10 @@ export function SessionNextStep({
   onOpenChanges,
   onOpenPr,
   onOpenChecks,
+  portalCount,
+  onOpenPortals,
+  assetCount,
+  onOpenAssets,
 }: SessionNextStepProps) {
   // A PR carries its own state, so the worktree diff is only read without one.
   // It is the same request the Changes page makes, refetched as a turn starts
@@ -99,22 +115,55 @@ export function SessionNextStep({
         </FloatingPillButton>
       </Tooltip>
     ) : null;
+  // Shipped straight to the default branch and nothing new since: the work
+  // has landed, so the step is Archive, as after a merge.
+  const ship = useLatestDirectShip(
+    noPr ? session.id : "",
+    `${refreshTick ?? 0}:${running ? 1 : 0}`,
+  );
+  const landed = noPr && !count && !!ship && !!totals && !running;
+  const shipped = landed && ship && (
+    <Tooltip label="Open changes" side="top">
+      <FloatingPillButton kind="chip" onClick={onOpenChanges}>
+        <span {...stylex.props(styles.shipped)}>
+          <IconRocket size={20} />
+        </span>
+        <span>Shipped</span>
+        <span {...stylex.props(styles.faint)}>{ship.sha.slice(0, 7)}</span>
+      </FloatingPillButton>
+    </Tooltip>
+  );
 
   return (
-    <PrStatusBar
-      variant="next"
-      sessionId={session.id}
-      repo={session.repo || undefined}
-      archived={session.archived}
-      prs={session.prs}
-      send={send}
-      onOpenPrTab={onOpenPr}
-      onOpenChecksTab={onOpenChecks}
-      onArchive={onArchive}
-      running={running}
-      refreshTick={refreshTick}
-      leading={count}
-    />
+    <>
+      <PrStatusBar
+        variant="next"
+        sessionId={session.id}
+        repo={session.repo || undefined}
+        archived={session.archived}
+        prs={session.prs}
+        send={send}
+        onOpenPrTab={onOpenPr}
+        onOpenChecksTab={onOpenChecks}
+        onArchive={onArchive}
+        running={running}
+        refreshTick={refreshTick}
+        leading={count ?? shipped ?? null}
+        landed={landed}
+      />
+      {portalCount > 0 && (
+        <FloatingPillButton kind="chip" onClick={onOpenPortals}>
+          <IconGlobe size={20} />
+          {portalCount === 1 ? "Open portal" : `${portalCount} portals`}
+        </FloatingPillButton>
+      )}
+      {assetCount > 0 && onOpenAssets && (
+        <FloatingPillButton kind="chip" onClick={onOpenAssets}>
+          <IconImage size={20} />
+          {assetCount === 1 ? "1 asset" : `${assetCount} assets`}
+        </FloatingPillButton>
+      )}
+    </>
   );
 }
 

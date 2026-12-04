@@ -87,6 +87,7 @@ import { TranscriptFind } from "../TranscriptFind";
 import { Tooltip } from "../../ui/tooltip";
 import { ReplySuggestions } from "../ReplySuggestions";
 import { SessionNextStepSlot } from "../SessionNextStep";
+import { portalTargetFor } from "../../lib/portals";
 import type { SidePanelPage } from "../../lib/side-panel-open";
 import { TypingIndicator } from "../TypingIndicator";
 import { Composer } from "../Composer";
@@ -499,6 +500,7 @@ interface NextStepActions {
     view?: "checks",
   ) => void;
   refreshTick?: number;
+  openAssets?: () => void;
 }
 
 interface ActionBandRegion {
@@ -1545,6 +1547,17 @@ export function SessionViewerMainRegion({
                                       "checks",
                                     )
                                   }
+                                  portalCount={
+                                    (previewStatus?.services ?? []).filter(
+                                      (service) =>
+                                        portalTargetFor(session.id, service),
+                                    ).length
+                                  }
+                                  onOpenPortals={() =>
+                                    nextStep.openActivePanel("portals")
+                                  }
+                                  assetCount={assetFiles.length}
+                                  onOpenAssets={nextStep.openAssets}
                                   onShownChange={onNextStepShown}
                                 />
                               ) : undefined

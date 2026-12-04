@@ -199,7 +199,11 @@ property, like the side panel plate) keep working unchanged.
      and the session's next step (Create PR, Merge, Archive) is `action`,
      the same 28px chip in full ink, 36px on a phone; the state it acts on
      leads as a `chip`, and the floating summary card is opened on request
-     rather than standing; a menu row in a popover that is not a
+     rather than standing. An action with alternatives behind a chevron
+     (Create PR, Auto-merge) keeps the chevron inside its own pill:
+     `FloatingSplitButton` over the composer, `SplitButton` elsewhere,
+     never a loose chevron beside the action. On a phone the chevron is a
+     40px segment that opens a bottom sheet; a menu row in a popover that is not a
      Base UI menu is `PlainMenuItem` (`ui/menu`); the header title that
      opens the workspace card is `HeaderTitleButton`; a segment of the
      phone bar's grouped capsule is `TopBarSegment` (`ui/top-bar`).

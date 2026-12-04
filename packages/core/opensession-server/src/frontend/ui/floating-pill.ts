@@ -10,6 +10,7 @@ import {
   radius,
   shadow,
   space,
+  stroke,
   text,
   weight,
 } from "./tokens.stylex";
@@ -84,6 +85,80 @@ export const floatingPill = stylex.create({
   action: {
     color: color.fg,
     fontWeight: weight.strong,
+  },
+  /**
+   * A split chip (`ui/floating-split-button`): an action and the chevron
+   * holding its alternatives in one capsule, so the chevron reads as part of
+   * the action rather than a loose glyph beside it. The capsule is the
+   * `action` chip's surface and size; each half is its own button with its
+   * own hover wash, split by a hairline.
+   */
+  split: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "stretch",
+    height: {
+      default: geometry.floatingChip,
+      [media.phone]: geometry.floatingChipPhone,
+    },
+    borderRadius: radius.pill,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+    backgroundColor: color.popup,
+    "--smooth-ring-color": color.floatingRing,
+    boxShadow: shadow.ringMd,
+    pointerEvents: "auto",
+  },
+  splitPart: {
+    position: "relative",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s6,
+    margin: 0,
+    borderWidth: 0,
+    backgroundColor: color.transparent,
+    color: "inherit",
+    font: "inherit",
+    whiteSpace: "nowrap",
+    cursor: { default: "pointer", ":disabled": "default" },
+    "::before": {
+      content: "''",
+      pointerEvents: "none",
+      position: "absolute",
+      inset: 0,
+      borderRadius: "inherit",
+      backgroundColor: {
+        default: "transparent",
+        ":hover": { default: null, [media.hover]: color.hover },
+        ":active": color.pressed,
+        ":is([data-popup-open])": color.hover,
+      },
+      transitionProperty: "background-color",
+      transitionDuration: motion.micro,
+      transitionTimingFunction: motion.ease,
+    },
+  },
+  splitMain: {
+    borderStartStartRadius: radius.pill,
+    borderEndStartRadius: radius.pill,
+    paddingInlineStart: { default: space.s12, [media.phone]: space.s14 },
+    paddingInlineEnd: { default: space.s10, [media.phone]: space.s12 },
+  },
+  /** The chevron half: its own 40px segment on a phone, a thumb's target. */
+  splitMore: {
+    justifyContent: "center",
+    borderStartEndRadius: radius.pill,
+    borderEndEndRadius: radius.pill,
+    color: color.dim,
+    paddingInline: { default: space.s8, [media.phone]: 0 },
+    width: { default: null, [media.phone]: controlHeight.xl },
+  },
+  splitDivider: {
+    flexShrink: 0,
+    width: stroke.hairline,
+    marginBlock: { default: space.s6, [media.phone]: space.s8 },
+    backgroundColor: color.line,
   },
   /** A bare spinner ring carries no side bearing, so it asks for 2px more. */
   loading: { gap: space.s8 },

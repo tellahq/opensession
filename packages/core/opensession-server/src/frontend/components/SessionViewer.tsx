@@ -1461,8 +1461,7 @@ export function SessionViewer({
   const [nextStepShown, setNextStepShown] = useState(false);
   const replyRow = quickReplies || nextStepShown;
   const actionBand = replyRow || scrollAction || nextAction;
-  // A phone with Next up stacks the replies over a 44px Next pill. Without
-  // Next its scroll arrow floats above the band rather than in it.
+  // Phone: replies stack over a 44px Next pill; alone, the arrow floats above.
   const actionClearance = !actionBand
     ? undefined
     : isPhone
@@ -1794,6 +1793,7 @@ export function SessionViewer({
                     openActivePanel,
                     focusPrInReview,
                     refreshTick: gitRefreshTick,
+                    openAssets,
                   }
                 : null,
             nextStepShown,
