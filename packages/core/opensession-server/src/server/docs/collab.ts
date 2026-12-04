@@ -122,6 +122,9 @@ function control(message: CollabControl): Uint8Array {
 
 export class DocsCollab {
   private readonly rooms = new Map<string, Room>();
+  /** Saved Yjs states being deleted, by file: a room loading one waits,
+   *  so it never picks up the identity of a page that is gone. */
+  private readonly stateDrops = new Map<string, Promise<void>>();
   private readonly conns = new Map<string, Conn>();
   /** Pages under a move or delete (`fence`), by room key, whether or not
    *  a room is open: new editors wait until it finishes. */
@@ -203,8 +206,22 @@ export class DocsCollab {
     space: string,
     path: string,
   ): Promise<Uint8Array | null> {
-    const bytes = await readFile(this.statePath(space, path)).catch(() => null);
+    const file = this.statePath(space, path);
+    await this.stateDrops.get(file);
+    const bytes = await readFile(file).catch(() => null);
     return bytes ? new Uint8Array(bytes) : null;
+  }
+
+  /** Delete a page's saved Yjs state; loads of it wait until it is gone. */
+  private dropState(space: string, path: string) {
+    const file = this.statePath(space, path);
+    const dropped = (this.stateDrops.get(file) ?? Promise.resolve())
+      .then(() => rm(file, { force: true }))
+      .catch(() => {});
+    this.stateDrops.set(file, dropped);
+    void dropped.then(() => {
+      if (this.stateDrops.get(file) === dropped) this.stateDrops.delete(file);
+    });
   }
 
   private async saveState(room: Room) {
@@ -505,7 +522,10 @@ export class DocsCollab {
       void this.save(room)
         .then(() => this.service.flushCommits(room.space))
         .catch(() => {});
-      room.closeTimer = setTimeout(() => this.dispose(room), ROOM_GRACE_MS);
+      room.closeTimer = setTimeout(() => {
+        room.closeTimer = null;
+        this.dispose(room);
+      }, ROOM_GRACE_MS);
     }
   }
 
@@ -515,8 +535,17 @@ export class DocsCollab {
     // Its last save may still wait for the space's lock behind a merge
     // that ends the page: the room stays where that merge can find it
     // until the save is done.
-    void room.saving.finally(() => {
-      if (room.closed || room.conns.size || room.fences) return;
+    // Someone may come back meanwhile, and leave again with a save of
+    // their own: the room winds down after the latest one, or on its own
+    // grace timer if one runs again.
+    const saving = room.saving;
+    void saving.finally(() => {
+      if (room.closed || room.conns.size || room.fences || room.closeTimer)
+        return;
+      if (room.saving !== saving) {
+        this.dispose(room);
+        return;
+      }
       if (this.rooms.get(room.key) === room) this.rooms.delete(room.key);
       room.closed = true;
       if (room.saveTimer) clearTimeout(room.saveTimer);
@@ -660,7 +689,10 @@ export class DocsCollab {
             .then(() => this.service.flushCommits(room.space))
             .catch(() => {});
           if (room.closeTimer) clearTimeout(room.closeTimer);
-          room.closeTimer = setTimeout(() => this.dispose(room), ROOM_GRACE_MS);
+          room.closeTimer = setTimeout(() => {
+            room.closeTimer = null;
+            this.dispose(room);
+          }, ROOM_GRACE_MS);
         }
       }
     };
@@ -901,7 +933,7 @@ export class DocsCollab {
   }
 
   remove(space: string, path: string) {
-    void rm(this.statePath(space, path), { force: true }).catch(() => {});
+    this.dropState(space, path);
     const room = this.rooms.get(roomKey(space, path));
     if (room) this.closeRoom(room);
   }
@@ -932,7 +964,13 @@ export class DocsCollab {
    */
   retire(space: string, path: string) {
     const room = this.rooms.get(roomKey(space, path));
-    if (!room || room.closed) return;
+    // With no room open, the old page's saved state still names its
+    // identity: an editor reconnecting later must start over, not sync
+    // edits made offline for the old page into this one.
+    if (!room || room.closed) {
+      this.dropState(space, path);
+      return;
+    }
     const gone = control({ t: "error", message: PAGE_GONE });
     for (const conn of [...room.conns.values()]) {
       if (conn.pin) {
@@ -953,7 +991,7 @@ export class DocsCollab {
     this.rooms.delete(room.key);
     if (room.saveTimer) clearTimeout(room.saveTimer);
     if (room.closeTimer) clearTimeout(room.closeTimer);
-    void rm(this.statePath(space, path), { force: true }).catch(() => {});
+    this.dropState(space, path);
     void room.saving.finally(() => room.doc.destroy());
   }
 

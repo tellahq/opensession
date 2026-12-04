@@ -6,6 +6,7 @@ import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
+import { z } from "zod";
 import { DocsCollab } from "./collab";
 import { DocsService } from "./service";
 import { applyDocToYDoc, loadMarkdown } from "./model";
@@ -1489,6 +1490,97 @@ describe("docs service", () => {
       );
       expect(file).toBe(markdown);
     }, 30_000);
+
+  /** The epoch of the document a client was told it joined. */
+  const epochOf = (client: FakeClient) =>
+    client.controls
+      .map((c) =>
+        z.object({ t: z.literal("hello"), epoch: z.string() }).safeParse(c),
+      )
+      .find((r) => r.success)?.data?.epoch;
+
+  /** Let a closed room's grace run out, as its timer would. */
+  function expireRooms(collab: DocsCollab) {
+    for (const room of collab["rooms"].values()) {
+      if (room.closeTimer) clearTimeout(room.closeTimer);
+      room.closeTimer = null;
+      collab["dispose"](room);
+    }
+  }
+
+  test("an editor back after its room closed starts over on a page a push replaced", async () => {
+    const { service, collab, clients, base } = await setup();
+    const markdown = "# Plan\n\nLaunch in March.\n";
+    await service.createPage("team", { title: "Plan", markdown });
+    const b = new FakeClient("b", collab);
+    clients.set("b", b);
+    await collab.open("b", "team", "Plan.md", { name: "Bo" });
+    b.hello();
+    await tick(20);
+    const before = epochOf(b);
+    expect(before).toBeString();
+    const paragraph = b.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(0, "Typed. ");
+    await tick(20);
+    // Bo goes offline long enough for the room to close; its state stays.
+    collab.close("b");
+    expireRooms(collab);
+    await tick(100);
+    expect(collab["rooms"].size).toBe(0);
+    await pushReplacement(base, markdown);
+    await service.syncFromBare("team");
+    const c = new FakeClient("c", collab);
+    clients.set("c", c);
+    await collab.open("c", "team", "Plan.md", { name: "Bo" });
+    c.hello();
+    await tick(20);
+    // A new document: Bo's client resets instead of merging old edits.
+    expect(epochOf(c)).toBeString();
+    expect(epochOf(c)).not.toBe(before);
+  }, 30_000);
+
+  test("a room someone rejoined and left again winds down after their save", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const type = (client: FakeClient, text: string) => {
+      const paragraph = client.doc
+        .getXmlFragment("default")
+        .get(1) as Y.XmlElement;
+      (paragraph.get(0) as Y.XmlText).insert(0, text);
+    };
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    await tick(20);
+    // Ada's last save waits for the space's lock when her room's grace
+    // runs out.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const gate = service["exclusive"]("team", () => held);
+    type(a, "First. ");
+    await tick(20);
+    collab.close("a");
+    await tick(20);
+    expireRooms(collab);
+    // She comes back to the same room, types, and leaves again.
+    const b = new FakeClient("b", collab);
+    clients.set("b", b);
+    await collab.open("b", "team", "Plan.md", { name: "Ada" });
+    b.hello();
+    await tick(20);
+    type(b, "Second. ");
+    await tick(20);
+    collab.close("b");
+    release();
+    await gate;
+    await tick(200);
+    const file = await readFile(join(base, "work", "team", "Plan.md"), "utf8");
+    expect(file).toContain("Second. First. Launch in March.");
+  }, 30_000);
 
   test("saves queued behind a push's merge follow it: moved pages save where they went, ended ones write nothing", async () => {
     const { service, collab, clients, base } = await setup();
