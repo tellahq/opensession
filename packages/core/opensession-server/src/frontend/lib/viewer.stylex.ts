@@ -58,6 +58,8 @@ export const transcript = stylex.defineConsts({
 export const clearance = stylex.defineConsts({
   /** A 28px quick-reply pill. */
   replies: "34px",
+  /** The same pill at phone width (36px). */
+  repliesPhone: "42px",
   /** A 32px reading action or Next pill. */
   scrollAction: "38px",
   /** A 40px Next button. */
@@ -65,7 +67,7 @@ export const clearance = stylex.defineConsts({
   /** The phone Next pill (44px plus its hairline), with room to spare. */
   nextPhone: "54px",
   /** Phone: quick replies stacked above the Next pill. */
-  nextWithRepliesPhone: "90px",
+  nextWithRepliesPhone: "98px",
   none: "0px",
 });
 

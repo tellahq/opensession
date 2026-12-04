@@ -195,7 +195,11 @@ property, like the side panel plate) keep working unchanged.
      title) is `<Input size="inline">` / `<Textarea size="inline">`: the
      host's type, an accent hairline, no height of its own.
    - A pressable floating pill is `FloatingPillButton`
-     (`ui/floating-pill-button`); a menu row in a popover that is not a
+     (`ui/floating-pill-button`). Over the composer, replies are `chip`
+     and the session's next step (Create PR, Merge, Archive) is `action`,
+     the same 28px chip in full ink, 36px on a phone; the state it acts on
+     leads as a `chip`, and the floating summary card is opened on request
+     rather than standing; a menu row in a popover that is not a
      Base UI menu is `PlainMenuItem` (`ui/menu`); the header title that
      opens the workspace card is `HeaderTitleButton`; a segment of the
      phone bar's grouped capsule is `TopBarSegment` (`ui/top-bar`).

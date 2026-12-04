@@ -86,6 +86,8 @@ import { MessageRail } from "../MessageRail";
 import { TranscriptFind } from "../TranscriptFind";
 import { Tooltip } from "../../ui/tooltip";
 import { ReplySuggestions } from "../ReplySuggestions";
+import { SessionNextStepSlot } from "../SessionNextStep";
+import type { SidePanelPage } from "../../lib/side-panel-open";
 import { TypingIndicator } from "../TypingIndicator";
 import { Composer } from "../Composer";
 import { SchedulePromptButton } from "../SchedulePrompt";
@@ -487,6 +489,18 @@ interface SlackRegion {
   undoComposedSlackMessage: (sent: SlackSent) => void | Promise<void>;
 }
 
+/** What the next-step row needs from the viewer to act: archive, and open
+ *  the Changes page or the PR in Review. */
+interface NextStepActions {
+  onArchive?: () => void;
+  openActivePanel: (page?: SidePanelPage) => void;
+  focusPrInReview: (
+    ref?: { repo: string; branch: string },
+    view?: "checks",
+  ) => void;
+  refreshTick?: number;
+}
+
 interface ActionBandRegion {
   actionBand: boolean;
   quickReplies: boolean;
@@ -498,6 +512,12 @@ interface ActionBandRegion {
   pickReplySuggestion: (text: string) => void;
   prediction: string | null;
   transcriptDownKeys: string[] | null;
+  /** The session's next step at the front of the reply row, where the
+   *  session has repo work to act on. It reports whether it drew anything,
+   *  which is what the transcript clears room for. */
+  nextStep: NextStepActions | null;
+  nextStepShown: boolean;
+  onNextStepShown: (shown: boolean) => void;
 }
 
 interface ComposerState {
@@ -761,6 +781,9 @@ export function SessionViewerMainRegion({
     pickReplySuggestion,
     prediction,
     transcriptDownKeys,
+    nextStep,
+    nextStepShown,
+    onNextStepShown,
   } = actionBand;
   const scrollAction = scrollReady;
   const {
@@ -775,6 +798,10 @@ export function SessionViewerMainRegion({
     promoting,
     isAsk,
   } = composer.state;
+  // The next step answers a finished turn like the replies do, so it steps
+  // aside for an ask card (which carries its own choices) and a fork.
+  const leadRow = !!nextStep && !ask && !forkFrom;
+  const replyRow = quickReplies || (leadRow && nextStepShown);
   const {
     stopRequestedAt: composerStopRequestedAt,
     stopRequest,
@@ -1476,8 +1503,10 @@ export function SessionViewerMainRegion({
                         : "Duplicating this session from the selected message. Type the new direction."}
                     </InlineAlert>
                   )}
-                  {/* Reading, reply and unread actions float above the composer. */}
-                  {hasActionBand && (
+                  {/* Reading, reply and unread actions float above the composer,
+                      led by the session's next step. The step stays mounted
+                      while it may show, so it can tell whether it drew. */}
+                  {(hasActionBand || leadRow) && (
                     <div className={VIEWER_SUGGESTIONS}>
                       <div
                         className={
@@ -1486,7 +1515,7 @@ export function SessionViewerMainRegion({
                             : VIEWER_ACTION_ROW
                         }
                       >
-                        {quickReplies && (
+                        {(quickReplies || leadRow) && (
                           <ReplySuggestions
                             className={
                               stylex.props(
@@ -1495,16 +1524,39 @@ export function SessionViewerMainRegion({
                                 isPhone && styles.repliesPhone,
                               ).className
                             }
-                            suggestions={replySuggestions}
-                            quickActions={quickActions}
+                            suggestions={quickReplies ? replySuggestions : []}
+                            quickActions={quickReplies ? quickActions : []}
                             onPick={pickReplySuggestion}
+                            lead={
+                              leadRow && nextStep ? (
+                                <SessionNextStepSlot
+                                  session={session}
+                                  send={connected ? send : undefined}
+                                  running={isBusy}
+                                  refreshTick={nextStep.refreshTick}
+                                  onArchive={nextStep.onArchive}
+                                  onOpenChanges={() =>
+                                    nextStep.openActivePanel("changes")
+                                  }
+                                  onOpenPr={() => nextStep.focusPrInReview()}
+                                  onOpenChecks={() =>
+                                    nextStep.focusPrInReview(
+                                      undefined,
+                                      "checks",
+                                    )
+                                  }
+                                  onShownChange={onNextStepShown}
+                                />
+                              ) : undefined
+                            }
+                            leadShown={nextStepShown}
                           />
                         )}
                         {scrollAction && !isPhone && (
                           <div
                             {...stylex.props(
                               styles.scrollSlot,
-                              quickReplies && viewerStyles.besideReplies,
+                              replyRow && viewerStyles.besideReplies,
                             )}
                           >
                             {scrollToBottom()}
@@ -1514,7 +1566,7 @@ export function SessionViewerMainRegion({
                           <div
                             {...stylex.props(
                               styles.nextSlot,
-                              quickReplies && viewerStyles.besideReplies,
+                              replyRow && viewerStyles.besideReplies,
                             )}
                           >
                             <NextUnreadButton key={session.id} />

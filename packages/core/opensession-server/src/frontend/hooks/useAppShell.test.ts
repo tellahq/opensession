@@ -50,7 +50,9 @@ describe("app shell ownership", () => {
       "const restoreMotion = suppressLayoutAnimations()",
     );
     expect(hookSource).toContain("storeSidebarCollapsed(next)");
-    expect(hookSource).toContain("if (next) openWorkspaceSummary()");
+    // The summary card is opened on request now; collapsing the sidebar
+    // leaves it as it was.
+    expect(hookSource).not.toContain("openWorkspaceSummary");
   });
 
   test("retains bounded requestAnimationFrame resizing and persistence", () => {

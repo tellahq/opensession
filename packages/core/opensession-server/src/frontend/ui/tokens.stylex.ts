@@ -766,6 +766,8 @@ export const geometry = stylex.defineConsts({
   /** A reply suggestion over the transcript's foot: its height is what the
    *  transcript clears below the last turn (SUGGESTIONS_CLEARANCE). */
   floatingChip: "28px",
+  /** The same chip at phone width: a thumb's target, not a cursor's. */
+  floatingChipPhone: "36px",
   /** Just below a phone pane's floating header and its docked tab strip. */
   belowPaneHeader: "calc(var(--pane-header-h) + var(--strip-clearance, 0px))",
   /** The phone workspace page holds this much below its identity, so the

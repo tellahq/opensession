@@ -462,7 +462,12 @@ const styles = stylex.create({
    * answer's own last line ends underneath it. */
 
   /** One reply pill tall (28px) plus the band's standoff. */
-  suggestionsClearance: { "--suggestions-under": clearance.replies },
+  suggestionsClearance: {
+    "--suggestions-under": {
+      default: clearance.replies,
+      [media.phone]: clearance.repliesPhone,
+    },
+  },
   /** A 32px reading action or Next pill plus the band's standoff. */
   scrollActionClearance: { "--suggestions-under": clearance.scrollAction },
   /** Next shares the band and gives it its height: a 40px button, or the
@@ -484,7 +489,7 @@ const styles = stylex.create({
       default: clearance.next,
       [media.phone]: {
         default: clearance.nextWithRepliesPhone,
-        [KB_OPEN]: clearance.replies,
+        [KB_OPEN]: clearance.repliesPhone,
       },
     },
   },

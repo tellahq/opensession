@@ -18,19 +18,19 @@ export const WS_SUMMARY_OPEN_KEY = "opensession-workspace-summary-open";
 export const WS_SUMMARY_OPEN_EVENT =
   "opensession-workspace-summary-open-changed";
 
+/**
+ * Off until asked for. The next-step row over the composer (SessionNextStep)
+ * carries the work's state and its one action, so the card is the detail you
+ * open from the side panel's Show as card, not a standing corner of the pane.
+ */
 export function workspaceSummaryOpen(): boolean {
-  return localStorage.getItem(WS_SUMMARY_OPEN_KEY) !== "false";
+  return localStorage.getItem(WS_SUMMARY_OPEN_KEY) === "true";
 }
 
 /** Set whether the card is up, for every viewer in every tab. */
 export function setWorkspaceSummaryOpen(open: boolean): void {
   localStorage.setItem(WS_SUMMARY_OPEN_KEY, String(open));
   window.dispatchEvent(new Event(WS_SUMMARY_OPEN_EVENT));
-}
-
-/** Bring the compact workspace summary back when another surface yields room. */
-export function openWorkspaceSummary(): void {
-  setWorkspaceSummaryOpen(true);
 }
 
 /**

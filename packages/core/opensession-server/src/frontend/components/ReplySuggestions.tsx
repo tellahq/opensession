@@ -6,7 +6,7 @@ import { CopyCheck, useCopy } from "../ui/copy";
 import { duration, ease } from "../ui/motion";
 import { Tooltip } from "../ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
-import { color, space } from "../ui/tokens.stylex";
+import { color, space, stroke } from "../ui/tokens.stylex";
 import { FloatingPillButton } from "../ui/floating-pill-button";
 import { IconArrowUpRight, IconCopy } from "./icons";
 
@@ -37,7 +37,8 @@ import { IconArrowUpRight, IconCopy } from "./icons";
 /**
  * Each chip is the floating pill's small quiet form (`FloatingPillButton`
  * `kind="chip"`, ui/floating-pill): the opaque lid and floating ring every
- * pill over the transcript shares, at 28px, dim at medium weight, no icon.
+ * pill over the transcript shares, at 28px (36px on a phone), dim at medium
+ * weight, no icon.
  * Its height is fixed because SUGGESTIONS_CLEARANCE is measured from it.
  */
 
@@ -50,7 +51,8 @@ const styles = stylex.create({
    *  fill only part of it: nothing but the chips takes a click. */
   row: {
     display: "flex",
-    gap: space.s6,
+    alignItems: "center",
+    gap: space.s8,
     overflowX: "auto",
     scrollbarWidth: "none",
     "::-webkit-scrollbar": { display: "none" },
@@ -69,6 +71,17 @@ const styles = stylex.create({
     maskImage: FADE,
   },
   chip: { pointerEvents: "auto", flexShrink: 0 },
+  /** The session's next step leads the row. Its chips are the row's own
+   *  flex items (the wrapper draws no box), and take clicks like the chips. */
+  lead: { display: "contents", pointerEvents: "auto" },
+  /** Between the next step, which acts, and the replies, which only offer. */
+  divider: {
+    flexShrink: 0,
+    width: stroke.hairline,
+    height: space.s16,
+    marginInline: space.s4,
+    backgroundColor: color.line,
+  },
   dim: { color: color.dim },
   faint: { color: color.faint },
 });
@@ -79,6 +92,11 @@ interface Props {
   quickActions?: QuickAction[];
   /** Hands back the chip's full text for the composer to receive as a draft. */
   onPick: (text: string) => void;
+  /** The session's next step (SessionNextStep), ahead of the replies. It
+   *  decides for itself whether to draw anything, so the row stays up for it
+   *  and `leadShown` says whether it did. */
+  lead?: React.ReactNode;
+  leadShown?: boolean;
   className?: string;
 }
 
@@ -128,6 +146,8 @@ export function ReplySuggestions({
   suggestions,
   quickActions = [],
   onPick,
+  lead,
+  leadShown = false,
   className,
 }: Props) {
   const rowRef = React.useRef<HTMLDivElement>(null);
@@ -155,9 +175,10 @@ export function ReplySuggestions({
       observer.disconnect();
       row.removeEventListener("scroll", syncEdges);
     };
-  }, [suggestions, quickActions]);
+  }, [suggestions, quickActions, leadShown]);
 
-  if (!suggestions.length && !quickActions.length) return null;
+  const hasReplies = suggestions.length > 0 || quickActions.length > 0;
+  if (!hasReplies && lead == null) return null;
   return (
     <div
       ref={rowRef}
@@ -166,6 +187,10 @@ export function ReplySuggestions({
         className ? ` ${className}` : ""
       }`}
     >
+      {lead != null && <span {...stylex.props(styles.lead)}>{lead}</span>}
+      {leadShown && hasReplies && (
+        <span aria-hidden {...stylex.props(styles.divider)} />
+      )}
       {quickActions.map((action, i) =>
         action.kind === "copy" ? (
           <CopyQuickActionPill

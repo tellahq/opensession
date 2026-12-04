@@ -98,6 +98,7 @@ describe("ReplySuggestions", () => {
     // the tallest thing in the band plus however far the band stands off the
     // composer, or the standoff eats into the 16px the reading ends on.
     const PILL_HEIGHT = 28; // `geometry.floatingChip`, the reply chip's height.
+    const PILL_HEIGHT_PHONE = 36; // `geometry.floatingChipPhone`.
     const SCROLL_HEIGHT = 32; // `min-h-8` on the reading action.
     const NEXT_HEIGHT = 40; // `min-h-10` on the Next button in SessionViewer.
     const NEXT_HEIGHT_PHONE = 48; // `h-12` on the phone action bar.
@@ -110,11 +111,12 @@ describe("ReplySuggestions", () => {
 
     expect(standoff).toBeGreaterThan(0);
     expect(clearance("replies")).toBe(PILL_HEIGHT + standoff);
+    expect(clearance("repliesPhone")).toBe(PILL_HEIGHT_PHONE + standoff);
     expect(clearance("scrollAction")).toBe(SCROLL_HEIGHT + standoff);
     expect(clearance("next")).toBe(NEXT_HEIGHT + standoff);
     expect(clearance("nextPhone")).toBe(NEXT_HEIGHT_PHONE + standoff);
     expect(clearance("nextWithRepliesPhone")).toBe(
-      PILL_HEIGHT + PHONE_ROW_GAP + NEXT_HEIGHT_PHONE + standoff,
+      PILL_HEIGHT_PHONE + PHONE_ROW_GAP + NEXT_HEIGHT_PHONE + standoff,
     );
     expect(clearance("none")).toBe(0);
 
@@ -130,7 +132,7 @@ describe("ReplySuggestions", () => {
       /default: clearance\.nextPhone,\s*\[KB_OPEN\]: clearance\.none,/,
     );
     expect(viewerClasses).toMatch(
-      /default: clearance\.nextWithRepliesPhone,\s*\[KB_OPEN\]: clearance\.replies,/,
+      /default: clearance\.nextWithRepliesPhone,\s*\[KB_OPEN\]: clearance\.repliesPhone,/,
     );
   });
 
