@@ -42,7 +42,7 @@ import {
   type DocBlock,
 } from "./blocks";
 import { toast } from "../../ui/toast";
-import { pinText } from "./pins";
+import { linkTyped, pinText } from "./pins";
 import { SourceEdit } from "./source-edit";
 import { suggestionExtension, type SuggestionStore } from "./suggestion";
 
@@ -341,22 +341,10 @@ export function docEditorExtensions(options: DocEditorOptions): AnyExtension[] {
       store: options.pageLinks,
       items: (query) => options.findPages(query),
       run: (editor, range, item) => {
-        const insert = (typed: Range, target: string) =>
-          editor
-            .chain()
-            .focus()
-            .deleteRange({
-              from: typed.from,
-              to: Math.min(
-                editor.state.doc.content.size,
-                typed.to + (closingBrackets(editor, typed.to) ? 2 : 0),
-              ),
-            })
-            .insertContent([
-              { type: "wikiLink", attrs: { target, label: null } },
-              { type: "text", text: " " },
-            ])
-            .run();
+        const insert = (typed: Range, target: string) => {
+          editor.view.dispatch(linkTyped(editor.state, typed, target));
+          editor.commands.focus();
+        };
         if (item.kind === "create") {
           // The page takes a moment to make, and others keep editing:
           // the link replaces what was typed where that is by then, and
@@ -377,14 +365,4 @@ export function docEditorExtensions(options: DocEditorOptions): AnyExtension[] {
       },
     }),
   ];
-}
-
-/** Whether the user already typed the closing `]]` after the query. */
-function closingBrackets(editor: Editor, pos: number): boolean {
-  return (
-    editor.state.doc.textBetween(
-      pos,
-      Math.min(editor.state.doc.content.size, pos + 2),
-    ) === "]]"
-  );
 }

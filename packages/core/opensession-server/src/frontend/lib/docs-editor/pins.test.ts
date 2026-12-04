@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { pinPosition, pinText } from "./pins";
+import { TextSelection } from "@tiptap/pm/state";
+import { linkTyped, pinPosition, pinText } from "./pins";
 import { paragraph, type Peer, peers, schema, text } from "./testing/peers";
 
 /** Where `needle` starts in the page's text, as a document position. */
@@ -84,4 +85,100 @@ test("a pinned position stays between the blocks it was put between", () => {
   expect(
     now === null ? null : ada.state.doc.resolve(now).nodeAfter?.textContent,
   ).toBe("Second.");
+});
+
+test("a link goes where the text was typed, whatever is selected by then", () => {
+  const { ada, bo } = peers([
+    paragraph(text("A sentence she selects meanwhile.")),
+    paragraph(text("See [[Launch]] soon")),
+  ]);
+  const pinned = pinText(ada.state, query(ada));
+  // While the page is being made she selects the first sentence, and Bo
+  // adds a line above.
+  ada.dispatch(
+    ada.state.tr.setSelection(
+      TextSelection.create(
+        ada.state.doc,
+        1,
+        ada.state.doc.child(0).nodeSize - 1,
+      ),
+    ),
+  );
+  bo.dispatch(bo.state.tr.insert(0, line("Bo's line.")));
+  const typed = pinned(ada.state);
+  expect(typed).not.toBeNull();
+  if (typed) ada.dispatch(linkTyped(ada.state, typed, "Launch"));
+  const blocks: string[] = [];
+  bo.state.doc.forEach((node) => blocks.push(node.textContent));
+  // The link stands where the text was, closing brackets included.
+  expect(blocks).toEqual([
+    "Bo's line.",
+    "A sentence she selects meanwhile.",
+    "See   soon",
+  ]);
+  const link = bo.state.doc.child(2).child(1);
+  expect([link.type.name, link.attrs.target]).toEqual(["wikiLink", "Launch"]);
+  // Her selection is still the sentence.
+  const { from, to } = ada.state.selection;
+  expect(ada.state.doc.textBetween(from, to)).toBe(
+    "A sentence she selects meanwhile.",
+  );
+});
+
+test("a cursor left behind the typed text ends up behind the link", () => {
+  const { ada } = peers([paragraph(text("See [[Launch"))]);
+  const typed = query(ada);
+  ada.dispatch(
+    ada.state.tr.setSelection(TextSelection.create(ada.state.doc, typed.to)),
+  );
+  ada.dispatch(linkTyped(ada.state, typed, "Launch"));
+  const { selection } = ada.state;
+  expect(selection.empty).toBe(true);
+  expect(selection.$from.nodeBefore?.text).toBe(" ");
+  expect(selection.$from.parentOffset).toBe(
+    selection.$from.parent.content.size,
+  );
+});
+
+test("a pinned cursor stays where it was when the selection moves on", () => {
+  const { ada, bo } = peers([
+    paragraph(text("First.")),
+    paragraph(),
+    paragraph(text("Last.")),
+  ]);
+  // The cursor is in the empty paragraph when the upload starts.
+  const cursor = ada.state.doc.child(0).nodeSize + 1;
+  ada.dispatch(
+    ada.state.tr.setSelection(TextSelection.create(ada.state.doc, cursor)),
+  );
+  const pinned = pinPosition(ada.state, ada.state.selection.from);
+  // She selects the last paragraph meanwhile, and Bo adds a line above.
+  ada.dispatch(
+    ada.state.tr.setSelection(
+      TextSelection.create(
+        ada.state.doc,
+        ada.state.doc.content.size - 6,
+        ada.state.doc.content.size - 1,
+      ),
+    ),
+  );
+  bo.dispatch(bo.state.tr.insert(0, line("Bo's line.")));
+  const now = pinned(ada.state);
+  expect(now).not.toBeNull();
+  expect(now).not.toBe(ada.state.selection.from);
+  const parent = now === null ? null : ada.state.doc.resolve(now).parent;
+  expect(parent?.type.name).toBe("paragraph");
+  expect(parent?.childCount).toBe(0);
+});
+
+test("a pinned position is gone once its block was deleted", () => {
+  const { ada, bo } = peers([
+    paragraph(text("First.")),
+    paragraph(),
+    paragraph(text("Last.")),
+  ]);
+  const cursor = ada.state.doc.child(0).nodeSize + 1;
+  const pinned = pinPosition(ada.state, cursor);
+  bo.dispatch(bo.state.tr.delete(cursor - 1, cursor + 1));
+  expect(pinned(ada.state)).toBeNull();
 });

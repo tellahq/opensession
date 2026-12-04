@@ -1,5 +1,5 @@
 import type { Range } from "@tiptap/core";
-import type { EditorState } from "@tiptap/pm/state";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
 import {
   absolutePositionToRelativePosition,
   relativePositionToAbsolutePosition,
@@ -58,4 +58,28 @@ export function pinText(state: EditorState, range: Range): Pin<Range> {
     if (from < 0 || to <= from || to > now.doc.content.size) return null;
     return now.doc.textBetween(from, to, "\n") === text ? { from, to } : null;
   };
+}
+
+/**
+ * Put a link to a page where `typed` is (what was typed after `[[`, with
+ * the closing brackets if they are there too). Only that range changes:
+ * a selection made elsewhere meanwhile stays as it is, and a cursor left
+ * at the end of the text ends up behind the link.
+ */
+export function linkTyped(
+  state: EditorState,
+  typed: Range,
+  target: string,
+): Transaction {
+  const size = state.doc.content.size;
+  const closed =
+    state.doc.textBetween(typed.to, Math.min(size, typed.to + 2)) === "]]";
+  return state.tr.replaceWith(
+    typed.from,
+    Math.min(size, typed.to + (closed ? 2 : 0)),
+    [
+      state.schema.nodes.wikiLink.create({ target, label: null }),
+      state.schema.text(" "),
+    ],
+  );
 }

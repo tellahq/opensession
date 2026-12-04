@@ -118,8 +118,10 @@ export function DocEditor({
   const pagePath = () => provider.path;
 
   const uploadFiles = (editor: Editor, files: File[], pos?: number) => {
-    // Where the files were dropped, wherever that is once they are up.
-    const dropped = pos === undefined ? null : pinPosition(editor.state, pos);
+    // Where the files go: where they were dropped, or where the cursor
+    // is now. Kept with the text there, since an upload takes a while and
+    // the page, and the cursor, move on meanwhile.
+    const place = pinPosition(editor.state, pos ?? editor.state.selection.from);
     for (const file of files) {
       const id = toast(`Uploading ${file.name || "image"}`, { ongoing: true });
       void uploadDocsFile(space, pagePath(), file)
@@ -142,10 +144,30 @@ export function DocEditor({
                 ],
               };
           if (editor.isDestroyed) return;
-          const chain = editor.chain().focus();
-          const at = dropped?.(editor.state) ?? null;
-          if (at !== null) chain.insertContentAt(at, node).run();
-          else chain.insertContent(node).run();
+          const at = place(editor.state);
+          if (at === null) {
+            // Its place is gone (the block was deleted). Nothing else on
+            // the page is touched, and the file is there to link.
+            toast(
+              `Uploaded ${file.name || "the file"}, but its place on the page is gone.`,
+              {
+                action: {
+                  label: "Copy link",
+                  onClick: () => void navigator.clipboard.writeText(link),
+                },
+              },
+            );
+            return;
+          }
+          // The cursor follows only when it is still waiting there.
+          const { selection } = editor.state;
+          editor
+            .chain()
+            .focus()
+            .insertContentAt(at, node, {
+              updateSelection: selection.empty && selection.from === at,
+            })
+            .run();
         })
         .catch((error: Error) => {
           dismissToast(id);
