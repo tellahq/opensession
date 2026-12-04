@@ -5,6 +5,7 @@ import { SettingsInSheet } from "./settings";
 import { sx } from "./sx";
 import {
   color,
+  controlHeight,
   geometry,
   leading,
   media,
@@ -33,6 +34,29 @@ const styles = stylex.create({
     fontWeight: weight.title,
     letterSpacing: tracking.title,
     color: color.fg,
+  },
+  // The phone's large-title row: the title with its count, and the page's
+  // one action at the right end. It is a touch target tall whether or not
+  // there is an action, so the title sits at the same height on every page.
+  largeHead: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    marginBottom: space.s12,
+  },
+  largeHeadTall: { minHeight: controlHeight.touch },
+  largeTitleGroup: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1",
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  largeCount: {
+    fontSize: text.sectionTitle,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
   },
   description: {
     marginTop: space.s6,
@@ -68,6 +92,39 @@ export function PageTitle({
       {...sx(styles.title, className)}
       {...props}
     />
+  );
+}
+
+/** A phone page's head: the large title, a faint count after it, and the
+ *  page's one action at the right end. `Page` draws it on a phone; a list
+ *  that heads a place without being a `Page` (the Support queue) draws the
+ *  same one, so every phone page names itself at one size and height. */
+export function PageLargeHead({
+  title,
+  count,
+  action,
+}: {
+  title?: React.ReactNode;
+  count?: number | string | null;
+  action?: React.ReactNode;
+}) {
+  // In the Settings sheet the sheet's bar holds the name (PageTitle above),
+  // so the row only takes the room its action needs.
+  const inSheet = React.useContext(SettingsInSheet);
+  const hasCount = count !== undefined && count !== null && count !== "";
+  return (
+    <div
+      {...stylex.props(
+        styles.largeHead,
+        !inSheet && title !== undefined && styles.largeHeadTall,
+      )}
+    >
+      <div {...stylex.props(styles.largeTitleGroup)}>
+        {title !== undefined && <PageTitle>{title}</PageTitle>}
+        {hasCount && <span {...stylex.props(styles.largeCount)}>{count}</span>}
+      </div>
+      {action}
+    </div>
   );
 }
 
