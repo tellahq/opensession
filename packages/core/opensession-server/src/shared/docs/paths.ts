@@ -49,6 +49,17 @@ export function isPagePath(path: string): boolean {
   return /\.md$/i.test(path);
 }
 
+/** A page Docs can open and save: Markdown, at a path `normalizeDocPath`
+ *  keeps as it is, so never in the trash or a hidden folder. */
+export function isEditablePagePath(path: string): boolean {
+  if (!isPagePath(path)) return false;
+  try {
+    return normalizeDocPath(path) === path;
+  } catch {
+    return false;
+  }
+}
+
 export function basename(path: string): string {
   const index = path.lastIndexOf("/");
   return index === -1 ? path : path.slice(index + 1);

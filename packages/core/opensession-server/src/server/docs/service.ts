@@ -35,6 +35,7 @@ import {
   TRASH_DIR,
   basename,
   dirname,
+  isEditablePagePath,
   isPagePath,
   joinPath,
   normalizeDocPath,
@@ -1312,9 +1313,10 @@ export class DocsService {
           else changed = true;
         }
       }
-      // Renamed to something that is not a page (Plan.md to Plan.txt):
-      // the page ended there, as if deleted.
-      if (renamed && !isPagePath(renamed)) return null;
+      // Renamed to something that is not a page Docs edits (Plan.md to
+      // Plan.txt, or into .trash or another hidden folder): the page
+      // ended there, as if deleted.
+      if (renamed && !isEditablePagePath(renamed)) return null;
       if (renamed) current = renamed;
       else if (deleted) return null;
       // The page's path changed while another page appeared beside it.

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
 import * as syncProtocol from "y-protocols/sync";
@@ -10,7 +10,7 @@ import { z } from "zod";
 import { DocsCollab } from "./collab";
 import { DocsService } from "./service";
 import { applyDocToYDoc, loadMarkdown } from "./model";
-import { normalizeDocPath } from "../../shared/docs/paths";
+import { isEditablePagePath, normalizeDocPath } from "../../shared/docs/paths";
 import { COLLAB_CONTROL, COLLAB_SYNC } from "../../shared/docs/types";
 import { git } from "../memory-repo/git";
 
@@ -88,6 +88,20 @@ class FakeClient {
 const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("docs service", () => {
+  test("an editable page is Markdown at a path that stays as it is", () => {
+    for (const path of ["Plan.md", "Plans/Q1.MD"])
+      expect(isEditablePagePath(path)).toBe(true);
+    for (const path of [
+      "Plan.txt",
+      ".trash/Plan.md",
+      ".obsidian/Plan.md",
+      ".git/Plan.md",
+      "Plans/../Plan.md",
+      "../Plan.md",
+    ])
+      expect(isEditablePagePath(path)).toBe(false);
+  });
+
   test("a room's save writes Markdown pages only", async () => {
     const { service, base } = await setup();
     await service.tree("team");
@@ -1294,40 +1308,42 @@ describe("docs service", () => {
     await git(["commit", "-qm", "Local"], { cwd: work });
   }
 
-  test("a page a push renames to a file that is not Markdown ends for its editors", async () => {
-    const { service, collab, clients, closes, base } = await setup();
-    const { version } = await service.createPage("team", {
-      title: "Plan",
-      markdown: "# Plan\n\nLaunch in March.\n",
-    });
-    const a = new FakeClient("a", collab);
-    const b = new FakeClient("b", collab);
-    clients.set("a", a);
-    clients.set("b", b);
-    await collab.open(
-      "a",
-      "team",
-      "Plan.md",
-      { name: "Ada" },
-      { path: "Plan.md", version: version! },
-    );
-    a.hello();
-    await collab.open("b", "team", "Plan.md", { name: "Bo" });
-    b.hello();
-    await divergeCheckout(base);
-    await pushSteps(base, [
-      async (clone) => {
-        await git(["mv", "Plan.md", "Plan.txt"], { cwd: clone });
-      },
-    ]);
-    await service.syncFromBare("team");
-    await tick(50);
-    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
-    // Nobody is left editing a page that is no longer one.
-    expect(closes.has("a")).toBe(true);
-    expect(closes.has("b")).toBe(true);
-    expect(collab["rooms"].size).toBe(0);
-  }, 30_000);
+  for (const target of ["Plan.txt", ".trash/Plan.md", ".obsidian/Plan.md"])
+    test(`a page a push renames to ${target} ends for its editors`, async () => {
+      const { service, collab, clients, closes, base } = await setup();
+      const { version } = await service.createPage("team", {
+        title: "Plan",
+        markdown: "# Plan\n\nLaunch in March.\n",
+      });
+      const a = new FakeClient("a", collab);
+      const b = new FakeClient("b", collab);
+      clients.set("a", a);
+      clients.set("b", b);
+      await collab.open(
+        "a",
+        "team",
+        "Plan.md",
+        { name: "Ada" },
+        { path: "Plan.md", version: version! },
+      );
+      a.hello();
+      await collab.open("b", "team", "Plan.md", { name: "Bo" });
+      b.hello();
+      await divergeCheckout(base);
+      await pushSteps(base, [
+        async (clone) => {
+          await mkdir(join(clone, dirname(target)), { recursive: true });
+          await git(["mv", "Plan.md", target], { cwd: clone });
+        },
+      ]);
+      await service.syncFromBare("team");
+      await tick(50);
+      expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+      // Nobody is left editing a page that is no longer one.
+      expect(closes.has("a")).toBe(true);
+      expect(closes.has("b")).toBe(true);
+      expect(collab["rooms"].size).toBe(0);
+    }, 30_000);
 
   test("a page renamed away and back keeps its pinned editor and its edits", async () => {
     const { service, collab, clients, base } = await setup();
