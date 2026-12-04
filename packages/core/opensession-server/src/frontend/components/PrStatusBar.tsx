@@ -43,6 +43,7 @@ import {
   PR_BAR_BG,
   PR_DOT_TONE,
   PR_BAR_STATE_INK,
+  PR_STATE_INK,
   PR_SUMMARY_BAND_BG,
 } from "../lib/pr-tone-classes";
 import { prScale } from "../lib/prs.stylex";
@@ -105,6 +106,8 @@ import { MergeUndoControl } from "./pr/MergeUndoControl";
 import { PrStackChip } from "./pr/StackPopover";
 import { PrHeadChip } from "./pr/PrHeadChip";
 import { PrSurfaceButton } from "./pr/PrSurfaceButton";
+import { PrStateIcon } from "./pr/PrStateIcon";
+import { FloatingPillButton } from "../ui/floating-pill-button";
 import {
   IconArrowDownShort,
   IconArrowUpShort,
@@ -179,11 +182,15 @@ interface Props {
    *   component: headline derivation, the stack merge plan, deferred merge,
    *   the prompt-the-session paths, and busy state. A second implementation is
    *   a second thing that can be wrong about whether a merge is in flight.
+   * - "next" renders the same state and action as floating chips at the front
+   *   of the reply row over the composer (SessionNextStep), for the same
+   *   reason. Without a PR its state is `leading`, the change count.
    */
-  variant?: "bar" | "header" | "summary";
+  variant?: "bar" | "header" | "summary" | "next";
   /** Optional element rendered inside the strip, left of the PR chip (bar
-	    variant only) so it shares the strip's tone background — e.g. the globe
-	    staging-deploy icon in the Workspace panel. */
+	    variant) so it shares the strip's tone background — e.g. the globe
+	    staging-deploy icon in the Workspace panel. The next variant shows it
+	    as the state while there is no PR: the change count. */
   leading?: React.ReactNode;
   /**
    * Summary variant only: marks that belong to this PR but are not the strip's
@@ -271,6 +278,9 @@ const LAYOUT_TRANSITION = {
   layout: { type: "spring", duration: duration.large, bounce: 0 },
 } as const;
 
+/** The next-step row draws the strip's actions as floating chips. */
+const FloatingActions = React.createContext(false);
+
 /** The strip's action: a Button, rendered through a Motion element so the
  *  label can crossfade and the width glide. */
 function PrBarButton({
@@ -282,6 +292,23 @@ function PrBarButton({
   children,
   ...props
 }: PrBarButtonProps) {
+  const floating = React.useContext(FloatingActions);
+  if (floating) {
+    // Over the transcript the action is one of the row's chips, in full ink.
+    // The tone stays with the state chip beside it.
+    const { className: _className, style: _style, ...rest } = props;
+    return (
+      <FloatingPillButton
+        kind="action"
+        aria-busy={working || undefined}
+        {...rest}
+      >
+        {!working && icon}
+        {children}
+        {caret && <IconChevronDown dense size={16} />}
+      </FloatingPillButton>
+    );
+  }
   const glyph = working ? null : icon;
   // The label crossfades and the width glides when the work starts or ends.
   // Any other change of label (Merge to Merging…) is the same control, and
@@ -952,6 +979,7 @@ export function PrStatusBar({
   // session that turns out to have nothing is the same blink, pointed the
   // other way.
   if (!loaded) {
+    if (variant === "next") return null;
     if (variant === "summary")
       // No tone to paint yet, so the band holds its shape without a fill
       // rather than guessing a colour it may have to take back.
@@ -992,6 +1020,55 @@ export function PrStatusBar({
     );
   }
   if (empty) return variant === "header" ? (fallback ?? null) : null;
+
+  // The next-step row: where the work stands and the one thing to do about it.
+  // Without a PR the state is the change count, and with nothing changed the
+  // row stays out of the way. While a turn runs only the state shows: an
+  // action then would act on half a change. An action already in hand stays,
+  // as its shimmer, since that is status too.
+  if (variant === "next") {
+    const status = pr ? (
+      <FloatingPillButton
+        kind="chip"
+        render={
+          <a
+            href={pr.url}
+            target="_blank"
+            rel="noopener"
+            onClick={(event) =>
+              openInReview(
+                event,
+                checksPr ? onOpenChecksTab : () => onOpenPrTab?.(),
+              )
+            }
+          />
+        }
+        title={pr.title || undefined}
+      >
+        <span {...stylex.props(styles.nextGlyph, PR_STATE_INK[headlineTone])}>
+          <PrStateIcon state={pr.state} isDraft={pr.isDraft} size={14} />
+        </span>
+        <span {...stylex.props(styles.nextNumber)}>#{pr.number}</span>
+        <span>{headlineLabel}</span>
+      </FloatingPillButton>
+    ) : (
+      leading
+    );
+    if (status == null) return null;
+    const action = prompted ? (
+      <PrBarButton variant="default" working disabled>
+        <TextShimmer>{prompted.label}</TextShimmer>
+      </PrBarButton>
+    ) : running ? null : (
+      renderAction()
+    );
+    return (
+      <FloatingActions value>
+        {status}
+        {action}
+      </FloatingActions>
+    );
+  }
 
   // Header mode: only once a PR exists — the chip is the anchor; a bare
   // Create PR/Push button in the chrome would just be noise. A session whose
@@ -1850,6 +1927,10 @@ const styles = stylex.create({
     textBoxEdge: "cap alphabetic",
   },
   plainLink: { textDecorationLine: "none" },
+  /** The next-step chip: the state glyph, then the PR's number in full ink
+   *  ahead of the headline in the chip's own dim. */
+  nextGlyph: { display: "inline-flex" },
+  nextNumber: { color: color.fg },
   green: { color: color.green },
   red: { color: color.red },
   yellow: { color: color.yellow },

@@ -53,12 +53,15 @@ export const floatingPill = stylex.create({
    */
   chip: {
     display: "inline-flex",
-    height: geometry.floatingChip,
+    height: {
+      default: geometry.floatingChip,
+      [media.phone]: geometry.floatingChipPhone,
+    },
     alignItems: "center",
     gap: space.s6,
     whiteSpace: "nowrap",
     borderRadius: radius.pill,
-    paddingInline: space.s12,
+    paddingInline: { default: space.s12, [media.phone]: space.s14 },
     fontSize: text.label,
     fontWeight: weight.medium,
     color: {
@@ -71,6 +74,16 @@ export const floatingPill = stylex.create({
     "--smooth-ring-color": color.floatingRing,
     boxShadow: shadow.ringMd,
     transitionProperty: "color, scale",
+  },
+  /**
+   * A chip that acts rather than offers: the session's next step (Create PR,
+   * Merge, Archive) at the front of the reply row. The chip's size, so the
+   * row keeps one height, in full ink at strong weight, so it reads as the
+   * thing to press beside the optional replies.
+   */
+  action: {
+    color: color.fg,
+    fontWeight: weight.strong,
   },
   /** A bare spinner ring carries no side bearing, so it asks for 2px more. */
   loading: { gap: space.s8 },

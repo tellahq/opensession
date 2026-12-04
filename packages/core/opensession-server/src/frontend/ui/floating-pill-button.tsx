@@ -6,14 +6,15 @@ import { focusStyles } from "./focus-styles";
 /**
  * A pressable floating pill (`ui/floating-pill`) as a button: the lid, its
  * hover wash and press, and the focus ring. `kind` picks the form: `pill`
- * (Load all, Scroll to the bottom), `icon` (the 32px circle) or `chip` (a
- * reply suggestion). `render` puts the same optics on an anchor, for a pill
- * that navigates. `touch` grows the `icon` circle to a 44px target.
+ * (Load all, Scroll to the bottom), `icon` (the 32px circle), `chip` (a
+ * reply suggestion) or `action` (a chip that acts: the next-step row).
+ * `render` puts the same optics on an anchor, for a pill that navigates.
+ * `touch` grows the `icon` circle to a 44px target.
  */
 export const FloatingPillButton = React.forwardRef<
   HTMLButtonElement,
   Omit<React.ComponentPropsWithoutRef<"button">, "className" | "style"> & {
-    kind?: "pill" | "icon" | "chip";
+    kind?: "pill" | "icon" | "chip" | "action";
     touch?: boolean;
     render?: React.ReactElement<
       React.HTMLAttributes<HTMLElement> & { ref?: React.Ref<HTMLButtonElement> }
@@ -26,7 +27,8 @@ export const FloatingPillButton = React.forwardRef<
   const optics = stylex.props(
     floatingPill.pressable,
     kind === "icon" && floatingPill.pressableWide,
-    floatingPill[kind],
+    kind === "action" ? floatingPill.chip : floatingPill[kind],
+    kind === "action" && floatingPill.action,
     touch && kind === "icon" && floatingPill.iconTouch,
     focusStyles.ring,
   );

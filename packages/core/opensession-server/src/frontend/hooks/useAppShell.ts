@@ -11,7 +11,6 @@ import {
 } from "../lib/sidebar-collapse";
 import { trackPointerDrag } from "../lib/pointer-drag";
 import { beginShellResize } from "../lib/shell-resize";
-import { openWorkspaceSummary } from "../lib/workspace-summary-open";
 import { suppressLayoutAnimations } from "../ui/motion";
 import { useScrollEdge } from "./useScrollEdge";
 
@@ -43,7 +42,6 @@ export function useAppShell() {
     setSidebarCollapsed((v) => {
       const next = !v;
       storeSidebarCollapsed(next);
-      if (next) openWorkspaceSummary();
       return next;
     });
     restoreMotion();

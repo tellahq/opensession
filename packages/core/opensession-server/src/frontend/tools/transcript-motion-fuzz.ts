@@ -176,6 +176,23 @@ async function openTarget(port: number) {
   return { target, socket };
 }
 
+async function waitForStillTranscript(send: ReturnType<typeof cdpSender>) {
+  let previous = -1;
+  let stillPolls = 0;
+  const deadline = performance.now() + 5_000;
+
+  while (stillPolls < 3 && performance.now() < deadline) {
+    const response = await send("Runtime.evaluate", {
+      expression: `document.querySelector("[data-transcript-motion-scroller]")?.scrollHeight ?? 0`,
+      returnByValue: true,
+    });
+    const height = Number(response.result.value);
+    stillPolls = height === previous ? stillPolls + 1 : 0;
+    previous = height;
+    await Bun.sleep(100);
+  }
+}
+
 async function setAuthCookie(send: ReturnType<typeof cdpSender>) {
   const token = localAutomationToken();
   if (token)
@@ -299,7 +316,10 @@ try {
           // Let the already-received reveal finish. Pausing scenario delivery does
           // not cancel LiveTurnStore's word-safe catch-up frames, and measuring
           // while one is still pending would blame text growth on the keyboard.
+          // A throttled CI runner can take well over 500ms to finish it, so
+          // wait for the transcript to stop growing rather than a fixed time.
           await Bun.sleep(500);
+          await waitForStillTranscript(send);
           const beforeResize = await send("Runtime.evaluate", {
             expression: `(() => { const scroller = document.querySelector("[data-transcript-motion-scroller]"); const prompt = [...document.querySelectorAll(".msg-user")].at(-1); if (!scroller || !prompt) return null; const box = scroller.getBoundingClientRect(); return { anchor: prompt.getBoundingClientRect().top - box.top, bottom: Math.max(0, scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight) }; })()`,
             returnByValue: true,

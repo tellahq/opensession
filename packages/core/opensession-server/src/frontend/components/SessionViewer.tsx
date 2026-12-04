@@ -807,10 +807,8 @@ export function SessionViewer({
   const { transcriptDownKeys, composerRef } = workspaceTools.shortcuts;
   const stableComposerRef = useRef(composerRef);
   useComposerNoteShortcut(focused, setNoteMode, composerRef);
-  // ⌃⇧↑/⌃⇧↓ page the transcript up/down — keyboard scrolling that works while
-  // the composer is focused. A programmatic scroll carries no reader gesture,
-  // so useSessionScroll won't re-engage auto-follow from it: a Down that would
-  // land at the live edge goes through scrollToLatest, which resumes following.
+  // ⌃⇧↑/⌃⇧↓ page the transcript while the composer is focused. A Down that
+  // lands at the live edge goes through scrollToLatest, which resumes following.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (!focused) return;
@@ -838,10 +836,8 @@ export function SessionViewer({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [focused, messagesRef, scrollToLatest, leaveLatest]);
-  // A "new tab" while this session is open is a fresh session *in this session*:
-  // clear the composer and jump to the live edge. We skip the first run (and
-  // session switches, which remount this with whatever the counter's at) and
-  // only react to real bumps from the tab-bar +.
+  // The tab-bar + while this session is open clears the composer and jumps to
+  // the live edge (real bumps only, not the first run or a session switch).
   const composerResetSeq = useComposerReset({
     newSessionSeq,
     draftKey,
@@ -1440,13 +1436,9 @@ export function SessionViewer({
   const { infoPageRef, infoHeroNameRef, others, liveOverviewMedia } =
     chromeController.info;
   const { handleDelete, handleArchive } = chromeController.lifecycle;
-  /* Quick replies for the turn that just ended. Off while a run is live (they
-	   answer a finished turn), while an ask card is up (that card already offers
-	   the choices, in the agent's own wording), and while forking (the point
-	   there is a new direction, not a follow-up).
-	   The row floats on the transcript rather than sitting between it and the
-	   composer, so it is also what the transcript pads for and what the
-	   scroll-to-bottom pill has to clear. One flag, read in three places. */
+  /* Quick replies answer a finished turn: off while a run is live, an ask card
+	   is up (it carries the choices) or forking. The row floats on the
+	   transcript, so it is also what the transcript pads for. */
   const quickActions = useMemo(
     () =>
       !isBusy && !ask && !forkFrom
@@ -1460,32 +1452,31 @@ export function SessionViewer({
     !forkFrom &&
     ((showReplySuggestions && replySuggestions.length > 0) ||
       quickActions.length > 0);
-  /* Unread navigation floats in the action band above the composer: a pill
-     at the row's end on desktop, centred with the scroll arrow beside it on a
-     phone. */
+  // Unread navigation: a pill in the action band above the composer.
   const nextAction =
     showNextChatButton &&
     focused &&
     (!!openNextChat || navigation.allChatsRead);
   const scrollAction = showScrollToBottom && entries.length > 0;
-  const actionBand = quickReplies || scrollAction || nextAction;
+  const [nextStepShown, setNextStepShown] = useState(false);
+  const replyRow = quickReplies || nextStepShown;
+  const actionBand = replyRow || scrollAction || nextAction;
   // A phone with Next up stacks the replies over a 44px Next pill. Without
   // Next its scroll arrow floats above the band rather than in it.
   const actionClearance = !actionBand
     ? undefined
     : isPhone
       ? nextAction
-        ? quickReplies
+        ? replyRow
           ? ACTION_WITH_REPLIES_CLEARANCE
           : ACTION_CLEARANCE
-        : quickReplies
+        : replyRow
           ? SUGGESTIONS_CLEARANCE
           : undefined
-      : (scrollAction || nextAction) && !quickReplies
+      : (scrollAction || nextAction) && !replyRow
         ? SCROLL_ACTION_CLEARANCE
         : SUGGESTIONS_CLEARANCE;
-  // Floating controls change the scroller's bottom padding. Re-pin before the
-  // larger scroll height paints, but never move a reader in history.
+  // Re-pin before a taller clearance paints; never move a reader in history.
   useLayoutEffect(() => {
     if (readFollowingLive(followingLive)) scrollToLatest("auto");
   }, [actionClearance, followingLive, scrollToLatest]);
@@ -1796,6 +1787,17 @@ export function SessionViewer({
             pickReplySuggestion,
             prediction: viewState.preferences.composerPrediction,
             transcriptDownKeys,
+            nextStep:
+              hasRepoWork && !workspacePreparing
+                ? {
+                    onArchive: handleArchive,
+                    openActivePanel,
+                    focusPrInReview,
+                    refreshTick: gitRefreshTick,
+                  }
+                : null,
+            nextStepShown,
+            onNextStepShown: setNextStepShown,
           }}
           composer={{
             state: {
