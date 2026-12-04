@@ -1948,7 +1948,8 @@ export class DocsService {
     for (const { hash, parents, fields } of commits.toReversed()) {
       let source: string | null = null;
       let here = false;
-      // The pages the line had before this commit that it changed.
+      let hit = false;
+      // The other pages the line had before this commit that it changed.
       const changed = new Set<string>();
       for (let i = 0; i < fields.length;) {
         const status = fields[i++].trim().charAt(0);
@@ -1958,6 +1959,7 @@ export class DocsService {
             if (isPagePath(before)) changed.add(before);
             continue;
           }
+          hit = true;
           if (status === "R") source = before;
           else here = true;
           continue;
@@ -1968,17 +1970,25 @@ export class DocsService {
             changed.add(file);
           continue;
         }
-        touched = true;
+        hit = true;
         if (status === "A" || status === "T") here = true;
       }
-      if (here && parents.length > 1) {
-        // A page that a merged line renamed and then rewrote shows in the
-        // merge's diff as one page gone and another made; with a new page
-        // put at its old path, as that path changed and another made. It
-        // is the same page when exactly one of the pages the merge
-        // changed, followed through the merge, is this one.
+      if (!hit) continue;
+      touched = true;
+      if (parents.length > 1) {
+        // A merge's diff against its line is the net of all it brought
+        // in, and says little of which page became which: a page a merged
+        // line renamed and rewrote shows as one gone and another made;
+        // with a new page put at its old path, as that path changed; and
+        // moved to where the line had another page, as both changed. So
+        // the diff only names who to ask. The page came from the one page
+        // of the line, at its own path or one the merge changed, that
+        // followed through the merge is this one.
+        const asked = new Set([current, ...changed]);
+        if (source !== null) asked.add(source);
         const from: string[] = [];
-        for (const file of changed) {
+        for (const file of asked) {
+          if (!(await this.fileAt(space, parents[0], file))) continue;
           const now = await this.followMerge(
             space,
             hash,
@@ -1989,10 +1999,8 @@ export class DocsService {
           );
           if (now === current) from.push(file);
         }
-        if (from.length === 1) {
-          source = from[0];
-          here = false;
-        }
+        here = from.length !== 1;
+        source = here || from[0] === current ? null : from[0];
       }
       // New to this line here. From a merge it came in with another
       // line, and was not on this one before.
@@ -2003,7 +2011,6 @@ export class DocsService {
       if (source === null) continue;
       current = source;
       names.push(source);
-      touched = true;
     }
     const parted = commits[0].parents.at(0);
     if (parted !== base)
