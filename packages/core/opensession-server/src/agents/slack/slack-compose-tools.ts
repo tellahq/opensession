@@ -5,6 +5,11 @@ import {
   openSlackComposer,
   type SlackComposeResult,
 } from "../../server/slack-compose";
+import {
+  downloadForSession,
+  type PlaceDownloads,
+  type SlackThread,
+} from "./slack-download";
 
 function text(value: string) {
   return { content: [{ type: "text" as const, text: value }] };
@@ -55,11 +60,36 @@ const deliverToSession: SlackComposeOutcomeDelivery = async (
   if (result.status === "error") throw new Error(result.message);
 };
 
+/** The Slack threads whose files belong to a session: only the thread it was
+ *  started from. That origin is recorded by Slack intake from a verified
+ *  event; the threads a session posted to (`slackThreads`) are a reply-routing
+ *  index built from tool output, not proof the session may read them. */
+export type SessionSlackThreads = (sessionId: string) => Promise<SlackThread[]>;
+
+const sessionSlackThreads: SessionSlackThreads = async (sessionId) => {
+  const { getSessionControl } = await import("../../server/session-control");
+  const origin = (await getSessionControl().getSession(sessionId))?.slackOrigin;
+  return origin ? [{ channel: origin.channel, threadTs: origin.threadTs }] : [];
+};
+
 export function createSlackComposeMcpServer(ctx: {
   sessionId: string;
   deliver?: SlackComposeOutcomeDelivery;
+  threads?: SessionSlackThreads;
+  /** Where downloads go for the agent to open them (default: copied into a
+   *  Sandbox session's machine, host paths otherwise). */
+  place?: PlaceDownloads;
+  uploadsDir?: string;
 }) {
   const deliver = ctx.deliver ?? deliverToSession;
+  const threadsOf = ctx.threads ?? sessionSlackThreads;
+  const place: PlaceDownloads =
+    ctx.place ??
+    (async (sessionId, files) => {
+      const { placeFilesForSession } =
+        await import("../../server/session-file-placement");
+      return placeFilesForSession(sessionId, files);
+    });
   return createSdkMcpServer({
     name: "opensession-slack",
     version: "1.0.0",
@@ -121,6 +151,48 @@ export function createSlackComposeMcpServer(ctx: {
           return text(
             `Opened Slack draft ${request.id} in this session's composer. It stays open until the person sends or cancels it, and the outcome will arrive in this session as system context. Nothing has been posted yet.`,
           );
+        },
+      ),
+      tool(
+        "slack_download_file",
+        "Download files attached in Slack (a video, screen recording, image, PDF, any attachment) to where you work and return their local paths. No arguments: every file in the Slack thread this session started from. file_id: one of those files. Use it instead of asking anyone to re-upload a Slack file. Only files the Slack bot can see, 50 MB each.",
+        {
+          file_id: z
+            .string()
+            .regex(/^F[A-Z0-9]+$/)
+            .optional()
+            .describe("A Slack file id, e.g. F0123ABCD. Omit for every file."),
+          channel: z
+            .string()
+            .regex(/^[CDG][A-Z0-9]+$/)
+            .optional()
+            .describe(
+              "Channel id of the thread to read. Omit to use this session's own Slack thread.",
+            ),
+          thread_ts: z
+            .string()
+            .regex(/^\d+\.\d+$/)
+            .optional()
+            .describe("The thread's parent message timestamp, with channel."),
+        },
+        async (args: {
+          file_id?: string;
+          channel?: string;
+          thread_ts?: string;
+        }) => {
+          try {
+            return text(
+              await downloadForSession(ctx.sessionId, args, {
+                sessionThreads: await threadsOf(ctx.sessionId),
+                place,
+                uploadsDir: ctx.uploadsDir,
+              }),
+            );
+          } catch (error: any) {
+            return text(
+              `Could not download from Slack: ${error?.message || String(error)}`,
+            );
+          }
         },
       ),
     ],

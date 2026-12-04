@@ -126,9 +126,10 @@ export const INTERNAL_MCP_CAPABILITIES = {
       "Publish visual proof of a user-visible change to the Review tab and pull request.",
   },
   "opensession-slack": {
-    summary: "Open an editable Slack composer. The human still presses Send.",
+    summary:
+      "Open an editable Slack composer (the human still presses Send), and download files attached in Slack.",
     guidance:
-      "Open an editable Slack draft when the task needs human-reviewed communication. The human still presses Send.",
+      "Open an editable Slack draft when the task needs human-reviewed communication. The human still presses Send. `slack_download_file` saves Slack attachments to disk; never ask for a re-upload.",
   },
   "opensession-local-files": {
     summary:

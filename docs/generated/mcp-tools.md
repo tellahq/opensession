@@ -55,7 +55,7 @@ touches an in-process tool:
 | [`opensession-portals`](#opensession-portals) | 9 | interactive | Needs a session id. Not in an Ask session: it runs commands in the checkout. |
 | [`opensession-desktop`](#opensession-desktop) | 8 | interactive | Needs a sandboxed session. |
 | [`opensession-walkthrough`](#opensession-walkthrough) | 2 | interactive | Needs a session id. |
-| [`opensession-slack`](#opensession-slack) | 1 | interactive | Needs a session id. |
+| [`opensession-slack`](#opensession-slack) | 2 | interactive | Needs a session id. |
 | [`opensession-scripts`](#opensession-scripts) | 3 | interactive | Needs a session id. Not in an Ask session: it runs commands in the checkout. |
 | [`opensession-gpu`](#opensession-gpu) | 4 | interactive | Needs a session id. |
 | [`opensession-local-files`](#opensession-local-files) | 1 | interactive | Needs a session id. |
@@ -83,7 +83,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-42 servers, 213 tools.
+42 servers, 214 tools.
 
 ## opensession-sessions
 
@@ -922,7 +922,7 @@ Post a comment on this session's PR (or an explicit PR) with images or videos th
 
 ## opensession-slack
 
-Open an editable Slack composer. The human still presses Send.
+Open an editable Slack composer (the human still presses Send), and download files attached in Slack.
 
 - **Source** `packages/core/opensession-server/src/agents/slack/slack-compose-tools.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
@@ -934,6 +934,12 @@ Open an editable Slack composer. The human still presses Send.
 `mcp__opensession-slack__compose_message` · input: `message` (string), `channel` (string), `images` (string[])
 
 Open an editable Slack composer in this Open Session for the signed-in person to review, then return at once. The draft stays open until the person presses Send or Cancel, however long that takes, and the outcome (with the message link when sent) arrives later in this session as system context. Do not post the same update another way or open a second draft while waiting. Use this when a useful update is ready to share but the human should review the message, channel, and images first. This tool never posts by itself: the person must press Send in the UI. When the person has explicitly said to post without review, use the Slack server's slack_post_message instead: its images option attaches images (a chart PNG) to a direct post.
+
+### `slack_download_file`
+
+`mcp__opensession-slack__slack_download_file` · input: `file_id` (string), `channel` (string), `thread_ts` (string)
+
+Download files attached in Slack (a video, screen recording, image, PDF, any attachment) to where you work and return their local paths. No arguments: every file in the Slack thread this session started from. file_id: one of those files. Use it instead of asking anyone to re-upload a Slack file. Only files the Slack bot can see, 50 MB each.
 
 ## opensession-scripts
 
