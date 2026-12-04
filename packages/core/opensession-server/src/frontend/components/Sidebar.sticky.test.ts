@@ -11,6 +11,9 @@ const source = await Bun.file(
 const workspaceRenderersSource = await Bun.file(
   new URL("./sidebar/sidebar-workspace-renderers.tsx", import.meta.url),
 ).text();
+const classesSource = await Bun.file(
+  new URL("../lib/sidebar-classes.ts", import.meta.url),
+).text();
 const projectBandsSource = await Bun.file(
   new URL("./sidebar/ProjectBands.tsx", import.meta.url),
 ).text();
@@ -49,6 +52,21 @@ describe("sidebar sticky headings", () => {
     expect(
       pinnedClipTargets(chain("lane", "r1", "r2")).map((n) => n.id),
     ).toEqual(["r1", "r2"]);
+  });
+
+  test("pins the first project heading and its lane where they rest", () => {
+    // The list rests its first heading under its 1px top air, and the lanes
+    // under a project heading sit past the rows block's top margin. Pinned
+    // any higher, both hopped up as the list started to scroll.
+    expect(sidebarSource).toMatch(
+      /"--sidebar-band-slot": \{\s*default: null,\s*\[media\.desktop\]: sidebarScale\.listTop,?\s*\}/,
+    );
+    expect(projectBandsSource).toContain(
+      "rows: { marginTop: sidebarScale.bandRowsTop }",
+    );
+    expect(classesSource).toContain(
+      "calc(${scale.bandSlotVar} + ${scale.lineHeightVar} + ${scale.bandRowsTop})",
+    );
   });
 
   test("reveals keyboard-selected rows below the sticky caption", () => {
