@@ -1543,7 +1543,7 @@ Change an idea: plan it into an initiative, dismiss it, reopen it, move it to an
 
 `mcp__opensession-roadmap__usage_numbers` · input: `weeks` (number), `person` (string)
 
-Open Session's usage numbers per week (Monday to Sunday, UTC), newest first: people active, sessions started and turns by mode (code, ask, scratch), failed turns per 100, cancelled attempts, automation runs and how many failed, PRs opened and merged from sessions, and model cost at list price by provider and model, plus the same per person. Cite these in a weekly roadmap update or when judging whether a change helped.
+Open Session's usage numbers per week (Monday to Sunday, UTC), newest first: people active, sessions started and turns by mode (code, ask, scratch), failed turns per 100, stuck and cancelled turns, why turns failed, messages by app (web, phone, Mac, iPhone, Slack), places people opened (Library pages, Channels, Meetings, Roadmap, Desk), automation runs and how many failed, PRs opened and merged from sessions, and model cost at list price by provider and model, plus the same per person. Cite these in a weekly roadmap update or when judging whether a change helped.
 
 ### `recent_meetings`
 

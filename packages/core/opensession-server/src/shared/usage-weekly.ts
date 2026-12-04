@@ -18,6 +18,82 @@ export const USAGE_MODE_LABELS: Record<UsageMode, string> = {
   other: "Other",
 };
 
+/** Where a message came from: an app a person typed in, or a Slack thread. */
+export const USAGE_APPS = [
+  "web",
+  "phone",
+  "mac",
+  "ios",
+  "slack",
+  "api",
+] as const;
+export type UsageApp = (typeof USAGE_APPS)[number];
+
+export const USAGE_APP_LABELS: Record<UsageApp, string> = {
+  web: "Web",
+  phone: "Phone web",
+  mac: "Mac app",
+  ios: "iPhone app",
+  slack: "Slack",
+  api: "API and terminal",
+};
+
+export const FAILURE_REASONS = [
+  "rate_limit",
+  "auth",
+  "timeout",
+  "context",
+  "network",
+  "workspace",
+  "engine",
+  "other",
+] as const;
+export type FailureReason = (typeof FAILURE_REASONS)[number];
+
+export const FAILURE_REASON_LABELS: Record<FailureReason, string> = {
+  rate_limit: "Rate or usage limit",
+  auth: "Sign-in or credential",
+  timeout: "Timed out",
+  context: "Conversation too long",
+  network: "Network or provider down",
+  workspace: "Workspace or sandbox",
+  engine: "Engine crashed",
+  other: "Other",
+};
+
+/** The day apps, failure reasons, stuck turns and places started being
+ *  counted. Weeks before it show none of them. */
+export const DETAIL_COUNTING_START = "2026-12-04";
+
+const PLACE_LABELS: Record<string, string> = {
+  sessions: "Sessions",
+  channels: "Channels",
+  team: "Team",
+  support: "Support",
+  desk: "Desk",
+  library: "Library home",
+  prs: "Pull requests",
+  issues: "Issues",
+  reports: "Reports",
+  databases: "Databases",
+  analytics: "Analytics",
+  chartmogul: "ChartMogul",
+  posthog: "PostHog",
+  meetings: "Meetings",
+  roadmap: "Roadmap",
+  automations: "Automations",
+  goals: "Goals",
+  security: "Security",
+  reviews: "Reviews",
+  settings: "Settings",
+};
+
+export function placeLabel(place: string): string {
+  if (PLACE_LABELS[place]) return PLACE_LABELS[place]!;
+  const words = place.replace(/-/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export interface UsageCounts {
   /** Sessions this owner started in the week. */
   sessionsStarted: number;
@@ -29,6 +105,14 @@ export interface UsageCounts {
   failedTurns: number;
   /** Failed turns per 100 turns; null with no turns. */
   failedPer100: number | null;
+  /** Turns the person stopped. Counted from DETAIL_COUNTING_START. */
+  cancelledTurns: number;
+  /** Turns a timeout ended or a restart had to recover. Counted from
+   *  DETAIL_COUNTING_START. */
+  stuckTurns: number;
+  /** Messages sent, by the app they came from (Slack: turns a Slack
+   *  message started). Counted from DETAIL_COUNTING_START. */
+  messagesByApp: Record<UsageApp, number>;
   /** Pull requests opened and merged from this owner's code sessions. */
   prsOpened: number;
   prsMerged: number;
@@ -39,6 +123,8 @@ export interface UsageCounts {
 
 export interface UsagePerson extends UsageCounts {
   name: string;
+  /** Places this person opened, by place key. */
+  places: Record<string, number>;
   /** Work that names no person (a Slack thread with no known author). */
   unattributed?: boolean;
 }
@@ -70,6 +156,13 @@ export interface UsageProvider {
   costUsd: number;
 }
 
+export interface UsagePlace {
+  place: string;
+  opens: number;
+  /** People who opened it at least once in the week. */
+  people: number;
+}
+
 export interface UsageWeek {
   /** The week's Monday (UTC). */
   week: string;
@@ -80,8 +173,12 @@ export interface UsageWeek {
     activePeople: number;
     automationRuns: number;
     failedAutomationRuns: number;
-    /** Cancelled engine attempts. Close to cancelled turns, not equal. */
+    /** Cancelled engine attempts, the stop count before turn-level
+     *  counting. cancelledTurns is the exact figure from
+     *  DETAIL_COUNTING_START on. */
     cancelled: number;
+    /** Failed turns by reason, most common first. */
+    failureReasons: Array<{ reason: FailureReason; turns: number }>;
     requests: number;
     totalTokens: number;
     /** Days whose model usage is no longer retained: cost reads low. */
@@ -90,6 +187,8 @@ export interface UsageWeek {
   /** People first by turns; surface rows (Slack with no author) last. */
   people: UsagePerson[];
   automations: UsageAutomation[];
+  /** Places opened, most opened first. */
+  places: UsagePlace[];
   providers: UsageProvider[];
   models: UsageModel[];
 }
@@ -107,6 +206,10 @@ export function emptyModeCounts(): Record<UsageMode, number> {
   return { code: 0, ask: 0, scratch: 0, other: 0 };
 }
 
+export function emptyAppCounts(): Record<UsageApp, number> {
+  return { web: 0, phone: 0, mac: 0, ios: 0, slack: 0, api: 0 };
+}
+
 export function emptyUsageCounts(): UsageCounts {
   return {
     sessionsStarted: 0,
@@ -116,6 +219,9 @@ export function emptyUsageCounts(): UsageCounts {
     turnsByMode: emptyModeCounts(),
     failedTurns: 0,
     failedPer100: null,
+    cancelledTurns: 0,
+    stuckTurns: 0,
+    messagesByApp: emptyAppCounts(),
     prsOpened: 0,
     prsMerged: 0,
     costUsd: 0,
@@ -157,6 +263,10 @@ export function renderWeeklyUsage(
 ): string {
   const usd = (n: number) => `$${n.toFixed(n >= 100 ? 0 : 2)}`;
   const rate = (n: number | null) => (n === null ? "–" : `${n}`);
+  const apps = (m: Record<UsageApp, number>) =>
+    USAGE_APPS.filter((k) => m[k] > 0)
+      .map((k) => `${m[k]} ${USAGE_APP_LABELS[k]}`)
+      .join(", ") || "none";
   const modes = (m: Record<UsageMode, number>) =>
     USAGE_MODES.filter((k) => m[k] > 0)
       .map((k) => `${m[k]} ${k}`)
@@ -165,6 +275,7 @@ export function renderWeeklyUsage(
   const lines: string[] = [];
   for (const w of [...usage.weeks].reverse()) {
     const t = w.totals;
+    const counted = w.to >= DETAIL_COUNTING_START;
     lines.push(
       `## Week of ${w.week}${w.partial ? ` (through ${w.to}, in progress)` : ""}`,
     );
@@ -172,11 +283,25 @@ export function renderWeeklyUsage(
       lines.push(
         `- People active: ${t.activePeople}`,
         `- Sessions started: ${t.sessionsStarted} (${modes(t.sessionsByMode)}); active: ${t.activeSessions}`,
-        `- Turns: ${t.turns} (${modes(t.turnsByMode)}); failed: ${t.failedTurns} (${rate(t.failedPer100)} per 100); cancelled attempts: ${t.cancelled}`,
+        `- Turns: ${t.turns} (${modes(t.turnsByMode)}); failed: ${t.failedTurns} (${rate(t.failedPer100)} per 100); cancelled: ${counted ? t.cancelledTurns : `${t.cancelled} attempts`}; stuck: ${counted ? t.stuckTurns : "not counted"}`,
         `- Automation runs: ${t.automationRuns}, ${t.failedAutomationRuns} with a failed turn`,
         `- PRs from sessions: ${t.prsOpened} opened, ${t.prsMerged} merged`,
         `- Cost at list price: ${usd(t.costUsd)} over ${t.requests} model requests${t.unmeasuredDays ? ` (${t.unmeasuredDays} day(s) unmeasured)` : ""}`,
       );
+      if (t.failureReasons.length)
+        lines.push(
+          `- Why turns failed: ${t.failureReasons.map((r) => `${FAILURE_REASON_LABELS[r.reason]} ${r.turns}`).join(", ")}`,
+        );
+      if (counted) lines.push(`- Messages by app: ${apps(t.messagesByApp)}`);
+      if (w.places.length)
+        lines.push(
+          `- Places opened: ${w.places
+            .slice(0, 10)
+            .map(
+              (p) => `${placeLabel(p.place)} ${p.opens} (${p.people} people)`,
+            )
+            .join(", ")}`,
+        );
       if (w.providers.length)
         lines.push(
           `- By provider: ${w.providers.map((p) => `${p.provider} ${usd(p.costUsd)}`).join(", ")}`,
@@ -198,12 +323,20 @@ export function renderWeeklyUsage(
     if (who && !people.length) lines.push("- No activity.");
     for (const p of people.slice(0, opts.peopleLimit ?? 12))
       lines.push(
-        `- ${p.name}${p.unattributed ? " (no person recorded)" : ""}: ${p.sessionsStarted} sessions started (${modes(p.sessionsByMode)}), ${p.turns} turns, ${p.failedTurns} failed (${rate(p.failedPer100)} per 100), PRs ${p.prsOpened} opened / ${p.prsMerged} merged, ${usd(p.costUsd)}`,
+        `- ${p.name}${p.unattributed ? " (no person recorded)" : ""}: ${p.sessionsStarted} sessions started (${modes(p.sessionsByMode)}), ${p.turns} turns, ${p.failedTurns} failed (${rate(p.failedPer100)} per 100)${counted ? `, ${p.stuckTurns} stuck, messages from ${apps(p.messagesByApp)}` : ""}, PRs ${p.prsOpened} opened / ${p.prsMerged} merged, ${usd(p.costUsd)}${
+          Object.keys(p.places).length
+            ? `, opened ${Object.entries(p.places)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5)
+                .map(([k, n]) => `${placeLabel(k)} ${n}`)
+                .join(", ")}`
+            : ""
+        }`,
       );
     lines.push("");
   }
   lines.push(
-    "Notes: weeks run Monday to Sunday, UTC. Cost is at API list price, not spend. A failed automation run is one with a failed turn. Clients, failure reasons and places opened are not counted yet.",
+    `Notes: weeks run Monday to Sunday, UTC. Cost is at API list price, not spend. A failed automation run is one with a failed turn. A stuck turn is one a timeout ended or a restart had to recover. Apps, failure reasons, stuck and cancelled turns, and places opened are counted from ${DETAIL_COUNTING_START}.`,
   );
   return lines.join("\n");
 }

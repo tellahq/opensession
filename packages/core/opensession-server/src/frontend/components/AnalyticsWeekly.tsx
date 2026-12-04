@@ -6,8 +6,13 @@ import { docTitle, PRODUCT_NAME } from "../lib/brand";
 import { fetchWeeklyUsage } from "../lib/api";
 import { fmt, shortDate, slot, VIZ_CLASS } from "../lib/viz";
 import {
+  DETAIL_COUNTING_START,
+  FAILURE_REASON_LABELS,
+  USAGE_APPS,
+  USAGE_APP_LABELS,
   USAGE_MODES,
   USAGE_MODE_LABELS,
+  placeLabel,
   type UsageWeek,
   type WeeklyUsage,
 } from "../../shared/usage-weekly";
@@ -138,6 +143,9 @@ export function AnalyticsWeekly({
   const week = weeks[index];
   const prior = index > 0 ? weeks[index - 1] : undefined;
   const t = week?.totals;
+  // Apps, reasons, stuck turns and places exist from this day on.
+  const counted = !!week && week.to >= DETAIL_COUNTING_START;
+  const sinceCounting = `Counted from ${shortDate(DETAIL_COUNTING_START)}.`;
   const p = !week?.partial ? prior?.totals : undefined;
   const newestFirst = [...weeks].reverse();
 
@@ -206,7 +214,11 @@ export function AnalyticsWeekly({
                   label="Turns"
                   value={fmtInt(t.turns)}
                   delta={change(t.turns, p?.turns, true)}
-                  sub={`${fmtInt(t.cancelled)} cancelled`}
+                  sub={
+                    counted
+                      ? `${fmtInt(t.cancelledTurns)} cancelled · ${fmtInt(t.stuckTurns)} stuck`
+                      : `${fmtInt(t.cancelled)} cancelled`
+                  }
                 />
                 <StatTile
                   label="Failed per 100 turns"
@@ -411,6 +423,49 @@ export function AnalyticsWeekly({
                 </ChartCard>
               </div>
 
+              <div {...stylex.props(styles.grid2)}>
+                <ChartCard
+                  title="Why turns failed"
+                  subtitle={`${weekLabel(week)} · failed turns by reason`}
+                >
+                  <ShareTable
+                    head="Reason"
+                    unit="Turns"
+                    rows={t.failureReasons.map((r) => ({
+                      key: r.reason,
+                      label: FAILURE_REASON_LABELS[r.reason] ?? r.reason,
+                      value: r.turns,
+                    }))}
+                    empty={
+                      counted
+                        ? "No failed turns this week."
+                        : `No reasons for this week. ${sinceCounting}`
+                    }
+                  />
+                </ChartCard>
+                <ChartCard
+                  title="Messages by app"
+                  subtitle={`${weekLabel(week)} · where people sent messages from`}
+                >
+                  <ShareTable
+                    head="App"
+                    unit="Messages"
+                    rows={USAGE_APPS.filter(
+                      (app) => t.messagesByApp[app] > 0,
+                    ).map((app) => ({
+                      key: app,
+                      label: USAGE_APP_LABELS[app],
+                      value: t.messagesByApp[app],
+                    }))}
+                    empty={
+                      counted
+                        ? "No messages this week."
+                        : `No apps for this week. ${sinceCounting}`
+                    }
+                  />
+                </ChartCard>
+              </div>
+
               <div {...stylex.props(styles.grid1)}>
                 <ChartCard
                   title="People"
@@ -427,6 +482,9 @@ export function AnalyticsWeekly({
                           <th {...stylex.props(styles.headNum)}>
                             Failed / 100
                           </th>
+                          {counted && (
+                            <th {...stylex.props(styles.headNum)}>Stuck</th>
+                          )}
                           <th {...stylex.props(styles.headNum)}>PRs</th>
                           <th {...stylex.props(styles.headNum)}>Cost</th>
                         </tr>
@@ -463,6 +521,11 @@ export function AnalyticsWeekly({
                             <td {...stylex.props(styles.num)}>
                               {fmtRate(person.failedPer100)}
                             </td>
+                            {counted && (
+                              <td {...stylex.props(styles.num)}>
+                                {fmtInt(person.stuckTurns)}
+                              </td>
+                            )}
                             <td {...stylex.props(styles.num)}>
                               {fmtInt(person.prsMerged)}
                               <span {...stylex.props(styles.faint)}>
@@ -486,7 +549,28 @@ export function AnalyticsWeekly({
                 </ChartCard>
               </div>
 
-              <div {...stylex.props(styles.grid1)}>
+              <div {...stylex.props(styles.grid2)}>
+                <ChartCard
+                  title="Places opened"
+                  subtitle={`${weekLabel(week)} · pages and places people opened`}
+                >
+                  <ShareTable
+                    head="Place"
+                    unit="Opens"
+                    extra="People"
+                    rows={week.places.slice(0, 15).map((place) => ({
+                      key: place.place,
+                      label: placeLabel(place.place),
+                      value: place.opens,
+                      extra: place.people,
+                    }))}
+                    empty={
+                      counted
+                        ? "No places opened this week."
+                        : `No places for this week. ${sinceCounting}`
+                    }
+                  />
+                </ChartCard>
                 <ChartCard
                   title="Automations"
                   subtitle={`${weekLabel(week)} · runs and failures`}
@@ -535,14 +619,61 @@ export function AnalyticsWeekly({
               </div>
 
               <p {...stylex.props(styles.note, styles.foot)}>
-                Not counted yet: which app a turn came from, why turns fail, and
-                which places people open.
+                Apps, failure reasons, stuck and cancelled turns, and places
+                opened are counted from {shortDate(DETAIL_COUNTING_START)}. A
+                stuck turn is one a timeout ended or a restart had to recover.
               </p>
             </>
           )}
         </div>
       </div>
     </Page>
+  );
+}
+
+/** A few labelled counts with each one's share of the total. */
+function ShareTable({
+  head,
+  unit,
+  extra,
+  rows,
+  empty,
+}: {
+  head: string;
+  unit: string;
+  extra?: string;
+  rows: Array<{ key: string; label: string; value: number; extra?: number }>;
+  empty: string;
+}) {
+  if (!rows.length) return <p {...stylex.props(styles.note)}>{empty}</p>;
+  const total = rows.reduce((n, r) => n + r.value, 0);
+  return (
+    <div {...stylex.props(styles.tableBox)}>
+      <table {...stylex.props(styles.table)}>
+        <thead>
+          <tr {...stylex.props(styles.headRow)}>
+            <th {...stylex.props(styles.head)}>{head}</th>
+            <th {...stylex.props(styles.headNum)}>{unit}</th>
+            {extra && <th {...stylex.props(styles.headNum)}>{extra}</th>}
+            <th {...stylex.props(styles.headNum)}>Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} {...stylex.props(styles.row)}>
+              <td {...stylex.props(styles.nameCell)}>{r.label}</td>
+              <td {...stylex.props(styles.num)}>{fmtInt(r.value)}</td>
+              {extra && (
+                <td {...stylex.props(styles.num)}>{fmtInt(r.extra ?? 0)}</td>
+              )}
+              <td {...stylex.props(styles.num)}>
+                {total ? `${Math.round((100 * r.value) / total)}%` : "–"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

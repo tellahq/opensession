@@ -182,7 +182,23 @@ describe("weekly usage", () => {
       ],
       [
         "2026-12-03",
-        rollup("2026-12-03", { "bks-auto2": { turns: 1, kind: "automation" } }),
+        {
+          ...rollup("2026-12-03", {
+            "bks-auto2": { turns: 1, kind: "automation" },
+            "bks-b1": { turns: 0, stuckTurns: 1, cancelledTurns: 1 },
+          }),
+          cancelledTurns: 1,
+          stuckTurns: 1,
+          failureReasons: { timeout: 2, auth: 3 },
+          prompts: {
+            "Alice\t": { web: 2, ios: 1 },
+            "bob\t": { phone: 4 },
+          },
+          places: {
+            "Alice\t": { roadmap: 2, analytics: 1 },
+            "bob\t": { roadmap: 1 },
+          },
+        },
       ],
     ]);
     const usageDays = new Map<string, PiUsageDay>([
@@ -291,11 +307,39 @@ describe("weekly usage", () => {
       ["OpenAI", 1],
     ]);
 
+    expect(t.cancelledTurns).toBe(1);
+    expect(t.stuckTurns).toBe(1);
+    expect(t.failureReasons).toEqual([
+      { reason: "auth", turns: 3 },
+      { reason: "timeout", turns: 2 },
+    ]);
+    expect(t.messagesByApp).toEqual({
+      web: 2,
+      phone: 4,
+      mac: 0,
+      ios: 1,
+      slack: 1,
+      api: 0,
+    });
+    expect(current!.places).toEqual([
+      { place: "roadmap", opens: 3, people: 2 },
+      { place: "analytics", opens: 1, people: 1 },
+    ]);
+    expect(alice.places).toEqual({ roadmap: 2, analytics: 1 });
+    expect(alice.messagesByApp.web).toBe(2);
+    expect(current!.people.find((p) => p.name === "Bob")).toMatchObject({
+      stuckTurns: 1,
+      cancelledTurns: 1,
+      messagesByApp: { phone: 4 },
+    });
+
     const textOut = renderWeeklyUsage(result);
     expect(textOut.indexOf("Week of 2026-11-30")).toBeLessThan(
       textOut.indexOf("Week of 2026-11-23"),
     );
     expect(textOut).toContain("Automation runs: 2, 1 with a failed turn");
+    expect(textOut).toContain("Why turns failed: Sign-in or credential 3");
+    expect(textOut).toContain("Places opened: Roadmap 3 (2 people)");
     expect(renderWeeklyUsage(result, { person: "bob" })).toContain(
       "Bob: 1 sessions started (1 scratch)",
     );

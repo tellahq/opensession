@@ -1118,6 +1118,8 @@ export type WSClientMessage =
   // untouched — the transcript keeps streaming — but an away socket stops
   // showing this person's face to teammates.
   | { type: "away"; away: boolean }
+  // Analytics → Weekly: this person opened a place (lib/usage-place.ts).
+  | { type: "place_opened"; place: string; user?: string }
   // The sidebar query this client renders (the same string it sends to
   // GET /api/sessions). The server evaluates row changes against it and pushes
   // session_row frames instead of asking every client to refetch.

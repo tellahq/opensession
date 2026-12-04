@@ -17,6 +17,7 @@ import { PaneTopRow } from "./components/shell/PaneTopRow";
 import { SidebarReopen } from "./components/shell/SidebarReopen";
 import { ChipHoverCards } from "./components/ChipHoverCard";
 import { CommandMenuHost } from "./components/CommandMenuHost";
+import { usagePlaceOf } from "./lib/usage-place";
 import { DeferredSettings as Settings } from "./components/DeferredSettings";
 import {
   Analytics,
@@ -487,6 +488,15 @@ export function AppContent({
     setPendingSessionId,
   });
 
+  // Analytics → Weekly counts the places people open: one message when the
+  // place changes, never on a reconnect or a move within the same place.
+  const usagePlace = usagePlaceOf(urlRoute);
+  const sentUsagePlace = useRef("");
+  useEffect(() => {
+    if (!connected || sentUsagePlace.current === usagePlace) return;
+    sentUsagePlace.current = usagePlace;
+    send({ type: "place_opened", place: usagePlace, user: getCurrentUser() });
+  }, [connected, usagePlace, send]);
   const openAnalyticsTab = (tab: "daily" | "weekly") =>
     navigate(
       tab === "weekly"

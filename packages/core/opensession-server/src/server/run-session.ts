@@ -598,6 +598,7 @@ setJournalSetListener(async (record) => {
   await acknowledgePromptDispatch(record.osSessionId, record.promptEntryId);
 });
 import { audit } from "./audit";
+import { failureReason } from "./usage-events";
 import {
   githubCredentialForLogin,
   githubCredentialForRun,
@@ -1435,6 +1436,18 @@ export async function recordRecoveredRunEvent(
   }
 
   if (event.type === "done" || event.type === "error") {
+    // The turn this run belonged to died with the old process before it
+    // could count itself; count it here, as stuck (Analytics → Weekly).
+    audit({
+      kind: "session_turn_metric",
+      session_id: osSessionId,
+      recovered: true,
+      outcome: event.type === "error" ? "failed" : "ok",
+      cancelled: false,
+      ...(event.type === "error"
+        ? { failure_reason: failureReason(event.content) }
+        : {}),
+    });
     recoveredFeedStarted.delete(osSessionId);
     clearPromptRun(osSessionId);
     // A discussion turn that outlived a gateway restart still owes Plain its
@@ -4178,6 +4191,11 @@ async function runSessionPromptInner(
     start_to_first_token_ms: firstTokenMs,
     duration_ms: Date.now() - turnMetricStartedAt,
     outcome: endedWithError || runFailure ? "failed" : "ok",
+    // Analytics → Weekly: stopped turns and why turns fail.
+    cancelled: isAgentSessionCancelled(session.id, startToken),
+    ...(endedWithError || runFailure
+      ? { failure_reason: failureReason(runFailure) }
+      : {}),
   });
 
   // Persist activity on our own session store. Slack/linear stores stay the

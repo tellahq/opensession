@@ -32,12 +32,15 @@ import type { DayRollup } from "./analytics-rollup";
 import { configuredRepos } from "./config";
 import { piUsageForDates, type PiUsageDay } from "./pi-usage";
 import {
+  USAGE_APPS,
   emptyUsageCounts,
   failedPer100,
   modelProvider,
   weekStart,
   WEEKLY_USAGE_DEFAULT_WEEKS,
   WEEKLY_USAGE_MAX_WEEKS,
+  type FailureReason,
+  type UsageApp,
   type UsageAutomation,
   type UsageCounts,
   type UsageMode,
@@ -86,6 +89,7 @@ interface PersonAcc {
   counts: UsageCounts;
   active: Set<string>;
   unattributed: boolean;
+  places: Record<string, number>;
 }
 
 interface WeekAcc {
@@ -97,6 +101,8 @@ interface WeekAcc {
   automations: Map<string, UsageAutomation & { active: Set<string> }>;
   runSessions: Map<string, string>;
   cancelled: number;
+  failureReasons: Map<string, number>;
+  places: Map<string, { opens: number; people: Set<string> }>;
   requests: number;
   totalTokens: number;
   unmeasuredDays: number;
@@ -106,6 +112,12 @@ interface WeekAcc {
 type ResolvedOwner =
   | { kind: "person"; key: string; unattributed: boolean }
   | { kind: "automation"; key: string };
+
+function appKey(app: string): UsageApp {
+  return (USAGE_APPS as readonly string[]).includes(app)
+    ? (app as UsageApp)
+    : "api";
+}
 
 /** Fold already-read sources into weeks. Pure, for tests. */
 export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
@@ -150,6 +162,8 @@ export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
       automations: new Map(),
       runSessions: new Map(),
       cancelled: 0,
+      failureReasons: new Map(),
+      places: new Map(),
       requests: 0,
       totalTokens: 0,
       unmeasuredDays: 0,
@@ -163,7 +177,12 @@ export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
     if (!p)
       w.people.set(
         key,
-        (p = { counts: emptyUsageCounts(), active: new Set(), unattributed }),
+        (p = {
+          counts: emptyUsageCounts(),
+          active: new Set(),
+          unattributed,
+          places: {},
+        }),
       );
     return p;
   };
@@ -183,6 +202,13 @@ export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
         }),
       );
     return a;
+  };
+
+  /** The person row a prompt or place count belongs to, by its sender. */
+  const senderPerson = (w: WeekAcc, sender: string) => {
+    const [user = "", login = ""] = sender.split("\t");
+    if (!user && !login) return undefined;
+    return personOf(w, personKey(user || login, login), false);
   };
 
   // Sessions started, by the person or automation that started them.
@@ -210,7 +236,33 @@ export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
     if (!w) continue;
     const r = input.rollups.get(date);
     const u = input.usage.get(date);
-    if (r) w.cancelled += r.cancelled;
+    if (r) {
+      w.cancelled += r.cancelled;
+      w.totals.cancelledTurns += r.cancelledTurns || 0;
+      w.totals.stuckTurns += r.stuckTurns || 0;
+      for (const [reason, n] of Object.entries(r.failureReasons || {}))
+        w.failureReasons.set(reason, (w.failureReasons.get(reason) || 0) + n);
+      // Prompts and places name their sender directly.
+      for (const [sender, byApp] of Object.entries(r.prompts || {})) {
+        const p = senderPerson(w, sender);
+        for (const [app, n] of Object.entries(byApp)) {
+          const key = appKey(app);
+          w.totals.messagesByApp[key] += n;
+          if (p) p.counts.messagesByApp[key] += n;
+        }
+      }
+      for (const [sender, byPlace] of Object.entries(r.places || {})) {
+        const p = senderPerson(w, sender);
+        for (const [place, n] of Object.entries(byPlace)) {
+          let row = w.places.get(place);
+          if (!row)
+            w.places.set(place, (row = { opens: 0, people: new Set() }));
+          row.opens += n;
+          row.people.add(sender);
+          if (p) p.places[place] = (p.places[place] || 0) + n;
+        }
+      }
+    }
     if (!u || u.unmeasured) w.unmeasuredDays++;
     if (u) {
       w.requests += u.requests;
@@ -249,6 +301,8 @@ export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
       w.totals.turnsByMode[mode] += turns;
       w.totals.failedTurns += errors;
       if (turns) w.active.add(id);
+      // A Slack thread's turns are the messages that started them.
+      if (s?.kind === "slack") w.totals.messagesByApp.slack += turns;
       const owner = ownerOf(id, s?.kind || "prompt");
       if (owner.kind === "automation") {
         const a = automationOf(w, owner.key);
@@ -262,6 +316,9 @@ export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
       p.counts.turns += turns;
       p.counts.turnsByMode[mode] += turns;
       p.counts.failedTurns += errors;
+      p.counts.cancelledTurns += s?.cancelledTurns || 0;
+      p.counts.stuckTurns += s?.stuckTurns || 0;
+      if (s?.kind === "slack") p.counts.messagesByApp.slack += turns;
       p.counts.costUsd += cost;
       if (turns) p.active.add(id);
     }
@@ -297,6 +354,7 @@ export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
       .map(([name, p]) => ({
         name,
         ...p.counts,
+        places: p.places,
         activeSessions: p.active.size,
         failedPer100: failedPer100(p.counts.failedTurns, p.counts.turns),
         costUsd: round2(p.counts.costUsd),
@@ -306,6 +364,8 @@ export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
         (p) =>
           p.sessionsStarted ||
           p.turns ||
+          Object.keys(p.places).length ||
+          USAGE_APPS.some((app) => p.messagesByApp[app]) ||
           p.prsOpened ||
           p.prsMerged ||
           p.costUsd,
@@ -353,12 +413,25 @@ export function foldWeeklyUsage(input: WeeklyFoldInput): WeeklyUsage {
         automationRuns: automations.reduce((n, a) => n + a.runs, 0),
         failedAutomationRuns: automations.reduce((n, a) => n + a.failedRuns, 0),
         cancelled: w.cancelled,
+        failureReasons: [...w.failureReasons.entries()]
+          .map(([reason, turns]) => ({
+            reason: reason as FailureReason,
+            turns,
+          }))
+          .sort((a, b) => b.turns - a.turns),
         requests: w.requests,
         totalTokens: w.totalTokens,
         unmeasuredDays: w.unmeasuredDays,
       },
       people,
       automations,
+      places: [...w.places.entries()]
+        .map(([place, row]) => ({
+          place,
+          opens: row.opens,
+          people: row.people.size,
+        }))
+        .sort((a, b) => b.opens - a.opens || a.place.localeCompare(b.place)),
       providers: [...providerMap.values()]
         .map((p) => ({ ...p, costUsd: round2(p.costUsd) }))
         .sort((a, b) => b.costUsd - a.costUsd),
@@ -415,7 +488,7 @@ export async function buildWeeklyUsage(weeks: number): Promise<WeeklyUsage> {
 // cold build slow, so a known summary returns at once while one rebuild runs.
 const FRESH_MS = 5 * 60_000;
 const STALE_SERVE_MS = 24 * 60 * 60_000;
-const VERSION = 1;
+const VERSION = 2;
 const cache = new Map<number, { at: number; usage: WeeklyUsage }>();
 const inflight = new Map<number, Promise<WeeklyUsage>>();
 
