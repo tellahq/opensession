@@ -51,7 +51,9 @@ export function notePreviewProtection(
 /** Whether `url` can load: any unprotected page, or an unlocked preview. */
 function frameReady(url: string): boolean {
   const origin = originOf(url);
-  return !origin || !protectedOrigins.has(origin) || unlocks.get(origin) === true;
+  return (
+    !origin || !protectedOrigins.has(origin) || unlocks.get(origin) === true
+  );
 }
 
 function unlock(url: string) {
