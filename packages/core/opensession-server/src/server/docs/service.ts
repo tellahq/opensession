@@ -1390,11 +1390,18 @@ export class DocsService {
           parents[1],
         );
         if (across === null) return null;
-        // The merge commit can change things itself: a resolution that
-        // deletes the page, or leaves a link at its path, ends it too.
-        const held = await git(["ls-tree", "-z", hash, "--", across], { cwd });
-        if (!/^100\d{3} blob /.test(held.stdout)) return null;
-        current = across;
+        // The merge commit can change things itself. A resolution that
+        // deletes the page, or leaves a link at its path, ends it; one
+        // that renames it takes the page along.
+        if (await this.regularFile(space, hash, across)) current = across;
+        else {
+          const renamed = await this.renamedByMerge(space, hash, parents, [
+            current,
+            across,
+          ]);
+          if (renamed === null) return null;
+          current = renamed;
+        }
         continue;
       }
       let renamed: string | null = null;
@@ -1437,6 +1444,71 @@ export class DocsService {
       else if (changed && added.length && !ours) return null;
     }
     return current;
+  }
+
+  /** Whether `commit` holds a regular file, not a link or folder, at `path`. */
+  private async regularFile(
+    space: string,
+    commit: string,
+    path: string,
+  ): Promise<boolean> {
+    const held = await git(["ls-tree", "-z", commit, "--", path], {
+      cwd: this.workDir(space),
+    });
+    return /^100\d{3} blob /.test(held.stdout);
+  }
+
+  /**
+   * Where the merge commit `merge` itself moved a page, which each parent
+   * holds at the path of the same position in `paths` (if it has it):
+   * the one page new in the merge that every parent's file became. Null
+   * when the parents disagree, or no such page is there: a file either
+   * parent already had came in with a merged line, and is another page.
+   */
+  private async renamedByMerge(
+    space: string,
+    merge: string,
+    parents: readonly string[],
+    paths: readonly string[],
+  ): Promise<string | null> {
+    const cwd = this.workDir(space);
+    const inParent = async (parent: string, path: string) =>
+      (
+        await git(["cat-file", "-e", `${parent}:${path}`], {
+          cwd,
+          check: false,
+        })
+      ).code === 0;
+    let found: string | null = null;
+    for (const [index, path] of paths.entries()) {
+      const parent = parents[index];
+      if (!(await inParent(parent, path))) continue;
+      const { stdout } = await git(
+        ["diff", "--name-status", "-M", "-C", "-z", parent, merge],
+        { cwd },
+      );
+      const fields = stdout.split("\0").filter(Boolean);
+      const targets: string[] = [];
+      for (let i = 0; i < fields.length;) {
+        const status = fields[i++].trim().charAt(0);
+        if (status !== "R" && status !== "C") {
+          i++;
+          continue;
+        }
+        const source = fields[i++];
+        const target = fields[i++];
+        if (source !== path) continue;
+        const brought = await Promise.all(
+          parents.map((other) => inParent(other, target)),
+        );
+        if (!brought.includes(true)) targets.push(target);
+      }
+      if (targets.length !== 1) return null;
+      if (found !== null && found !== targets[0]) return null;
+      found = targets[0];
+    }
+    if (found === null || !isEditablePagePath(found)) return null;
+    return (await this.regularFile(space, merge, found)) ? found : null;
   }
 
   /**
