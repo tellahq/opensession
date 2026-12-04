@@ -180,11 +180,10 @@ export const mdShadow = stylex.defineConsts({
   sessionPillHover: "4px 0 0 var(--hover-strong), -4px 0 0 var(--hover-strong)",
 });
 
-/** The composer's session glyphs, painted as a mask into a text slot: the
- *  dot a sent session chip leads with, or the archive crate. */
+/** The composer's session glyphs, painted as a mask into a text slot. */
 export const mdGlyph = stylex.defineConsts({
   session:
-    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5.5'/%3E%3C/svg%3E\")",
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.75 5.25H17.25C18.3546 5.25 19.25 6.14543 19.25 7.25V14.25C19.25 15.3546 18.3546 16.25 17.25 16.25H11.25L7.25 19.25V16.25H6.75C5.64543 16.25 4.75 15.3546 4.75 14.25V7.25C4.75 6.14543 5.64543 5.25 6.75 5.25Z'/%3E%3C/svg%3E\")",
   archived:
     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4.75' width='16' height='4' rx='1'/%3E%3Cpath d='M5.5 8.75V17.25C5.5 18.3546 6.39543 19.25 7.5 19.25H16.5C17.6046 19.25 18.5 18.3546 18.5 17.25V8.75'/%3E%3Cpath d='M10 12.25H14'/%3E%3C/svg%3E\")",
   check:

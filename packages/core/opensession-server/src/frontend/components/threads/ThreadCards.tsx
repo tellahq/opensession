@@ -20,6 +20,7 @@ import {
   type MessageRef,
 } from "../comments/MessageActions";
 import { Button } from "../../ui/button";
+import { Card } from "../../ui/card";
 import { Menu } from "../../ui/menu";
 import { useMessageCommentsSession } from "../../lib/message-comments";
 import { ListRow } from "../../ui/list-row";
@@ -29,7 +30,6 @@ import { Dot } from "../../ui/status";
 import { useThreadActivity } from "./useThreadActivity";
 import {
   color,
-  corner,
   geometry,
   leading,
   media,
@@ -43,18 +43,18 @@ import {
 import { threadCardMarker, threadMark } from "../../lib/viewer.stylex";
 
 const styles = stylex.create({
-  /** One panel for every thread the turn started. Its rows run edge to edge
-   *  inside it: the hover fills the card's width, clipped to its corners,
-   *  rather than a second rounded box inset in the first. */
+  /** One card for every thread the turn started, in the dashboard card's
+   *  material (the composer's paper under Glass, the raised fill otherwise):
+   *  the panel fill is the person's bubble, and a grey card under a turn read
+   *  as a message. Its rows run edge to edge inside it: the hover fills the
+   *  card's width, clipped to its corners, rather than a second rounded box
+   *  inset in the first. */
   cards: {
     marginTop: space.s4,
     display: "flex",
     flexDirection: "column",
     maxWidth: geometry.threadCardMaxWidth,
     overflow: "hidden",
-    borderRadius: radius.xl,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: color.panel,
   },
   card: {
     position: "relative",
@@ -204,11 +204,11 @@ function useCardSession(spawned: SpawnedThread) {
  */
 export function ThreadCards({ threads }: { threads: SpawnedThread[] }) {
   return (
-    <div {...stylex.props(styles.cards)}>
+    <Card surface="dashboard" xstyle={styles.cards}>
       {threads.map((thread, index) => (
         <ThreadCard key={thread.id} spawned={thread} divided={index > 0} />
       ))}
-    </div>
+    </Card>
   );
 }
 

@@ -862,11 +862,17 @@ export function workspaceTitleFor(id: string): string | undefined {
   return workspaceTitles.get(id);
 }
 
-// The chip leads with where that session is, so a reference answers "is it
-// done?" before you open it: the state dot every thread row leads with
-// (THREAD_DOT, painted by lib/markdown-chip-classes.ts into the icon box),
-// grey while idle. Archived history takes the shared archive crate instead,
-// on the same 24-grid, 1.5 stroke and 18px box as the PR chip's branch glyph.
+// The chip's leading glyph says where that session is, so a reference answers
+// "is it done?" before you open it. Working, waiting on you, PR ready and
+// merged take the state dot every thread row leads with (THREAD_DOT, painted
+// by lib/markdown-chip-classes.ts over this glyph's box); an idle session keeps the
+// conversation glyph and archived history the shared archive crate. Same
+// 24-grid, 1.5 stroke and 18px box as the PR chip's branch glyph.
+const SESSION_CONVERSATION_SVG =
+  `<svg class="${CHIP.sessionSvg}" viewBox="0 0 24 24" fill="none"><path d="M6.75 5.25H17.25C18.3546 5.25` +
+  ` 19.25 6.14543 19.25 7.25V14.25C19.25 15.3546 18.3546 16.25 17.25 16.25H11.25` +
+  `L7.25 19.25V16.25H6.75C5.64543 16.25 4.75 15.3546 4.75 14.25V7.25C4.75 6.14543` +
+  ` 5.64543 5.25 6.75 5.25Z"/></svg>`;
 const SESSION_ARCHIVE_SVG =
   `<svg class="${CHIP.sessionSvg}" viewBox="0 0 24 24" fill="none"><rect x="4" y="4.75" width="16" height="4" rx="1"/>` +
   `<path d="M5.5 8.75V17.25C5.5 18.3546 6.39543 19.25 7.5 19.25H16.5C17.6046` +
@@ -890,7 +896,7 @@ function sessionChipState(id: string): SessionChipState {
 }
 
 function sessionIconSvg(state: SessionChipState): string {
-  return state === "archived" ? SESSION_ARCHIVE_SVG : "";
+  return state === "archived" ? SESSION_ARCHIVE_SVG : SESSION_CONVERSATION_SVG;
 }
 
 /**
