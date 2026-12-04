@@ -142,8 +142,8 @@ export const threadMark = stylex.defineConsts({
   /** A card row's text column: its 12px inset, the tile, and the 12px gap,
    *  where reactions and comments under the row line up. */
   textInset: "52px",
-  /** The state dot on the tile's corner, cut out of the card's panel fill. */
-  dotCutout: "0 0 0 2px var(--bg-panel)",
+  /** The state dot on the tile's corner, cut out of the card's fill. */
+  dotCutout: "0 0 0 2px var(--viz-card-fill, var(--bg-raised))",
   /** The transcript's sans, for a card set inside a turn styled otherwise. */
   sans: "var(--sans)",
 });

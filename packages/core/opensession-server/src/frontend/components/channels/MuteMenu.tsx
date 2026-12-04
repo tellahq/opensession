@@ -52,6 +52,23 @@ export function MuteButton({ id }: { id: string }) {
   );
 }
 
+/** Slack's one-step "Mute channel" in a conversation's menus: nothing at
+ *  all from it, or back to every new message. */
+export function MuteItem({ id, channel }: { id: string; channel: boolean }) {
+  const muted = muteOf(useChannelMutes(), id) === "nothing";
+  const noun = channel ? "channel" : "conversation";
+  return (
+    <Menu.Item onClick={() => setChannelMute(id, muted ? "all" : "nothing")}>
+      {muted ? (
+        <IconBell size={20} className={MENU_ICON} />
+      ) : (
+        <IconBellOff size={20} className={MENU_ICON} />
+      )}
+      <MenuLabel>{muted ? `Unmute ${noun}` : `Mute ${noun}`}</MenuLabel>
+    </Menu.Item>
+  );
+}
+
 /** The same choice in a sidebar row's right-click or long-press menu. */
 export function MuteSubmenu({ id }: { id: string }) {
   const muted = muteOf(useChannelMutes(), id) !== "all";

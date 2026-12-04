@@ -157,14 +157,15 @@ export const toolRunMarker = stylex.defineMarker();
  *  180px; the ⋯ menu runs to 360px so a tidied path keeps its folders; the
  *  diff card is 620px wide (12px clear of each viewport edge) and its file
  *  list scrolls past 420px or 60% of the screen; an inline asset runs 160px
- *  past the chat column, minus twice the summary card's step. */
+ *  past the chat column, but only within the column while the summary card
+ *  stands beside it (its step is -160px), and never past twice the step. */
 export const turnFooterScale = stylex.defineConsts({
   chipNameMax: "180px",
   menuMax: "360px",
   diffCardWidth: "min(620px, calc(100vw - 24px))",
   diffCardListMax: "min(60vh, 420px)",
   inlineAssetMax:
-    "min(calc(var(--session-col) + 160px), calc(100% + 2 * var(--ws-summary-step, 0px)))",
+    "min(calc(var(--session-col) + 160px + var(--ws-summary-step, 0px)), calc(100% + 2 * var(--ws-summary-step, 0px)))",
 });
 
 /** The live ask card (AskCard): its free-text field fades to this once the
@@ -182,14 +183,22 @@ export const walkthroughScale = stylex.defineConsts({
   summaryMax: "68ch",
 });
 
-/** An asset shown inline in the transcript (InlineAssetCard): a picture or
- *  recording is tall enough to read a screenshot and short enough to scroll
- *  past; a document or data file gets a page's worth. Desktop and phone. */
+/** An asset shown inline in the transcript (InlineAssetCard): a picture
+ *  fills the card's width in its own shape, so a screenshot reads without
+ *  opening it, but no taller than what shows at once between the header and
+ *  the composer (a phone screenshot would run a screen and more); a
+ *  recording takes the 16:9 a screen recording has under the same cap.
+ *  Desktop and phone. */
 export const inlineAssetScale = stylex.defineConsts({
-  mediaHeight: "360px",
-  mediaHeightPhone: "260px",
+  mediaCap: "min(720px, calc(100dvh - 260px))",
+  mediaCapPhone: "min(560px, calc(100dvh - 240px))",
   /** A framed HTML page keeps a 16:10 window. */
   pageAspect: "16 / 10",
+  videoAspect: "16 / 9",
+  /** The hairline a picture keeps against a page of the same colour. */
+  mediaEdge: "var(--media-edge)",
+  half: "0.5px",
+  halfIn: "-0.5px",
 });
 
 /** A review loop or check-back fold's heading (ReviewLoopBlock): its hover

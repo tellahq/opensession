@@ -413,6 +413,28 @@ export const wsSummary = stylex.create({
     "::-webkit-scrollbar": { display: "none" },
   },
 
+  /**
+   * The strip, expanded: the same frames wrapping into rows that fill the
+   * column, so a session with many assets shows them at once instead of two
+   * at a time. It keeps the strip's rail and padding, so switching between
+   * the two only changes where the frames go.
+   */
+  grid: {
+    marginInline: space.s8,
+    display: "grid",
+    flexShrink: 0,
+    gridTemplateColumns: summaryCard.gridColumns,
+    gap: space.s8,
+    paddingInline: space.s8,
+    paddingTop: space.s8,
+    paddingBottom: {
+      default: space.s4,
+      [stylex.when.ancestor(":last-child", wsGroupMarker)]: space.s8,
+    },
+  },
+  /** A frame in the grid: its cell's width, whatever the column holds. */
+  gridFrame: { minWidth: 0 },
+
   /** One frame in that strip. The element is a `MediaButton`, which owns
    *  the bare button, its focus ring and its zeroed line; the frame's layout
    *  is `frameBody`, a box inside it, which gives text back its line. Spread
