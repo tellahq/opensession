@@ -60,6 +60,8 @@ const GLASS_PANEL_FLAT =
 /** Its tab strip, a direct child of the panel. */
 const GLASS_PANEL_TABS =
   ":is(html[data-material=glass] [data-minibar] ~ [data-workspace-shell] .viewer-panel > *)";
+const GLASS_PANEL_TABS_BACKDROP =
+  ":is(html.material-backdrop[data-material=glass] [data-minibar] ~ [data-workspace-shell] .viewer-panel > *)";
 
 const growIn = stylex.keyframes({
   from: { width: 0, minWidth: 0, opacity: 0 },
@@ -329,11 +331,19 @@ export const sessionPanel = stylex.create({
         },
       },
     },
+    // Over the desktop shell's material the body already paints the
+    // thinned chrome behind a column panel's strip, as it does behind the
+    // window row (paneTopRow), so a second coat read as a darker band. The
+    // floating panel still needs its own.
     backgroundImage: {
       default: null,
       [media.desktop]: {
         default: null,
         [GLASS_PANEL_TABS]: chromeMaterial.glassChrome,
+        [GLASS_PANEL_TABS_BACKDROP]: {
+          default: chromeMaterial.glassChrome,
+          [workspaceMedia.paneWide]: "none",
+        },
       },
     },
     backgroundAttachment: {
