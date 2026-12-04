@@ -756,8 +756,10 @@ function McpUsage({
   );
 }
 
-// A card's names and rows read at `text.body`, a row's source line under it
-// a step down at `text.itemTitle`; the figures are the dashboards' StatTile. A card pads by `space.s12`
+// A card's names and rows read at `text.body`; a row's source line under it
+// and its time at the end read two steps down at `text.label`, with a little
+// air between the title and its source line. The figures are the
+// dashboards' StatTile. A card pads by `space.s12`
 // and its rows and name by `space.s8`, so all text in a card shares one
 // inset.
 const styles = stylex.create({
@@ -860,6 +862,7 @@ const styles = stylex.create({
   rowText: {
     display: "flex",
     flexDirection: "column",
+    gap: space.s2,
     minWidth: 0,
     flex: "1",
   },
@@ -869,16 +872,16 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     fontSize: text.body,
     fontWeight: weight.regular,
-    lineHeight: leading.title,
+    lineHeight: leading.tight,
     color: color.fg,
   },
   rowSub: {
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.itemTitle,
+    fontSize: text.label,
     fontWeight: weight.regular,
-    lineHeight: leading.title,
+    lineHeight: leading.tight,
     color: color.faint,
   },
   quiet: {
@@ -888,7 +891,7 @@ const styles = stylex.create({
   },
   rowMeta: {
     flexShrink: 0,
-    fontSize: text.body,
+    fontSize: text.label,
     fontWeight: weight.regular,
     fontVariantNumeric: "tabular-nums",
     color: color.faint,
