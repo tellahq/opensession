@@ -17,6 +17,7 @@
  * filter nobody and every session shows your own face again.
  */
 
+import type { CSSProperties } from "react";
 import { personKey } from "./review-queue";
 
 /** Presence viewers minus your own devices. */
@@ -45,6 +46,44 @@ export function facepileAvatarStyle(
   return {
     zIndex: count - index,
     boxShadow: `var(--avatar-edge), 0 0 0 2px ${ring}`,
+  };
+}
+
+/**
+ * A face in a pile that sits on a surface with no one colour (the session
+ * header: the window chrome, its material, a hover wash, an open menu's lit
+ * plate). A ring in a fixed colour shows there as a dark outline, so each
+ * face after the first is cut instead: the face before it, grown by `gap`,
+ * is masked out of its left edge and whatever is behind shows through.
+ *
+ * The cut is that face's corner radius plus the gap (avatarFace.radius:
+ * 32% of the side, times the theme's roundness), drawn as two rects and two
+ * circles subtracted from the whole face.
+ */
+export function facepileCutStyle(
+  index: number,
+  size: number,
+  overlap: number,
+  gap = 2,
+): CSSProperties {
+  if (index === 0) return {};
+  // The cut's corner radius, and where its corners' centres sit.
+  const r = `calc(${0.32 * size}px * var(--rp, 1) + ${gap}px)`;
+  const x = `calc(${overlap + gap}px - ${r})`;
+  const top = `calc(${r} - ${gap}px)`;
+  const bottom = `calc(${size + gap}px - ${r})`;
+  const fill = "linear-gradient(#000 0 0)";
+  const disc = (y: string) =>
+    `radial-gradient(circle at ${x} ${y}, #000 calc(${r} - 0.5px), transparent calc(${r} + 0.5px)) no-repeat`;
+  return {
+    mask: [
+      fill,
+      `${fill} 0 0 / max(0px, ${x}) 100% no-repeat`,
+      `${fill} ${x} ${top} / ${r} max(0px, calc(${size + 2 * gap}px - 2 * ${r})) no-repeat`,
+      disc(top),
+      disc(bottom),
+    ].join(", "),
+    maskComposite: "subtract, add, add, add, add",
   };
 }
 

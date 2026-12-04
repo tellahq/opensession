@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { channelPage, channelState } from "../../lib/channel-page";
+import { channelPage } from "../../lib/channel-page";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
 import {
@@ -51,7 +51,7 @@ import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { IconCheck, IconClock, IconSearch } from "../icons";
 import {
   clearRecentSearches,
@@ -321,7 +321,13 @@ export function SearchPage({
       ) : kind === "files" ? (
         <FileSearchResults query={query} sort={sort} />
       ) : loading && !results.length ? (
-        <LoadingState xstyle={channelState.pad48} />
+        <ListSkeleton
+          variant="bare"
+          placement="page"
+          lines={2}
+          rows={6}
+          label="Searching"
+        />
       ) : error && !results.length ? (
         <InlineAlert
           appearance="plain"

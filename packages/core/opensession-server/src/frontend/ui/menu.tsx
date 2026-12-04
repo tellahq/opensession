@@ -152,6 +152,7 @@ function Popup({
       <div
         {...stylex.props(
           popup.scroll,
+          popup.menuScroll,
           footer || aside ? popup.scrollAboveFooter : null,
         )}
       >
@@ -254,7 +255,9 @@ function ContextPopup({
             )}
             finalFocus={finalFocus}
           >
-            <div {...stylex.props(popup.scroll)}>{children}</div>
+            <div {...stylex.props(popup.scroll, popup.menuScroll)}>
+              {children}
+            </div>
           </BaseContextMenu.Popup>
         </BaseContextMenu.Positioner>
       </BaseContextMenu.Portal>

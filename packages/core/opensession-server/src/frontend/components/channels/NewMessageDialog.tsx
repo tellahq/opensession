@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { channelState } from "../../lib/channel-page";
 import {
   color,
   controlHeight,
@@ -28,7 +27,7 @@ import { focusStyles } from "../../ui/focus-styles";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { ResponsiveDialog } from "../../ui/sheet";
-import { LoadingState } from "../../ui/state";
+import { ListSkeleton } from "../../ui/state";
 import { IconX } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 
@@ -160,7 +159,7 @@ export function NewMessageDialog({
       />
       <div {...stylex.props(styles.list)}>
         {people === null ? (
-          <LoadingState xstyle={channelState.pad32} />
+          <ListSkeleton variant="bare" rows={5} label="Loading people" />
         ) : !candidates.length ? (
           <p {...stylex.props(styles.none)}>
             {query ? "No one by that name" : "Everyone's picked"}

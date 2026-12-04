@@ -27,8 +27,7 @@ import {
   Roadmap,
   LibraryHome,
   CatchUpDeck,
-  NeedsYouPage,
-  BoardPage,
+  Databases,
   Feed,
   FirstMile,
   Issues,
@@ -502,8 +501,6 @@ export function AppContent({
     startNewSessionCreate(draft);
   };
 
-  // Needs you heads the sessions list; ⌘J and the command menu open it too.
-  const openNeedsYou = () => navigate({ view: "needsyou" });
   const copyLinkPathRef = useAppGlobalHotkeys({
     commandMenuRef,
     paletteOpenRef,
@@ -512,7 +509,6 @@ export function AppContent({
     toggleSidebarCollapsed,
     showToast,
     setShortcutsOpen,
-    openNeedsYou,
   });
 
   const { listedSession, currentSession, splashUp } = useActiveSession({
@@ -1033,7 +1029,6 @@ export function AppContent({
     reopenLastArchived,
     toggleSidebarCollapsed,
     showToast,
-    openNeedsYou,
   });
   const openSession = (id: string, created?: UnifiedSession | null) => {
     // Opening a session means foregrounding its chat tab. Callers inside a
@@ -1261,7 +1256,6 @@ export function AppContent({
     openLibrary: () => navigate({ view: "library" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
-    openNeedsYou,
     openChannels: (id, thread) =>
       navigate(
         id && thread ? { view: "channels", id, thread } : channelsRoute(id),
@@ -1640,22 +1634,6 @@ export function AppContent({
                     />
                   ) : route.view === "channels" ? (
                     <ChannelsPage route={route} navigate={navigate} />
-                  ) : route.view === "needsyou" ? (
-                    <NeedsYouPage
-                      sessions={sessions}
-                      send={send}
-                      connected={connected}
-                      onOpenSession={(id) => navigate({ view: "session", id })}
-                      onOpenBoard={() => navigate({ view: "board" })}
-                    />
-                  ) : route.view === "board" ? (
-                    <BoardPage
-                      sessions={sessions}
-                      send={send}
-                      connected={connected}
-                      onOpenSession={(id) => navigate({ view: "session", id })}
-                      onNewSession={() => openPalette()}
-                    />
                   ) : route.view === "catchup" ? (
                     <CatchUpDeck
                       sessions={sessions}

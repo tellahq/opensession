@@ -423,6 +423,11 @@ const styles = stylex.create({
     paddingInline: space.s14,
     paddingBlock: geometry.ghostRowPadBlock,
   },
+  // A list in a page's column: it runs past the content edge by the rows'
+  // own inset, as the page's lists do (PR_LIST, Archived), so a ghost's text
+  // sits on the edge the section labels and the title share.
+  pageList: { marginInline: `calc(-1 * ${space.s12})` },
+  pageRow: { paddingInline: space.s12 },
   ghostRowDivided: {
     borderTopWidth: geometry.hairline,
     borderTopStyle: "solid",
@@ -916,6 +921,7 @@ export function ListSkeleton({
   rows = 6,
   variant = "cards",
   lines = 1,
+  placement,
   rowClassName,
   label = "Loading",
   className,
@@ -933,12 +939,16 @@ export function ListSkeleton({
   /** Rows that carry a second line (a subject under a name) stand in with
    *  two bars. Cards always have two. */
   lines?: 1 | 2;
+  /** `page`: the list sits in a page's column (Issues, Archived, Feed) and
+   *  takes the page lists' outdent, so no caller re-derives it. */
+  placement?: "page";
   /** Match the geometry of the row this stands in for. */
   rowClassName?: string;
   label?: string;
 }) {
   const cards = variant === "cards";
   const divided = variant === "rows";
+  const page = placement === "page";
   return (
     <Skeleton
       label={label}
@@ -948,6 +958,7 @@ export function ListSkeleton({
           styles.column,
           cards && styles.cardsGap,
           !cards && !divided && styles.bareGap,
+          page && styles.pageList,
         ],
         className,
         style,
@@ -959,6 +970,7 @@ export function ListSkeleton({
           {...sx(
             [
               cards ? styles.ghostCard : styles.ghostRow,
+              page && !cards && styles.pageRow,
               divided && i > 0 && styles.ghostRowDivided,
             ],
             rowClassName,

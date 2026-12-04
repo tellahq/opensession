@@ -72,7 +72,7 @@ import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Input, Select, Textarea } from "../ui/input";
 import { Modal, useEnterOnMount } from "../ui/modal";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { WorkingPill } from "../ui/status";
 import { ListRow } from "../ui/list-row";
 import { Badge } from "../ui/badge";
@@ -367,7 +367,7 @@ export function Automations({
           )}
 
           {loading ? (
-            <LoadingState>Loading…</LoadingState>
+            <ListSkeleton rows={3} label="Loading automations" />
           ) : automations.length === 0 && !showModal ? (
             <EmptyState
               placement="page"

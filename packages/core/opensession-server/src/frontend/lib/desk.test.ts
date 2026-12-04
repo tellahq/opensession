@@ -3,7 +3,6 @@ import {
   DESK_SUGGESTIONS,
   deskLatestExchange,
   deskSuggestionText,
-  needsYouItems,
 } from "./desk";
 
 describe("Desk suggestions", () => {
@@ -75,23 +74,5 @@ describe("the Desk's latest exchange", () => {
     const latest = deskLatestExchange(entries, index);
     expect(latest.index?.map((e) => e.id)).toEqual(["u2", "a2"]);
     expect(latest.entries.map((e) => e.id)).toEqual(["u2", "a2", "live"]);
-  });
-});
-
-describe("Needs you", () => {
-  const item = (sessionId: string) => ({
-    sessionId,
-    title: sessionId,
-    lastActivity: "2026-12-02T08:00:00Z",
-  });
-  test("lists questions before work to check", () => {
-    expect(
-      needsYouItems({
-        waiting: [item("asks")],
-        review: [item("done")],
-        running: [item("busy")],
-        more: { waiting: 0, review: 0, running: 0 },
-      }).map((i) => i.sessionId),
-    ).toEqual(["asks", "done"]);
   });
 });

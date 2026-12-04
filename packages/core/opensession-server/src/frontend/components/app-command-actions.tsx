@@ -66,7 +66,6 @@ interface BuildAppCommandActionsOptions {
   >["archive"]["reopenLastArchived"];
   toggleSidebarCollapsed: () => void;
   showToast: (message: string) => void;
-  openNeedsYou: () => void;
 }
 
 export function buildAppCommandActions({
@@ -88,7 +87,6 @@ export function buildAppCommandActions({
   reopenLastArchived,
   toggleSidebarCollapsed,
   showToast,
-  openNeedsYou,
 }: BuildAppCommandActionsOptions): CommandPaletteAction[] {
   // Same target as the ⌘G/⌘⇧G chords: the primary branch's PR, else the
   // first linked repo PR on a multi-repo session.
@@ -245,27 +243,6 @@ export function buildAppCommandActions({
           },
         ]
       : []),
-    {
-      id: "desk",
-      label: "Needs you",
-      description: "Questions from your sessions and work to check",
-      category: "Navigate",
-      keywords: ["inbox", "unread", "questions", "hub", "desk", "triage"],
-      shortcut: shortcutPrimaryKeys("desk") ?? undefined,
-      tone: "orange" as const,
-      icon: <IconInbox size={20} />,
-      run: openNeedsYou,
-    },
-    {
-      id: "board",
-      label: "Board",
-      description: "Your sessions as tiles: questions, running work, results",
-      category: "Navigate",
-      keywords: ["tiles", "board", "agents", "overview", "dashboard"],
-      tone: "indigo" as const,
-      icon: <IconViewGrid size={20} />,
-      run: () => navigate({ view: "board" }),
-    },
     {
       id: "tasks",
       label: "Tasks",

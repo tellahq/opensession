@@ -145,14 +145,9 @@ describe("issues route", () => {
   });
 });
 
-test("Needs you has its own page", () => {
-  expect(parseRoute("/needs-you")).toEqual({ view: "needsyou" });
-  expect(routePath({ view: "needsyou" })).toBe(`${BASE_PATH}/needs-you`);
-});
-
-test("the Board has its own page", () => {
-  expect(parseRoute("/board")).toEqual({ view: "board" });
-  expect(routePath({ view: "board" })).toBe(`${BASE_PATH}/board`);
+test("the retired Needs you and Board pages open a new session", () => {
+  expect(parseRoute("/needs-you")).toEqual({ view: "new" });
+  expect(parseRoute("/board")).toEqual({ view: "new" });
 });
 
 test("Search keeps its tab in the path", () => {

@@ -38,7 +38,6 @@ function navigationFixture(openPrs: () => void): NavigationActions {
     openMeetings() {},
     openArchived() {},
     openCatchUp() {},
-    openNeedsYou() {},
     openChannels() {},
     openSession() {},
     openWorkspace() {},

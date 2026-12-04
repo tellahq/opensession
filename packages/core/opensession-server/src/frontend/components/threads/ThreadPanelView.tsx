@@ -13,7 +13,7 @@ import {
 } from "../../lib/api";
 import type { TranscriptEntry, WSClientMessage } from "../../lib/types";
 import { Button } from "../../ui/button";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, TranscriptSkeleton } from "../../ui/state";
 import { Tooltip } from "../../ui/tooltip";
 import { IconChevronLeft, IconExpand } from "../icons";
 import {
@@ -197,7 +197,7 @@ export function ThreadPanelView({
         )}
         <div {...stylex.props(styles.conversation)}>
           {loading ? (
-            <LoadingState>Loading thread…</LoadingState>
+            <TranscriptSkeleton label="Loading thread" />
           ) : error ? (
             <InlineAlert>{error}</InlineAlert>
           ) : entries.length > 0 ? (

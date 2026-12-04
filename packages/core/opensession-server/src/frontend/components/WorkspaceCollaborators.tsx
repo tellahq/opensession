@@ -5,12 +5,13 @@ import {
   corner,
   leading,
   media,
+  opacity,
   radius,
   space,
   text,
   weight,
 } from "../ui/tokens.stylex";
-import { workspaceColor, wsRowMarker } from "../lib/workspace.stylex";
+import { wsRowMarker } from "../lib/workspace.stylex";
 import { section } from "../ui/section";
 import { useState } from "react";
 import {
@@ -32,7 +33,7 @@ import { Menu, MENU_ICON, MenuLabel, MenuSubmenuArrow } from "../ui/menu";
 import { IconPeople } from "./icons";
 import { UserAvatar } from "./UserAvatar";
 import { getCurrentUser, TEAM } from "./UserPicker";
-import { facepileAvatarStyle, workspacePeople } from "../lib/presence";
+import { facepileCutStyle, workspacePeople } from "../lib/presence";
 import { WorkspaceSummaryAdd } from "./WorkspaceSummaryAdd";
 import { InlineAlert } from "../ui/state";
 
@@ -200,6 +201,9 @@ export function WorkspaceCollaborators({
 
 /** Faces the header pile draws before folding the rest into a count. */
 const PILE_MAX = 5;
+/** The header pile's face side and how far each overlaps the one before. */
+const FACE = 24;
+const FACE_OVERLAP = 8;
 
 /**
  * The session header's people: whoever else has the session open, at full
@@ -231,20 +235,27 @@ export function WorkspacePeoplePile({
   const title = people
     .map((p) => `${p.name} · ${p.here ? "here" : "away"}`)
     .join("\n");
+  // One face is a glyph like any other: it sits centred in the same square
+  // as the header's icon buttons. Only a pile of several widens the button.
+  const several = shown.length > 1 || hidden > 0;
   const faces = (
-    <span {...stylex.props(styles.faces)}>
+    <span {...stylex.props(styles.faces, several && styles.facesSeveral)}>
       {shown.map((p, index) => (
         <UserAvatar
           key={p.name}
           name={p.name}
-          size={24}
-          {...stylex.props(styles.face)}
-          style={facepileAvatarStyle(index, shown.length, "var(--bg)")}
-        >
-          {/* Away fades under a veil of the page colour rather than with
-              opacity, so the face it overlaps never shows through. */}
-          {!p.here && <span aria-hidden {...stylex.props(styles.awayVeil)} />}
-        </UserAvatar>
+          size={FACE}
+          {...stylex.props(styles.face, !p.here && styles.away)}
+          // Each face is cut where the one before it sits rather than
+          // ringed in a surface colour: the header has no one colour (window
+          // material, the hover wash, the open menu's lit plate), and a ring
+          // showed there as a dark outline. With nothing beneath a face, an
+          // away one can simply fade.
+          style={{
+            zIndex: shown.length - index,
+            ...facepileCutStyle(index, FACE, FACE_OVERLAP),
+          }}
+        />
       ))}
       {hidden > 0 && <span {...stylex.props(styles.more)}>+{hidden}</span>}
     </span>
@@ -256,15 +267,22 @@ export function WorkspacePeoplePile({
       </span>
     );
   }
+  // The faces are the button's glyph, so its wash is the squircle every
+  // header icon button paints. One face keeps that exact square; several
+  // grow it as wide as the pile.
   return (
     <Menu.Root>
       <Menu.Trigger
         aria-label="Collaborators"
         title={title}
-        render={<Button variant="ghost" size="sm" />}
-      >
-        {faces}
-      </Menu.Trigger>
+        render={
+          <Button
+            variant="ghost"
+            icon={faces}
+            xstyle={several ? styles.pileButton : undefined}
+          />
+        }
+      />
       <Menu.Popup align="end" sideOffset={6}>
         <Menu.Group>
           <Menu.GroupLabel>Collaborators</Menu.GroupLabel>
@@ -377,10 +395,11 @@ const styles = stylex.create({
   },
   dim: { color: color.dim },
   panelAlert: { paddingInline: space.s12 },
-  // Faces overlap by 8px; the first keeps the row's edge.
+  // Faces overlap by 8px (FACE_OVERLAP); the first keeps the row's edge.
   face: {
     marginLeft: { default: `-${space.s8}`, ":first-child": space.s0 },
   },
+  away: { opacity: opacity.away },
   menuAlert: { paddingInline: space.s12, paddingBlock: space.s4 },
   summaryAlert: { paddingInline: space.s16, paddingBlock: space.s4 },
   menuName: {
@@ -407,13 +426,10 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
   },
-  awayVeil: {
-    position: "absolute",
-    inset: 0,
-    borderRadius: "inherit",
-    backgroundColor: workspaceColor.page60,
-    ["cornerShape"]: "inherit",
-  },
+  facesSeveral: { paddingInline: space.s4 },
+  // The header squares every icon button's width, so the pile claims its
+  // own as a floor instead.
+  pileButton: { minWidth: "max-content" },
   more: {
     marginLeft: space.s4,
     fontSize: text.label,
@@ -423,7 +439,7 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
   },
   pile: {
-    marginInline: space.s6,
+    marginInline: space.s2,
     display: "flex",
     alignItems: "center",
   },

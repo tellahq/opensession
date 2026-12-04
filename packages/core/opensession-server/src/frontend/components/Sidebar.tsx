@@ -143,7 +143,6 @@ import { SupportQueueList } from "./SupportQueueList";
 import { placeNavGroups } from "./shell/place-nav-model";
 import { ChannelsSidebar } from "./channels/ChannelsSidebar";
 import { DraftRow } from "./sidebar/DraftRow";
-import { NeedsYouRow } from "./sidebar/NeedsYouRow";
 import { toast } from "../ui/toast";
 import { FeedRow } from "./sidebar/FeedRows";
 import { FilterPopover, RepoFilterChip } from "./sidebar/Filters";
@@ -289,7 +288,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     archivedActive,
     catchUpActive,
     docsRoute = null,
-    needsYouActive,
     place,
     toolPage,
     libraryHomeActive = false,
@@ -1753,14 +1751,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                 }
                 data-sidebar-list
               >
-                {/* Needs you heads your own list. A borrowed lens is someone
-                    else's list, and what waits on them is not yours. */}
-                {!borrowedLens && (
-                  <NeedsYouRow
-                    selected={!!needsYouActive}
-                    onClick={navigation.openNeedsYou}
-                  />
-                )}
                 {sessionListLoading && (
                   <ListSkeleton
                     variant="bare"
