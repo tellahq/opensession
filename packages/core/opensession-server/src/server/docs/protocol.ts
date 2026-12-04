@@ -15,6 +15,7 @@ export const DOCS_METHODS = [
   "activity",
   "trash",
   "writePage",
+  "createAt",
   "createPage",
   "createFolder",
   "move",

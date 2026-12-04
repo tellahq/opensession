@@ -1463,7 +1463,7 @@ Read a page as Markdown, frontmatter included. Links to other pages are relative
 
 `mcp__opensession-docs__write_page` · input: `space` (string), `path` (string, required), `markdown` (string, required), `summary` (string)
 
-Replace a page's whole Markdown, or create the page at that path. Read it first and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. What people changed since your read is merged in; if they changed the same lines, or the page was moved or deleted, the write fails and you read again. Each write is one version in the page's history.
+Replace a page's whole Markdown, or create the page at that path. Read a page before you replace it, and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. A write to an existing page you have not read fails. What people changed since your read is merged in; if they changed the same lines, or the page was moved or deleted, the write fails and you read again. Each write is one version in the page's history.
 
 ### `create_page`
 

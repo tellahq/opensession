@@ -2387,6 +2387,73 @@ describe("docs service", () => {
     expect(log.stdout.trim()).toBe("Ada: Edit Plan");
   }, 30_000);
 
+  const ALREADY = "A page is already at this path";
+
+  test("a page made at a path is published like any other write", async () => {
+    const { service, base } = await setup();
+    await service.tree("team");
+    const page = await service.createAt(
+      "team",
+      "Plans/Q2.md",
+      "# Q2\n",
+      { name: "Agent" },
+      "Start the Q2 plan",
+    );
+    expect(await shared(base, "Plans/Q2.md")).toBe("# Q2\n");
+    expect((await service.read("team", "Plans/Q2.md", true)).version).toBe(
+      page.version,
+    );
+    const log = await git(["log", "-1", "--format=%an: %s"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout.trim()).toBe("Agent: Start the Q2 plan");
+  }, 30_000);
+
+  test("a page is not made at a path where one is", async () => {
+    const { service, base } = await readPlan();
+    await expect(service.createAt("team", "Plan.md", BY_AGENT)).rejects.toThrow(
+      ALREADY,
+    );
+    expect(await shared(base, "Plan.md")).toBe(TEMPLATE);
+  }, 30_000);
+
+  test("a page is not made over one pushed there and not taken yet", async () => {
+    const { service, base } = await setup();
+    await service.tree("team");
+    await pushSteps(base, [
+      (clone) => writeFile(join(clone, "Plan.md"), TEMPLATE),
+    ]);
+    await expect(service.createAt("team", "Plan.md", BY_AGENT)).rejects.toThrow(
+      ALREADY,
+    );
+    expect(await shared(base, "Plan.md")).toBe(TEMPLATE);
+    expect((await service.read("team", "Plan.md")).markdown).toBe(TEMPLATE);
+  }, 30_000);
+
+  test("a page is not made over one pushed there while it was being published", async () => {
+    const { service, base } = await setup();
+    await service.tree("team");
+    // The path is free when the write looks. Someone's page lands there
+    // before the write is offered: it is refused, and looks again.
+    const openStage = service["openStage"].bind(service);
+    let pushed = false;
+    service["openStage"] = async (space) => {
+      if (!pushed) {
+        pushed = true;
+        await pushSteps(base, [
+          (clone) => writeFile(join(clone, "Plan.md"), TEMPLATE),
+        ]);
+      }
+      return openStage(space);
+    };
+    await expect(service.createAt("team", "Plan.md", BY_AGENT)).rejects.toThrow(
+      ALREADY,
+    );
+    expect(pushed).toBe(true);
+    expect(await shared(base, "Plan.md")).toBe(TEMPLATE);
+    expect((await service.read("team", "Plan.md")).markdown).toBe(TEMPLATE);
+  }, 30_000);
+
   test("a write from a read commits what an open editor had typed in the editor's name", async () => {
     const { service, base, version } = await planWithUnsavedEdit(false);
     // Ada has typed "Soon. " and not saved. The agent's write saves her

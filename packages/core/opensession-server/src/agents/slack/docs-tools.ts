@@ -212,7 +212,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
     ),
     tool(
       "write_page",
-      "Replace a page's whole Markdown, or create the page at that path. Read it first and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. What people changed since your read is merged in; if they changed the same lines, or the page was moved or deleted, the write fails and you read again. Each write is one version in the page's history.",
+      "Replace a page's whole Markdown, or create the page at that path. Read a page before you replace it, and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. A write to an existing page you have not read fails. What people changed since your read is merged in; if they changed the same lines, or the page was moved or deleted, the write fails and you read again. Each write is one version in the page's history.",
       {
         space: spaceArg,
         path: z
@@ -236,16 +236,28 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
           const space = pickSpace(args.space);
           const path = docsPagePath(args.path);
           const read = lastRead().get(readKey(space, path));
-          const page = await docs.call(
-            "writePage",
-            space,
-            path,
-            args.markdown,
-            author,
-            args.summary,
-            read?.markdown,
-            read?.version,
-          );
+          // Without a read to check the write against, it can only make
+          // a page: one that is there may not be the one this run meant,
+          // and would be replaced whole.
+          const page = read
+            ? await docs.call(
+                "writePage",
+                space,
+                path,
+                args.markdown,
+                author,
+                args.summary,
+                read.markdown,
+                read.version,
+              )
+            : await docs.call(
+                "createAt",
+                space,
+                path,
+                args.markdown,
+                author,
+                args.summary,
+              );
           // The next write merges against what this run has now seen, so
           // when people's edits were merged in, show the page as saved.
           remember(lastRead(), readKey(space, page.path), page);

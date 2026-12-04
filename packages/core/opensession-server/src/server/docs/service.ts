@@ -1366,6 +1366,35 @@ export class DocsService {
   }
 
   /**
+   * Make a page at an exact path, for a writer that has not read what is
+   * there: the write fails when anything is. Whether the path is free is
+   * decided with the write, against everything pushed so far, so a page
+   * someone made there a moment ago is never replaced.
+   */
+  async createAt(
+    space: string,
+    path: string,
+    markdown: string,
+    author?: DocsAuthor,
+    message?: string,
+  ): Promise<DocsPage> {
+    await this.flushCommits(space);
+    const clean = normalizeDocPath(path);
+    if (!isPagePath(clean)) throw new DocsError("Not a page.");
+    await this.ensureSpace(space);
+    return this.exclusive(space, () =>
+      this.writeAfterRead(
+        space,
+        clean,
+        markdown,
+        message ?? `Create ${pageTitle(clean)}`,
+        author,
+        "new",
+      ),
+    );
+  }
+
+  /**
    * Write a page for a writer that read it first (inside `exclusive`).
    *
    * The write is checked against everything pushed so far, not only what
@@ -1384,7 +1413,8 @@ export class DocsService {
     markdown: string,
     message: string,
     author: DocsAuthor | undefined,
-    read: { base?: string; readAt?: string },
+    /** What the writer read, or "new" for a page that must not exist. */
+    read: { base?: string; readAt?: string } | "new",
   ): Promise<DocsPage> {
     const gone = () =>
       new DocsError(
@@ -1400,40 +1430,44 @@ export class DocsService {
           if (error instanceof DocsError) throw error;
           return null;
         });
-      // If the page moved or was deleted, writing would make a new page
-      // at its old path; if another took the path, it would be written
-      // over.
-      const where =
-        read.readAt !== undefined
-          ? await this.follow(space, path, read.readAt, "HEAD")
-          : current === null
-            ? null
-            : path;
-      if (current === null || where !== path) {
-        if (where === null || where === path) throw gone();
-        if (!(await this.exists(space, where))) throw gone();
-        throw new DocsError(
-          `The page you read moved to ${where}. Read it there and write to that path.`,
-          409,
-        );
-      }
-      const from =
-        read.base ??
-        (read.readAt === undefined
-          ? undefined
-          : await this.textAt(space, read.readAt, path));
-      if (from === undefined || from === null) throw gone();
       let written = markdown;
-      if (current !== from) {
-        const merged = merge3(from, current, markdown);
-        if (merged.conflicts)
+      if (read === "new") {
+        await this.mustBeFree(space, path);
+      } else {
+        // If the page moved or was deleted, writing would make a new page
+        // at its old path; if another took the path, it would be written
+        // over.
+        const where =
+          read.readAt !== undefined
+            ? await this.follow(space, path, read.readAt, "HEAD")
+            : current === null
+              ? null
+              : path;
+        if (current === null || where !== path) {
+          if (where === null || where === path) throw gone();
+          if (!(await this.exists(space, where))) throw gone();
           throw new DocsError(
-            "The page changed where you edited it since you read it. Read it again and reapply your change.",
+            `The page you read moved to ${where}. Read it there and write to that path.`,
             409,
           );
-        written = merged.text;
+        }
+        const from =
+          read.base ??
+          (read.readAt === undefined
+            ? undefined
+            : await this.textAt(space, read.readAt, path));
+        if (from === undefined || from === null) throw gone();
+        if (current !== from) {
+          const merged = merge3(from, current, markdown);
+          if (merged.conflicts)
+            throw new DocsError(
+              "The page changed where you edited it since you read it. Read it again and reapply your change.",
+              409,
+            );
+          written = merged.text;
+        }
+        if (written === current) return this.pageAt(space, path);
       }
-      if (written === current) return this.pageAt(space, path);
       const stage = await this.openStage(space);
       try {
         await mkdir(dirname(stage.abs(path)), { recursive: true });
@@ -1476,6 +1510,24 @@ export class DocsService {
           503,
         );
     }
+  }
+
+  /**
+   * Fail unless a new page can be made at `path` (inside `exclusive`):
+   * nothing is there, no plain folder has its name (the page would adopt
+   * it as its subpages) and no page is spelled the same but for `.MD`.
+   */
+  private async mustBeFree(space: string, path: string): Promise<void> {
+    if (await this.exists(space, path))
+      throw new DocsError(
+        "A page is already at this path. Read it before you write to it.",
+        409,
+      );
+    if (await this.exists(space, pageFolder(path)))
+      throw new DocsError("A folder already has this name.", 409);
+    for (const other of pageSpellings(pageFolder(path)))
+      if (other !== path && (await this.exists(space, other)))
+        throw new DocsError("A page already has this name.", 409);
   }
 
   /** The page at `path` as the checkout's commit holds it, with that

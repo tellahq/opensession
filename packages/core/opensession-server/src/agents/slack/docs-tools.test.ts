@@ -110,6 +110,37 @@ describe("docs tools over the runner RPC", () => {
     expect(page.markdown).toBe("One, by agent.\n\nTwo, by hand.\n");
   }, 60_000);
 
+  test("a write with no read behind it does not replace a page", async () => {
+    await docs.call("createPage", "team", {
+      title: "Charter",
+      markdown: "The first charter.\n",
+    });
+    // The page this run knew of moved, and another took its path. The run
+    // no longer has its read (here: it never had one), so nothing says
+    // which page its text was meant for.
+    await docs.call("move", "team", "Charter.md", "Charter 2023.md");
+    await docs.call("createPage", "team", {
+      title: "Charter",
+      markdown: "The new charter.\n",
+    });
+    const reply = await callTool("s-unread", "write_page", {
+      path: "Charter.md",
+      markdown: "The first charter, revised.\n",
+    });
+    expect(reply).toContain("A page is already at this path. Read it");
+    const page = await docs.call("read", "team", "Charter.md");
+    expect(page.markdown).toBe("The new charter.\n");
+    // Once read, it can be written.
+    await callTool("s-unread", "read_page", { path: "Charter.md" });
+    const again = await callTool("s-unread", "write_page", {
+      path: "Charter.md",
+      markdown: "The new charter, revised.\n",
+    });
+    expect(again).toContain("Saved");
+    const revised = await docs.call("read", "team", "Charter.md");
+    expect(revised.markdown).toBe("The new charter, revised.\n");
+  }, 60_000);
+
   test("one session's read is not another's", async () => {
     await docs.call("createPage", "team", {
       title: "Brief",
