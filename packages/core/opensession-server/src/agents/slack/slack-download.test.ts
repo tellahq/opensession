@@ -88,11 +88,11 @@ describe("resolveSlackDownload", () => {
 
   test("a session with no Slack threads has nothing to fetch", async () => {
     await expect(resolveSlackDownload({}, [], fakeApi({}))).rejects.toThrow(
-      "has posted to none",
+      "did not start from a Slack thread",
     );
     await expect(
       resolveSlackDownload({ file_id: "F1" }, [], fakeApi({})),
-    ).rejects.toThrow("has posted to none");
+    ).rejects.toThrow("did not start from a Slack thread");
   });
 
   test("channel and thread_ts go together", async () => {

@@ -939,7 +939,7 @@ Open an editable Slack composer in this Open Session for the signed-in person to
 
 `mcp__opensession-slack__slack_download_file` · input: `file_id` (string), `channel` (string), `thread_ts` (string)
 
-Download files attached in Slack (a video, screen recording, image, PDF, any attachment) to where you work and return their local paths. No arguments: every file in the Slack thread this session started from (and threads it posted to). file_id: one of those files. channel with thread_ts: one of those threads. Use it instead of asking anyone to re-upload a Slack file. Only files the Slack bot can see, 50 MB each.
+Download files attached in Slack (a video, screen recording, image, PDF, any attachment) to where you work and return their local paths. No arguments: every file in the Slack thread this session started from. file_id: one of those files. Use it instead of asking anyone to re-upload a Slack file. Only files the Slack bot can see, 50 MB each.
 
 ## opensession-scripts
 

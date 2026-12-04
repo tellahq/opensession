@@ -14,6 +14,7 @@ import {
   copyIntoSandbox,
   placeFilesForSession,
   recoveredFileLocator,
+  runDeferredCopies,
   sandboxWriteChars,
 } from "./session-file-placement";
 
@@ -177,56 +178,73 @@ describe("recoveredFileLocator", () => {
       id: "bks-1",
       sandbox: { provider: "daytona", workspace: "volume", sandboxId },
     }) as any;
+  const target =
+    "/home/ubuntu/.opensession/session-scratch/bks-1/recovered/session-file-placement.ts";
 
   test("a session on this machine reads host paths, no locator", async () => {
     expect(await recoveredFileLocator({ id: "bks-1" }, [])).toBeUndefined();
   });
 
   test("what fits the payload budget rides the turn", async () => {
-    const locate = await recoveredFileLocator(sandboxed("sb-1"), [], {
+    const locator = await recoveredFileLocator(sandboxed("sb-1"), [], {
       budget: 1024 * 1024,
     });
-    expect(await locate!(small)).toBeUndefined();
+    expect(await locator!.locate(small)).toBeUndefined();
+    expect(locator!.deferred).toEqual([]);
   });
 
-  test("a larger file is copied into a Sandbox that already exists", async () => {
-    const placed: string[] = [];
-    const locate = await recoveredFileLocator(sandboxed("sb-1"), [], {
-      budget: 10,
-      place: async (_id, files, opts) => {
-        placed.push(`${opts?.folder}:${files[0]!.name}`);
-        return [{ path: "/sandbox/scratch/recovered/recording.mov" }];
-      },
-    });
-    expect(await locate!(big)).toEqual({
-      path: "/sandbox/scratch/recovered/recording.mov",
-    });
-    expect(placed).toEqual(["recovered:recording.mov"]);
+  test("a larger file is queued for the Sandbox, provisioned yet or not", async () => {
+    for (const sandboxId of ["sb-1", undefined]) {
+      const locator = await recoveredFileLocator(sandboxed(sandboxId), [], {
+        budget: 10,
+      });
+      expect(await locator!.locate(big)).toEqual({ path: target });
+      expect(locator!.deferred).toEqual([{ hostPath: big.path, target }]);
+    }
   });
 
-  test("a Sandbox not provisioned yet gets a reason, not a copy attempt", async () => {
-    let tried = false;
-    const locate = await recoveredFileLocator(sandboxed(undefined), [], {
-      budget: 10,
-      place: async () => {
-        tried = true;
-        return [];
-      },
-    });
-    expect(await locate!(big)).toEqual({
+  test("a Runner gets a reason, never a path", async () => {
+    const locator = await recoveredFileLocator(
+      { id: "bks-1", runner: { id: "r1" } } as any,
+      [],
+      { budget: 10 },
+    );
+    expect(await locator!.locate(big)).toEqual({
       error:
-        "too large to send with this turn, and the Sandbox did not exist yet to copy it into",
+        "too large to send with this turn, and a Runner workspace has no way to receive it",
     });
-    expect(tried).toBe(false);
+    expect(locator!.deferred).toEqual([]);
   });
 
   test("the turn's own attachments use the budget first", async () => {
-    const locate = await recoveredFileLocator(sandboxed("sb-1"), [big], {
+    const locator = await recoveredFileLocator(sandboxed("sb-1"), [big], {
       budget: 1,
-      place: async () => [{ error: "this session works on a Runner" }],
     });
-    expect(await locate!(small)).toEqual({
-      error: "this session works on a Runner",
-    });
+    expect(await locator!.locate(small)).toHaveProperty("path");
+  });
+});
+
+describe("runDeferredCopies", () => {
+  test("copies each queued file where the prompt said, and names failures", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "deferred-"));
+    try {
+      const source = join(dir, "clip.mov");
+      const bytes = Buffer.alloc(300_000, 9);
+      await writeFile(source, bytes);
+      const target = join(dir, "sandbox", "recovered", "clip.mov");
+      const missing = join(dir, "sandbox", "recovered", "gone.mov");
+      const failed = await runDeferredCopies(
+        localSandbox({ tart: true }),
+        [
+          { hostPath: source, target },
+          { hostPath: join(dir, "gone.mov"), target: missing },
+        ],
+        "tart",
+      );
+      expect((await readFile(target)).equals(bytes)).toBe(true);
+      expect(failed).toEqual([missing]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

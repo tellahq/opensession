@@ -2,9 +2,9 @@
  * slack_download_file: fetch files attached in Slack onto the machine where
  * the session's agent works.
  *
- * It reads only the session's own Slack threads (the one it started from and
- * the ones it posted to), with the Slack bot token: their files were sent to
- * this session. Another thread or a file outside them is refused. A person
+ * It reads only the Slack thread the session was started from (recorded by
+ * Slack intake from a verified event), with the Slack bot token: its files
+ * were sent to this session. Another thread or a file outside them is refused. A person
  * reads the wider workspace through their own Slack connection on the Slack
  * MCP server instead, so this tool never has to decide whose Slack access a
  * turn may borrow.
@@ -77,7 +77,7 @@ export async function resolveSlackDownload(
   const searched = named ? [named] : sessionThreads;
   if (!searched.length)
     throw new Error(
-      "This session did not start from a Slack thread and has posted to none, so there are no Slack files for it.",
+      "This session did not start from a Slack thread, so there are no Slack files for it.",
     );
 
   const files: SlackFileRef[] = [];

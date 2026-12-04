@@ -145,45 +145,79 @@ async function sizeOf(path: string): Promise<number> {
   );
 }
 
+/** A host file to copy into the Sandbox once this turn's launch has it. */
+export type DeferredCopy = { hostPath: string; target: string };
+
 /**
  * Where a recovered attachment can be opened by a turn that runs off this
  * machine (recoverUnansweredPrompts' `locate`), or undefined for a session on
  * this machine. Files that fit the remote payload budget, after the turn's own
- * attachments, ride the turn as usual. A larger one is copied into the
- * session's Sandbox when it already has one; a Sandbox this turn's launch has
- * yet to provision, or a Runner, gets a reason instead of a path, and the
- * agent fetches the file once it runs there.
+ * attachments, ride the turn as usual. A larger one (a screen recording) is
+ * given a path in the Sandbox's scratch dir and queued in `deferred`: the
+ * Sandbox launch copies it there once the machine is ready, before the agent
+ * starts, whether the Sandbox already existed or this launch provisions it. A
+ * Runner has no file channel, so it gets a reason instead of a path.
  */
 export async function recoveredFileLocator(
   session: LocatorSession,
   turnAttachments: StagedAttachment[],
-  deps: {
-    place?: typeof placeFilesForSession;
-    budget?: number;
-  } = {},
+  deps: { budget?: number } = {},
 ): Promise<
-  ((file: StagedAttachment) => Promise<Placement | undefined>) | undefined
+  | {
+      locate: (file: StagedAttachment) => Promise<Placement | undefined>;
+      deferred: DeferredCopy[];
+    }
+  | undefined
 > {
   if (!hasRemoteWorkspace(session)) return undefined;
   const budget = deps.budget ?? MAX_SHIPPED_ATTACHMENT_BYTES;
   let shipped = 0;
   for (const own of turnAttachments) shipped += await sizeOf(own.path);
-  return async (file) => {
-    const size = await sizeOf(file.path);
-    if (shipped + size <= budget) {
-      shipped += size;
-      return undefined;
-    }
-    if (!session.runner && !session.sandbox?.sandboxId)
-      return {
-        error:
-          "too large to send with this turn, and the Sandbox did not exist yet to copy it into",
-      };
-    const [placed] = await (deps.place ?? placeFilesForSession)(
-      session.id,
-      [file],
-      { folder: "recovered" },
-    );
-    return placed ?? { error: "could not be copied" };
+  const deferred: DeferredCopy[] = [];
+  const root = `${sandboxSessionScratchDir(session.id, session.sandbox?.provider)}/recovered`;
+  return {
+    deferred,
+    locate: async (file) => {
+      const size = await sizeOf(file.path);
+      if (shipped + size <= budget) {
+        shipped += size;
+        return undefined;
+      }
+      if (session.runner)
+        return {
+          error:
+            "too large to send with this turn, and a Runner workspace has no way to receive it",
+        };
+      const target = `${root}/${sanitizeAttachmentName(basename(file.path))}`;
+      deferred.push({ hostPath: file.path, target });
+      return { path: target };
+    },
   };
+}
+
+/** Run the queued copies into the Sandbox a launch just made ready. A copy
+ *  that fails is logged and named back, so the caller can say so. */
+export async function runDeferredCopies(
+  sandbox: Pick<Sandbox, "exec" | "writeFile">,
+  copies: DeferredCopy[],
+  provider?: string,
+): Promise<string[]> {
+  const failed: string[] = [];
+  for (const copy of copies) {
+    try {
+      await copyIntoSandbox(
+        sandbox,
+        copy.hostPath,
+        copy.target,
+        sandboxWriteChars(provider),
+      );
+    } catch (error) {
+      console.warn(
+        `[recovered-files] could not copy ${copy.hostPath} into the Sandbox:`,
+        error,
+      );
+      failed.push(copy.target);
+    }
+  }
+  return failed;
 }

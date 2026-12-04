@@ -153,12 +153,11 @@ way a web composer upload does.
 
 Agents can fetch Slack attachments themselves with `slack_download_file` on the
 `opensession-slack` server. With no arguments it downloads every file in the
-session's own Slack threads (the one it started from and the ones it posted
-to) and returns the paths; `file_id`, or `channel` with `thread_ts`, narrows
-that to one file or one of those threads. It reads with the bot token and
-applies the same 50 MiB cap; another thread or a file outside them is refused,
-and is read through the Slack MCP server with the person's own connection
-instead. A Sandbox session gets a copy in its own scratch dir; a Runner
+Slack thread the session was started from and returns the paths; `file_id`
+picks one of them. It reads with the bot token and applies the same 50 MiB
+cap. Only that origin thread, recorded by Slack intake, is read: threads the
+session merely posted to, and any other thread or file, are refused, and are
+read through the Slack MCP server with the person's own connection instead. A Sandbox session gets a copy in its own scratch dir; a Runner
 workspace is reported as unreachable rather than given a host path. If part of
 the search fails (a thread that cannot be read, a page that fails part-way, a
 thread longer than the first 1,000 messages), the files already found are kept
@@ -171,10 +170,10 @@ engine that never read the opening message. That run receives the message
 again: its text, its saved attachments as the turn's attachments (copied to a
 Sandbox or Runner like any other, within the 16 MiB payload budget), and its
 inline images as the turn's images. A larger file, such as a screen recording,
-is copied into the session's Sandbox when it already has one; on a Runner, or
-when the Sandbox is still to be provisioned by that run, it is marked
-unavailable rather than listed by a path the agent cannot open, and a Slack
-file can then be fetched with `slack_download_file`.
+is copied into the session's Sandbox scratch dir as soon as that run's launch
+has the Sandbox ready (woken or newly provisioned), before the agent starts,
+and the message names that path. On a Runner it is marked unavailable rather
+than listed by a path the agent cannot open.
 Only files inside the session's own uploads folder are carried; a path the
 message text names anywhere else is not.
 It is told to use `slack_download_file` for any file that is gone.

@@ -60,32 +60,16 @@ const deliverToSession: SlackComposeOutcomeDelivery = async (
   if (result.status === "error") throw new Error(result.message);
 };
 
-/** The Slack threads a session belongs to: the one it started from first,
- *  then the ones it posted to. */
+/** The Slack threads whose files belong to a session: only the thread it was
+ *  started from. That origin is recorded by Slack intake from a verified
+ *  event; the threads a session posted to (`slackThreads`) are a reply-routing
+ *  index built from tool output, not proof the session may read them. */
 export type SessionSlackThreads = (sessionId: string) => Promise<SlackThread[]>;
 
 const sessionSlackThreads: SessionSlackThreads = async (sessionId) => {
   const { getSessionControl } = await import("../../server/session-control");
-  const session = await getSessionControl().getSession(sessionId);
-  const threads = [
-    ...(session?.slackOrigin
-      ? [
-          {
-            channel: session.slackOrigin.channel,
-            threadTs: session.slackOrigin.threadTs,
-          },
-        ]
-      : []),
-    ...(session?.slackThreads ?? []),
-  ];
-  return threads.filter(
-    (thread, index) =>
-      threads.findIndex(
-        (other) =>
-          other.channel === thread.channel &&
-          other.threadTs === thread.threadTs,
-      ) === index,
-  );
+  const origin = (await getSessionControl().getSession(sessionId))?.slackOrigin;
+  return origin ? [{ channel: origin.channel, threadTs: origin.threadTs }] : [];
 };
 
 export function createSlackComposeMcpServer(ctx: {
@@ -171,7 +155,7 @@ export function createSlackComposeMcpServer(ctx: {
       ),
       tool(
         "slack_download_file",
-        "Download files attached in Slack (a video, screen recording, image, PDF, any attachment) to where you work and return their local paths. No arguments: every file in the Slack thread this session started from (and threads it posted to). file_id: one of those files. channel with thread_ts: one of those threads. Use it instead of asking anyone to re-upload a Slack file. Only files the Slack bot can see, 50 MB each.",
+        "Download files attached in Slack (a video, screen recording, image, PDF, any attachment) to where you work and return their local paths. No arguments: every file in the Slack thread this session started from. file_id: one of those files. Use it instead of asking anyone to re-upload a Slack file. Only files the Slack bot can see, 50 MB each.",
         {
           file_id: z
             .string()
