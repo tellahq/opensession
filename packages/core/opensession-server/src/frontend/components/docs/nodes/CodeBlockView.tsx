@@ -29,7 +29,12 @@ import {
 } from "../../../ui/tokens.stylex";
 
 const styles = stylex.create({
-  block: { position: "relative" },
+  /** The block's frame carries its spacing; the well inside sits flush. */
+  block: {
+    position: "relative",
+    marginTop: space.s4,
+    marginBottom: space.s20,
+  },
   /** The language and copy controls over the code. */
   bar: {
     position: "absolute",
