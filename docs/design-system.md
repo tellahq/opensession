@@ -311,6 +311,10 @@ and keep the newest wording when a later ruling replaces an older one.
   (2026-12-02)
 - A list page's top bar and the list under it share one axis; the scroller
   reserves its gutter on both edges.
+- A row that does nothing on click takes no hover wash. (2026-12-03)
+- Say a thing in one place: while the session's summary card shows a pull
+  request's checks and action, the header leaves its PR action out and the
+  builds flap leaves that branch's CI out. (2026-12-03)
 - Open: no ui-audit signal yet for a top-level page that draws its own
   header row instead of `Page`.
 
@@ -324,6 +328,8 @@ and keep the newest wording when a later ruling replaces an older one.
   `art` (`sheets` by default, `chart`, `conversation`). A new picture is a
   new `EmptyArtKind` in `ui/state.tsx`, not art drawn at the call site.
   (2026-12-01)
+- A page empty state has at most one button, under its line; any other
+  way out is a quiet link. (2026-12-03)
 - Small is often better. A list, a card or a popover keeps the small block;
   the page picture is for a state that fills the page. When the big one
   would be louder than the content it stands in for, use the small one.
@@ -344,6 +350,9 @@ and keep the newest wording when a later ruling replaces an older one.
   and does not get its own screen or queue. (2026-12-01)
 - Do not paint a background or chrome for a state the view is only passing
   through; show it once the view has settled.
+- A cover over content still loading takes the fill of the surface it
+  stands in for (the page colour under a tab, the side panel's plate in
+  the side panel), never the grey panel colour. (2026-12-03)
 - A running row shimmers its words; it does not trail a spinner that reads
   as a separate control.
 - The spinner is the shared arc in the theme's ink, sized by placement,
@@ -369,8 +378,13 @@ and keep the newest wording when a later ruling replaces an older one.
 - A split pane lets the window's own background show through its gap; no
   pane paints a separate white or grey floor. (2026-12-01)
 - Gaps around the workspace panel are one width on every side.
-- Round glyph buttons stay round: a glass disc, a close bubble, a FAB is a
-  true circle, never the squircle a rectangle gets. (2026-12-01)
+- Round stays round: a glass disc, a close bubble, a FAB is a true
+  circle, and a pill (a composer resting as one line, the plate around a
+  pill button) is a true capsule at every width, never the squircle a
+  rectangle gets. A plate takes the shape of the hover its button paints.
+  (2026-12-03)
+- Open: no ui-audit signal yet for a style that sets `radius.capsule`
+  together with `corner.squircle`.
 - Pictures in the transcript (images, videos, embeds, compare stills)
   take `--radius-media`, the control corner, and the half-pixel inward
   `--media-edge` outline, never a grey border frame. (2026-12-01)
@@ -380,12 +394,16 @@ and keep the newest wording when a later ruling replaces an older one.
 - Owner: `SidebarRowButton` / `SidebarHeaderButton` / `SidebarToolRow`
   (`components/sidebar/SidebarRowButton.tsx`), `section.label`
   (`ui/section`).
-- Every sidebar uses the Sessions sidebar's label, title and row sizes.
-  Another sidebar that differs is drift, not a variant. (2026-12-01)
+- Every sidebar uses the Sessions sidebar's label, title and row sizes,
+  and its rows stand 2px apart so a hover pill never touches the open
+  row. Another sidebar that differs is drift, not a variant. (2026-12-03)
 - A sidebar or panel that opens beside the window's traffic lights clears
   them the way the Sessions sidebar does.
 - Resizing a sidebar or panel keeps its edge under the pointer and never
-  flickers or clips the content next to it.
+  flickers or clips the content next to it. While the sidebar is dragged,
+  nothing that changes size wears a CSS mask (corner cuts, title fades);
+  it clips hard or draws its corner as a rounded box until the drop.
+  (2026-12-03)
 - A row's own action is always shown; hover does not reveal it
   (`hover-reveal`).
 - A settings link row (`SettingLinkRow`) takes no fill on hover: its
