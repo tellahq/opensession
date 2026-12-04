@@ -1253,7 +1253,7 @@ export class DocsService {
       // Either the commit or only its push failed; the batch commit picks
       // up both, and keeps trying until they go through.
       console.warn(`[docs] commit failed for ${space}, retrying:`, error);
-      this.retryCommit(space, author ? [author] : []);
+      await this.retryFailed(space, author ? [author] : []);
     } finally {
       state.moving = null;
     }
@@ -2746,10 +2746,24 @@ export class DocsService {
     try {
       await commit;
     } catch (error) {
-      this.retryCommit(space, authors);
+      await this.retryFailed(space, authors);
       throw error;
     }
     state.commitFailures = 0;
+  }
+
+  /**
+   * Try a failed commit again later (inside `exclusive`). Its authors go
+   * back to waiting only while their changes still need a commit: when
+   * the commit was made and only its push failed, they are in history
+   * already, and would otherwise be named for the next person's save.
+   */
+  private async retryFailed(space: string, authors: DocsAuthor[]) {
+    const uncommitted = await this.changedFiles(space).then(
+      (files) => files.length > 0,
+      () => true,
+    );
+    this.retryCommit(space, uncommitted ? authors : []);
   }
 
   /** Commit and push whatever the checkout holds that is not committed

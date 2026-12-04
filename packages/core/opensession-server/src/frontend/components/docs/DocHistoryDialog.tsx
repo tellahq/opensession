@@ -9,6 +9,11 @@ import {
   restoreDocsVersion,
 } from "../../lib/api/docs";
 import { renderMarkdown } from "../../lib/markdown";
+import {
+  pickVersion,
+  shownVersion,
+  type VersionPick,
+} from "../../lib/docs-history";
 import { formatRelative } from "../../lib/docs-time";
 import { docsScale } from "../../lib/docs.stylex";
 import { useIsPhone } from "../../hooks/useIsPhone";
@@ -74,9 +79,10 @@ function HistoryBody({
   const history = useSWR(`docs:history:${space}:${path}`, () =>
     fetchDocsHistory(space, path),
   );
-  const [selected, setSelected] = useState<string | null>(null);
+  const [picked, setPicked] = useState<VersionPick | null>(null);
   const entries = history.data ?? [];
-  const sha = selected ?? entries[0]?.sha ?? null;
+  const shown = shownVersion(picked, entries);
+  const sha = shown?.sha ?? null;
   const version = useSWR(
     sha ? `docs:version:${space}:${path}:${sha}` : null,
     () => fetchDocsVersion(space, path, sha!),
@@ -84,10 +90,14 @@ function HistoryBody({
   const [restoring, setRestoring] = useState(false);
 
   const restore = async () => {
-    const current = entries[0]?.sha;
-    if (!sha || !current) return;
+    if (!shown) return;
     setRestoring(true);
-    const ok = await restoreDocsVersion(space, path, sha, current).then(
+    const ok = await restoreDocsVersion(
+      space,
+      path,
+      shown.sha,
+      shown.page,
+    ).then(
       () => true,
       () => false,
     );
@@ -136,7 +146,7 @@ function HistoryBody({
                 key={entry.sha}
                 align="center"
                 aria-current={entry.sha === sha ? "true" : undefined}
-                onClick={() => setSelected(entry.sha)}
+                onClick={() => setPicked(pickVersion(entries, entry.sha))}
               >
                 <UserAvatar name={entry.author.name} size={22} />
                 <span {...stylex.props(styles.lines)}>

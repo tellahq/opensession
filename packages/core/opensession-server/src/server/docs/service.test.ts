@@ -2471,6 +2471,52 @@ describe("docs service", () => {
       .trim()
       .split("\n");
 
+  test("a commit whose push failed does not lend its author to the next save", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One.\n" });
+    const lock = join(base, "repos", "team.git", "refs", "heads", "main.lock");
+    // Ada's save is committed while the shared repository cannot be
+    // pushed to: the commit is hers, and only its push is left to retry.
+    await service.savePage("team", () => "Plan.md", "Two.\n", [
+      { name: "Ada" },
+    ]);
+    await writeFile(lock, "");
+    await service.flushCommits("team").catch(() => {});
+    await rm(lock);
+    // Bo saves before that retry runs.
+    await service.savePage("team", () => "Plan.md", "Three.\n", [
+      { name: "Bo" },
+    ]);
+    await service.flushCommits("team");
+    const log = await git(["log", "-2", "--format=%an: %s%n%b"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout.split("\n").filter(Boolean)).toEqual([
+      "Bo: Edit Plan",
+      "Ada: Edit Plan",
+    ]);
+    expect(await shared(base, "Plan.md")).toBe("Three.\n");
+  }, 30_000);
+
+  test("a move whose push failed does not lend its author to the next save", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One.\n" });
+    const lock = join(base, "repos", "team.git", "refs", "heads", "main.lock");
+    await writeFile(lock, "");
+    await service.move("team", "Plan.md", "Roadmap.md", { name: "Mo" });
+    await rm(lock);
+    await service.savePage("team", () => "Roadmap.md", "Two.\n", [
+      { name: "Bo" },
+    ]);
+    await service.flushCommits("team");
+    const log = await git(["log", "-1", "--format=%an: %s%n%b"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout.split("\n").filter(Boolean)).toEqual([
+      "Bo: Edit Roadmap",
+    ]);
+  }, 30_000);
+
   test("a rename does not take an open editor's unsaved edit into its own commit", async () => {
     const { service, base } = await planWithUnsavedEdit(false);
     // Ada has typed and not saved. Bo renames the page: the fence saves
