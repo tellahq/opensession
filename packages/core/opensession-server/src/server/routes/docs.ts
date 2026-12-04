@@ -29,10 +29,16 @@ export interface DocsViewer {
   spaces: string[];
 }
 
-/** Who is asking, and which spaces they can open; null when signed out. */
+/**
+ * Who is asking, and which spaces they can open; null when signed out, or
+ * when the caller is the machine identity local tooling signs in with: it
+ * has a login but is nobody on the team, so it gets no space. Agents reach
+ * Team pages through the Docs tools instead.
+ */
 export function docsViewer(
   ctx: Pick<RouteContext, "authUser">,
 ): DocsViewer | null {
+  if (ctx.authUser?.automation) return null;
   const login = ctx.authUser?.login?.trim();
   if (!login && webAuthRequired()) return null;
   const personal = personalSpace(login || "local");

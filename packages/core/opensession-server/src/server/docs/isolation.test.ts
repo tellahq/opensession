@@ -23,9 +23,17 @@ import {
   handleDocsCollabUpgrade,
 } from "./collab-ws";
 
-const PEOPLE = new Map([
+const PEOPLE = new Map<
+  string,
+  { login: string; name: string; automation?: boolean }
+>([
   ["ada", { login: "ada", name: "Ada" }],
   ["bo", { login: "bo", name: "Bo" }],
+  // The machine identity local tooling signs in with: a login, no person.
+  [
+    "opensession-automation",
+    { login: "opensession-automation", name: "Automation", automation: true },
+  ],
 ]);
 const SECRET = "Salary bands 42";
 
@@ -150,6 +158,51 @@ describe("Co-editing", () => {
       await until(() => socket.closed);
       expect(socket.opened).toBe(false);
     }
+  }, 30_000);
+});
+
+describe("The automation identity", () => {
+  test("reads and writes no page, over HTTP or the co-editing socket", async () => {
+    const machine = "opensession-automation";
+    const before = await (
+      await as("ada", "page?space=team&path=Welcome.md")
+    ).text();
+    expect(before).toContain("Welcome");
+    for (const [path, init] of [
+      ["page?space=team&path=Welcome.md", {}],
+      ["tree?space=team", {}],
+      [
+        "page",
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            space: "team",
+            path: "Welcome.md",
+            markdown: "Overwritten.\n",
+          }),
+        },
+      ],
+      [
+        "pages",
+        {
+          method: "POST",
+          body: JSON.stringify({ space: "team", title: "Machine" }),
+        },
+      ],
+    ] satisfies [string, RequestInit][]) {
+      const res = await as(machine, path, init);
+      expect(res.status).toBe(401);
+      expect(await res.text()).not.toContain("Welcome");
+    }
+    const socket = connect(machine, "team", "Welcome.md");
+    await until(() => socket.closed);
+    expect(socket.opened).toBe(false);
+    expect(
+      await (await as("ada", "page?space=team&path=Welcome.md")).text(),
+    ).toBe(before);
+    expect(await (await as("ada", "tree?space=team")).text()).not.toContain(
+      "Machine",
+    );
   }, 30_000);
 });
 
