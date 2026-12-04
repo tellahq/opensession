@@ -30,6 +30,7 @@ import { useThreadActivity } from "./useThreadActivity";
 import {
   color,
   corner,
+  geometry,
   leading,
   media,
   motion,
@@ -49,6 +50,7 @@ const styles = stylex.create({
     marginTop: space.s4,
     display: "flex",
     flexDirection: "column",
+    maxWidth: geometry.threadCardMaxWidth,
     overflow: "hidden",
     borderRadius: radius.xl,
     ["cornerShape"]: corner.squircle,

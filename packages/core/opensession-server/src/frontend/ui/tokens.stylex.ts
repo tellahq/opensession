@@ -760,6 +760,9 @@ export const geometry = stylex.defineConsts({
   /** A card over a person's bubble (the Slack thread it was asked in): as
    *  wide as the bubble may grow. */
   bubbleCardMaxWidth: "min(600px, 90%)",
+  /** The cards of the threads a turn started: a row's width, not the
+   *  column's, so a short title does not stretch a panel across the turn. */
+  threadCardMaxWidth: "520px",
   /** A reply suggestion over the transcript's foot: its height is what the
    *  transcript clears below the last turn (SUGGESTIONS_CLEARANCE). */
   floatingChip: "28px",
