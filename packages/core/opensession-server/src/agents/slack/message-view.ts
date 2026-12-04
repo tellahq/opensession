@@ -27,6 +27,9 @@ export const SHOWN_SUBTYPES = new Set([
   "me_message",
 ]);
 
+/** How many people a reaction names on hover; the rest are counted. */
+const MAX_REACTION_PEOPLE = 20;
+
 export interface SlackMessageFile {
   name: string;
   /** Proxied through /api/slack/file, for an image, or a video's poster. */
@@ -245,17 +248,44 @@ export async function messageConverter(
           .slackSelfId(caller, grantToken)
           .catch(() => undefined)
       : undefined;
+  // Who reacted, by name, for the hover on a reaction: the workspace roster
+  // (one cached read), then users.info for anyone it lacks, such as an app.
+  let roster: Promise<ReadonlyMap<string, string>> | undefined;
+  const nameOf = async (id: string) => {
+    roster ??= import("./user-directory")
+      .then(({ slackMentionUsers }) => slackMentionUsers())
+      .then((list) => new Map(list.map((u) => [u.id, u.name])))
+      .catch(() => new Map());
+    const known = (await roster).get(id);
+    if (known) return known;
+    const u = await resolveSlackUser(id).catch(() => null);
+    return u?.name && u.name !== id ? u.name : undefined;
+  };
   const reactionsOf = (m: any) =>
-    (m.reactions || [])
-      .filter((r: any) => r?.name && r?.count)
-      .map((r: any) => ({
-        name: r.name,
-        count: r.count,
-        ...(selfId && Array.isArray(r.users) && r.users.includes(selfId)
-          ? { mine: true }
-          : {}),
-        ...reactionDisplay(r.name, custom),
-      }));
+    Promise.all(
+      (m.reactions || [])
+        .filter((r: any) => r?.name && r?.count)
+        .map(async (r: any) => {
+          const users: string[] = Array.isArray(r.users)
+            ? r.users.filter((id: unknown) => typeof id === "string")
+            : [];
+          const people = (
+            await Promise.all(
+              users
+                .filter((id) => id !== selfId)
+                .slice(0, MAX_REACTION_PEOPLE)
+                .map(nameOf),
+            )
+          ).filter((name): name is string => !!name);
+          return {
+            name: r.name,
+            count: r.count,
+            ...(selfId && users.includes(selfId) ? { mine: true } : {}),
+            ...(people.length ? { people } : {}),
+            ...reactionDisplay(r.name, custom),
+          };
+        }),
+    );
 
   // Channel names for links in rich text, from the reader's directory.
   let directory: Promise<ReadonlyMap<string, string>> | undefined;
@@ -381,7 +411,7 @@ export async function messageConverter(
       ts: m.ts,
       text,
       ...thread,
-      reactions: reactionsOf(m),
+      reactions: await reactionsOf(m),
       ...(files.length ? { files } : {}),
       ...(blocks.length ? { blocks } : {}),
       ...(rich.length ? { rich } : {}),

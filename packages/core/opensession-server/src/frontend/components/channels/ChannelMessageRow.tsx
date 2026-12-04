@@ -12,6 +12,7 @@ import {
   alsoJoined,
   fullDate,
   messageTime,
+  reactedLabel,
   reactionLook,
   replySummary,
   timeAgo,
@@ -139,24 +140,32 @@ function Reactions({
 }) {
   return (
     <div {...stylex.props(styles.reactions)}>
-      {reactions.map((r) => (
-        <ReactionChip
-          key={r.name}
-          title={`:${r.name}:`}
-          aria-label={`:${r.name}: ${r.count}`}
-          mine={!!r.mine}
-          disabled={!onToggle}
-          onClick={() => onToggle?.(r)}
-          count={r.count}
-          glyph={
-            r.url ? (
-              <img src={r.url} alt="" {...stylex.props(styles.customEmoji)} />
-            ) : (
-              r.emoji || `:${r.name}:`
-            )
-          }
-        />
-      ))}
+      {reactions.map((r) => {
+        const label = reactedLabel(r);
+        return (
+          // Slack's hover on a reaction: who reacted with it.
+          <Tooltip key={r.name} label={label} multiline={label.length > 48}>
+            <ReactionChip
+              aria-label={label}
+              mine={!!r.mine}
+              disabled={!onToggle}
+              onClick={() => onToggle?.(r)}
+              count={r.count}
+              glyph={
+                r.url ? (
+                  <img
+                    src={r.url}
+                    alt=""
+                    {...stylex.props(styles.customEmoji)}
+                  />
+                ) : (
+                  r.emoji || `:${r.name}:`
+                )
+              }
+            />
+          </Tooltip>
+        );
+      })}
       {onAdd && (
         // Slack's trailing pill: one more reaction without the hover bar,
         // as tall as the ReactionChips beside it.

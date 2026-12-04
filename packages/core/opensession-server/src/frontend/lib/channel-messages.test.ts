@@ -5,6 +5,7 @@ import {
   layoutMessages,
   alsoJoined,
   peopleLine,
+  reactedLabel,
   shortWhen,
   toggledReactions,
   tsBefore,
@@ -236,4 +237,38 @@ test("a channel event is one line that never heads a group", () => {
     new Date(200_000),
   ).flatMap((item) => (item.kind === "message" ? [item.head] : []));
   expect(heads).toEqual([true, false, true]);
+});
+
+describe("reactedLabel", () => {
+  test("names who reacted, you first, as Slack's hover does", () => {
+    expect(
+      reactedLabel({
+        name: "tada",
+        count: 3,
+        mine: true,
+        people: ["Ada", "Alan"],
+      }),
+    ).toBe("You, Ada and Alan reacted with :tada:");
+    expect(reactedLabel({ name: "+1", count: 1, people: ["Ada"] })).toBe(
+      "Ada reacted with :+1:",
+    );
+    expect(reactedLabel({ name: "eyes", count: 1, mine: true })).toBe(
+      "You reacted with :eyes:",
+    );
+  });
+
+  test("counts the people Slack did not list", () => {
+    expect(reactedLabel({ name: "eyes", count: 2, people: ["Ada"] })).toBe(
+      "Ada and 1 other reacted with :eyes:",
+    );
+    expect(reactedLabel({ name: "eyes", count: 5, mine: true })).toBe(
+      "You and 4 others reacted with :eyes:",
+    );
+  });
+
+  test("falls back to the emoji's name when nobody is named", () => {
+    expect(reactedLabel({ name: "heavy_plus_sign", count: 3 })).toBe(
+      ":heavy_plus_sign:",
+    );
+  });
 });
