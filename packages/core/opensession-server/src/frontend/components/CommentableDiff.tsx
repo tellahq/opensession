@@ -1187,7 +1187,9 @@ export function CommentableDiff({ patch, options }: Props) {
             );
           })
         : files.map(renderFile)}
-      <div {...stylex.props(styles.meta, styles.hint)}>
+      <div
+        {...stylex.props(styles.meta, styles.hint, flush && styles.hintFlush)}
+      >
         {disabled
           ? disabledHint || "Commenting is unavailable right now."
           : reviewMode
@@ -1908,6 +1910,8 @@ const styles = stylex.create({
     paddingLeft: space.s12,
   },
   hint: { paddingBottom: space.s8, textAlign: "center" },
+  // Edge-to-edge files leave no gap above the hint, so it brings its own.
+  hintFlush: { paddingTop: space.s16, paddingInline: space.s16 },
 
   resolved: {
     overflow: "hidden",
