@@ -9,7 +9,18 @@ import {
   toolFamily,
   toolLineStats,
 } from "./ToolCallBlock";
-import { runningToolLabel } from "../lib/busy-activity";
+import {
+  liveElapsed,
+  liveStepLabel,
+  runningToolLabel,
+} from "../lib/busy-activity";
+import {
+  useLiveRunActivity,
+  useLiveWorkHeading,
+} from "./session-viewer/live-run-status";
+import { useRunClock } from "../hooks/useRunClock";
+import { PulseDot } from "../ui/status";
+import { a11y } from "../ui/visually-hidden";
 import {
   MessageBubble,
   ReasoningStep,
@@ -199,6 +210,11 @@ export const TurnBlock = function TurnBlock({
     setExpanded(next);
   }
 
+  // At the transcript's end the heading is the run's one live line: the
+  // busy dot, the current step and the time, where a "Working" heading and a
+  // separate "● 17s" row under the steps said the same thing twice.
+  const liveSince = useLiveWorkHeading(live && last);
+
   const timing = blockTiming(items, toolResults);
   const duration = timing.duration;
   const lastTool = allTools[allTools.length - 1];
@@ -206,7 +222,7 @@ export const TurnBlock = function TurnBlock({
   // ends on, otherwise its newest step.
   const lastItem = items[items.length - 1];
   const activity =
-    !live || !hasNarration || !lastItem
+    !live || !hasNarration || !lastItem || liveSince !== null
       ? null
       : lastItem.type === "assistant" && reasoningEntry(lastItem)
         ? reasoningDisplay(lastItem.content).title || "Thinking"
@@ -334,11 +350,28 @@ export const TurnBlock = function TurnBlock({
         // chevron. Counts and ±lines sit inside the fold. A shut live turn
         // adds its current step. The chevron carries no baseline of its own,
         // so it centres individually.
-        {...workHeadingRow(styles.headingRow)}
+        {...workHeadingRow(
+          styles.headingRow,
+          liveSince !== null && styles.liveHeadingRow,
+        )}
       >
-        <Tooltip label={!live ? fullTime(timing.completedAt) : ""}>
-          <span {...stylex.props(styles.fixed)}>{title}</span>
-        </Tooltip>
+        {liveSince !== null ? (
+          <LiveWorkStatus
+            since={liveSince}
+            // Shut, the heading names the step the hidden rows would show;
+            // open, those rows do, and only the newest one shimmers.
+            step={!expanded}
+            thought={
+              lastItem && reasoningEntry(lastItem)
+                ? reasoningDisplay(lastItem.content).title || null
+                : null
+            }
+          />
+        ) : (
+          <Tooltip label={!live ? fullTime(timing.completedAt) : ""}>
+            <span {...stylex.props(styles.fixed)}>{title}</span>
+          </Tooltip>
+        )}
         <span
           {...stylex.props(styles.headingChevron, expanded && styles.turned)}
         >
@@ -958,6 +991,54 @@ function sameRunInputs(
   return true;
 }
 
+/**
+ * A live work heading at the transcript's end: the busy dot in the steps'
+ * glyph column, what the run is doing, then its elapsed time. The step
+ * shimmers only while the fold is shut; open, the newest step below does.
+ * Ticks by itself so the turn does not re-render every second.
+ */
+function LiveWorkStatus({
+  since,
+  step,
+  thought,
+}: {
+  since: number;
+  step: boolean;
+  thought: string | null;
+}) {
+  const activity = useLiveRunActivity();
+  const now = useRunClock(since, true);
+  const phase = liveStepLabel(activity);
+  const label = !step
+    ? "Working"
+    : thought && (activity === null || activity.kind === "thinking")
+      ? thought
+      : phase;
+  return (
+    <>
+      <span {...stylex.props(styles.liveDot)}>
+        <PulseDot size={9} />
+      </span>
+      {step ? (
+        <TextShimmer
+          truncate
+          xstyle={[styles.liveWorkStep, msgStyles.activityShimmer]}
+        >
+          {label}
+        </TextShimmer>
+      ) : (
+        <span {...stylex.props(styles.fixed)}>{label}</span>
+      )}
+      <span aria-hidden="true" {...stylex.props(styles.liveTime)}>
+        {liveElapsed(now - since)}
+      </span>
+      <span role="status" {...stylex.props(a11y.visuallyHidden)}>
+        {phase}
+      </span>
+    </>
+  );
+}
+
 function reasoningEntry(entry: TranscriptEntry): boolean {
   return Boolean(entry.isReasoning || isLegacyReasoningHeading(entry.content));
 }
@@ -1263,6 +1344,26 @@ const styles = stylex.create({
     alignItems: { default: "baseline", [media.phone]: "center" },
   },
   fixed: { flexShrink: 0 },
+  /** Live, the row's gap matches the step rows', so the words line up, and
+   *  its parts centre on one line so the dot sits on the words' middle. */
+  liveHeadingRow: { alignItems: "center", gap: space.s8 },
+  /** The busy dot in the step glyph column: the heading's box starts 4px in
+   *  from the steps' rows, so the slot hangs back by that much. */
+  liveDot: {
+    marginLeft: `calc(-1 * ${space.s4})`,
+    display: "grid",
+    width: transcriptRail.stepGlyph,
+    height: transcriptRail.stepGlyph,
+    flexShrink: 0,
+    alignSelf: "center",
+    placeItems: "center",
+  },
+  liveWorkStep: { minWidth: 0, flexShrink: 1 },
+  liveTime: {
+    flexShrink: 0,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
   headingChevron: {
     display: "grid",
     width: space.s20,

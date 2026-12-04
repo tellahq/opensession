@@ -32,6 +32,7 @@ import {
 } from "../ui/tokens.stylex";
 import { SessionTranscript } from "./SessionTranscript";
 import { BusyInline } from "./session-viewer/busy-indicators";
+import { LiveRunStatusContext } from "./session-viewer/live-run-status";
 
 interface TranscriptMotionStyle extends React.CSSProperties {
   "--session-under": string;
@@ -50,6 +51,9 @@ type TranscriptMotionControl = {
   /** Put the status row in a phase the engine would report (compacting, a
    * retry wait), which no scripted scenario reaches on its own. */
   setActivity: (activity: RunActivity | null) => void;
+  /** Drop the streamed bubble, so the live work fold is the transcript's
+   * last row, as in a turn that is running tools without writing. */
+  clearStream: () => void;
 };
 
 declare global {
@@ -209,6 +213,7 @@ function TranscriptMotionPlayer({
       paused: controlRef.current?.paused ?? false,
       followLatest: () => scrollToLatest("auto"),
       setActivity: (activity) => liveTurnStore.setActivity(activity),
+      clearStream: () => liveTurnStore.clear(),
       step: manual
         ? () => {
             const event = scenario.events[eventIndex];
@@ -315,16 +320,24 @@ function TranscriptMotionPlayer({
         className={VIEWER_MESSAGES}
         data-transcript-motion-scroller
       >
-        <SessionTranscript
-          entries={state.entries}
-          optimisticEntries={state.optimisticEntries}
-          transcriptIndex={state.transcriptIndex}
-          live={state.busy}
-          sessionId=""
-          liveTurnStore={liveTurnStore}
-          shouldMaintainEnd={shouldMaintainEnd}
-          onLayout={relayout}
-        />
+        <LiveRunStatusContext.Provider
+          value={{
+            store: liveTurnStore,
+            since: state.busy ? busySince : null,
+            stoppingSince: null,
+          }}
+        >
+          <SessionTranscript
+            entries={state.entries}
+            optimisticEntries={state.optimisticEntries}
+            transcriptIndex={state.transcriptIndex}
+            live={state.busy}
+            sessionId=""
+            liveTurnStore={liveTurnStore}
+            shouldMaintainEnd={shouldMaintainEnd}
+            onLayout={relayout}
+          />
+        </LiveRunStatusContext.Provider>
         <AnimatePresence initial={false}>
           {state.busy && (
             <BusyInline

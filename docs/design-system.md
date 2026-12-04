@@ -363,6 +363,12 @@ and keep the newest wording when a later ruling replaces an older one.
   the side panel), never the grey panel colour. (2026-12-03)
 - A running row shimmers its words; it does not trail a spinner that reads
   as a separate control.
+- A running turn says it is working once. While its work fold is the last
+  row, the fold's heading is the live line (`● Running a command 17s ›`:
+  busy dot, current step, elapsed time) and the busy row under the
+  transcript steps aside; it comes back under streamed words, a compaction,
+  a retry or a stop. A thought does not open the fold, only a written
+  update does. (2026-12-04)
 - The spinner is the shared arc in the theme's ink, sized by placement,
   over a faint full track so it always reads as one circle. (2026-12-02)
 - A header glyph that starts something keeps its place while it starts and

@@ -1660,13 +1660,16 @@ describe("TranscriptBlocks turn work and tool call preferences", () => {
     expect(html).not.toContain("<strong>Inspecting the release</strong>");
     expect(html).not.toContain("<strong>Verifying the release</strong>");
 
+    // Thoughts and commands alone keep a live fold shut under the default:
+    // its heading names the current step, and only a written update opens it.
     setTurnPrefs("running", "folded");
     const running = renderToStaticMarkup(
       <TranscriptBlocks live entries={entries} />,
     );
-    expect(running).toContain('aria-expanded="true"');
-    expect(running).toContain('data-text-shimmer=""');
+    expect(running).toContain('aria-expanded="false"');
+    expect(running).not.toContain('aria-expanded="true"');
 
+    setTurnPrefs("open", "folded");
     const proseReasoning = renderToStaticMarkup(
       <TranscriptBlocks
         live
