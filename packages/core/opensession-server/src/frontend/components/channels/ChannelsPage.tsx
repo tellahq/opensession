@@ -143,7 +143,7 @@ import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
 import { ForwardDialog } from "./ForwardDialog";
 import { ImageViewer } from "./ImageViewer";
 import { JumpToDateDialog } from "./JumpToDateDialog";
-import { MuteButton } from "./MuteMenu";
+import { MuteButton, MuteItem } from "./MuteMenu";
 import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
 import { ThreadsPage } from "./ThreadsPage";
@@ -1536,6 +1536,7 @@ function ConversationView({
                         <Menu.Label>Files</Menu.Label>
                       </Menu.Item>
                     )}
+                    <MuteItem id={channelId} channel={isChannel} />
                     <Menu.Item
                       onClick={() => openConversationInSlack(channelId)}
                     >
