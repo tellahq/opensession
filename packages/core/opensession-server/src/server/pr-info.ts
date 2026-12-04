@@ -36,6 +36,12 @@ import { noteGithubGraphqlCall } from "./github-budget";
 import { getPrStack, unmergedLayersBelow } from "./pr-stack";
 import { withProductionDeploy } from "./pr-production-deploy";
 import {
+  BYPASS_HEADER,
+  isVercelProtectionResponse,
+  previewBypassSecret,
+  sameSiteAsApp,
+} from "./preview-protection";
+import {
   blockedOnlyForBot,
   fetchBranchRules,
   type PrBranchRules,
@@ -324,7 +330,7 @@ const EMBED_TTL = 300_000;
 const EMBED_PROBE_TIMEOUT_MS = 3000;
 const embedCache = new Map<
   string,
-  { status: string; ok: boolean; live: boolean; ts: number }
+  { status: string; ok: boolean; live: boolean; bypass: boolean; ts: number }
 >();
 const embedInflight = new Map<string, Promise<void>>();
 
@@ -338,14 +344,30 @@ function probeEmbeddable(url: string, status: string): Promise<void> {
   return probe;
 }
 
+async function fetchPreview(
+  url: string,
+  headers: Record<string, string> = {},
+): Promise<Response> {
+  return fetch(url, {
+    method: "GET",
+    redirect: "manual",
+    headers: { "user-agent": "os1-embed-probe", ...headers },
+    signal: AbortSignal.timeout(EMBED_PROBE_TIMEOUT_MS),
+  });
+}
+
 async function runEmbedProbe(url: string, status: string): Promise<void> {
   try {
-    const res = await fetch(url, {
-      method: "GET",
-      redirect: "manual",
-      headers: { "user-agent": "os1-embed-probe" },
-      signal: AbortSignal.timeout(EMBED_PROBE_TIMEOUT_MS),
-    });
+    let res = await fetchPreview(url);
+    // Behind Vercel Deployment Protection the plain GET only sees the login
+    // redirect. Read the deploy itself through the bypass secret, and let the
+    // browser unlock it the same way (preview-protection.ts).
+    let bypass = false;
+    const secret = previewBypassSecret();
+    if (secret && sameSiteAsApp(url) && isVercelProtectionResponse(res)) {
+      res = await fetchPreview(url, { [BYPASS_HEADER]: secret });
+      bypass = true;
+    }
     const csp = res.headers.get("content-security-policy") || "";
     const uiHost = new URL(configuredServer().publicBaseUrl).hostname;
     const escaped = uiHost.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -355,10 +377,32 @@ async function runEmbedProbe(url: string, status: string): Promise<void> {
     // A branch alias with no deploy behind it yet 404s. Anything else (a page,
     // an auth redirect, a 401) means an earlier deploy is already serving.
     const live = res.status !== 404;
-    embedCache.set(url, { status, ok, live, ts: Date.now() });
+    embedCache.set(url, { status, ok, live, bypass, ts: Date.now() });
   } catch {
-    embedCache.set(url, { status, ok: false, live: false, ts: Date.now() });
+    embedCache.set(url, {
+      status,
+      ok: false,
+      live: false,
+      bypass: false,
+      ts: Date.now(),
+    });
   }
+}
+
+/**
+ * Whether the browser may unlock `origin` through the bypass redirect: the
+ * probe saw a preview there behind Vercel's protection and read through it a
+ * CSP that lets this app frame it. Only origins served as a PR's preview get
+ * here, so the redirect cannot carry the secret anywhere else.
+ */
+export function previewUnlockAllowed(origin: string): boolean {
+  for (const [url, hit] of embedCache) {
+    if (!hit.bypass || !hit.ok) continue;
+    try {
+      if (new URL(url).origin === origin) return true;
+    } catch {}
+  }
+  return false;
 }
 
 /**
@@ -380,14 +424,19 @@ async function withEmbeddable(
   }
   const embeddable = hit?.ok ?? false;
   const live = hit?.live ?? false;
+  const unlock = embeddable && (hit?.bypass ?? false) ? true : undefined;
   const defaultPath = previewDefaultPath();
   if (
     staging.embeddable === embeddable &&
     staging.live === live &&
+    staging.unlock === unlock &&
     staging.defaultPath === defaultPath
   )
     return data;
-  return { ...data, staging: { ...staging, embeddable, live, defaultPath } };
+  return {
+    ...data,
+    staging: { ...staging, embeddable, live, unlock, defaultPath },
+  };
 }
 
 export const __withEmbeddableForTest = withEmbeddable;
