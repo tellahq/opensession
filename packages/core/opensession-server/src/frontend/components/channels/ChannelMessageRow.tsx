@@ -72,11 +72,10 @@ import { EmojiPicker } from "./EmojiPicker";
 import { emojiByChar } from "../../lib/emoji";
 import {
   noteEmojiUse,
-  useEmojiHistory,
   useSkinTone,
+  useTopEmoji,
 } from "../../lib/emoji-frequent-pref";
 import { withSkinTone } from "../../lib/emoji-skin";
-import { frequentEmoji, parseHistory } from "../../lib/emoji-frequent";
 import { useCustomEmoji } from "../../lib/custom-emoji";
 import type { EmojiEntry } from "../../lib/emoji";
 import { PersonPopover } from "./PersonCard";
@@ -102,15 +101,15 @@ function HoverReactions({
 }: {
   onReact: (name: string, look?: ReactionLook) => void;
 }) {
-  const history = useEmojiHistory();
   const custom = useCustomEmoji();
+  const top = useTopEmoji(3, custom);
   const tone = useSkinTone();
   const pick = (entry: EmojiEntry) => {
     noteEmojiUse(entry);
     const toned = withSkinTone(entry, tone);
     onReact(toned.name, reactionLook(toned));
   };
-  return frequentEmoji(parseHistory(history), 3, custom).map((entry) => (
+  return top.map((entry) => (
     <Tooltip key={entry.name} label={`:${withSkinTone(entry, tone).name}:`}>
       <ListRow
         variant="bare"
