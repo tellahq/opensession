@@ -141,7 +141,9 @@ export interface DocsServiceHooks {
   ) => void;
   /** Write a live room's unsaved edits to the page's file, so a read or a
    *  write from outside the room starts from what people see. */
-  flushOpen?: (space: string, path: string) => Promise<void>;
+  /** Save the page's open room. With `strict`, fail when that did not
+   *  work: the caller is about to rely on the file having every edit. */
+  flushOpen?: (space: string, path: string, strict?: boolean) => Promise<void>;
   /**
    * A move rewrote links in this page. An open page applies `edit` to its
    * live state, so edits not saved yet are kept, and saves the result.
@@ -746,7 +748,7 @@ export class DocsService {
     if (!isPagePath(clean)) throw new DocsError("Not a page.");
     await this.ensureSpace(space);
     await this.maybeSync(space);
-    await this.hooks.flushOpen?.(space, clean);
+    await this.hooks.flushOpen?.(space, clean, pinned);
     const load = async () => {
       try {
         const file = await this.plain(space, clean);
@@ -1318,7 +1320,9 @@ export class DocsService {
     // A writer that read the page first: its write is checked against
     // what happened to the page since.
     if (base !== undefined || readAt !== undefined) {
-      await this.hooks.flushOpen?.(space, clean);
+      // What is typed and not saved must be in the file the write is
+      // checked against, or it would not count as a change made since.
+      await this.hooks.flushOpen?.(space, clean, true);
       return this.exclusive(space, () =>
         this.writeAfterRead(space, clean, markdown, title, author, {
           base,

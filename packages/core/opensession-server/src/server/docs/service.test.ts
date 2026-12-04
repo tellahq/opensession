@@ -2379,6 +2379,58 @@ describe("docs service", () => {
     );
     await until(() => collab["rooms"].size === 0);
     expect(collab["rooms"].size).toBe(0);
+    // The edit is still Ada's in the page's history.
+    await service.flushCommits("team");
+    const log = await git(["log", "-1", "--format=%an: %s", "--", "Plan.md"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout.trim()).toBe("Ada: Edit Plan");
+  }, 30_000);
+
+  test("a write from a read waits for edits an open editor could not save yet", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const read = await service.read("team", "Plan.md", true);
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    // Ada changes March to April. The checkout cannot be written for a
+    // moment: her save fails once, then would work.
+    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    const words = paragraph.get(0) as Y.XmlText;
+    words.delete(10, 5);
+    words.insert(10, "April");
+    const takeRemote = service["takeRemote"].bind(service);
+    let failures = 1;
+    service["takeRemote"] = async (space) => {
+      if (failures-- > 0) throw new Error("index.lock");
+      return takeRemote(space);
+    };
+    service["state"]("team").owed = true;
+    const write = () =>
+      service.writePage(
+        "team",
+        "Plan.md",
+        "# Plan\n\nLaunch in May.\n",
+        undefined,
+        undefined,
+        undefined,
+        read.version,
+      );
+    // The agent's write flushes her room first, and that fails: it does
+    // not go on to check itself against a file without her edit.
+    await expect(write()).rejects.toThrow("could not be saved just now");
+    expect(await shared(base, "Plan.md")).toBe("# Plan\n\nLaunch in March.\n");
+    // Tried again once her edit is in, it gets the conflict it is owed.
+    const file = join(base, "work", "team", "Plan.md");
+    await until(async () => (await readFile(file, "utf8")).includes("April"));
+    await expect(write()).rejects.toThrow("changed where you edited it");
+    await service.flushCommits("team");
+    expect(await shared(base, "Plan.md")).toBe("# Plan\n\nLaunch in April.\n");
   }, 30_000);
 
   test("a write is answered with the text of the commit it names, whatever is typed meanwhile", async () => {

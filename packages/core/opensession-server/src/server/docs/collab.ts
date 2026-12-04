@@ -155,7 +155,7 @@ export class DocsCollab {
     service.hooks = {
       onExternalWrite: (space, path, markdown, before) =>
         this.applyExternal(space, path, markdown, before),
-      flushOpen: (space, path) => this.flush(space, [path]),
+      flushOpen: (space, path, strict) => this.flush(space, [path], strict),
       onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
       onMove: (space, moves) => this.move(space, moves),
       handOff: (space, paths, write, commit) =>
@@ -618,8 +618,10 @@ export class DocsCollab {
       );
       const authors = [...room.authors.values()];
       room.authors.clear();
+      // Whether the checkout took the Markdown (the authors with it).
+      let handed = markdown === room.lastWritten;
       try {
-        if (markdown !== room.lastWritten) {
+        if (!handed) {
           const written = await this.service.savePage(
             room.space,
             () => (room.gone ? null : room.path),
@@ -627,6 +629,7 @@ export class DocsCollab {
             authors,
             room.lastWritten,
           );
+          handed = true;
           // The page ended while this save waited: its edits go with it.
           if (written === null) return;
           room.lastWritten = markdown;
@@ -645,6 +648,14 @@ export class DocsCollab {
           error,
         );
         room.firstDirtyAt = room.firstDirtyAt || Date.now();
+        // The edits are still theirs when they are saved after all: the
+        // authors go back, ahead of anyone who typed meanwhile.
+        if (!handed) {
+          const later = [...room.authors.values()];
+          room.authors.clear();
+          for (const author of [...authors, ...later])
+            room.authors.set(author.email || author.name, author);
+        }
         // Docs said no (the page is not there to write): asking again
         // gets the same answer. Anything else may pass, so try again.
         if (error instanceof DocsError) this.saved(room);
@@ -676,16 +687,24 @@ export class DocsCollab {
     }, wait);
   }
 
-  async flush(space: string, paths: string[]) {
+  /**
+   * Save these pages' rooms now (all of the space's with no paths). A
+   * save that fails is tried again later either way; with `strict` the
+   * call fails too, for a caller that goes on to read or write the file
+   * and must not do so while a room holds edits the file lacks.
+   */
+  async flush(space: string, paths: string[], strict = false) {
     const wanted = new Set(paths);
-    await Promise.all(
-      [...this.rooms.values()]
-        .filter(
-          (room) =>
-            room.space === space && (!paths.length || wanted.has(room.path)),
-        )
-        .map((room) => this.save(room)),
+    const rooms = [...this.rooms.values()].filter(
+      (room) =>
+        room.space === space && (!paths.length || wanted.has(room.path)),
     );
+    await Promise.all(rooms.map((room) => this.save(room)));
+    if (strict && rooms.some((room) => room.failedSaves && !room.closed))
+      throw new DocsError(
+        "The page has edits that could not be saved just now. Try again in a moment.",
+        503,
+      );
   }
 
   /**
