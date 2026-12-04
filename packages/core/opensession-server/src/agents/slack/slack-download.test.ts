@@ -20,26 +20,33 @@ const ref = (id: string): SlackFileRef => ({
 });
 
 const own = [{ channel: "C1", threadTs: "1.1" }];
-const allowed = () => true;
-const denied = () => false;
+/** The turn's person's own Slack grant, or none. */
+const allowed = async () => "xoxp-person";
+const denied = async () => undefined;
+const ids = (plan: { files: Array<{ file: SlackFileRef }> }) =>
+  plan.files.map((planned) => planned.file.id);
 
 function fakeApi(
   threads: Record<
     string,
     SlackFileRef[] | Error | { truncated: SlackFileRef[] }
   >,
-): SlackDownloadApi & { looked: string[] } {
+): SlackDownloadApi & { looked: string[]; tokens: Array<string | undefined> } {
   const looked: string[] = [];
+  const tokens: Array<string | undefined> = [];
   return {
     looked,
-    threadFiles: async (channel, threadTs) => {
+    tokens,
+    threadFiles: async (channel, threadTs, token) => {
+      tokens.push(token);
       const found = threads[`${channel}/${threadTs}`];
       if (found instanceof Error) throw found;
       if (found && "truncated" in found)
         return { files: found.truncated, truncated: true };
       return { files: found ?? [], truncated: false };
     },
-    fileById: async (fileId) => {
+    fileById: async (fileId, token) => {
+      tokens.push(token);
       looked.push(fileId);
       return ref(fileId);
     },
@@ -50,7 +57,7 @@ describe("resolveSlackDownload", () => {
   test("no arguments fetches every file in the session's Slack thread", async () => {
     const api = fakeApi({ "C1/1.1": [ref("F1"), ref("F2")] });
     const plan = await resolveSlackDownload({}, own, denied, api);
-    expect(plan.files.map((f) => f.id)).toEqual(["F1", "F2"]);
+    expect(ids(plan)).toEqual(["F1", "F2"]);
     expect(plan.incomplete).toEqual([]);
   });
 
@@ -62,7 +69,7 @@ describe("resolveSlackDownload", () => {
       denied,
       api,
     );
-    expect(plan.files.map((f) => f.id)).toEqual(["F2"]);
+    expect(ids(plan)).toEqual(["F2"]);
     expect(api.looked).toEqual([]);
   });
 
@@ -74,10 +81,10 @@ describe("resolveSlackDownload", () => {
       denied,
       api,
     );
-    expect(plan.files.map((f) => f.id)).toEqual(["F1"]);
+    expect(ids(plan)).toEqual(["F1"]);
   });
 
-  test("another thread or file is refused without access to the Slack server", async () => {
+  test("another thread or file is refused without the person's own Slack grant", async () => {
     const api = fakeApi({ "C1/1.1": [ref("F1")], "C9/9.9": [ref("F9")] });
     await expect(
       resolveSlackDownload(
@@ -86,14 +93,14 @@ describe("resolveSlackDownload", () => {
         denied,
         api,
       ),
-    ).rejects.toThrow("Only this session's own Slack threads");
+    ).rejects.toThrow("has not connected one");
     await expect(
       resolveSlackDownload({ file_id: "F9" }, own, denied, api),
-    ).rejects.toThrow("Only this session's own Slack threads");
+    ).rejects.toThrow("has not connected one");
     expect(api.looked).toEqual([]);
   });
 
-  test("with access, another thread is read and an unknown id is looked up", async () => {
+  test("with a grant, another thread and an unknown id are read as the person", async () => {
     const api = fakeApi({ "C1/1.1": [ref("F1")], "C9/9.9": [ref("F9")] });
     const thread = await resolveSlackDownload(
       { channel: "C9", thread_ts: "9.9" },
@@ -101,15 +108,19 @@ describe("resolveSlackDownload", () => {
       allowed,
       api,
     );
-    expect(thread.files.map((f) => f.id)).toEqual(["F9"]);
+    expect(ids(thread)).toEqual(["F9"]);
+    expect(thread.files[0]!.token).toBe("xoxp-person");
     const byId = await resolveSlackDownload(
       { file_id: "F7" },
       own,
       allowed,
       api,
     );
-    expect(byId.files.map((f) => f.id)).toEqual(["F7"]);
+    expect(ids(byId)).toEqual(["F7"]);
     expect(api.looked).toEqual(["F7"]);
+    expect(byId.files[0]!.token).toBe("xoxp-person");
+    // The session's own thread was read with the bot, the rest as the person.
+    expect(api.tokens).toEqual(["xoxp-person", undefined, "xoxp-person"]);
   });
 
   test("a file id missing from a fully read named thread is an error", async () => {
@@ -136,7 +147,21 @@ describe("resolveSlackDownload", () => {
       allowed,
       api,
     );
-    expect(plan.files.map((f) => f.id)).toEqual(["F9"]);
+    expect(ids(plan)).toEqual(["F9"]);
+  });
+
+  test("a thread that fails part-way keeps the files already found", async () => {
+    const api = fakeApi({});
+    api.threadFiles = async () => ({
+      files: [ref("F1")],
+      truncated: true,
+      error: "Slack could not read that thread: ratelimited",
+    });
+    const plan = await resolveSlackDownload({}, own, denied, api);
+    expect(ids(plan)).toEqual(["F1"]);
+    expect(plan.incomplete).toEqual([
+      "thread C1/1.1 stopped part-way (Slack could not read that thread: ratelimited)",
+    ]);
   });
 
   test("an unreadable thread beside a readable one is reported, not dropped", async () => {
@@ -150,7 +175,7 @@ describe("resolveSlackDownload", () => {
       denied,
       api,
     );
-    expect(plan.files.map((f) => f.id)).toEqual(["F2"]);
+    expect(ids(plan)).toEqual(["F2"]);
     expect(plan.incomplete).toEqual([
       "thread C1/1.1 could not be read (not_in_channel)",
     ]);
@@ -204,7 +229,7 @@ describe("downloadForSession", () => {
       {},
       {
         sessionThreads: own,
-        mayLookUp: denied,
+        personalToken: denied,
         api: fakeApi({ "C1/1.1": [ref("F1"), ref("F2")] }),
         uploadsDir: "/uploads",
         download: async (files, dir) =>
@@ -230,6 +255,26 @@ describe("downloadForSession", () => {
       "F2): not downloaded, this session works on a Runner",
     );
   });
+});
+
+test("a file found through the person's grant is downloaded with it", async () => {
+  const used: Array<string | undefined> = [];
+  await downloadForSession(
+    "bks-1",
+    { channel: "C9", thread_ts: "9.9" },
+    {
+      sessionThreads: own,
+      personalToken: allowed,
+      api: fakeApi({ "C9/9.9": [ref("F9")] }),
+      uploadsDir: "/uploads",
+      download: async (files, dir, token) => {
+        used.push(token);
+        return files.map((file) => ({ file, path: `${dir}/${file.name}` }));
+      },
+      place: async (_sessionId, files) => files.map((f) => ({ path: f.path })),
+    },
+  );
+  expect(used).toEqual(["xoxp-person"]);
 });
 
 test("downloads land in the session's own uploads folder", () => {

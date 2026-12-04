@@ -124,9 +124,14 @@ export async function downloadSlackAttachments(
   return { images, files: staged, note };
 }
 
-async function fetchSlackFile(f: SlackFileRef): Promise<Response> {
+/** Fetch a file's bytes with the bot token, or with `token` (a person's own
+ *  grant) when the file was found through that person's access. */
+async function fetchSlackFile(
+  f: SlackFileRef,
+  token?: string,
+): Promise<Response> {
   const resp = await fetchWithTimeout(f.url, {
-    headers: { Authorization: `Bearer ${SLACK_BOT_TOKEN}` },
+    headers: { Authorization: `Bearer ${token || SLACK_BOT_TOKEN}` },
   });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   // Slack serves an HTML login page (not the file) when auth fails. A real
@@ -143,8 +148,9 @@ async function fetchSlackFile(f: SlackFileRef): Promise<Response> {
 export async function downloadSlackFile(
   f: SlackFileRef,
   fileDir: string,
+  token?: string,
 ): Promise<{ name: string; path: string }> {
-  const resp = await fetchSlackFile(f);
+  const resp = await fetchSlackFile(f, token);
   const dir = join(
     fileDir,
     `slack-${sanitizeAttachmentName(f.id || randomUUID())}`,
@@ -164,28 +170,39 @@ const MAX_THREAD_PAGES = 5;
 
 /**
  * Every file attached anywhere in a thread (parent and replies), in message
- * order, read with the bot token: only what the bot itself can see. Reads at
- * most MAX_THREAD_PAGES pages; `truncated` says Slack had more. Throws with
- * Slack's error when the bot cannot read the thread.
+ * order. Read with the bot token (only what the bot can see), or with `token`,
+ * a person's own grant (only what they can see). Reads at most
+ * MAX_THREAD_PAGES pages; `truncated` says Slack had more. A page that fails
+ * after an earlier one succeeded keeps what was found and says why in
+ * `error`; a failure on the first page throws, since nothing was read.
  */
 export async function slackThreadFiles(
   channel: string,
   threadTs: string,
-): Promise<{ files: SlackFileRef[]; truncated: boolean }> {
+  token?: string,
+): Promise<{ files: SlackFileRef[]; truncated: boolean; error?: string }> {
   const files: SlackFileRef[] = [];
   const seen = new Set<string>();
   let cursor: string | undefined;
   for (let page = 0; page < MAX_THREAD_PAGES; page++) {
-    const data = await slackApiGet("conversations.replies", {
-      channel,
-      ts: threadTs,
-      limit: 200,
-      cursor,
-    });
-    if (!data?.ok)
-      throw new Error(
-        `Slack could not read that thread: ${data?.error || "invalid response"}`,
+    let data: any;
+    try {
+      data = await slackApiGet(
+        "conversations.replies",
+        { channel, ts: threadTs, limit: 200, cursor },
+        token,
       );
+    } catch (error) {
+      data = {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+    if (!data?.ok) {
+      const why = `Slack could not read that thread: ${data?.error || "invalid response"}`;
+      if (page === 0) throw new Error(why);
+      return { files, truncated: true, error: why };
+    }
     for (const message of data.messages ?? [])
       for (const ref of slackFileRefs(message?.files))
         if (!seen.has(ref.id)) {
@@ -198,9 +215,13 @@ export async function slackThreadFiles(
   return { files, truncated: true };
 }
 
-/** One file by id through files.info (bot token, needs files:read). */
-export async function slackFileById(fileId: string): Promise<SlackFileRef> {
-  const data = await slackApiGet("files.info", { file: fileId });
+/** One file by id through files.info (needs files:read): with the bot token,
+ *  or with `token`, a person's own grant. */
+export async function slackFileById(
+  fileId: string,
+  token?: string,
+): Promise<SlackFileRef> {
+  const data = await slackApiGet("files.info", { file: fileId }, token);
   const [ref] = data?.ok ? slackFileRefs([data.file]) : [];
   if (ref) return ref;
   throw new Error(
@@ -219,6 +240,7 @@ export type SlackFileDownload =
 export async function downloadSlackFiles(
   files: SlackFileRef[],
   dir: string,
+  token?: string,
 ): Promise<SlackFileDownload[]> {
   const results: SlackFileDownload[] = [];
   for (const file of files) {
@@ -230,7 +252,10 @@ export async function downloadSlackFiles(
       continue;
     }
     try {
-      results.push({ file, path: (await downloadSlackFile(file, dir)).path });
+      results.push({
+        file,
+        path: (await downloadSlackFile(file, dir, token)).path,
+      });
     } catch (error) {
       results.push({
         file,

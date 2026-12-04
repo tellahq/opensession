@@ -18,8 +18,10 @@ import { sandboxSessionScratchDir } from "./session-scratch";
 
 export type Placement = { path: string } | { error: string };
 
-/** Base64 text per provider write: well under every provider's stdin cap. */
-const CHUNK_CHARS = 4 * 1024 * 1024;
+/** Base64 text per provider write. Tart's writeFile refuses more than
+ *  512 KiB (its guest command channel), the smallest provider limit, so every
+ *  part stays at half of that. */
+export const SANDBOX_WRITE_CHARS = 256 * 1024;
 
 /**
  * Copy one host file into a Sandbox at `target`. The provider writes text, so
@@ -35,9 +37,9 @@ export async function copyIntoSandbox(
   const bytes = await readFile(hostPath);
   const encoded = bytes.toString("base64");
   const parts: string[] = [];
-  for (let at = 0, i = 0; at < encoded.length; at += CHUNK_CHARS, i++) {
+  for (let at = 0, i = 0; at < encoded.length; at += SANDBOX_WRITE_CHARS, i++) {
     const part = `${target}.part-${i}`;
-    await sandbox.writeFile(part, encoded.slice(at, at + CHUNK_CHARS));
+    await sandbox.writeFile(part, encoded.slice(at, at + SANDBOX_WRITE_CHARS));
     parts.push(part);
   }
   // macOS guests' base64 decodes with -D, Linux with -d.

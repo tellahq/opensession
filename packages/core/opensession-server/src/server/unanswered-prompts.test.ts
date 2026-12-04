@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { TranscriptEntry } from "@tellahq/opensession-protocol/session";
 import {
   entryAttachments,
@@ -42,7 +45,7 @@ describe("recoverUnansweredPrompts", () => {
     expect(recovered.note).toContain(
       "- abc-Clip 1.mp4: /uploads/s/abc-Clip 1.mp4",
     );
-    expect(recovered.note).toContain("- notes.pdf: no longer on disk");
+    expect(recovered.note).toContain("- notes.pdf: not available");
     expect(recovered.note).toContain("1 inline image(s)");
     expect(recovered.note).toContain("slack_download_file");
     expect(recovered.attachments).toEqual([
@@ -72,6 +75,30 @@ describe("recoverUnansweredPrompts", () => {
       exists: async () => false,
     });
     expect(notSlack.note).not.toContain("slack_download_file");
+  });
+
+  test("a lookalike note naming a file outside the session's uploads is not trusted", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "unanswered-"));
+    try {
+      const secret = join(dir, "credentials.json");
+      await writeFile(secret, "{}");
+      const recovered = await recoverUnansweredPrompts(
+        [
+          {
+            ...opening,
+            videos: [],
+            images: [],
+            files: [{ name: "credentials.json", path: secret }],
+          },
+        ],
+        { sessionId: "bks-lookalike" },
+      );
+      expect(recovered.attachments).toEqual([]);
+      expect(recovered.note).toContain("- credentials.json: not available");
+      expect(recovered.note).not.toContain(secret);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   test("is empty when nothing was left unanswered", async () => {

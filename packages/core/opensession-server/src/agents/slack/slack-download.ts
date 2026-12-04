@@ -2,12 +2,12 @@
  * slack_download_file: fetch files attached in Slack onto the machine where
  * the session's agent works.
  *
- * Reads go through the Slack bot token. The session's own Slack threads (the
- * one it started from, the ones it posted to) are always open to it: their
- * files were sent to this session. Anything else (another thread, a bare
- * file id) is a lookup across the workspace, allowed only to a caller the
- * direct Slack MCP server's allowedUsers gate admits, so the bot token never
- * widens what a person could already read through that server.
+ * The session's own Slack threads (the one it started from, the ones it
+ * posted to) are read with the Slack bot token: their files were sent to this
+ * session. Anything else (another thread, a bare file id) is a lookup across
+ * the workspace, and is read and downloaded with the person's own Slack grant
+ * (Settings → Connections), so it reaches exactly what they can see in Slack
+ * and never what only the bot can. Without a grant it is refused.
  */
 
 import { join } from "node:path";
@@ -33,8 +33,9 @@ export interface SlackDownloadApi {
   threadFiles: (
     channel: string,
     threadTs: string,
-  ) => Promise<{ files: SlackFileRef[]; truncated: boolean }>;
-  fileById: (fileId: string) => Promise<SlackFileRef>;
+    token?: string,
+  ) => Promise<{ files: SlackFileRef[]; truncated: boolean; error?: string }>;
+  fileById: (fileId: string, token?: string) => Promise<SlackFileRef>;
 }
 
 const slackApi: SlackDownloadApi = {
@@ -42,15 +43,19 @@ const slackApi: SlackDownloadApi = {
   fileById: slackFileById,
 };
 
+/** A file to fetch, and the person's grant when it was found through their
+ *  access rather than the session's own threads (absent: the bot token). */
+export type PlannedFile = { file: SlackFileRef; token?: string };
+
 /** What a call resolved to, and anything that kept the search from being
  *  complete, so a partial answer is never reported as the whole thread. */
 export interface SlackDownloadPlan {
-  files: SlackFileRef[];
+  files: PlannedFile[];
   incomplete: string[];
 }
 
 const OUTSIDE_SESSION =
-  "Only this session's own Slack threads can be read here. Looking up another thread or file needs access to the Slack MCP server, which this session's person does not have.";
+  "Only this session's own Slack threads can be read with the Open Session bot. Another thread or file is read with the person's own Slack account, and this turn's person has not connected one (Settings → Connections → Slack).";
 
 function sameThread(a: SlackThread, b: SlackThread): boolean {
   return a.channel === b.channel && a.threadTs === b.threadTs;
@@ -64,12 +69,13 @@ function threadName(thread: SlackThread): string {
  * Resolve which files a slack_download_file call means: a thread's files
  * (narrowed to `file_id` when given), the session's own threads when no
  * thread is named, or files.info for an id those threads do not hold.
- * `mayLookUp` gates everything outside the session's own threads.
+ * `personalToken` is the turn's person's own Slack grant, the only credential
+ * used outside the session's own threads.
  */
 export async function resolveSlackDownload(
   args: SlackDownloadArgs,
   sessionThreads: SlackThread[],
-  mayLookUp: () => boolean,
+  personalToken: () => Promise<string | undefined>,
   api: SlackDownloadApi = slackApi,
 ): Promise<SlackDownloadPlan> {
   const fileId = args.file_id?.trim();
@@ -79,29 +85,41 @@ export async function resolveSlackDownload(
     args.channel && args.thread_ts
       ? { channel: args.channel, threadTs: args.thread_ts }
       : undefined;
-  if (
-    named &&
-    !sessionThreads.some((thread) => sameThread(thread, named)) &&
-    !mayLookUp()
-  )
-    throw new Error(OUTSIDE_SESSION);
+  const outside = async () => {
+    const token = await personalToken();
+    if (!token) throw new Error(OUTSIDE_SESSION);
+    return token;
+  };
+  const namedToken =
+    named && !sessionThreads.some((thread) => sameThread(thread, named))
+      ? await outside()
+      : undefined;
   const searched = named ? [named] : sessionThreads;
   if (!searched.length && !fileId)
     throw new Error(
       "This session did not start from a Slack thread. Pass file_id, or channel and thread_ts.",
     );
 
-  const files: SlackFileRef[] = [];
+  const files: PlannedFile[] = [];
   const incomplete: string[] = [];
   let read = 0;
   let firstError: unknown;
   for (const thread of searched) {
     try {
-      const listing = await api.threadFiles(thread.channel, thread.threadTs);
+      const listing = await api.threadFiles(
+        thread.channel,
+        thread.threadTs,
+        namedToken,
+      );
       read++;
       for (const file of listing.files)
-        if (!files.some((known) => known.id === file.id)) files.push(file);
-      if (listing.truncated)
+        if (!files.some((known) => known.file.id === file.id))
+          files.push({ file, ...(namedToken ? { token: namedToken } : {}) });
+      if (listing.error)
+        incomplete.push(
+          `thread ${threadName(thread)} stopped part-way (${listing.error})`,
+        );
+      else if (listing.truncated)
         incomplete.push(
           `thread ${threadName(thread)} is longer than the first 1,000 messages read`,
         );
@@ -116,17 +134,21 @@ export async function resolveSlackDownload(
   if (!read && firstError) throw firstError;
 
   if (!fileId) return { files, incomplete };
-  const match = files.filter((file) => file.id === fileId);
+  const match = files.filter((planned) => planned.file.id === fileId);
   if (match.length) return { files: match, incomplete: [] };
   if (named && !incomplete.length)
     throw new Error(`File ${fileId} is not attached in that thread.`);
-  if (!mayLookUp())
+  const token = await personalToken();
+  if (!token)
     throw new Error(
       incomplete.length
         ? `File ${fileId} was not found, but the search was incomplete: ${incomplete.join("; ")}. ${OUTSIDE_SESSION}`
         : `File ${fileId} is not attached in this session's Slack threads. ${OUTSIDE_SESSION}`,
     );
-  return { files: [await api.fileById(fileId)], incomplete: [] };
+  return {
+    files: [{ file: await api.fileById(fileId, token), token }],
+    incomplete: [],
+  };
 }
 
 /** Where a session's Slack downloads land on the Open Session host: its own
@@ -170,7 +192,7 @@ export async function downloadForSession(
   args: SlackDownloadArgs,
   deps: {
     sessionThreads: SlackThread[];
-    mayLookUp: () => boolean;
+    personalToken: () => Promise<string | undefined>;
     place: PlaceDownloads;
     uploadsDir?: string;
     api?: SlackDownloadApi;
@@ -180,13 +202,15 @@ export async function downloadForSession(
   const plan = await resolveSlackDownload(
     args,
     deps.sessionThreads,
-    deps.mayLookUp,
+    deps.personalToken,
     deps.api,
   );
-  const downloaded = await (deps.download ?? downloadSlackFiles)(
-    plan.files,
-    slackDownloadDir(sessionId, deps.uploadsDir),
-  );
+  const download = deps.download ?? downloadSlackFiles;
+  const dir = slackDownloadDir(sessionId, deps.uploadsDir);
+  const downloaded: SlackFileDownload[] = [];
+  // Each file is fetched with the credential it was found through.
+  for (const planned of plan.files)
+    downloaded.push(...(await download([planned.file], dir, planned.token)));
   const onHost = downloaded.flatMap((result) =>
     "path" in result ? [{ name: result.file.name, path: result.path }] : [],
   );

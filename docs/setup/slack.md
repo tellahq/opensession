@@ -155,12 +155,14 @@ Agents can fetch Slack attachments themselves with `slack_download_file` on the
 `opensession-slack` server. With no arguments it downloads every file in the
 thread the session started from and returns the paths; `file_id`, or `channel`
 with `thread_ts`, picks other files. It uses the bot token and the same 50 MiB
-cap. The session's own Slack threads are always readable; another thread or a
-file outside them is only for a person the direct Slack MCP server's
-`allowedUsers` admits. A Sandbox session gets a copy in its own scratch dir; a
-Runner workspace is reported as unreachable rather than given a host path. If
-part of the search fails (a thread the bot cannot read, a thread longer than
-the first 1,000 messages), the result says so. Downloading attachments, here
+cap. The session's own Slack threads are read with the bot token. Another
+thread, or a file outside them, is read and downloaded with the person's own
+Slack connection (Settings → Connections), so it reaches only what they can
+see in Slack; without one it is refused. A Sandbox session gets a copy in its
+own scratch dir; a Runner workspace is reported as unreachable rather than
+given a host path. If part of the search fails (a thread that cannot be read,
+a page that fails part-way, a thread longer than the first 1,000 messages),
+the files already found are kept and the result says what is missing. Downloading attachments, here
 and on intake, needs the bot's `files:read` scope, which the generated
 manifest does not list yet: add it to the Slack app.
 
@@ -168,6 +170,8 @@ When a session's opening run fails during setup, its next run starts a fresh
 engine that never read the opening message. That run receives the message
 again: its text, its saved attachments as the turn's attachments (copied to a
 Sandbox or Runner like any other), and its inline images as the turn's images.
+Only files inside the session's own uploads folder are carried; a path the
+message text names anywhere else is not.
 It is told to use `slack_download_file` for any file that is gone.
 
 ## Who can drive it

@@ -92,10 +92,10 @@ export function createSlackComposeMcpServer(ctx: {
   sessionId: string;
   deliver?: SlackComposeOutcomeDelivery;
   threads?: SessionSlackThreads;
-  /** Whether this turn's person may look up Slack threads and files outside
-   *  the session's own threads (the direct Slack MCP server's allowedUsers
-   *  gate). Absent: never. */
-  mayLookUpSlack?: () => boolean;
+  /** The turn's person's own Slack grant, the only credential used for
+   *  threads and files outside the session's own threads. Absent: none, so
+   *  such lookups are refused. */
+  slackGrant?: () => Promise<string | undefined>;
   /** Where downloads go for the agent to open them (default: copied into a
    *  Sandbox session's machine, host paths otherwise). */
   place?: PlaceDownloads;
@@ -204,7 +204,7 @@ export function createSlackComposeMcpServer(ctx: {
             return text(
               await downloadForSession(ctx.sessionId, args, {
                 sessionThreads: await threadsOf(ctx.sessionId),
-                mayLookUp: ctx.mayLookUpSlack ?? (() => false),
+                personalToken: ctx.slackGrant ?? (async () => undefined),
                 place,
                 uploadsDir: ctx.uploadsDir,
               }),

@@ -52,20 +52,6 @@ export function mcpServerAllowedForRun(
     .some((candidate) => userMatchesAny(candidate, allowedUsers));
 }
 
-/**
- * Whether `user` may use the direct Slack MCP server (scripts/mcp-slack.ts),
- * by its own allowedUsers gate: what lets a person's agent read Slack beyond
- * its own session. No person, or no such server configured, is a no.
- */
-export function directSlackAllowedFor(user?: string | null): boolean {
-  if (!user) return false;
-  return Object.entries(readMcpConfig().mcpServers).some(([name, cfg]) => {
-    const args = Array.isArray(cfg?.args) ? cfg.args.join(" ") : "";
-    const direct = name === "slack" || /mcp-slack(\.ts)?\b/.test(args);
-    return direct && mcpServerAllowedForRun(name, cfg?.allowedUsers, user);
-  });
-}
-
 export function filterMcpServers(
   scope: McpScope,
   user?: string,

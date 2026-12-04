@@ -396,15 +396,21 @@ describe("transcript snapshots", () => {
         messageTs: "1.2",
       },
     });
-    const { mkdtemp, rm, writeFile } = await import("node:fs/promises");
-    const { tmpdir } = await import("node:os");
+    const { mkdir, rm, writeFile } = await import("node:fs/promises");
     const { join } = await import("node:path");
-    const dir = await mkdtemp(join(tmpdir(), "snap-setup-failed-"));
-    const video = join(dir, "abc-Recording.mp4");
-    await writeFile(video, "video");
     const { storeAppendUserLineEarly, transcriptLineUser } =
       await import("./transcript-persistence");
-    const { withUploadsNote } = await import("./uploads");
+    const { UPLOADS_DIR, withUploadsNote } = await import("./uploads");
+    // The harness's own sessions dir, never this box's real uploads.
+    expect(UPLOADS_DIR.startsWith(process.env.OPENSESSION_SESSIONS_DIR!)).toBe(
+      true,
+    );
+    // Recovery trusts only files in the session's own uploads folder, where
+    // creation staged the opening attachment.
+    const dir = join(UPLOADS_DIR, sid);
+    await mkdir(dir, { recursive: true });
+    const video = join(dir, "abc-Recording.mp4");
+    await writeFile(video, "video");
     await storeAppendUserLineEarly(
       sid,
       transcriptLineUser(
@@ -441,7 +447,7 @@ describe("transcript snapshots", () => {
       expect(prompt).toContain("Investigate the double-click bug");
       // A video comes back from its media URL, so it is named by its file.
       expect(prompt).toContain(`- abc-Recording.mp4: ${video}`);
-      expect(prompt).toContain("- notes.pdf: no longer on disk");
+      expect(prompt).toContain("- notes.pdf: not available");
       expect(prompt).toContain("slack_download_file");
       // The inline screenshot rides the turn's image input, not just its text.
       expect(calls[0]!.opts.images).toEqual([

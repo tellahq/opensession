@@ -10,9 +10,9 @@
  */
 
 import type { TranscriptEntry } from "@tellahq/opensession-protocol/session";
-import { stat } from "node:fs/promises";
 import type { StagedAttachment } from "./prompt-attachments";
 import type { ImageInput } from "./run-events";
+import { isSessionUploadFile } from "./uploads";
 
 /** Bound on the carried text, so one huge paste cannot swamp the prompt. */
 const MAX_CARRIED_CHARS = 20_000;
@@ -60,16 +60,23 @@ export async function recoverUnansweredPrompts(
     slackThread?: boolean;
     /** Room left in the turn's image input. */
     maxImages?: number;
+    /** The session whose uploads folder recovered paths must be in. */
+    sessionId?: string;
+    /** Whether a path is a file the server staged for this session
+     *  (default: inside `sessionId`'s uploads folder). */
     exists?: (path: string) => Promise<boolean>;
   } = {},
 ): Promise<RecoveredPrompts> {
+  // A path recovered from transcript text is only a claim: the opening
+  // line's text is the person's own words, and a lookalike uploads note in it
+  // could name any file on this host, which a remote run would then ship.
+  // Only a file in this session's own uploads folder counts.
   const exists =
     opts.exists ??
     ((path: string) =>
-      stat(path).then(
-        (info) => info.isFile(),
-        () => false,
-      ));
+      opts.sessionId
+        ? isSessionUploadFile(opts.sessionId, path)
+        : Promise.resolve(false));
   const maxImages = Math.max(0, opts.maxImages ?? Infinity);
   const blocks: string[] = [];
   const attachments: StagedAttachment[] = [];
@@ -88,7 +95,7 @@ export async function recoverUnansweredPrompts(
         lines.push(`- ${file.name}: ${file.path}`);
       } else {
         missing++;
-        lines.push(`- ${file.name}: no longer on disk`);
+        lines.push(`- ${file.name}: not available`);
       }
     }
     for (const image of inline) {

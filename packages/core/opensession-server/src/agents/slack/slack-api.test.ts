@@ -381,6 +381,47 @@ describe("slackThreadFiles", () => {
     expect(pages).toBe(5);
   });
 
+  test("keeps what earlier pages found when a later page fails", async () => {
+    let pages = 0;
+    globalThis.fetch = (async () => {
+      pages++;
+      return Response.json(
+        pages === 1
+          ? {
+              ok: true,
+              messages: [
+                {
+                  files: [
+                    {
+                      id: "F1",
+                      name: "clip.mp4",
+                      mimetype: "video/mp4",
+                      url_private: "https://files.slack.test/F1",
+                    },
+                  ],
+                },
+              ],
+              response_metadata: { next_cursor: "page2" },
+            }
+          : { ok: false, error: "ratelimited" },
+      );
+    }) as unknown as typeof fetch;
+    const listing = await slackThreadFiles("C1", "1.2");
+    expect(listing.files.map((f) => f.id)).toEqual(["F1"]);
+    expect(listing.truncated).toBe(true);
+    expect(listing.error).toContain("ratelimited");
+  });
+
+  test("reads with a person's grant when given one", async () => {
+    const auth: string[] = [];
+    globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
+      auth.push(new Headers(init?.headers).get("authorization") || "");
+      return Response.json({ ok: true, messages: [] });
+    }) as unknown as typeof fetch;
+    await slackThreadFiles("C1", "1.2", "xoxp-person");
+    expect(auth).toEqual(["Bearer xoxp-person"]);
+  });
+
   test("throws Slack's error when the bot cannot read the thread", async () => {
     globalThis.fetch = (async () =>
       Response.json({

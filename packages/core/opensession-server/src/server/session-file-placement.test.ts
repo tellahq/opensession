@@ -19,6 +19,9 @@ import {
 function localSandbox() {
   return {
     async writeFile(path: string, content: string) {
+      // Tart's limit, the smallest any provider has.
+      if (Buffer.byteLength(content) > 512 * 1024)
+        throw new Error("exceeds the command channel limit");
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, content);
     },
@@ -35,12 +38,13 @@ function localSandbox() {
 }
 
 describe("copyIntoSandbox", () => {
-  test("moves binary bytes across in parts and leaves only the file", async () => {
+  test("moves a recording across in provider-safe parts, leaving only the file", async () => {
     const dir = await mkdtemp(join(tmpdir(), "placement-"));
     try {
       const source = join(dir, "clip.mov");
-      // Over one part's worth of base64, with every byte value present.
-      const bytes = Buffer.alloc(3_500_000);
+      // A screen-recording-sized file, every byte value present: about 160
+      // parts, each within Tart's write limit.
+      const bytes = Buffer.alloc(30 * 1024 * 1024);
       for (let i = 0; i < bytes.length; i++) bytes[i] = i % 256;
       await writeFile(source, bytes);
       const target = join(dir, "sandbox", "slack-F1", "clip.mov");

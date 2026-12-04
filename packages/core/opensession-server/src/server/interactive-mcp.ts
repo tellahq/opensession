@@ -22,7 +22,6 @@ import {
   sessionCreationOwner,
   waitContinuationOwner,
 } from "./session-actors";
-import { directSlackAllowedFor } from "./runner-shared";
 import { canManage, personRole } from "./roles";
 import { isDevInstance } from "./dev-mode";
 import { createRunnersMcpServer } from "./runners-mcp";
@@ -554,12 +553,18 @@ function interactiveServerRecord(
             }),
           // Human-gated Slack composition: the tool only opens an editable
           // composer. Posting still requires the signed-in person to press Send.
-          // Slack downloads: the session's own threads always; anything
-          // else only for a person the direct Slack server admits.
+          // Slack downloads: the session's own threads with the bot; anything
+          // else only through the turn's person's own Slack grant.
           "opensession-slack": () =>
             createSlackComposeMcpServer({
               sessionId,
-              mayLookUpSlack: () => directSlackAllowedFor(humanPrompter(user)),
+              slackGrant: async () => {
+                const person = humanPrompter(user);
+                if (!person) return undefined;
+                const { mcpFreshGrantHeader } = await import("./mcp-oauth");
+                const header = await mcpFreshGrantHeader("slack", person);
+                return header?.replace(/^Bearer\s+/i, "") || undefined;
+              },
             }),
           // Supervised script runs that outlive the turn and the server
           // (script-runs.ts). Interactive only, like Portals: a run outlives

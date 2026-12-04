@@ -3250,6 +3250,7 @@ async function runSessionPromptInner(
     );
     if (unanswered.length) {
       const recovered = await recoverUnansweredPrompts(unanswered, {
+        sessionId,
         slackThread: !!session.slackOrigin,
         maxImages: MAX_PROMPT_IMAGES - (images?.length ?? 0),
       });
