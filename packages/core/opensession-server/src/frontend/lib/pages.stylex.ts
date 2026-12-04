@@ -110,34 +110,3 @@ export const catchUpScale = stylex.defineConsts({
   barTop: "max(12px, env(safe-area-inset-top))",
   deckColumn: "640px",
 });
-
-/** Needs you: how much of a message a thread shows before "Show more".
- *  The ask that started a session is context, so it gets less room than
- *  the latest answer, which is what you came to read. */
-export const needsYouScale = stylex.defineConsts({
-  askMax: "8lh",
-  answerMax: "18lh",
-  /** A face in a thread, and the session's tile beside its title. */
-  face: "32px",
-  /** The faces' left edge in the card: the card's 4px padding and the
-   *  row's 20px inset. The heading's tile stands on the same edge. */
-  faceEdge: "24px",
-  /** Where a message's text starts in its row: the row's 20px inset, the
-   *  32px face and the 8px gap after it. */
-  messageText: "60px",
-  /** The card's corner: the open reply box's corner plus the 8px around it,
-   *  so the two stay concentric. Scaled by --rf like every corner, since a
-   *  squircle reads about 1/rf as round as its radius. */
-  cardRadius: "calc(var(--composer-radius) + 8px * var(--rf))",
-});
-
-/** Board: the tile columns' cap, and a single picture's frame in a tile. */
-export const boardScale = stylex.defineConsts({
-  /** Three 360px tiles and their gaps, centred on a wide window. */
-  column: "1160px",
-  /** The width a tile column is dealt at (lib/agent-tiles columnCount). */
-  tileMin: "320px",
-  /** A lone picture or video: wide, not the full square a strip cell is. */
-  heroAspect: "16 / 10",
-  cellAspect: "4 / 3",
-});
