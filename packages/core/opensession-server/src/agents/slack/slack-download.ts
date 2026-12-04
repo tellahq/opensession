@@ -12,6 +12,7 @@
 
 import { join } from "node:path";
 import { sanitizeAttachmentName } from "../../server/prompt-attachments";
+import { resolveTeammate } from "../../server/shared/user-mappings";
 import { UPLOADS_DIR } from "../../server/uploads";
 import {
   downloadSlackFiles,
@@ -153,6 +154,27 @@ export async function resolveSlackDownload(
     files: [{ file: await api.fileById(fileId, token), token }],
     incomplete: [],
   };
+}
+
+/**
+ * Whose personal Slack grant a turn may use, or undefined for none. A turn's
+ * sender name is not proof of identity: a Slack session started by a sender
+ * with no configured mapping carries their profile name, which could match a
+ * teammate's. The session's `createdByLogin` is set only from a verified
+ * identity (the signed-in web login, or a Slack id with a trusted mapping),
+ * so the grant is its owner's, and only on a turn that owner sent.
+ */
+export function verifiedGrantOwner(
+  prompter: string | null | undefined,
+  createdByLogin: string | null | undefined,
+  resolve: (ref: string) => { slackId: string } | null = resolveTeammate,
+): string | undefined {
+  if (!prompter || !createdByLogin) return undefined;
+  const owner = resolve(createdByLogin);
+  const sender = resolve(prompter);
+  return owner && sender && owner.slackId === sender.slackId
+    ? createdByLogin
+    : undefined;
 }
 
 /** Where a session's Slack downloads land on the Open Session host: its own

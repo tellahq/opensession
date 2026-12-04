@@ -65,6 +65,16 @@ export async function recoverUnansweredPrompts(
     /** Whether a path is a file the server staged for this session
      *  (default: inside `sessionId`'s uploads folder). */
     exists?: (path: string) => Promise<boolean>;
+    /**
+     * Where the agent can open a recovered file when it does not work on this
+     * machine. Undefined: the file rides the turn's attachments (a remote host
+     * gets a copy within its payload budget, a local one reads the path).
+     * A path: the file was put there (a Sandbox copy). An error: it cannot be
+     * reached from where the agent works (a Runner), so no path is given.
+     */
+    locate?: (
+      file: StagedAttachment,
+    ) => Promise<{ path: string } | { error: string } | undefined>;
   } = {},
 ): Promise<RecoveredPrompts> {
   // A path recovered from transcript text is only a claim: the opening
@@ -91,8 +101,16 @@ export async function recoverUnansweredPrompts(
     const lines: string[] = [];
     for (const file of files) {
       if (await exists(file.path)) {
-        attachments.push(file);
-        lines.push(`- ${file.name}: ${file.path}`);
+        const where = await opts.locate?.(file);
+        if (!where) {
+          attachments.push(file);
+          lines.push(`- ${file.name}: ${file.path}`);
+        } else if ("path" in where) {
+          lines.push(`- ${file.name}: ${where.path}`);
+        } else {
+          missing++;
+          lines.push(`- ${file.name}: not available here (${where.error})`);
+        }
       } else {
         missing++;
         lines.push(`- ${file.name}: not available`);

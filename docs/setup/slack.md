@@ -156,10 +156,12 @@ Agents can fetch Slack attachments themselves with `slack_download_file` on the
 thread the session started from and returns the paths; `file_id`, or `channel`
 with `thread_ts`, picks other files. It uses the bot token and the same 50 MiB
 cap. The session's own Slack threads are read with the bot token. Another
-thread, or a file outside them, is read and downloaded with the person's own
-Slack connection (Settings → Connections), so it reaches only what they can
-see in Slack; without one, and on any turn a person did not send (a loop or
-scheduled check-back), it is refused. A Sandbox session gets a copy in its
+thread, or a file outside them, is read and downloaded with the session
+owner's own Slack connection (Settings → Connections), so it reaches only what
+they can see in Slack. The owner is the session's verified creator (the
+signed-in web login, or a Slack sender with a trusted mapping), and only a
+turn that owner sent may use it: another sender, a loop or a scheduled
+check-back is refused, as is a session with no connection. A Sandbox session gets a copy in its
 own scratch dir; a Runner workspace is reported as unreachable rather than
 given a host path. If part of the search fails (a thread that cannot be read,
 a page that fails part-way, a thread longer than the first 1,000 messages),
@@ -170,7 +172,10 @@ manifest does not list yet: add it to the Slack app.
 When a session's opening run fails during setup, its next run starts a fresh
 engine that never read the opening message. That run receives the message
 again: its text, its saved attachments as the turn's attachments (copied to a
-Sandbox or Runner like any other), and its inline images as the turn's images.
+Sandbox or Runner like any other, within the 16 MiB payload budget), and its
+inline images as the turn's images. A larger file, such as a screen recording,
+is copied into a Sandbox's scratch dir; on a Runner it is marked unavailable
+rather than listed by a path the agent cannot open.
 Only files inside the session's own uploads folder are carried; a path the
 message text names anywhere else is not.
 It is told to use `slack_download_file` for any file that is gone.

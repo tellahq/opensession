@@ -9,6 +9,7 @@ import {
   slackDownloadDir,
   slackDownloadReport,
   type SlackDownloadApi,
+  verifiedGrantOwner,
 } from "./slack-download";
 
 const ref = (id: string): SlackFileRef => ({
@@ -291,6 +292,33 @@ test("a file found through the person's grant is downloaded with it", async () =
     },
   );
   expect(used).toEqual(["xoxp-person"]);
+});
+
+describe("verifiedGrantOwner", () => {
+  const team: Record<string, { slackId: string }> = {
+    "ada-gh": { slackId: "UADA" },
+    Ada: { slackId: "UADA" },
+    Grace: { slackId: "UGRACE" },
+  };
+  const resolve = (ref: string) => team[ref] ?? null;
+
+  test("the session's verified owner, on a turn they sent", () => {
+    expect(verifiedGrantOwner("Ada", "ada-gh", resolve)).toBe("ada-gh");
+  });
+
+  test("no grant for another sender, even a teammate", () => {
+    expect(verifiedGrantOwner("Grace", "ada-gh", resolve)).toBeUndefined();
+  });
+
+  test("no grant without a verified owner, whatever the sender's name", () => {
+    // An unmapped Slack sender whose profile name matches a teammate.
+    expect(verifiedGrantOwner("Ada", undefined, resolve)).toBeUndefined();
+    expect(verifiedGrantOwner("Ada", "stranger", resolve)).toBeUndefined();
+  });
+
+  test("no grant for a turn nobody sent", () => {
+    expect(verifiedGrantOwner(null, "ada-gh", resolve)).toBeUndefined();
+  });
 });
 
 test("downloads land in the session's own uploads folder", () => {

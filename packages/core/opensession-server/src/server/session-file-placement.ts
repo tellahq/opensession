@@ -77,6 +77,8 @@ export async function placeFilesForSession(
   sessionId: string,
   files: Array<{ name: string; path: string }>,
   deps: {
+    /** Scratch subfolder the copies go in (default "slack"). */
+    folder?: string;
     session?: Parameters<typeof hasRemoteWorkspace>[0] & {
       id: string;
       sandbox?: { provider?: string };
@@ -104,7 +106,7 @@ export async function placeFilesForSession(
     return files.map(() => ({
       error: "this session's Sandbox is not reachable",
     }));
-  const root = `${sandboxSessionScratchDir(session.id, session.sandbox?.provider)}/slack`;
+  const root = `${sandboxSessionScratchDir(session.id, session.sandbox?.provider)}/${deps.folder ?? "slack"}`;
   const placed: Placement[] = [];
   for (const file of files) {
     // Keep the host layout's per-file folder (slack-<file id>), so two files

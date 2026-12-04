@@ -25,7 +25,7 @@ import {
 import { deskTextNavigation } from "./desk-text-navigation";
 import { DESK_COMPACTION } from "./desk";
 import type { McpScope } from "./runner-shared";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, stat } from "node:fs/promises";
 import {
   runAgent,
   isAgentSessionBusy,
@@ -195,7 +195,10 @@ import { sandboxSessionScratchDir } from "./session-scratch";
 import { remoteGuestOsForProvider } from "./sandbox/adapters/bootstrap";
 import { primeWorkspaceSandbox } from "./sandbox/workspace-rpc";
 import { maybeLaunchRunnerRun } from "./runner-session";
-import type { StagedAttachment } from "./prompt-attachments";
+import {
+  MAX_SHIPPED_ATTACHMENT_BYTES,
+  type StagedAttachment,
+} from "./prompt-attachments";
 import {
   shouldPersistModelSwitch,
   type ImageInput,
@@ -3238,29 +3241,6 @@ async function runSessionPromptInner(
   // marks the engine change; the handoff itself is plumbing (see prompt-context).
   if (switchHandoff)
     prompt = `${wrapContext(switchHandoff, "handoff")}\n\n${prompt}`;
-  // A session whose engine never ran (its opening run failed during setup)
-  // still holds that opening message, attachments included. The fresh engine
-  // this turn starts has never seen it, so carry it over: without it a
-  // "Continue" after a setup failure starts with no task and no file paths.
-  // Attachments recovered below, shipped to a remote host like the turn's own.
-  let recoveredAttachments: StagedAttachment[] = [];
-  if (!engineSessionId && !lastProvider) {
-    const unanswered = (await trailingUserEntries(session)).filter(
-      (entry) => entry.id !== durablePromptEntryId,
-    );
-    if (unanswered.length) {
-      const recovered = await recoverUnansweredPrompts(unanswered, {
-        sessionId,
-        slackThread: !!session.slackOrigin,
-        maxImages: MAX_PROMPT_IMAGES - (images?.length ?? 0),
-      });
-      if (recovered.note)
-        prompt = `${wrapContext(recovered.note, "handoff")}\n\n${prompt}`;
-      recoveredAttachments = recovered.attachments;
-      if (recovered.images.length)
-        images = [...(images ?? []), ...recovered.images];
-    }
-  }
   // Bridge a Desk voice call into this text turn: the GPT Realtime turns are
   // mirrored into the visible transcript, but the text engine's own
   // conversation state never saw them — without this note the first text
@@ -3312,6 +3292,57 @@ async function runSessionPromptInner(
   // A host on another machine also gets the bytes (see the launchers below).
   const attachments = await stageFileAttachments(sessionId, rawFiles);
   prompt = withUploadsNote(prompt, attachments);
+  // A session whose engine never ran (its opening run failed during setup)
+  // still holds that opening message, attachments included. The fresh engine
+  // this turn starts has never seen it, so carry it over: without it a
+  // "Continue" after a setup failure starts with no task and no file paths.
+  // Recovered attachments ride after the turn's own, so a remote host gets
+  // copies of what fits its payload budget; a larger one (a screen
+  // recording) is copied into a Sandbox, and on a Runner it is reported as
+  // unreachable rather than listed by a path the agent cannot open.
+  let recoveredAttachments: StagedAttachment[] = [];
+  if (!engineSessionId && !lastProvider) {
+    const unanswered = (await trailingUserEntries(session)).filter(
+      (entry) => entry.id !== durablePromptEntryId,
+    );
+    if (unanswered.length) {
+      let shipped = 0;
+      if (hasRemoteWorkspace(session))
+        for (const own of attachments)
+          shipped += await stat(own.path).then(
+            (info) => info.size,
+            () => 0,
+          );
+      const recovered = await recoverUnansweredPrompts(unanswered, {
+        sessionId,
+        slackThread: !!session.slackOrigin,
+        maxImages: MAX_PROMPT_IMAGES - (images?.length ?? 0),
+        locate: hasRemoteWorkspace(session)
+          ? async (file) => {
+              const size = await stat(file.path).then(
+                (info) => info.size,
+                () => 0,
+              );
+              if (shipped + size <= MAX_SHIPPED_ATTACHMENT_BYTES) {
+                shipped += size;
+                return undefined;
+              }
+              const { placeFilesForSession } =
+                await import("./session-file-placement");
+              const [placed] = await placeFilesForSession(sessionId, [file], {
+                folder: "recovered",
+              });
+              return placed ?? { error: "could not be copied" };
+            }
+          : undefined,
+      });
+      if (recovered.note)
+        prompt = `${wrapContext(recovered.note, "handoff")}\n\n${prompt}`;
+      recoveredAttachments = recovered.attachments;
+      if (recovered.images.length)
+        images = [...(images ?? []), ...recovered.images];
+    }
+  }
   // The goal guides the model on every turn, but it is session-level system
   // context, not text the person added to this message. Fence it so the model
   // sees it while transcript projections keep the user bubble unchanged.

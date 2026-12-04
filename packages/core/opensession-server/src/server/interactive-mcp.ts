@@ -554,16 +554,21 @@ function interactiveServerRecord(
           // Human-gated Slack composition: the tool only opens an editable
           // composer. Posting still requires the signed-in person to press Send.
           // Slack downloads: the session's own threads with the bot; anything
-          // else only through the own Slack grant of a person who sent this
-          // turn: never on a loop or scheduled tick nobody sent.
+          // else only through the session's verified owner's own Slack grant,
+          // on a turn that owner sent (never a loop or scheduled tick).
           "opensession-slack": () =>
             createSlackComposeMcpServer({
               sessionId,
               slackGrant: async () => {
-                const person = interactivePrompter(user);
-                if (!person) return undefined;
+                const { verifiedGrantOwner } =
+                  await import("../agents/slack/slack-download");
+                const owner = verifiedGrantOwner(
+                  interactivePrompter(user),
+                  findSession(sessionId)?.createdByLogin,
+                );
+                if (!owner) return undefined;
                 const { mcpFreshGrantHeader } = await import("./mcp-oauth");
-                const header = await mcpFreshGrantHeader("slack", person);
+                const header = await mcpFreshGrantHeader("slack", owner);
                 return header?.replace(/^Bearer\s+/i, "") || undefined;
               },
             }),

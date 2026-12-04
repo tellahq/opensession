@@ -101,6 +101,36 @@ describe("recoverUnansweredPrompts", () => {
     }
   });
 
+  test("a file too large to ship is copied or marked unreachable, never listed by host path", async () => {
+    const copied = await recoverUnansweredPrompts([opening], {
+      exists: async (path) => path.endsWith(".mp4"),
+      locate: async (file) =>
+        file.path.endsWith(".mp4")
+          ? { path: "/sandbox/scratch/recovered/abc-Clip 1.mp4" }
+          : undefined,
+    });
+    expect(copied.note).toContain(
+      "- abc-Clip 1.mp4: /sandbox/scratch/recovered/abc-Clip 1.mp4",
+    );
+    expect(copied.note).not.toContain("/uploads/s/abc-Clip 1.mp4");
+    // Copied already: not shipped again with the turn.
+    expect(copied.attachments).toEqual([]);
+
+    const runner = await recoverUnansweredPrompts([opening], {
+      exists: async (path) => path.endsWith(".mp4"),
+      slackThread: true,
+      locate: async () => ({
+        error:
+          "this session works on a Runner, which downloads cannot be copied to yet",
+      }),
+    });
+    expect(runner.note).toContain(
+      "- abc-Clip 1.mp4: not available here (this session works on a Runner",
+    );
+    expect(runner.note).not.toContain("/uploads/s/abc-Clip 1.mp4");
+    expect(runner.attachments).toEqual([]);
+  });
+
   test("is empty when nothing was left unanswered", async () => {
     expect(await recoverUnansweredPrompts([])).toEqual({
       note: "",
