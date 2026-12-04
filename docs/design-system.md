@@ -263,6 +263,12 @@ and keep the newest wording when a later ruling replaces an older one.
 - The header row draws its hairline only once content scrolls under it.
 - A page names itself once: on a phone the large title while it is on
   screen, the bar above once it scrolls away (`hooks/useLargeTitle.ts`).
+- On a phone the large title is one size at one height on every page, with
+  or without an action beside it: `PageLargeHead` (`ui/page-header.tsx`)
+  draws it for `Page`, and a list that heads a place without being a `Page`
+  (the Support queue) draws the same one. A swipe deck heads itself as
+  Catch up does: a `Page` whose count is what is left, with no Back of its
+  own under the app bar's. Guard: `hand-large-title`. (2026-12-03)
 - Everything Library lists is a page of the app, never the Settings window:
   a Settings section Library lists is in `LIBRARY_PAGE_SECTIONS`, renders
   under `SettingsAsPage`, and its `SettingsHeader` becomes the page's header

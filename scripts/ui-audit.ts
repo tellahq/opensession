@@ -497,6 +497,19 @@ export function countChartsOutsideKit(source: string): number {
   );
 }
 
+/** A phone large title drawn by hand: the `data-large-title` anchor or the
+ *  large-title type (`text.pageDisplay`) outside `PageTitle`. `Page` and
+ *  `PageLargeHead` (ui/page-header.tsx) draw it, so it sits at one size and
+ *  height on every page. The selector that reads the anchor
+ *  (`[data-large-title]`) does not count. */
+export function countHandLargeTitles(source: string): number {
+  const code = stripComments(source);
+  return (
+    occurrences(code, /(?<![\w[-])data-large-title(?![\w\]-])/g) +
+    occurrences(code, /\btext\.pageDisplay\b/g)
+  );
+}
+
 /** A figure set in the stat type (`text.stat`, `text-stat`): a summary
  *  number drawn by hand instead of by the kit's `StatTile`. */
 export function countStatsOutsideKit(source: string): number {
@@ -693,6 +706,17 @@ const SIGNALS: Signal[] = [
       "a chart from components/viz (LineChart, MovementChart, BarChart in ChartCard); a new kind of chart is a new component there, on Recharts",
     exempt: ["components/viz/", "lib/viz.ts"],
     count: countChartsOutsideKit,
+  },
+  {
+    id: "hand-large-title",
+    instead:
+      "Page's title, or PageLargeHead from ui/page-header.tsx for a list that heads a place without being a Page",
+    exempt: [
+      "ui/",
+      "components/DesignSystemGallery.tsx",
+      "lib/design-system-route.ts",
+    ],
+    count: countHandLargeTitles,
   },
   {
     id: "stat-outside-kit",

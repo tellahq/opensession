@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { useScrollEdge } from "../hooks/useScrollEdge";
 import { cn } from "./cn";
-import { PageTitle } from "./page-header";
+import { PageLargeHead } from "./page-header";
 import { sx } from "./sx";
 import { appBodyMarker } from "./markers.stylex";
 import { paneScale, platform } from "../lib/shell.stylex";
@@ -182,28 +182,9 @@ const styles = stylex.create({
     paddingTop: geometry.pagePhoneTop,
     paddingBottom: space.s48,
   },
-  phoneHead: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s12,
-    marginBottom: space.s12,
-  },
   phoneHeadBare: {
     paddingInline: space.s16,
     paddingTop: geometry.pagePhoneTop,
-  },
-  phoneTitleGroup: {
-    display: "flex",
-    minWidth: 0,
-    flex: "1",
-    alignItems: "baseline",
-    gap: space.s8,
-  },
-  phoneCount: {
-    fontSize: text.sectionTitle,
-    fontWeight: weight.regular,
-    fontVariantNumeric: "tabular-nums",
-    color: color.faint,
   },
   phoneControls: {
     display: "flex",
@@ -254,20 +235,11 @@ export function Page({
 }: PageProps) {
   const isPhone = useIsPhone();
   const column = width !== "full";
-  const hasCount = count !== undefined && count !== null && count !== "";
 
   if (isPhone) {
     const head = (
       <>
-        <div {...stylex.props(styles.phoneHead)}>
-          <div {...stylex.props(styles.phoneTitleGroup)}>
-            {title !== undefined && <PageTitle>{title}</PageTitle>}
-            {hasCount && (
-              <span {...stylex.props(styles.phoneCount)}>{count}</span>
-            )}
-          </div>
-          {action}
-        </div>
+        <PageLargeHead title={title} count={count} action={action} />
         {controls && (
           <div {...stylex.props(styles.phoneControls)}>{controls}</div>
         )}
