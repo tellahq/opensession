@@ -1320,15 +1320,22 @@ export class DocsService {
     // A writer that read the page first: its write is checked against
     // what happened to the page since.
     if (base !== undefined || readAt !== undefined) {
-      // What is typed and not saved must be in the file the write is
-      // checked against, or it would not count as a change made since.
-      await this.hooks.flushOpen?.(space, clean, true);
-      return this.exclusive(space, () =>
-        this.writeAfterRead(space, clean, markdown, title, author, {
-          base,
-          readAt,
-        }),
-      );
+      // What was typed must be in the file the write is checked against,
+      // or it would not count as a change made since. The page's editors
+      // are held from here until the write is published: an edit that
+      // arrived while their save was under way would be in neither.
+      const release = await this.hooks.fence?.(space, [clean]);
+      try {
+        await this.hooks.flushOpen?.(space, clean, true);
+        return await this.exclusive(space, () =>
+          this.writeAfterRead(space, clean, markdown, title, author, {
+            base,
+            readAt,
+          }),
+        );
+      } finally {
+        release?.();
+      }
     }
     return this.exclusive(space, async () => {
       const current = await readFile(
@@ -1385,7 +1392,7 @@ export class DocsService {
         409,
       );
     for (let tries = 0; ; tries++) {
-      await this.commitChanges(space, []);
+      await this.commitWaiting(space);
       await this.takeRemote(space);
       const current = await this.plain(space, path)
         .then((file) => readFile(file, "utf8"))
@@ -2595,6 +2602,27 @@ export class DocsService {
 
   private async commitPending(space: string, authors: DocsAuthor[]) {
     await this.exclusive(space, () => this.commitChanges(space, authors));
+  }
+
+  /** `flushCommits` for a caller already inside `exclusive`: the saves
+   *  waiting for their commit go into history now, in their authors'
+   *  names, and are tried again later when that fails. */
+  private async commitWaiting(space: string): Promise<void> {
+    const state = this.state(space);
+    if (state.commitTimer) {
+      clearTimeout(state.commitTimer);
+      state.commitTimer = null;
+    }
+    const authors = [...state.pendingAuthors.values()];
+    state.pendingAuthors.clear();
+    state.firstPendingAt = 0;
+    try {
+      await this.commitChanges(space, authors);
+    } catch (error) {
+      this.retryCommit(space, authors);
+      throw error;
+    }
+    state.commitFailures = 0;
   }
 
   /** Commit and push whatever the checkout holds that is not committed

@@ -105,6 +105,10 @@ interface Room {
    *  the room has edits that are nowhere else: it is saved again with a
    *  growing wait, and stays open until that works or its page ends. */
   failedSaves: number;
+  /** The last save could not write the Markdown: the file lacks edits
+   *  this room has (`flush` with `strict`). A failure to store the Yjs
+   *  state alone does not count; the file is whole then. */
+  unwritten: boolean;
   closeTimer: ReturnType<typeof setTimeout> | null;
   ready: Promise<void>;
   saving: Promise<void>;
@@ -294,6 +298,7 @@ export class DocsCollab {
       saveTimer: null,
       firstDirtyAt: 0,
       failedSaves: 0,
+      unwritten: false,
       closeTimer: null,
       ready: Promise.resolve(),
       saving: Promise.resolve(),
@@ -620,6 +625,7 @@ export class DocsCollab {
       room.authors.clear();
       // Whether the checkout took the Markdown (the authors with it).
       let handed = markdown === room.lastWritten;
+      if (handed) room.unwritten = false;
       try {
         if (!handed) {
           const written = await this.service.savePage(
@@ -630,6 +636,7 @@ export class DocsCollab {
             room.lastWritten,
           );
           handed = true;
+          room.unwritten = false;
           // The page ended while this save waited: its edits go with it.
           if (written === null) return;
           room.lastWritten = markdown;
@@ -651,6 +658,8 @@ export class DocsCollab {
         // The edits are still theirs when they are saved after all: the
         // authors go back, ahead of anyone who typed meanwhile.
         if (!handed) {
+          // Not when Docs refused: the page is not there to be written.
+          room.unwritten = !(error instanceof DocsError);
           const later = [...room.authors.values()];
           room.authors.clear();
           for (const author of [...authors, ...later])
@@ -700,7 +709,7 @@ export class DocsCollab {
         room.space === space && (!paths.length || wanted.has(room.path)),
     );
     await Promise.all(rooms.map((room) => this.save(room)));
-    if (strict && rooms.some((room) => room.failedSaves && !room.closed))
+    if (strict && rooms.some((room) => room.unwritten && !room.closed))
       throw new DocsError(
         "The page has edits that could not be saved just now. Try again in a moment.",
         503,

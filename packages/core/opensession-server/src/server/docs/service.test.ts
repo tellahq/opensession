@@ -2387,6 +2387,107 @@ describe("docs service", () => {
     expect(log.stdout.trim()).toBe("Ada: Edit Plan");
   }, 30_000);
 
+  test("a write from a read commits what an open editor had typed in the editor's name", async () => {
+    const { service, base, version } = await planWithUnsavedEdit(false);
+    // Ada has typed "Soon. " and not saved. The agent's write saves her
+    // room first, and her edit goes into history before the agent's own.
+    await service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan for Q2\n\nLaunch in March.\n",
+      { name: "Agent" },
+      undefined,
+      undefined,
+      version,
+    );
+    const log = await git(["log", "--format=%an: %s", "--", "Plan.md"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout.trim().split("\n")).toEqual([
+      "Agent: Update Plan",
+      "Ada: Edit Plan",
+      "Open Session: Create Plan",
+    ]);
+    expect(await shared(base, "Plan.md")).toBe(
+      "# Plan for Q2\n\nSoon. Launch in March.\n",
+    );
+  }, 30_000);
+
+  test("a write from a read holds the page's editors from its flush until it is published", async () => {
+    const { service, collab, clients, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n\nBudget next.\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    const block = (index: number) =>
+      (a.doc.getXmlFragment("default").get(index) as Y.XmlElement).get(
+        0,
+      ) as Y.XmlText;
+    // Ada has typed in the last line and not saved.
+    block(2).insert(0, "Then: ");
+    const room = [...collab["rooms"].values()][0];
+    const roomText = () => room.doc.getXmlFragment("default").toString();
+    // While her room is being saved for the write, she types again: she
+    // changes March to April, the line the agent is about to change.
+    const savePage = service.savePage.bind(service);
+    let typed = false;
+    let heldBack = false;
+    service.savePage = async (space, page, markdown, authors, from) => {
+      if (!typed) {
+        typed = true;
+        block(1).delete(10, 5);
+        block(1).insert(10, "April");
+        // Sent, and not taken into the room: it is not in the save under
+        // way, so the write must not be checked as if it were.
+        heldBack = !roomText().includes("April");
+      }
+      return savePage(space, page, markdown, authors, from);
+    };
+    await service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan\n\nLaunch in May.\n\nBudget next.\n",
+      undefined,
+      undefined,
+      undefined,
+      version,
+    );
+    expect(typed).toBe(true);
+    expect(heldBack).toBe(true);
+    // Published against a page nobody had changed there yet.
+    expect(await shared(base, "Plan.md")).toBe(
+      "# Plan\n\nLaunch in May.\n\nThen: Budget next.\n",
+    );
+    // Her edit was only held, not dropped: it lands on the page after.
+    await tick(50);
+    expect(roomText()).toContain("April");
+  }, 30_000);
+
+  test("a failure to store an editor's state does not stop a read or write of the page", async () => {
+    const { service, collab, base, version } = await planWithUnsavedEdit(false);
+    // The Markdown can be written; the state file beside it cannot.
+    collab["saveState"] = async () => {
+      throw new Error("EACCES");
+    };
+    const read = await service.read("team", "Plan.md", true);
+    expect(read.markdown).toBe("# Plan\n\nSoon. Launch in March.\n");
+    const page = await service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan for Q2\n\nLaunch in March.\n",
+      undefined,
+      undefined,
+      undefined,
+      version,
+    );
+    expect(page.markdown).toBe("# Plan for Q2\n\nSoon. Launch in March.\n");
+    expect(await shared(base, "Plan.md")).toBe(page.markdown);
+  }, 30_000);
+
   test("a write from a read waits for edits an open editor could not save yet", async () => {
     const { service, collab, clients, base } = await setup();
     await service.createPage("team", {
@@ -2399,13 +2500,15 @@ describe("docs service", () => {
     await collab.open("a", "team", "Plan.md", { name: "Ada" });
     a.hello();
     // Ada changes March to April. The checkout cannot be written for a
-    // moment: her save fails once, then would work.
+    // moment: both saves the write asks of her room fail (the one made
+    // when her room is held, and the one that must succeed), then a save
+    // would work.
     const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
     const words = paragraph.get(0) as Y.XmlText;
     words.delete(10, 5);
     words.insert(10, "April");
     const takeRemote = service["takeRemote"].bind(service);
-    let failures = 1;
+    let failures = 2;
     service["takeRemote"] = async (space) => {
       if (failures-- > 0) throw new Error("index.lock");
       return takeRemote(space);
