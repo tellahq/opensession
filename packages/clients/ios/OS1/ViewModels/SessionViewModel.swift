@@ -478,6 +478,9 @@ final class SessionViewModel {
     /// A fetch failed with nothing loaded — the panel offers a retry instead
     /// of an endless spinner.
     private(set) var prLoadFailed = false
+    /// The first PR read has answered, with a PR, none, or a failure. Until
+    /// then a nil `prDetails` says nothing about whether there is a PR.
+    private(set) var prLoaded = false
     /// The last fetch hit a GitHub rate limit. With nothing loaded the panel
     /// shows the wait and when it ends instead of a Retry that cannot succeed
     /// before the reset; loaded details stay on screen (stale beats blank).
@@ -1035,11 +1038,13 @@ final class SessionViewModel {
             let details = try await prLoader(session.id)
             guard !Task.isCancelled, generation == prLoadGeneration else { return }
             prDetails = details
+            prLoaded = true
             prLoadFailed = false
             prRateLimit = nil
             cancelPrRateLimitReload()
         } catch {
             guard !Task.isCancelled, generation == prLoadGeneration else { return }
+            prLoaded = true
             prLoadFailed = prDetails == nil
             if let failure = error as? PrLoadFailure, failure.isRateLimited {
                 prRateLimit = PrRateLimit(retryAt: failure.retryAt)

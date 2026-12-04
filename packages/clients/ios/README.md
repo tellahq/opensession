@@ -237,7 +237,14 @@ passed`, the whole message and nothing else) draws as one compact row per
   instead. On iOS, the session actions menu sits in the navigation bar beside
   the title, and its Archive workspace item archives the workspace and opens
   the next unread session. With the Next chat preference on, a Liquid Glass
-  action bar floats above the composer holding the Next button. The actions
+  action bar floats above the composer holding the Next button. On iOS the
+  quick-reply row over the composer leads with the session's next step
+  (`Views/SessionNextStepRow.swift`, derived in `Models/SessionNextStep.swift`
+  like the web's `SessionNextStep`): the worktree's `+N −N` or the PR's number
+  and headline, then one action (Create PR or Ship with alternatives behind a
+  chevron, Fix checks, Resolve, Address feedback, Push, Pull, Merge,
+  Auto-merge, Archive), the agent's PR review, Open portal and the assets.
+  The actions
   menu carries New session in workspace, worktree details, the pull request
   panel, Add to sidebar when needed, rename,
   share, hide or restore, and archive, matching the sidebar row's long-press

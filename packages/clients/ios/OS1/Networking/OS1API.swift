@@ -1258,6 +1258,9 @@ enum OS1API {
         let behindBase: Int
         let baseBranch: String
         let uncommittedFiles: Int
+        /// The session works in the instance's shared checkout, whose branch
+        /// belongs to everyone: its state is never this session's to act on.
+        let sharedCheckout: Bool?
     }
 
     struct DiffFile: Decodable, Sendable, Identifiable, Equatable {
@@ -1345,6 +1348,24 @@ enum OS1API {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if body.isEmpty || body == "null" { return nil }
         return try await decodeDetached(GitStatus.self, from: data)
+    }
+
+    /// Push the session's branch (sets the upstream on the first push).
+    static func gitPush(sessionId: String, repo: String?) async throws {
+        struct PushResponse: Decodable, Sendable { let ok: Bool? }
+        var body: [String: Any] = [:]
+        if let repo, !repo.isEmpty { body["repo"] = repo }
+        let _: PushResponse = try await post("/api/sessions/\(sessionId)/git-push", body: body)
+    }
+
+    /// Update the session checkout: the branch's own upstream fast-forward
+    /// only, or with `fromBase` a merge of origin/<default branch>.
+    static func gitPull(sessionId: String, repo: String?, fromBase: Bool) async throws {
+        struct PullResponse: Decodable, Sendable { let ok: Bool? }
+        var body: [String: Any] = [:]
+        if let repo, !repo.isEmpty { body["repo"] = repo }
+        if fromBase { body["base"] = true }
+        let _: PullResponse = try await post("/api/sessions/\(sessionId)/git-pull", body: body)
     }
 
     static func sessionDiff(sessionId: String) async throws -> SessionDiffResponse {

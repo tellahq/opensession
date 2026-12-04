@@ -3629,6 +3629,8 @@ private struct SessionInputBar: View {
     @Environment(\.phoneSessionNavigation) private var navigation
     /// The transcript's way back down, carried by the action pill.
     @Environment(\.actionBarScrollToLatest) private var scrollToLatest
+    /// What the next-step row reads besides the PR the view model holds.
+    @State private var nextStep = SessionNextStepModel()
     #endif
     /// For the composer's model + effort pill.
     var catalog: ModelCatalog? = nil
@@ -3715,8 +3717,11 @@ private struct SessionInputBar: View {
             // session actions, rather than a second control saying the same
             // thing a few points away.
             #if os(iOS)
-            if offersReplySuggestions {
-                replySuggestionRow
+            // The session's next step leads the reply row: where the work
+            // stands and the one thing to do about it (`SessionNextStepRow`).
+            let lead = nextStepLead
+            if offersReplySuggestions || lead != nil {
+                leadRow(lead)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(
                         .opacity.combined(with: .scale(scale: 0.96, anchor: .bottomLeading))
@@ -3851,8 +3856,18 @@ private struct SessionInputBar: View {
         .animation(.smooth(duration: 0.2), value: hasActionBar)
         .animation(.smooth(duration: 0.24), value: navigation)
         .animation(.smooth(duration: 0.2), value: scrollToLatest)
+        .animation(.smooth(duration: 0.2), value: nextStepLead == nil)
         // Tells the transcript whether its arrow has a place in the pill.
         .preference(key: ActionBarShownKey.self, value: hasActionBar)
+        // The next step's reads, again as a turn starts and ends and as the
+        // PR comes and goes, which is when their answers move.
+        .task(id: nextStepLoadKey) {
+            await nextStep.run(
+                sessionId: viewModel.session.id,
+                repo: viewModel.session.effectiveRepo,
+                hasPr: viewModel.prDetails != nil
+            )
+        }
         #endif
         .animation(.smooth(duration: 0.18), value: noteMode)
         .animation(.smooth(duration: 0.2), value: viewModel.replySuggestions)
@@ -4091,38 +4106,92 @@ private struct SessionInputBar: View {
         .help("Next chat")
     }
 
+    #if os(iOS)
+    /// The next step, when the row over the composer may show one: not under
+    /// a question card, while duplicating, or while writing a note.
+    private var nextStepLead: SessionNextStep? {
+        guard viewModel.pendingQuestion == nil,
+              forkState.point == nil,
+              !noteMode
+        else { return nil }
+        let step = nextStep.step(for: viewModel)
+        return step.isEmpty ? nil : step
+    }
+
+    private struct NextStepLoadKey: Equatable {
+        var sessionId: String
+        var running: Bool
+        var pr: Int?
+        var prLoaded: Bool
+    }
+
+    private var nextStepLoadKey: NextStepLoadKey {
+        NextStepLoadKey(
+            sessionId: viewModel.session.id,
+            running: viewModel.isRunning,
+            pr: viewModel.prDetails?.number,
+            prLoaded: viewModel.prLoaded
+        )
+    }
+
+    /// The next step's chips, a hairline, then the quick replies, scrolling
+    /// as one row like the web's `ReplySuggestions` with its lead slot.
+    private func leadRow(_ lead: SessionNextStep?) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                if let lead {
+                    SessionNextStepRow(step: lead, viewModel: viewModel, model: nextStep)
+                    if offersReplySuggestions {
+                        Rectangle()
+                            .fill(OS1VisualStyle.replyPillEdge)
+                            .frame(width: 1, height: 20)
+                            .accessibilityHidden(true)
+                    }
+                }
+                if offersReplySuggestions {
+                    HStack(spacing: 6) { replySuggestionPills }
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+    #endif
+
     /// The same quiet, horizontally scrolling pills as the web and Desk
     /// composers. The visible shape is compact; each button keeps a 44pt hit
     /// target for touch. A tap only fills the field and returns focus to it.
     private var replySuggestionRow: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(Array(viewModel.replySuggestions.enumerated()), id: \.offset) { _, suggestion in
-                    Button {
-                        viewModel.pickReplySuggestion(suggestion)
-                        inputFocused = true
-                    } label: {
-                        Text(suggestion.label)
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(OS1VisualStyle.textDim)
-                            .lineLimit(1)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            // The composer's own material, as the web's
-                            // ReplySuggestions: the pills lead into the box
-                            // you type in, so they wear its fill and edge.
-                            .background(Capsule().fill(OS1VisualStyle.composerSurface))
-                            .overlay { Capsule().strokeBorder(OS1VisualStyle.replyPillEdge, lineWidth: 1) }
-                            .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(suggestion.text)
-                    .help(suggestion.text)
-                }
-            }
+            HStack(spacing: 6) { replySuggestionPills }
         }
         .scrollIndicators(.hidden)
+    }
+
+    @ViewBuilder
+    private var replySuggestionPills: some View {
+        ForEach(Array(viewModel.replySuggestions.enumerated()), id: \.offset) { _, suggestion in
+            Button {
+                viewModel.pickReplySuggestion(suggestion)
+                inputFocused = true
+            } label: {
+                Text(suggestion.label)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(OS1VisualStyle.textDim)
+                    .lineLimit(1)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    // The composer's own material, as the web's
+                    // ReplySuggestions: the pills lead into the box
+                    // you type in, so they wear its fill and edge.
+                    .background(Capsule().fill(OS1VisualStyle.composerSurface))
+                    .overlay { Capsule().strokeBorder(OS1VisualStyle.replyPillEdge, lineWidth: 1) }
+                    .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(suggestion.text)
+            .help(suggestion.text)
+        }
     }
 
     private var hasQueueItems: Bool {

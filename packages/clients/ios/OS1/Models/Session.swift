@@ -65,6 +65,9 @@ struct Session: Identifiable, Decodable, Equatable, Hashable {
     var workspacePreparing: Bool?
     var queuedCount: Int?
     var archived: Bool?
+    /// A repeating check on this session (`/loop`, or an agent's
+    /// schedule_prompt with every_minutes). Its line reads `loop.name`.
+    var loop: SessionLoop?
     /// Why the session was archived. Missing means a manual archive from a
     /// server or session record that predates this field.
     var archivedReason: String?
