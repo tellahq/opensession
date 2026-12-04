@@ -172,6 +172,7 @@ import {
 } from "../ui/tokens.stylex";
 import { sidebarScroll } from "../lib/sidebar.stylex";
 import { useRememberedHeight } from "../hooks/useRememberedHeight";
+import { useRevealSidebarSelection } from "../hooks/useRevealSidebarSelection";
 
 // Re-exported for App.tsx, which holds the sidebar ref.
 export type { SidebarHandle } from "../lib/sidebar-types";
@@ -377,6 +378,13 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     [],
   );
   useSidebarStickyHeadings(sidebarScrollRef);
+  useRevealSidebarSelection(
+    sidebarScrollRef,
+    selectedWorkspaceId || selectedId
+      ? `${selectedWorkspaceId ?? ""}:${selectedId ?? ""}`
+      : null,
+    sessionListSettled,
+  );
 
   // Filter popover (group by / repo / sort) — its choices persist together.
   // The person lens is shared with Home's facepile (lib/sidebar-filter), so
