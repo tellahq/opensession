@@ -49,7 +49,12 @@ describe("docs tools over the runner RPC", () => {
   async function callTool(
     sessionId: string,
     tool: string,
-    args: { path?: string; title?: string; markdown?: string },
+    args: {
+      path?: string;
+      title?: string;
+      markdown?: string;
+      create?: boolean;
+    },
   ): Promise<string> {
     registerRunToken(TOKEN, { sessionId, user: "Ada" });
     try {
@@ -127,7 +132,14 @@ describe("docs tools over the runner RPC", () => {
       path: "Charter.md",
       markdown: "The first charter, revised.\n",
     });
-    expect(reply).toContain("A page is already at this path. Read it");
+    expect(reply).toContain("you have not read it in this session");
+    // Nor when it asks for a new page there.
+    const made = await callTool("s-unread", "write_page", {
+      path: "Charter.md",
+      markdown: "The first charter, revised.\n",
+      create: true,
+    });
+    expect(made).toContain("A page is already at this path. Read it");
     const page = await docs.call("read", "team", "Charter.md");
     expect(page.markdown).toBe("The new charter.\n");
     // Once read, it can be written.
@@ -141,6 +153,35 @@ describe("docs tools over the runner RPC", () => {
     expect(revised.markdown).toBe("The new charter, revised.\n");
   }, 60_000);
 
+  test("a write with no read behind it does not bring back a deleted page", async () => {
+    await docs.call("createPage", "team", {
+      title: "Retro",
+      markdown: "What went well.\n",
+    });
+    // The run's read is gone (here: it never had one) and the page was
+    // deleted meanwhile. Its update is not a request for a new page.
+    await docs.call("remove", "team", "Retro.md");
+    const reply = await callTool("s-stale", "write_page", {
+      path: "Retro.md",
+      markdown: "What went well, revised.\n",
+    });
+    expect(reply).toContain("you have not read it in this session");
+    const gone = await docs.call("read", "team", "Retro.md").then(
+      () => "found",
+      (error: Error) => error.message,
+    );
+    expect(gone).toBe("Page not found.");
+    // Asked for by name, a new page is made there.
+    const made = await callTool("s-stale", "write_page", {
+      path: "Retro.md",
+      markdown: "A new retro.\n",
+      create: true,
+    });
+    expect(made).toContain("Saved");
+    const page = await docs.call("read", "team", "Retro.md");
+    expect(page.markdown).toBe("A new retro.\n");
+  }, 60_000);
+
   test("one session's read is not another's", async () => {
     await docs.call("createPage", "team", {
       title: "Brief",
@@ -148,10 +189,11 @@ describe("docs tools over the runner RPC", () => {
     });
     await callTool("s-one", "read_page", { path: "Brief.md" });
     await docs.call("move", "team", "Brief.md", "Brief 2.md");
-    // This session never read the page: its write makes one at the path.
+    // This session never read the page: it can only make one at the path.
     const reply = await callTool("s-two", "write_page", {
       path: "Brief.md",
       markdown: "Fresh.\n",
+      create: true,
     });
     expect(reply).toContain("Saved");
     const page = await docs.call("read", "team", "Brief.md");

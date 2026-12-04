@@ -212,7 +212,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
     ),
     tool(
       "write_page",
-      "Replace a page's whole Markdown, or create the page at that path. Read a page before you replace it, and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. A write to an existing page you have not read fails. What people changed since your read is merged in; if they changed the same lines, or the page was moved or deleted, the write fails and you read again. Each write is one version in the page's history.",
+      "Replace a page's whole Markdown. Read the page first, in this session, and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. A write to a page you have not read fails. To make a new page at an exact path instead, pass create: true; that fails when a page is already there. What people changed since your read is merged in; if they changed the same lines, or the page was moved or deleted, the write fails and you read again. Each write is one version in the page's history.",
       {
         space: spaceArg,
         path: z
@@ -225,20 +225,35 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
           .string()
           .optional()
           .describe('One line for the version history, e.g. "Add Q2 goals".'),
+        create: z
+          .boolean()
+          .optional()
+          .describe(
+            "Make a new page at this path. Fails when a page is already there.",
+          ),
       },
       async (args: {
         space?: string;
         path: string;
         markdown: string;
         summary?: string;
+        create?: boolean;
       }) => {
         try {
           const space = pickSpace(args.space);
           const path = docsPagePath(args.path);
-          const read = lastRead().get(readKey(space, path));
-          // Without a read to check the write against, it can only make
-          // a page: one that is there may not be the one this run meant,
-          // and would be replaced whole.
+          const read = args.create
+            ? undefined
+            : lastRead().get(readKey(space, path));
+          // A write is checked against the page as this run read it.
+          // With no read kept (never read, or read before a restart),
+          // nothing says which page the text was meant for: the one at
+          // the path may be another, and an empty path may be where the
+          // page was deleted. Only an asked-for new page goes ahead.
+          if (!read && !args.create)
+            return text(
+              "Failed to write the page: you have not read it in this session. Read it first, then write. To make a new page at this path, pass create: true.",
+            );
           const page = read
             ? await docs.call(
                 "writePage",
