@@ -382,10 +382,10 @@ export const TurnFooter = function TurnFooter({
       {/* A little wider than the chat column: a page or picture reads better
           with the room, and the column still caps it on a narrow window.
           While the summary card is up the column steps left by
-          --ws-summary-step (negative), so the asset gives up twice that: it
-          keeps the pane's left padding and stays clear of the card on the
-          right, scaling down as the pane narrows instead of running under
-          either edge. */}
+          --ws-summary-step (negative) and the asset keeps to the column, so
+          it never reaches toward the card; it also gives up twice the step,
+          keeping the pane's left padding and scaling down as the pane
+          narrows instead of running under either edge. */}
       {sessionId && inline.length > 0 && (
         <div {...stylex.props(styles.inlineAssets)}>
           {inline.map((path) => (
