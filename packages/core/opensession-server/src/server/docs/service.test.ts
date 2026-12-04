@@ -2071,119 +2071,145 @@ describe("docs service", () => {
     expect(await shared(base, "Plan.md")).toBe(template);
   }, 30_000);
 
-  test("a write from a read is taken back when a push replaces the page before it is published", async () => {
-    const { service, base } = await setup();
-    const template = "# Plan\n\nGoals.\n";
-    await service.createPage("team", { title: "Plan", markdown: template });
-    const read = await service.read("team", "Plan.md", true);
-    // The push lands after the write was checked and before it is pushed.
-    const commitLocal = service["commitLocal"].bind(service);
-    let pushed = false;
-    service["commitLocal"] = async (space, message, author) => {
-      if (!pushed) {
-        pushed = true;
-        await pushSteps(base, [
-          (clone) => rm(join(clone, "Plan.md")),
-          (clone) => writeFile(join(clone, "Plan.md"), template),
-        ]);
-      }
-      return commitLocal(space, message, author);
+  /** Run each of `pushes` in turn once a write made from a read has taken
+   *  what was pushed so far, and before it is offered to the shared
+   *  repository: one per try (each try reads the text it was made from). */
+  function beforePublishing(
+    service: DocsService,
+    pushes: (() => Promise<void>)[],
+  ) {
+    const textAt = service["textAt"].bind(service);
+    let next = 0;
+    service["textAt"] = async (space, commit, path) => {
+      await pushes[next++]?.();
+      return textAt(space, commit, path);
     };
-    const write = service.writePage(
-      "team",
-      "Plan.md",
-      "# Plan\n\nGoals, by agent.\n",
-      undefined,
-      undefined,
-      undefined,
-      read.version,
-    );
-    await expect(write).rejects.toThrow("moved, deleted or replaced");
-    expect(pushed).toBe(true);
+    return () => next;
+  }
+
+  const TEMPLATE = "# Plan\n\nGoals.\n";
+  const BY_AGENT = "# Plan\n\nGoals, by agent.\n";
+  const replacePlan = (base: string) =>
+    pushSteps(base, [
+      (clone) => rm(join(clone, "Plan.md")),
+      (clone) => writeFile(join(clone, "Plan.md"), TEMPLATE),
+    ]);
+  const addOther = (base: string) =>
+    pushSteps(base, [
+      (clone) => writeFile(join(clone, "Other.md"), "# Other\n"),
+    ]);
+
+  /** A page, read by a writer that will send `BY_AGENT` back. */
+  async function readPlan() {
+    const made = await setup();
+    await made.service.createPage("team", {
+      title: "Plan",
+      markdown: TEMPLATE,
+    });
+    const read = await made.service.read("team", "Plan.md", true);
+    const write = () =>
+      made.service.writePage(
+        "team",
+        "Plan.md",
+        BY_AGENT,
+        undefined,
+        undefined,
+        undefined,
+        read.version,
+      );
+    return { ...made, write };
+  }
+
+  test("a write from a read is refused when a push replaces the page before it is published", async () => {
+    const { service, base, write } = await readPlan();
+    // The push lands after the write was checked and before it is offered.
+    const pushed = beforePublishing(service, [() => replacePlan(base)]);
+    await expect(write()).rejects.toThrow("moved, deleted or replaced");
+    expect(pushed()).toBe(1);
     expect(await readFile(join(base, "work", "team", "Plan.md"), "utf8")).toBe(
-      template,
+      TEMPLATE,
     );
-    expect(await shared(base, "Plan.md")).toBe(template);
+    expect(await shared(base, "Plan.md")).toBe(TEMPLATE);
   }, 30_000);
 
   test("a write from a read goes through when a push that leaves the page alone gets in first", async () => {
-    const { service, base } = await setup();
-    await service.createPage("team", {
-      title: "Plan",
-      markdown: "# Plan\n\nGoals.\n",
-    });
-    const read = await service.read("team", "Plan.md", true);
-    const commitLocal = service["commitLocal"].bind(service);
-    let pushed = false;
-    service["commitLocal"] = async (space, message, author) => {
-      if (!pushed) {
-        pushed = true;
-        await pushSteps(base, [
-          (clone) => writeFile(join(clone, "Other.md"), "# Other\n"),
-        ]);
-      }
-      return commitLocal(space, message, author);
-    };
-    const page = await service.writePage(
-      "team",
-      "Plan.md",
-      "# Plan\n\nGoals, by agent.\n",
-      undefined,
-      undefined,
-      undefined,
-      read.version,
-    );
-    expect(page.markdown).toBe("# Plan\n\nGoals, by agent.\n");
-    expect(await shared(base, "Plan.md")).toBe("# Plan\n\nGoals, by agent.\n");
+    const { service, base, write } = await readPlan();
+    beforePublishing(service, [() => addOther(base)]);
+    const page = await write();
+    expect(page.markdown).toBe(BY_AGENT);
+    expect(await shared(base, "Plan.md")).toBe(BY_AGENT);
     expect(await shared(base, "Other.md")).toBe("# Other\n");
   }, 30_000);
 
-  test("a write from a read merges only the push it checked, and is taken back when the next one replaces the page", async () => {
-    const { service, base } = await setup();
-    const template = "# Plan\n\nGoals.\n";
-    await service.createPage("team", { title: "Plan", markdown: template });
-    const read = await service.read("team", "Plan.md", true);
-    // One push beats the write and leaves the page alone.
-    const commitLocal = service["commitLocal"].bind(service);
-    let first = false;
-    service["commitLocal"] = async (space, message, author) => {
-      if (!first) {
-        first = true;
-        await pushSteps(base, [
-          (clone) => writeFile(join(clone, "Other.md"), "# Other\n"),
-        ]);
-      }
-      return commitLocal(space, message, author);
-    };
-    // A second lands once that one was checked, before it is merged: it
-    // deletes the page and makes another from the same text.
+  test("a write from a read is checked again against every push that beats it", async () => {
+    const { service, base, write } = await readPlan();
+    // One push beats the write and leaves the page alone. A second beats
+    // the next try: it deletes the page and makes another from its text.
+    const pushed = beforePublishing(service, [
+      () => addOther(base),
+      () => replacePlan(base),
+    ]);
+    await expect(write()).rejects.toThrow("moved, deleted or replaced");
+    expect(pushed()).toBe(2);
+    expect(await shared(base, "Plan.md")).toBe(TEMPLATE);
+    expect(await shared(base, "Other.md")).toBe("# Other\n");
+    expect(await readFile(join(base, "work", "team", "Plan.md"), "utf8")).toBe(
+      TEMPLATE,
+    );
+  }, 30_000);
+
+  test("a write from a read that fails part way leaves nothing for a later sync to publish", async () => {
+    const { service, base, write } = await readPlan();
+    const work = join(base, "work", "team");
+    const head = async () =>
+      (await git(["rev-parse", "HEAD"], { cwd: work })).stdout.trim();
+    const before = await head();
+    // A push beats the write, and taking it fails (a locked index, say).
+    beforePublishing(service, [() => addOther(base)]);
     const mergeRemote = service["mergeRemote"].bind(service);
-    let second = false;
-    service["mergeRemote"] = async (space, tip) => {
-      if (first && !second) {
-        second = true;
-        await pushSteps(base, [
-          (clone) => rm(join(clone, "Plan.md")),
-          (clone) => writeFile(join(clone, "Plan.md"), template),
-        ]);
-      }
-      return mergeRemote(space, tip);
+    let merges = 0;
+    service["mergeRemote"] = async (space) => {
+      if (++merges === 2) throw new Error("index.lock");
+      return mergeRemote(space);
     };
+    await expect(write()).rejects.toThrow("index.lock");
+    // The checkout is as it was: the write is on no branch.
+    expect(await head()).toBe(before);
+    expect(await readFile(join(work, "Plan.md"), "utf8")).toBe(TEMPLATE);
+    // The page is then replaced, and an ordinary sync runs.
+    await replacePlan(base);
+    await service.syncFromBare("team");
+    expect(await shared(base, "Plan.md")).toBe(TEMPLATE);
+    expect(await readFile(join(work, "Plan.md"), "utf8")).toBe(TEMPLATE);
+  }, 30_000);
+
+  test("a write from a read fails when a push that beats it changed the same lines", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const read = await service.read("team", "Plan.md", true);
+    beforePublishing(service, [
+      () =>
+        pushSteps(base, [
+          (clone) =>
+            writeFile(join(clone, "Plan.md"), "# Plan\n\nLaunch in May.\n"),
+        ]),
+    ]);
     const write = service.writePage(
       "team",
       "Plan.md",
-      "# Plan\n\nGoals, by agent.\n",
+      "# Plan\n\nLaunch in April.\n",
       undefined,
       undefined,
       undefined,
       read.version,
     );
-    await expect(write).rejects.toThrow("moved, deleted or replaced");
-    expect(second).toBe(true);
-    expect(await shared(base, "Plan.md")).toBe(template);
-    expect(await shared(base, "Other.md")).toBe("# Other\n");
+    await expect(write).rejects.toThrow("changed where you edited it");
+    expect(await shared(base, "Plan.md")).toBe("# Plan\n\nLaunch in May.\n");
     expect(await readFile(join(base, "work", "team", "Plan.md"), "utf8")).toBe(
-      template,
+      "# Plan\n\nLaunch in May.\n",
     );
   }, 30_000);
 

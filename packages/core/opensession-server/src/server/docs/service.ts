@@ -197,8 +197,9 @@ const FENCE_RETRIES = 5;
 /** Backoff of a commit that failed (a held index lock), doubling up to
  *  the batch limit, until it succeeds. */
 const COMMIT_RETRY_MS = 2_000;
-/** How often a write made after a read is pushed again, each time after
- *  checking the push that beat it, before it is taken back. */
+/** How often a write made after a read is offered to the shared
+ *  repository again, each time checked afresh against the push that beat
+ *  it, before it fails. */
 const PUBLISH_TRIES = 5;
 
 /** A move's subtree gained a page while it waited for the lock. */
@@ -1286,25 +1287,19 @@ export class DocsService {
     const clean = normalizeDocPath(path);
     if (!isPagePath(clean)) throw new DocsError("Not a page.");
     await this.ensureSpace(space);
+    const title = message ?? `Update ${pageTitle(clean)}`;
     // A writer that read the page first: its write is checked against
     // what happened to the page since.
-    const afterRead = base !== undefined || readAt !== undefined;
-    if (afterRead) await this.hooks.flushOpen?.(space, clean);
-    let written = markdown;
-    const gone = () =>
-      new DocsError(
-        "The page you read was moved, deleted or replaced. Read the path again before writing to it.",
-        409,
+    if (base !== undefined || readAt !== undefined) {
+      await this.hooks.flushOpen?.(space, clean);
+      return this.exclusive(space, () =>
+        this.writeAfterRead(space, clean, markdown, title, author, {
+          base,
+          readAt,
+        }),
       );
-    const page = await this.exclusive(space, async () => {
-      if (afterRead) {
-        // The check below is against everything pushed so far, not only
-        // what this checkout has taken: a push not merged yet may have
-        // deleted the page and put another at its path, and merging this
-        // write with it afterwards would land the write on that page.
-        await this.commitChanges(space, []);
-        await this.takeRemote(space);
-      }
+    }
+    return this.exclusive(space, async () => {
       const current = await readFile(
         await this.plain(space, clean),
         "utf8",
@@ -1312,40 +1307,6 @@ export class DocsService {
         if (error instanceof DocsError) throw error;
         return null;
       });
-      if (afterRead) {
-        // The writer read a page here. If it moved or was deleted since,
-        // writing would make a new page at its old path; if another page
-        // took the path, it would be written over.
-        const where =
-          readAt !== undefined
-            ? await this.follow(space, clean, readAt, "HEAD")
-            : current === null
-              ? null
-              : clean;
-        if (current === null || where !== clean) {
-          if (where === null || where === clean) throw gone();
-          if (!(await this.exists(space, where))) throw gone();
-          throw new DocsError(
-            `The page you read moved to ${where}. Read it there and write to that path.`,
-            409,
-          );
-        }
-        const from =
-          base ??
-          (readAt === undefined
-            ? undefined
-            : await this.textAt(space, readAt, clean));
-        if (from === undefined || from === null) throw gone();
-        if (current !== from) {
-          const merged = merge3(from, current, markdown);
-          if (merged.conflicts)
-            throw new DocsError(
-              "The page changed where you edited it since you read it. Read it again and reapply your change.",
-              409,
-            );
-          written = merged.text;
-        }
-      }
       // A new page at an exact path would adopt a plain folder of that
       // name as its subpages, or share one with a page spelled `.MD`.
       if (!(await this.exists(space, clean))) {
@@ -1355,60 +1316,113 @@ export class DocsService {
           if (other !== clean && (await this.exists(space, other)))
             throw new DocsError("A page already has this name.", 409);
       }
-      await this.writeAtomic(this.abs(space, clean), written);
+      await this.writeAtomic(this.abs(space, clean), markdown);
       await this.reindex(space, clean);
       // An open page takes the write before the commit can merge someone
       // else's push on top of it: it then hears of that merge against this
       // file, and its copy of the file ends as the one on disk.
-      const held = await this.head(space);
-      this.hooks.onExternalWrite?.(space, clean, written, current);
-      const title = message ?? `Update ${pageTitle(clean)}`;
-      if (readAt === undefined || current === null) {
-        await this.commitNow(space, title, author);
-        return this.pageAt(space, clean);
-      }
-      // Publish onto a tip where the page is still the one read. A push
-      // that got in since the check above is looked at before this write
-      // is merged with it, and that very commit is the one merged: a
-      // later push is looked at in turn when the next try is rejected.
-      const cwd = this.workDir(space);
-      if (!(await this.commitLocal(space, title, author)))
-        return this.pageAt(space, clean);
-      // The page without this write, should it have to be taken back.
-      let without = current;
-      const takeBack = async () => {
-        await this.writeAtomic(this.abs(space, clean), without);
-        await this.reindex(space, clean);
-        this.hooks.onExternalWrite?.(space, clean, without, written);
-        await this.commitSettled(
-          space,
-          `Take back a write to ${pageTitle(clean)}`,
-          author,
-        );
-      };
-      for (let tries = 0; ; tries++) {
-        const push = await git(["push", "-q", "origin", "HEAD:main"], {
-          cwd,
-          check: false,
-        });
-        if (push.code === 0) return this.pageAt(space, clean);
-        const tip = await this.fetchTip(space);
-        const same = (await this.follow(space, clean, held, tip)) === clean;
-        if (!same || tries >= PUBLISH_TRIES) {
-          // Left in the checkout, the write would be merged unchecked
-          // with whatever the next sync finds.
-          await takeBack();
-          if (!same) throw gone();
-          throw new DocsError(
-            "The page could not be published just now. Try the write again.",
-            503,
-          );
-        }
-        await this.merged(space, await this.mergeRemote(space, tip));
-        without = (await this.textAt(space, tip, clean)) ?? without;
-      }
+      this.hooks.onExternalWrite?.(space, clean, markdown, current);
+      await this.commitNow(space, title, author);
+      return this.pageAt(space, clean);
     });
-    return page;
+  }
+
+  /**
+   * Write a page for a writer that read it first (inside `exclusive`).
+   *
+   * The write is checked against everything pushed so far, not only what
+   * this checkout had taken: the page must still be the one read, and
+   * what changed in it since is merged in, or the write fails where both
+   * changed the same lines. It is then built as a commit beside the
+   * checkout and offered to the shared repository. The checkout and open
+   * editors get it only once it is accepted. When another push gets in
+   * first, nothing of the write is left behind, and it is checked and
+   * merged again from the start against that push: a failed or abandoned
+   * write is never there for a later sync to merge unchecked.
+   */
+  private async writeAfterRead(
+    space: string,
+    path: string,
+    markdown: string,
+    message: string,
+    author: DocsAuthor | undefined,
+    read: { base?: string; readAt?: string },
+  ): Promise<DocsPage> {
+    const gone = () =>
+      new DocsError(
+        "The page you read was moved, deleted or replaced. Read the path again before writing to it.",
+        409,
+      );
+    for (let tries = 0; ; tries++) {
+      await this.commitChanges(space, []);
+      await this.takeRemote(space);
+      const current = await this.plain(space, path)
+        .then((file) => readFile(file, "utf8"))
+        .catch((error: unknown) => {
+          if (error instanceof DocsError) throw error;
+          return null;
+        });
+      // If the page moved or was deleted, writing would make a new page
+      // at its old path; if another took the path, it would be written
+      // over.
+      const where =
+        read.readAt !== undefined
+          ? await this.follow(space, path, read.readAt, "HEAD")
+          : current === null
+            ? null
+            : path;
+      if (current === null || where !== path) {
+        if (where === null || where === path) throw gone();
+        if (!(await this.exists(space, where))) throw gone();
+        throw new DocsError(
+          `The page you read moved to ${where}. Read it there and write to that path.`,
+          409,
+        );
+      }
+      const from =
+        read.base ??
+        (read.readAt === undefined
+          ? undefined
+          : await this.textAt(space, read.readAt, path));
+      if (from === undefined || from === null) throw gone();
+      let written = markdown;
+      if (current !== from) {
+        const merged = merge3(from, current, markdown);
+        if (merged.conflicts)
+          throw new DocsError(
+            "The page changed where you edited it since you read it. Read it again and reapply your change.",
+            409,
+          );
+        written = merged.text;
+      }
+      if (written === current) return this.pageAt(space, path);
+      const stage = await this.openStage(space);
+      try {
+        await mkdir(dirname(stage.abs(path)), { recursive: true });
+        await writeFile(stage.abs(path), written);
+        if (!(await stage.commit([path], message, author)))
+          return await this.pageAt(space, path);
+        const accepted = await stage.push().then(
+          () => true,
+          () => false,
+        );
+        if (accepted) {
+          await stage.install();
+          await markOurs(this.workDir(space));
+          await this.reindex(space, path);
+          this.hooks.onExternalWrite?.(space, path, written, current);
+          return await this.pageAt(space, path);
+        }
+      } finally {
+        await stage.close();
+      }
+      // Someone pushed in between: round again, against what they pushed.
+      if (tries >= PUBLISH_TRIES)
+        throw new DocsError(
+          "The page could not be published just now. Try the write again.",
+          503,
+        );
+    }
   }
 
   /** The page at `path` as the checkout's commit holds it, with that
@@ -2576,17 +2590,6 @@ export class DocsService {
 
   /** Commit and push all changes in the checkout (inside `exclusive`). */
   private async commitNow(space: string, message: string, author?: DocsAuthor) {
-    if (await this.commitLocal(space, message, author))
-      await this.pushOrMerge(space);
-  }
-
-  /** Commit all changes in the checkout, without pushing; false when
-   *  there was nothing to commit (inside `exclusive`). */
-  private async commitLocal(
-    space: string,
-    message: string,
-    author?: DocsAuthor,
-  ): Promise<boolean> {
     const cwd = this.workDir(space);
     // Never finish a merge by committing what it left behind.
     await this.abortMerge(space);
@@ -2595,10 +2598,10 @@ export class DocsService {
       cwd,
       check: false,
     });
-    if (staged.code === 0) return false;
+    if (staged.code === 0) return;
     await git(["commit", "-q", "-m", message], { cwd, env: authorEnv(author) });
     await markOurs(cwd);
-    return true;
+    await this.pushOrMerge(space);
   }
 
   private async pushOrMerge(space: string) {
@@ -2613,13 +2616,6 @@ export class DocsService {
     // merge now; their next save would otherwise write over it.
     await this.merged(space, await this.mergeRemote(space));
     await git(["push", "-q", "origin", "HEAD:main"], { cwd });
-  }
-
-  /** Fetch the bare repository; the commit its main is at. */
-  private async fetchTip(space: string): Promise<string> {
-    const cwd = this.workDir(space);
-    await git(["fetch", "-q", "origin", "main"], { cwd });
-    return (await git(["rev-parse", "origin/main"], { cwd })).stdout.trim();
   }
 
   /** Tell open pages and the index about files a merge changed. */
@@ -2651,16 +2647,13 @@ export class DocsService {
 
   /** Fetch the bare repository and merge it; returns the changed files
    *  with what each held before. */
-  private async mergeRemote(
-    space: string,
-    /** The commit to merge, already fetched; by default what the bare
-     *  repository has now. A caller that checked a commit merges that
-     *  one, not whatever was pushed since. */
-    tip?: string,
-  ): Promise<MergedFile[]> {
+  private async mergeRemote(space: string): Promise<MergedFile[]> {
     const cwd = this.workDir(space);
+    await git(["fetch", "-q", "origin", "main"], { cwd });
     const before = (await git(["rev-parse", "HEAD"], { cwd })).stdout.trim();
-    const remote = tip ?? (await this.fetchTip(space));
+    const remote = (
+      await git(["rev-parse", "origin/main"], { cwd })
+    ).stdout.trim();
     if (before === remote) return [];
     const isAncestor = await git(
       ["merge-base", "--is-ancestor", remote, "HEAD"],
