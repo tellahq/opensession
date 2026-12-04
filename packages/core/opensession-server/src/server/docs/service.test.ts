@@ -2213,6 +2213,96 @@ describe("docs service", () => {
     );
   }, 30_000);
 
+  test("a write the shared repository took reaches the checkout before anything else is saved, even when installing it failed", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n\nBudget next.\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    const read = await service.read("team", "Plan.md", true);
+    // The checkout's index is locked: the write is pushed, and neither
+    // installing it nor taking it by a merge works for now.
+    let locked = true;
+    const openStage = service["openStage"].bind(service);
+    service["openStage"] = async (space) => {
+      const stage = await openStage(space);
+      const install = stage.install;
+      stage.install = async () => {
+        if (locked) throw new Error("index.lock");
+        await install();
+      };
+      return stage;
+    };
+    const takeRemote = service["takeRemote"].bind(service);
+    let taking = 0;
+    service["takeRemote"] = async (space) => {
+      // The first is the write's own, made before it is pushed.
+      if (locked && ++taking > 1) throw new Error("index.lock");
+      return takeRemote(space);
+    };
+    const page = await service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan\n\nLaunch in April.\n\nBudget next.\n",
+      undefined,
+      undefined,
+      undefined,
+      read.version,
+    );
+    // Published, and answered as such.
+    expect(page.markdown).toContain("Launch in April.");
+    expect(await shared(base, "Plan.md")).toContain("Launch in April.");
+    // Ada has not heard of it: the lock is still held.
+    expect(a.text()).toContain("Launch in March.");
+    locked = false;
+    // She changes another line and saves, before any sync.
+    const last = a.doc.getXmlFragment("default").get(2) as Y.XmlElement;
+    (last.get(0) as Y.XmlText).insert(0, "Then: ");
+    await collab.flush("team", []);
+    await service.flushCommits("team");
+    // Her editor got the write first, and her save was made on top of it.
+    expect(a.text()).toContain("Launch in April.");
+    expect(await shared(base, "Plan.md")).toBe(
+      "# Plan\n\nLaunch in April.\n\nThen: Budget next.\n",
+    );
+  }, 30_000);
+
+  test("a checkout takes what was pushed while Docs was down before its first save", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n\nBudget next.\n",
+    });
+    await service.close();
+    // Pushed while nothing is running: the checkout does not have it.
+    await pushSteps(base, [
+      (clone) =>
+        writeFile(
+          join(clone, "Plan.md"),
+          "# Plan\n\nLaunch in April.\n\nBudget next.\n",
+        ),
+    ]);
+    const again = new DocsService({ base });
+    // A save made from what the checkout held, on the same line. Merged
+    // after the fact, the checkout's side would win and April be undone.
+    await again.savePage(
+      "team",
+      () => "Plan.md",
+      "# Plan\n\nLaunch in March, we hope.\n\nBudget next.\n",
+      [],
+      "# Plan\n\nLaunch in March.\n\nBudget next.\n",
+    );
+    await again.flushCommits("team");
+    const saved = await shared(base, "Plan.md");
+    expect(saved).toContain("Launch in April.");
+    expect(saved).toContain("Launch in March, we hope.");
+    await again.close();
+  }, 30_000);
+
   test("a write is answered with the text of the commit it names, whatever is typed meanwhile", async () => {
     const { service, base, a } = await planWithUnsavedEdit(false);
     const text = async (version: string, path: string) =>

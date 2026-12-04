@@ -106,6 +106,11 @@ interface SpaceState {
   /** Pages a move is committing, new path to old. Their open editors are
    *  still at the old path until the commit is through (`merged`). */
   moving: ReadonlyMap<string, string> | null;
+  /** The shared repository may hold commits this checkout must take
+   *  before it changes anything else: a write it accepted that could not
+   *  be brought into the checkout, or what was pushed while the process
+   *  was down (`catchUp`). */
+  owed: boolean;
   lastSync: number;
 }
 
@@ -242,9 +247,9 @@ function authorEnv(author?: DocsAuthor): Record<string, string> {
 }
 
 /** Note the checkout's HEAD as a commit Docs made (OURS_NOTES). */
-async function markOurs(cwd: string): Promise<void> {
+async function markOurs(cwd: string, commit = "HEAD"): Promise<void> {
   await git(
-    ["notes", `--ref=${OURS_NOTES}`, "add", "-f", "-m", OURS_NOTES, "HEAD"],
+    ["notes", `--ref=${OURS_NOTES}`, "add", "-f", "-m", OURS_NOTES, commit],
     {
       cwd,
       env: authorEnv(),
@@ -324,6 +329,7 @@ export class DocsService {
         commitFailures: 0,
         flushing: null,
         moving: null,
+        owed: false,
         lastSync: 0,
       };
       this.spaces.set(space, state);
@@ -331,12 +337,30 @@ export class DocsService {
     return state;
   }
 
-  /** Run `task` after every earlier mutation of the space. */
+  /** Run `task` after every earlier mutation of the space, with the
+   *  checkout caught up on anything it owes (`catchUp`). */
   private exclusive<T>(space: string, task: () => Promise<T>): Promise<T> {
     const state = this.state(space);
-    const run = state.queue.then(task, task);
+    const step = async () => {
+      await this.catchUp(space);
+      return task();
+    };
+    const run = state.queue.then(step, step);
     state.queue = run.catch(() => {});
     return run;
+  }
+
+  /**
+   * Take what the shared repository has when the checkout owes it that
+   * (inside the space's queue). Until it has, nothing else runs: a save
+   * written over a checkout that lacks a published write would be merged
+   * with it afterwards, and win where both changed a line.
+   */
+  private async catchUp(space: string): Promise<void> {
+    const state = this.state(space);
+    if (!state.owed) return;
+    await this.takeRemote(space);
+    state.owed = false;
   }
 
   async ensureSpace(space: string): Promise<void> {
@@ -367,6 +391,9 @@ export class DocsService {
       });
       await this.settleCheckout(space);
       await this.commitLeftovers(space);
+      // The process may have stopped after the shared repository took a
+      // write and before the checkout did.
+      this.state(space).owed = true;
       return;
     }
     if (!hasBare) {
@@ -1407,11 +1434,29 @@ export class DocsService {
           () => false,
         );
         if (accepted) {
-          await stage.install();
-          await markOurs(this.workDir(space));
-          await this.reindex(space, path);
-          this.hooks.onExternalWrite?.(space, path, written, current);
-          return await this.pageAt(space, path);
+          // The write is published, whatever happens next. Until the
+          // checkout has it, nothing else may change the checkout.
+          const state = this.state(space);
+          state.owed = true;
+          try {
+            await markOurs(this.workDir(space), stage.tip());
+            await stage.install();
+            this.hooks.onExternalWrite?.(space, path, written, current);
+            state.owed = false;
+          } catch (error) {
+            // Taking it the ordinary way also tells the open editors.
+            console.warn(`[docs] installing a write to ${path} failed:`, error);
+            await this.catchUp(space).catch(() => {});
+          }
+          return {
+            space,
+            path,
+            title: pageTitle(path),
+            markdown: written,
+            sha: sha(written),
+            updatedAt: Date.now(),
+            version: stage.tip(),
+          };
         }
       } finally {
         await stage.close();
@@ -2150,6 +2195,8 @@ export class DocsService {
       },
       /** True once the shared repository has a staged commit. */
       shared: () => shared !== null,
+      /** The last commit staged. */
+      tip: () => tip,
       /** Bring the checkout up to the last commit the shared repository
        *  took; one it never took stays out, like the copy it carries. */
       install: async () => {
