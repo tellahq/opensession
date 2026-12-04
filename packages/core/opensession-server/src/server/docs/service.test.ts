@@ -1467,6 +1467,95 @@ describe("docs service", () => {
     expect(shared.stdout).not.toContain("Out");
   }, 30_000);
 
+  test("removing a pushed link leaves a page whose name its name matches as a pattern", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", {
+      title: "Release 1",
+      markdown: "Notes.\n",
+    });
+    await service.flushCommits("team");
+    const secret = join(base, "secret.md");
+    await writeFile(secret, "Salary bands 42.\n");
+    await pushSteps(base, [
+      async (clone) => {
+        await symlink(secret, join(clone, "Release [1].md"));
+      },
+    ]);
+    await service.syncFromBare("team");
+    const work = join(base, "work", "team");
+    expect(
+      await lstat(join(work, "Release [1].md")).catch(() => null),
+    ).toBeNull();
+    expect(await readFile(join(work, "Release 1.md"), "utf8")).toBe("Notes.\n");
+    const shared = await git([
+      "--git-dir",
+      join(base, "repos", "team.git"),
+      "ls-tree",
+      "--name-only",
+      "main",
+    ]);
+    expect(shared.stdout).toContain("Release 1.md");
+    expect(shared.stdout).not.toContain("Release [1].md");
+  }, 30_000);
+
+  test("a page's history is its own, not that of a page its name matches as a pattern", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", {
+      title: "Release 1",
+      markdown: "One.\n",
+    });
+    await service.writePage("team", "Release 1.md", "One, edited.\n");
+    // Docs never makes a name with brackets; a push can.
+    await pushSteps(base, [
+      async (clone) => {
+        await writeFile(join(clone, "Release [1].md"), "Bracketed.\n");
+      },
+    ]);
+    await service.syncFromBare("team");
+    const history = await service.history("team", "Release [1].md");
+    expect(history.map((entry) => entry.message)).toEqual(["Step"]);
+  }, 30_000);
+
+  test("a page that was a link between two pushed commits is another page", async () => {
+    const { service, collab, clients, base } = await setup();
+    const markdown = "# Plan\n\nLaunch in March.\n";
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown,
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      { path: "Plan.md", version: version! },
+    );
+    a.hello();
+    const secret = join(base, "secret.md");
+    await writeFile(secret, "Salary bands 42.\n");
+    // The page becomes a link, then a new file with the old text: across
+    // the push nothing changed.
+    await pushSteps(base, [
+      async (clone) => {
+        await rm(join(clone, "Plan.md"));
+        await symlink(secret, join(clone, "Plan.md"));
+      },
+      async (clone) => {
+        await rm(join(clone, "Plan.md"));
+        await writeFile(join(clone, "Plan.md"), markdown);
+      },
+    ]);
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+    expect(a.controls).toContainEqual({
+      t: "error",
+      message: "This page was deleted, moved out of this space, or replaced.",
+    });
+  }, 30_000);
+
   test("a link already in a checkout is not read or written through, and goes on the next start", async () => {
     const { service, base } = await setup();
     await service.tree("team");

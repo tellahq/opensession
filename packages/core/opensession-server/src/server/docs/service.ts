@@ -28,7 +28,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join, sep } from "node:path";
-import { git, isolatedGitEnv } from "../memory-repo/git";
+import { git as runGit, isolatedGitEnv } from "../memory-repo/git";
 import {
   DocsPathError,
   HIDDEN_DIRS,
@@ -211,6 +211,17 @@ const DOCS_COMMITTER = {
 /** Notes on the commits Docs made itself, kept only in its checkout: they
  *  are never fetched or pushed, so a push cannot claim to be Docs. */
 const OURS_NOTES = "docs-own";
+
+/**
+ * git, with every path argument taken as the file it names. A page can be
+ * called `Release [1].md`, which git would otherwise read as a pattern that
+ * also matches `Release 1.md`.
+ */
+const git: typeof runGit = (args, opts = {}) =>
+  runGit(args, {
+    ...opts,
+    env: { ...(opts.env ?? isolatedGitEnv()), GIT_LITERAL_PATHSPECS: "1" },
+  });
 
 function authorEnv(author?: DocsAuthor): Record<string, string> {
   const name = author?.name || "Open Session";
@@ -1393,7 +1404,10 @@ export class DocsService {
           const file = fields[i++];
           if (status === "A" && isPagePath(file)) added.push(file);
           if (file !== current) continue;
-          if (status === "D") deleted = true;
+          // A type change (the file became a link, or a link became a
+          // file) ends the page as a deletion does: what is there after
+          // it is something else, even with the same text.
+          if (status === "D" || status === "T") deleted = true;
           else changed = true;
         }
       }
@@ -2211,13 +2225,13 @@ export class DocsService {
       } else diff.push({ path: fields[i++], status });
     }
     // Every page the push may have moved, deleted or replaced: the net
-    // diff, and any path one of its commits deleted or renamed away, which
-    // a later commit may have put back.
+    // diff, and any path one of its commits deleted, renamed away or
+    // turned into a link, which a later commit may have put back.
     const gone = await git(
       [
         "log",
         "--no-renames",
-        "--diff-filter=D",
+        "--diff-filter=DT",
         "--name-only",
         "--format=",
         "-z",
