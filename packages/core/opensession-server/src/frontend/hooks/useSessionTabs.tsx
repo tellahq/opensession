@@ -59,7 +59,12 @@ import {
   type TabSplit,
 } from "../lib/split-tabs";
 import { setTabColor } from "../lib/tab-colors";
-import { closeThreadTab, isThreadTab, useThreadTabs } from "../lib/thread-tabs";
+import {
+  closeThreadTab,
+  isThreadTab,
+  openThreadTab,
+  useThreadTabs,
+} from "../lib/thread-tabs";
 import { appendNewTabs, applyTabOrder, saveTabOrder } from "../lib/tab-order";
 import { copySessionTranscript } from "../lib/transcript-copy";
 import type { UnifiedSession, Workspace } from "../lib/types";
@@ -338,8 +343,19 @@ export function useSessionTabs({
 
   /** Threads someone opened as tabs (lib/thread-tabs). */
   const threadTabs = useThreadTabs();
+  /**
+   * On a desktop, a thread you open, from wherever (a link, a notification,
+   * the sidebar), gets a tab beside the conversation that started it, the same
+   * tab a thread card opens. It counts as one from the first frame; the effect
+   * below keeps it once you switch away. A phone keeps its page stack.
+   */
+  const openedThreadId =
+    !isPhone && currentSession?.parentSessionId ? currentSession.id : null;
+  useLayoutEffect(() => {
+    if (openedThreadId) openThreadTab(openedThreadId);
+  }, [openedThreadId]);
   const takesTab = (s: UnifiedSession) =>
-    !s.parentSessionId || threadTabs.has(s.id);
+    !s.parentSessionId || threadTabs.has(s.id) || s.id === openedThreadId;
   // Canonicalize the open session's URL to /workspace/<wsId>/session/<sessionId> once
   // its workspace is known (replaceState: same history depth, so Back and the
   // mobile page-stack are unaffected). Workspace-less sessions keep /session/<id>.
@@ -351,11 +367,13 @@ export function useSessionTabs({
     if (route.view !== "session" || !currentSession) return;
     // Remember the open session as its workspace's landing tab, so re-entering
     // the workspace (sidebar, bare /workspace/<id> URL) returns here. A worker
-    // session not opened as a thread tab is not a tab (see `viewingWorker`), so it never becomes the
+    // session without a thread tab (a phone) is not a tab (see `viewingWorker`), so it never becomes the
     // workspace's landing spot — re-entering lands on the session that spawned it.
     if (
       activeWorkspaceId &&
-      (!currentSession.parentSessionId || threadTabs.has(currentSession.id))
+      (!currentSession.parentSessionId ||
+        threadTabs.has(currentSession.id) ||
+        currentSession.id === openedThreadId)
     )
       saveWorkspaceLastSession(activeWorkspaceId, route.id);
     const canonical =
@@ -370,6 +388,7 @@ export function useSessionTabs({
     route,
     currentSession,
     threadTabs,
+    openedThreadId,
     activeWorkspaceId,
     activeWorkspacePane,
     openSubagentPath,
@@ -385,13 +404,11 @@ export function useSessionTabs({
   const liveTab = (s: UnifiedSession) =>
     s.id === currentSession?.id || (!s.archived && !isPrReviewSession(s));
   /**
-   * A worker session (one another session spawned through create_session) is a
-   * drill-in, not a tab. Tabs are what a person opened; nobody opened this one.
-   * It used to claim a temporary tab while you were inside it, so the strip grew
-   * a tab on the way in and lost it on the way out, and what it showed was no
-   * longer the workspace. While a worker is open the strip stays out of the way
-   * entirely and the header breadcrumb (repo > session > worker) is what says
-   * where you are and how to get back up.
+   * A worker session (one another session spawned) without a thread tab is a
+   * drill-in, not a tab. Only a phone gets here: a desktop gives every worker
+   * it opens a thread tab (`openedThreadId`). While a worker is drilled into,
+   * the strip stays out of the way and the header breadcrumb
+   * (repo > session > worker) says where you are and how to get back up.
    */
   const viewingWorker = !!currentSession && !takesTab(currentSession);
   // The list is the live slice. A session archived while it is open (a review
