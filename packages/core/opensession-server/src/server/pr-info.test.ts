@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+import { getConfigAsync } from "./config";
 import { PR_DIFF_CACHE_LIMITS } from "./bounded-cache";
 import {
   __prDiffCacheForTest,
@@ -18,6 +22,7 @@ import {
   seedPrDiff,
   type PrDetails,
   prDetailsSnapshot,
+  previewUnlockAllowed,
 } from "./pr-info";
 import type { UnifiedSession } from "./types";
 
@@ -416,5 +421,95 @@ describe("preview embed probe", () => {
     deployed = true;
     const ready = await __withEmbeddableForTest(details("Ready"));
     expect(ready?.staging).toMatchObject({ embeddable: true, live: true });
+  });
+});
+
+describe("preview behind Vercel Deployment Protection", () => {
+  const realFetch = globalThis.fetch;
+  const realUiBase = process.env.OPENSESSION_UI_BASE;
+  const realConfig = process.env.OPENSESSION_CONFIG;
+  let dir = "";
+  afterEach(async () => {
+    globalThis.fetch = realFetch;
+    if (realUiBase === undefined) delete process.env.OPENSESSION_UI_BASE;
+    else process.env.OPENSESSION_UI_BASE = realUiBase;
+    if (realConfig === undefined) delete process.env.OPENSESSION_CONFIG;
+    else process.env.OPENSESSION_CONFIG = realConfig;
+    await getConfigAsync();
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  async function configure(github: Record<string, unknown>) {
+    dir = mkdtempSync(join(tmpdir(), "opensession-preview-bypass-"));
+    const config = join(dir, "config.json");
+    writeFileSync(config, JSON.stringify({ integrations: { github } }));
+    process.env.OPENSESSION_CONFIG = config;
+    process.env.OPENSESSION_UI_BASE = "https://app.example.test";
+    await getConfigAsync();
+  }
+
+  /** A protected deploy: the login redirect, or the page with the header. */
+  function protectedDeploy(seen: Array<string | null>) {
+    globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+      const bypass =
+        new Headers(init?.headers).get("x-vercel-protection-bypass") ?? null;
+      seen.push(bypass);
+      return bypass === "placeholder-secret"
+        ? new Response(null, {
+            status: 200,
+            headers: {
+              "content-security-policy":
+                "frame-ancestors https://app.example.test",
+            },
+          })
+        : new Response(null, {
+            status: 302,
+            headers: {
+              location: "https://vercel.com/sso-api?url=x",
+              "x-frame-options": "DENY",
+            },
+          });
+    }) as unknown as typeof fetch;
+  }
+
+  const details = (url: string) =>
+    ({ staging: { status: "Ready", url } }) as unknown as PrDetails;
+
+  test("reads the CSP through the bypass secret and asks for an unlock", async () => {
+    await configure({ previewBypassSecret: "placeholder-secret" });
+    const seen: Array<string | null> = [];
+    protectedDeploy(seen);
+    const url = "https://preview-1.example.test";
+    const served = await __withEmbeddableForTest(details(url));
+    expect(served?.staging).toMatchObject({
+      embeddable: true,
+      live: true,
+      unlock: true,
+    });
+    expect(seen).toEqual([null, "placeholder-secret"]);
+    expect(previewUnlockAllowed(url)).toBe(true);
+    expect(previewUnlockAllowed("https://other.example.test")).toBe(false);
+  });
+
+  test("never sends the secret to a host outside this app's site", async () => {
+    await configure({ previewBypassSecret: "placeholder-secret" });
+    const seen: Array<string | null> = [];
+    protectedDeploy(seen);
+    const url = "https://preview.elsewhere.test";
+    const served = await __withEmbeddableForTest(details(url));
+    expect(served?.staging).toMatchObject({ embeddable: false });
+    expect(served?.staging?.unlock).toBeUndefined();
+    expect(seen).toEqual([null]);
+    expect(previewUnlockAllowed(url)).toBe(false);
+  });
+
+  test("without a secret the protected deploy stays an Open link", async () => {
+    await configure({});
+    const seen: Array<string | null> = [];
+    protectedDeploy(seen);
+    const url = "https://preview-2.example.test";
+    const served = await __withEmbeddableForTest(details(url));
+    expect(served?.staging).toMatchObject({ embeddable: false, live: true });
+    expect(seen).toEqual([null]);
   });
 });

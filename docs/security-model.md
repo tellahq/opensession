@@ -959,6 +959,34 @@ the server checks either way.
 Roles need a verified identity. Without web sign-in everyone is treated as
 an Owner, since the name picker cannot tell people apart.
 
+## Protected PR previews (`integrations.github.previewBypassSecret`)
+
+A PR preview behind Vercel Deployment Protection (Vercel Authentication)
+answers every request without a Vercel login with a redirect to Vercel's
+sign-in, which refuses framing. With a Vercel Protection Bypass for
+Automation secret in `integrations.github.previewBypassSecret`, the Preview
+tab frames it anyway (`src/server/preview-protection.ts`):
+
+- The embed probe first requests the preview plainly. Only when the answer
+  is Vercel's protection redirect, and the preview's host sits under this
+  app's parent domain (same-site), does it request it again with the
+  `x-vercel-protection-bypass` header to read the deploy's CSP.
+- Before a frame loads such a preview, the browser fetches
+  `/api/preview-unlock?origin=…` (no-cors). The route answers 302 into the
+  preview with the secret as a query parameter and
+  `x-vercel-set-bypass-cookie=samesitenone`; Vercel sets its own
+  `_vercel_jwt` cookie on that host and redirects to the same path without
+  the secret. The route serves only origins the probe saw as protected
+  previews that allow this app to frame them, refuses automation
+  identities, and is behind web sign-in like every `/api/` route.
+
+The secret reaches the browser in that redirect, so any signed-in person can
+read it from developer tools, and it opens every deploy of the Vercel
+project until revoked. Give Open Session a secret of its own (Vercel allows
+several per project) that is not the one exposed to deployments as
+`VERCEL_AUTOMATION_BYPASS_SECRET`, so revoking it needs no redeploy. The
+preview app's own sign-in still applies inside the frame.
+
 ## Self-management tools (Slack + interactive Open Session sessions)
 
 Slack is an ingress to regular native Open Session sessions, not a separate

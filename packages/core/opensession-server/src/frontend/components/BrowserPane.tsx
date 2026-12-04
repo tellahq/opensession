@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { useFrameSrc } from "../lib/preview-unlock";
 import {
   color,
   controlHeight,
@@ -133,6 +134,7 @@ function OwnedBrowserPane({
     () => setHistory((h) => frameReturned(h, window.history.length)),
   );
   useFrameLocation(frameRef, setReported);
+  const src = useFrameSrc(address);
   if (base !== url) {
     setBase(url);
     setAddress(url);
@@ -183,16 +185,18 @@ function OwnedBrowserPane({
             onExit={() => setAnnotating(false)}
           />
         ) : null}
-        <iframe
-          key={`${address}#${reloadNonce}`}
-          ref={frameRef}
-          {...stylex.props(browserStyles.frame)}
-          src={address}
-          title={frameTitle}
-          onLoad={loaded}
-          allow={allow}
-          sandbox={sandbox}
-        />
+        {src ? (
+          <iframe
+            key={`${src}#${reloadNonce}`}
+            ref={frameRef}
+            {...stylex.props(browserStyles.frame)}
+            src={src}
+            title={frameTitle}
+            onLoad={loaded}
+            allow={allow}
+            sandbox={sandbox}
+          />
+        ) : null}
       </div>
     </div>
   );
