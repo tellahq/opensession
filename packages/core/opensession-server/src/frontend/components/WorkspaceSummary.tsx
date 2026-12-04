@@ -1324,19 +1324,6 @@ export function WorkspaceSummaryBody({
         {workRow() ??
           (leftover && <div {...stylex.props(group)}>{uncommittedRow()}</div>)}
 
-        {/* The live page, right under the work it shows and above the
-				    screenshots and assets: those strips can run to a hundred frames,
-				    and the page last in the card ended up below the fold. Not on a
-				    phone, which has no side panel to keep the page in. */}
-        {browser && !embedded && (
-          <div {...stylex.props(group)}>
-            <WorkspaceSummaryBrowser
-              frame={browser.frame}
-              onOpen={() => go(browser.onOpen)}
-            />
-          </div>
-        )}
-
         {/* One Assets section for everything the work produced: the files the
 				    session saved and the pictures that only appeared in the
 				    conversation. Where they came from is not something a reader
@@ -1412,6 +1399,19 @@ export function WorkspaceSummaryBody({
                 </MediaButton>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* The live page, after the assets: those are what the work made, so
+				    they sit with Changes, and their strip is one short row, so the
+				    taller page under it stays in view. Not on a phone, which has no
+				    side panel to keep the page in. */}
+        {browser && !embedded && (
+          <div {...stylex.props(group)}>
+            <WorkspaceSummaryBrowser
+              frame={browser.frame}
+              onOpen={() => go(browser.onOpen)}
+            />
           </div>
         )}
       </SummaryRest>

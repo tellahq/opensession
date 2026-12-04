@@ -654,6 +654,11 @@ export function SessionViewerChrome({
             hasRepoWork &&
             !workspacePreparing &&
             !panelOpen;
+          // While the summary card is showing, its band already names the
+          // PR, so the button drops to the plain panel glyph.
+          const plainToggle =
+            showSurfaceToggle &&
+            (!prCarriesToggle || (summaryVisible && !showReview));
           // Share: who is in this workspace, adding people, and the link.
           // A labelled button on a wide header; on a narrow one and on
           // phones it rides the ⋯ menu and opens the same sheet.
@@ -1273,7 +1278,7 @@ export function SessionViewerChrome({
                     !workspacePreparing &&
                     !panelOpen &&
                     !showReview &&
-                    (prCarriesToggle || !summaryVisible) && (
+                    !summaryVisible && (
                       <PrStatusBar
                         sessionId={session.id}
                         repo={session.repo || undefined}
@@ -1293,7 +1298,6 @@ export function SessionViewerChrome({
                             ? { pressed: false, onToggle: toggleSurface }
                             : undefined
                         }
-                        actionInSummary={summaryVisible}
                         fallback={prCarriesToggle ? surfaceToggle : undefined}
                       />
                     )}
@@ -1352,7 +1356,7 @@ export function SessionViewerChrome({
                   {/* Open, the panel's tab strip carries this toggle, so it
 					    stays in the window's top-right corner instead of moving
 					    to the main area's edge. */}
-                  {showSurfaceToggle && !prCarriesToggle && surfaceToggle}
+                  {plainToggle && surfaceToggle}
                 </>
               }
             />
