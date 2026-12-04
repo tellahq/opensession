@@ -29,7 +29,8 @@ export type Route =
   | { view: "plain"; threadId?: string }
   | { view: "reports"; automationId?: string; reportId?: string }
   | { view: "databases"; databaseId?: string; table?: string }
-  | { view: "analytics" }
+  /** Analytics over a date range, or per week and per person. */
+  | { view: "analytics"; tab?: "weekly" }
   | { view: "chartmogul" }
   /** Library's home: a dashboard of what is in it, and the way to all of it. */
   | { view: "library" }
@@ -266,6 +267,7 @@ export function parseRoute(pathname: string): Route {
   }
 
   if (path === "/analytics") return { view: "analytics" };
+  if (path === "/analytics/weekly") return { view: "analytics", tab: "weekly" };
   if (path === "/chartmogul") return { view: "chartmogul" };
   if (path === "/library") return { view: "library" };
   // /mcp-analytics was the page's first name; old links still land.
@@ -369,7 +371,7 @@ export function routePath(route: Route): string {
         ? `${BASE_PATH}/databases/${encodeURIComponent(route.databaseId)}${route.table ? `/${encodeURIComponent(route.table)}` : ""}`
         : `${BASE_PATH}/databases`;
     case "analytics":
-      return `${BASE_PATH}/analytics`;
+      return `${BASE_PATH}/analytics${route.tab === "weekly" ? "/weekly" : ""}`;
     case "chartmogul":
       return `${BASE_PATH}/chartmogul`;
     case "library":

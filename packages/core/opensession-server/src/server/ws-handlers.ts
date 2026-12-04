@@ -187,6 +187,11 @@ import {
 } from "./session-kernel";
 import { publicSessionSafety } from "./session-safety";
 import { orphanedRunProof } from "./orphaned-run-proof";
+import {
+  appFromUserAgent,
+  auditPlaceOpened,
+  auditPromptSent,
+} from "./usage-events";
 import { TRANSCRIPT_ACTOR_RANGE_PAGE_LIMIT } from "./session-kernel/transcript-protocol";
 
 // Who likely triggered the restart that booted THIS process — read once from
@@ -1066,6 +1071,23 @@ export const websocketHandlers: WebSocketHandler<WSClientData> = {
           break;
         }
 
+        case "place_opened": {
+          // Analytics → Weekly: one count per place a person opens. Agent
+          // browsers on loopback and automation principals are not people.
+          if (!ws.data.authAutomation && !ws.data.presenceSuppressed)
+            auditPlaceOpened({
+              place: msg.place,
+              // Without sign-in, the name the client picked, as for prompts.
+              user:
+                ws.data.authUser ||
+                ws.data.user ||
+                (typeof msg.user === "string" ? msg.user.slice(0, 80) : ""),
+              login: ws.data.authLogin,
+              app: appFromUserAgent(ws.data.presenceClient),
+            });
+          break;
+        }
+
         case "typing": {
           if (typeof msg.sessionId !== "string") break;
           setClientTyping(
@@ -1508,6 +1530,14 @@ export const websocketHandlers: WebSocketHandler<WSClientData> = {
           await unarchiveForHumanTurn(session);
           // A person's turn keeps the session's Sandboxes around (sandbox/idle.ts).
           noteSessionHumanActivity(session.id);
+          // Analytics → Weekly: which app this message came from.
+          if (!ws.data.authAutomation)
+            auditPromptSent({
+              sessionId: session.id,
+              user: ws.data.authUser || user,
+              login: ws.data.authLogin,
+              app: appFromUserAgent(ws.data.presenceClient),
+            });
 
           // @People-mentions in a prompt ping the tagged teammates (roster
           // from the identity config, never the sender). Fires at send time
@@ -1697,6 +1727,13 @@ export const websocketHandlers: WebSocketHandler<WSClientData> = {
           await unarchiveForHumanTurn(session);
           // A person's turn keeps the session's Sandboxes around (sandbox/idle.ts).
           noteSessionHumanActivity(session.id);
+          if (!ws.data.authAutomation)
+            auditPromptSent({
+              sessionId: session.id,
+              user: ws.data.authUser || msg.user,
+              login: ws.data.authLogin,
+              app: appFromUserAgent(ws.data.presenceClient),
+            });
           maybePersistEffort(session, msg.effort);
           maybePersistSpeed(session, msg.speed, msg.fastMode);
           await liftUserStop(sessionId);

@@ -102,9 +102,19 @@ function activityLabel(
 }
 
 /** Phases the row names in words: neither is the model talking or a tool
- * row, so nothing above explains the pause. */
-function pauseNeedsWords(activity: RunActivity | null | undefined): boolean {
+ * row, so nothing above explains the pause. A live work heading leaves these
+ * to the busy row. */
+export function pauseNeedsWords(
+  activity: RunActivity | null | undefined,
+): boolean {
   return activity?.kind === "compacting" || activity?.kind === "retrying";
+}
+
+/** The step a live, folded work heading names: the phase in plain words,
+ * or "Working" while the request waits on the model or no phase is known. */
+export function liveStepLabel(activity: RunActivity | null): string {
+  if (!activity || activity.kind === "waiting") return "Working";
+  return activityLabel(activity, Date.now())?.label ?? "Working";
 }
 
 /**

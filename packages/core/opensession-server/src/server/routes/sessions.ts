@@ -1,4 +1,5 @@
 import { noteSessionHumanActivity } from "../sandbox/idle";
+import { appFromUserAgent, auditPromptSent } from "../usage-events";
 import { handleAgentMessageSummaryRoutes } from "./agent-message-summary";
 /**
  * Session listing, transcripts, transcript search/images, archive/title/status/review overrides, delete.
@@ -1613,6 +1614,14 @@ export async function handleSessionsRoutes(
       }
       if (session && !result.duplicate) {
         await notifyMentions(content, String(user || ""), sessionId, "prompt");
+        // Analytics → Weekly: which app this message came from.
+        if (result.status !== "handled" && !ctx.authUser?.automation)
+          auditPromptSent({
+            sessionId: session.id,
+            user,
+            login: ctx.authUser?.login,
+            app: appFromUserAgent(req.headers.get("user-agent")),
+          });
       }
       const payload = {
         ...result,

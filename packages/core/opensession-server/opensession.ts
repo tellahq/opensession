@@ -469,6 +469,7 @@ const server: import("bun").Server<WSClientData> = hotServe({
       "/tasks",
       "/issues",
       "/analytics",
+      "/analytics/weekly",
       "/chartmogul",
       "/library",
       "/mcp-analytics",

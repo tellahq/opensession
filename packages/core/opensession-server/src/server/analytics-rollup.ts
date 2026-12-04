@@ -9,7 +9,7 @@
  */
 
 // Bump when the rollup shape changes — stale disk caches recompute.
-export const ROLLUP_VERSION = 10;
+export const ROLLUP_VERSION = 11;
 /** When Pi became the only engine; usage before it comes from audit rows. */
 export const PI_USAGE_CUTOVER_MS = Date.parse("2026-08-19T13:35:30Z");
 
@@ -37,6 +37,10 @@ export interface SessionAgg {
   tokens: number;
   costUsd: number;
   errors: number;
+  /** Turns the person stopped (turn metrics that say so). */
+  cancelledTurns?: number;
+  /** Turns a timeout ended or a restart recovered. */
+  stuckTurns?: number;
 }
 
 /** Per-day PR-review telemetry from `review_*` audit events. `completed`
@@ -94,6 +98,22 @@ export interface DayRollup {
   unknownModel: Record<string, ModelAgg>;
   bySession: Record<string, SessionAgg>;
   review: ReviewDayAgg;
+  /** Turn metrics that carry the cancelled flag; zero on days before
+   *  turn-level stop counting, when `cancelled` (attempts) is all there is. */
+  detailedTurns?: number;
+  cancelledTurns?: number;
+  stuckTurns?: number;
+  /** Failed turns by reason (usage-events.ts failureReason). */
+  failureReasons?: Record<string, number>;
+  /** Prompts sent, keyed `user\tlogin`, then by app. */
+  prompts?: Record<string, Record<string, number>>;
+  /** Places opened, keyed `user\tlogin`, then by place. */
+  places?: Record<string, Record<string, number>>;
+}
+
+/** The key prompt and place counts are kept under. */
+export function senderKey(user: unknown, login: unknown): string {
+  return `${String(user || "")}\t${String(login || "")}`;
 }
 
 /** Strip an engine and upstream-provider prefix for aggregation. */
@@ -127,6 +147,20 @@ export function rollupAuditContents(date: string, contents: string): DayRollup {
     unknownModel: {},
     bySession: {},
     review: emptyReviewAgg(),
+    detailedTurns: 0,
+    cancelledTurns: 0,
+    stuckTurns: 0,
+    failureReasons: {},
+    prompts: {},
+    places: {},
+  };
+  const bump = (
+    table: Record<string, Record<string, number>>,
+    key: string,
+    sub: string,
+  ) => {
+    const row = (table[key] ||= {});
+    row[sub] = (row[sub] || 0) + 1;
   };
   const promptModel = new Map<string, string>();
   const eventSessionId = (e: Record<string, unknown>): string =>
@@ -164,7 +198,9 @@ export function rollupAuditContents(date: string, contents: string): DayRollup {
       line.includes('"msg":"opencode_oneshot"') ||
       line.includes('"msg":"opencode_meridian_run"') ||
       line.includes('"msg":"opencode_openai_run"') ||
-      line.includes('"msg":"review_');
+      line.includes('"msg":"review_') ||
+      line.includes('"msg":"prompt_sent"') ||
+      line.includes('"msg":"place_opened"');
     if (!relevant) continue;
     try {
       events.push(JSON.parse(line));
@@ -240,6 +276,15 @@ export function rollupAuditContents(date: string, contents: string): DayRollup {
   };
 
   for (const e of events) {
+    if (e.msg === "prompt_sent") {
+      bump(rollup.prompts!, senderKey(e.user, e.login), String(e.app || "api"));
+      continue;
+    }
+    if (e.msg === "place_opened") {
+      if (typeof e.place === "string" && e.place)
+        bump(rollup.places!, senderKey(e.user, e.login), e.place);
+      continue;
+    }
     const isReviewEvt = String(e.msg || "").startsWith("review_");
     if (isReviewEvt) {
       const rv = rollup.review;
@@ -307,6 +352,21 @@ export function rollupAuditContents(date: string, contents: string): DayRollup {
         if (e.outcome === "failed") s.errors++;
       }
       if (e.outcome === "failed") rollup.errors++;
+      if (typeof e.cancelled === "boolean") {
+        rollup.detailedTurns!++;
+        if (e.cancelled) {
+          rollup.cancelledTurns!++;
+          if (s) s.cancelledTurns = (s.cancelledTurns || 0) + 1;
+        }
+      }
+      if (e.recovered === true || e.failure_reason === "timeout") {
+        rollup.stuckTurns!++;
+        if (s) s.stuckTurns = (s.stuckTurns || 0) + 1;
+      }
+      if (e.outcome === "failed" && typeof e.failure_reason === "string") {
+        const reasons = rollup.failureReasons!;
+        reasons[e.failure_reason] = (reasons[e.failure_reason] || 0) + 1;
+      }
       continue;
     }
     if (genericTerminalsToSkip.has(e)) continue;

@@ -704,8 +704,12 @@ export function SessionViewerMainRegion({
     syncing,
   } = transcript.content;
   const liveRunStatus = useMemo<LiveRunStatus>(
-    () => ({ store: liveTurnStore }),
-    [liveTurnStore],
+    () => ({
+      store: liveTurnStore,
+      since: isBusy ? busySince : null,
+      stoppingSince: stopRequestedAt,
+    }),
+    [liveTurnStore, isBusy, busySince, stopRequestedAt],
   );
   const {
     openAssetFromTranscript,

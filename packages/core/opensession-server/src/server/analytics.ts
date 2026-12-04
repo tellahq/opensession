@@ -79,7 +79,7 @@ const MAX_REMEMBERED_ROLLUPS = 120;
 const rememberedRollups = new Map<string, { at: number; rollup: DayRollup }>();
 const pendingRollups = new Map<string, Promise<DayRollup>>();
 
-async function cachedRollup(date: string): Promise<DayRollup> {
+export async function cachedRollup(date: string): Promise<DayRollup> {
   const today = new Date().toISOString().slice(0, 10);
   const known = rememberedRollups.get(date);
   if (known && (date < today || Date.now() - known.at < TODAY_ROLLUP_TTL_MS))
@@ -120,7 +120,10 @@ async function cachedRollup(date: string): Promise<DayRollup> {
 
 let lastCachePrune = 0;
 
-async function writeDiskCache(name: string, data: unknown): Promise<void> {
+export async function writeDiskCache(
+  name: string,
+  data: unknown,
+): Promise<void> {
   try {
     await mkdir(CACHE_DIR, { recursive: true });
     await writeFile(
@@ -142,7 +145,7 @@ async function writeDiskCache(name: string, data: unknown): Promise<void> {
   } catch {}
 }
 
-async function readDiskCache<T>(
+export async function readDiskCache<T>(
   name: string,
 ): Promise<{ at: number; data: T } | null> {
   try {
@@ -320,7 +323,7 @@ async function analyticsGhEnv(
 const PR_CACHE_TTL_MS = 10 * 60 * 1000;
 const prCache = new Map<string, { at: number; prs: AnalyticsPr[] }>();
 
-async function fetchRepoPrs(
+export async function fetchRepoPrs(
   repoId: string,
   ghRepo: string,
   fromDate: string,
@@ -806,7 +809,7 @@ export interface AnalyticsSummary {
   };
 }
 
-function utcDatesBetween(from: string, to: string): string[] {
+export function utcDatesBetween(from: string, to: string): string[] {
   const dates: string[] = [];
   const end = new Date(`${to}T00:00:00Z`).getTime();
   for (
@@ -887,6 +890,74 @@ export function resolveOwnerRef(
 export function analyticsPersonName(name: string, login = ""): string {
   const identity = gitIdentityFor(login) || gitIdentityFor(name);
   return identity?.name.split(" ")[0] || name;
+}
+
+/**
+ * People arrive as free-text createdBy strings with inconsistent casing:
+ * merge case variants, preferring a variant that carries real capitals. One
+ * keyer per build, so every row of that build agrees on a person's label.
+ */
+export function createPersonKeyer(): (name: string, login?: string) => string {
+  const personDisplay = new Map<string, string>();
+  return (name, login = "") => {
+    const canonical = analyticsPersonName(name, login);
+    const lower = canonical.toLowerCase();
+    const stored = personDisplay.get(lower);
+    if (!stored || (stored === stored.toLowerCase() && canonical !== lower)) {
+      personDisplay.set(
+        lower,
+        canonical === lower
+          ? canonical.charAt(0).toUpperCase() + canonical.slice(1)
+          : canonical,
+      );
+    }
+    return personDisplay.get(lower)!;
+  };
+}
+
+/** Whose work one session's audited activity is, for a session that may no
+ *  longer be in the store. `surface` names where unowned work arrived
+ *  (Slack, Linear), a row that is not a person. */
+export type ActivityOwner =
+  | { kind: "automation"; name: string }
+  | { kind: "person"; name: string; login: string }
+  | { kind: "surface"; name: string };
+
+export function activityOwner(
+  meta: Map<string, SessionMeta>,
+  slackOwners: Map<string, string>,
+  sessionId: string,
+  runKind: string,
+): ActivityOwner {
+  const m = meta.get(sessionId);
+  if (m?.isReview || sessionId.startsWith("bks-ghpr-"))
+    return { kind: "automation", name: REVIEW_OWNER };
+  if (m) {
+    const ref = resolveOwnerRef(meta, m);
+    return ref.kind === "automation"
+      ? ref
+      : {
+          kind: "person",
+          name: ref.meta.createdBy || "Unknown",
+          login: ref.meta.createdByLogin,
+        };
+  }
+  if (isUnattendedRunKind(runKind))
+    return { kind: "automation", name: "Removed automation sessions" };
+  // A Slack thread names its author, so credit them rather than the surface
+  // the message arrived on.
+  const slackUser = slackThreadOwner(slackOwners, sessionId);
+  if (slackUser) return { kind: "person", name: slackUser, login: "" };
+  return { kind: "surface", name: kindOwner(runKind) };
+}
+
+/** Run kinds no person drives. "action" is the retired Actions feature;
+ *  sessions it created are still in the store, so the kind stays counted. */
+export function isUnattendedRunKind(kind: string): boolean {
+  return (
+    ["automation", "plain", "action", "security-scan"].includes(kind) ||
+    kind.startsWith("github")
+  );
 }
 
 export async function buildAnalytics(
@@ -1003,23 +1074,7 @@ export async function buildAnalytics(
   };
   const allSessions = new Set<string>();
 
-  // People arrive as free-text createdBy strings with inconsistent casing —
-  // merge case variants, preferring a variant that carries real capitals.
-  const personDisplay = new Map<string, string>();
-  const personKey = (name: string, login = ""): string => {
-    const canonical = analyticsPersonName(name, login);
-    const lower = canonical.toLowerCase();
-    const stored = personDisplay.get(lower);
-    if (!stored || (stored === stored.toLowerCase() && canonical !== lower)) {
-      personDisplay.set(
-        lower,
-        canonical === lower
-          ? canonical.charAt(0).toUpperCase() + canonical.slice(1)
-          : canonical,
-      );
-    }
-    return personDisplay.get(lower)!;
-  };
+  const personKey = createPersonKeyer();
 
   // Both attribution passes below resolve the owner the same way, or a
   // session's created and active counts land on different rows.
@@ -1084,31 +1139,19 @@ export async function buildAnalytics(
       // stack slice — they're volume-dominant and qualitatively different.
       // (Id-prefix fallback: review sessions get pruned from the store.)
       const isReview = m?.isReview || id.startsWith("bks-ghpr-");
-      // "action" is the retired Actions feature; sessions it created are
-      // still in the store, so the kind stays counted.
-      const isUnattendedKind =
-        ["automation", "plain", "action", "security-scan"].includes(s.kind) ||
-        s.kind.startsWith("github");
       const kind = isReview
         ? "review"
-        : m?.automationName || (!m && isUnattendedKind)
+        : m?.automationName || (!m && isUnattendedRunKind(s.kind))
           ? "automation"
           : s.kind;
       sessionsByKind[kind] = (sessionsByKind[kind] || 0) + 1;
-      const agg = isReview
-        ? ownerAgg(automationAgg, REVIEW_OWNER)
-        : m
-          ? aggForOwner(resolveOwnerRef(meta, m))
-          : isUnattendedKind
-            ? ownerAgg(automationAgg, "Removed automation sessions")
-            : // A Slack thread names its author, so credit them rather than
-              // the surface the message arrived on.
-              slackThreadOwner(slackOwners, id)
-              ? ownerAgg(
-                  peopleAgg,
-                  personKey(slackThreadOwner(slackOwners, id)!),
-                )
-              : ownerAgg(peopleAgg, kindOwner(s.kind));
+      const owner = activityOwner(meta, slackOwners, id, s.kind);
+      const agg =
+        owner.kind === "automation"
+          ? ownerAgg(automationAgg, owner.name)
+          : owner.kind === "person"
+            ? ownerAgg(peopleAgg, personKey(owner.name, owner.login))
+            : ownerAgg(peopleAgg, owner.name);
       agg.sessionsActive.add(id);
       agg.turns += s.turns;
       agg.outputTokens += output;

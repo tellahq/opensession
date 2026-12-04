@@ -17,9 +17,11 @@ import { PaneTopRow } from "./components/shell/PaneTopRow";
 import { SidebarReopen } from "./components/shell/SidebarReopen";
 import { ChipHoverCards } from "./components/ChipHoverCard";
 import { CommandMenuHost } from "./components/CommandMenuHost";
+import { usagePlaceOf } from "./lib/usage-place";
 import { DeferredSettings as Settings } from "./components/DeferredSettings";
 import {
   Analytics,
+  AnalyticsWeekly,
   Archived,
   ChartMogul,
   McpAnalytics,
@@ -486,6 +488,22 @@ export function AppContent({
     setPendingSessionId,
   });
 
+  // Analytics → Weekly counts the places people open: one message when the
+  // place changes, never on a reconnect or a move within the same place.
+  const usagePlace = usagePlaceOf(urlRoute);
+  const sentUsagePlace = useRef("");
+  useEffect(() => {
+    if (!connected || sentUsagePlace.current === usagePlace) return;
+    sentUsagePlace.current = usagePlace;
+    send({ type: "place_opened", place: usagePlace, user: getCurrentUser() });
+  }, [connected, usagePlace, send]);
+  const openAnalyticsTab = (tab: "daily" | "weekly") =>
+    navigate(
+      tab === "weekly"
+        ? { view: "analytics", tab: "weekly" }
+        : { view: "analytics" },
+      { replace: true },
+    );
   // A page's Ask bar (ChartMogul): a new scratch session that opens at once,
   // through the same optimistic path as a create from the palette.
   const askFromPage = (ask: PageAskRequest) => {
@@ -1571,7 +1589,11 @@ export function AppContent({
                       addHandler={addHandler}
                     />
                   ) : route.view === "analytics" ? (
-                    <Analytics />
+                    route.tab === "weekly" ? (
+                      <AnalyticsWeekly onTab={openAnalyticsTab} />
+                    ) : (
+                      <Analytics onTab={openAnalyticsTab} />
+                    )
                   ) : route.view === "library" ? (
                     <LibraryHome navigate={navigate} />
                   ) : route.view === "chartmogul" ? (
