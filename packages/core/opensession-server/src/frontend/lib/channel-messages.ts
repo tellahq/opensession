@@ -260,16 +260,20 @@ export function toggledReactions(
 }
 
 /**
- * Who reacted, as Slack's hover on a reaction says it: "You, Ada and 2 others
- * reacted with :tada:". Without any name (Slack listed nobody) it is only
- * the emoji's name.
+ * Who reacted, for the hover on a reaction: "You, Ada and 2 others reacted".
+ * The emoji sits right below, so only a screen reader hears its name
+ * (`withEmoji`). Without any name (Slack listed nobody) it is only the
+ * emoji's name.
  */
-export function reactedLabel(reaction: {
-  name: string;
-  count: number;
-  mine?: boolean;
-  people?: string[];
-}): string {
+export function reactedLabel(
+  reaction: {
+    name: string;
+    count: number;
+    mine?: boolean;
+    people?: string[];
+  },
+  { withEmoji = false }: { withEmoji?: boolean } = {},
+): string {
   const emoji = `:${reaction.name}:`;
   const names = [
     ...(reaction.mine ? ["You"] : []),
@@ -282,7 +286,7 @@ export function reactedLabel(reaction: {
     names.length === 1
       ? names[0]
       : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-  return `${list} reacted with ${emoji}`;
+  return withEmoji ? `${list} reacted with ${emoji}` : `${list} reacted`;
 }
 
 /** The reactions offered one click away, as Slack's own quick bar. */

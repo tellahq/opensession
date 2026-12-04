@@ -144,9 +144,9 @@ function Reactions({
         const label = reactedLabel(r);
         return (
           // Slack's hover on a reaction: who reacted with it.
-          <Tooltip key={r.name} label={label} multiline={label.length > 48}>
+          <Tooltip key={r.name} label={label} multiline={label.length > 32}>
             <ReactionChip
-              aria-label={label}
+              aria-label={reactedLabel(r, { withEmoji: true })}
               mine={!!r.mine}
               disabled={!onToggle}
               onClick={() => onToggle?.(r)}

@@ -248,22 +248,28 @@ describe("reactedLabel", () => {
         mine: true,
         people: ["Ada", "Alan"],
       }),
-    ).toBe("You, Ada and Alan reacted with :tada:");
+    ).toBe("You, Ada and Alan reacted");
     expect(reactedLabel({ name: "+1", count: 1, people: ["Ada"] })).toBe(
-      "Ada reacted with :+1:",
+      "Ada reacted",
     );
     expect(reactedLabel({ name: "eyes", count: 1, mine: true })).toBe(
-      "You reacted with :eyes:",
+      "You reacted",
     );
   });
 
   test("counts the people Slack did not list", () => {
     expect(reactedLabel({ name: "eyes", count: 2, people: ["Ada"] })).toBe(
-      "Ada and 1 other reacted with :eyes:",
+      "Ada and 1 other reacted",
     );
     expect(reactedLabel({ name: "eyes", count: 5, mine: true })).toBe(
-      "You and 4 others reacted with :eyes:",
+      "You and 4 others reacted",
     );
+  });
+
+  test("names the emoji for a screen reader", () => {
+    expect(
+      reactedLabel({ name: "tada", count: 2, mine: true }, { withEmoji: true }),
+    ).toBe("You and 1 other reacted with :tada:");
   });
 
   test("falls back to the emoji's name when nobody is named", () => {
