@@ -703,23 +703,46 @@ export class DocsService {
     return entries.sort((a, b) => a.path.localeCompare(b.path));
   }
 
-  async read(space: string, path: string): Promise<DocsPage> {
+  async read(
+    space: string,
+    path: string,
+    /** Also say which commit holds the page (`version`), for a writer
+     *  that will send its text back: `writePage` then knows the page it
+     *  read from one that later took its path. */
+    pinned = false,
+  ): Promise<DocsPage> {
     const clean = normalizeDocPath(path);
     if (!isPagePath(clean)) throw new DocsError("Not a page.");
     await this.ensureSpace(space);
     await this.maybeSync(space);
     await this.hooks.flushOpen?.(space, clean);
-    let markdown: string;
-    let updatedAt: number;
-    try {
-      const file = await this.plain(space, clean);
-      [markdown, updatedAt] = await Promise.all([
-        readFile(file, "utf8"),
-        stat(file).then((s) => Math.round(s.mtimeMs)),
-      ]);
-    } catch {
-      throw new DocsError("Page not found.", 404);
-    }
+    const load = async () => {
+      try {
+        const file = await this.plain(space, clean);
+        return await Promise.all([
+          readFile(file, "utf8"),
+          stat(file).then((s) => Math.round(s.mtimeMs)),
+        ]);
+      } catch {
+        throw new DocsError("Page not found.", 404);
+      }
+    };
+    let version: string | undefined;
+    let loaded: [string, number];
+    if (pinned) {
+      // A move still waiting for its commit is not in history yet.
+      await this.flushCommits(space);
+      [loaded, version] = await this.exclusive(space, async () => {
+        const file = await load();
+        const head = await this.head(space);
+        // Only a commit that has the page names it.
+        return [
+          file,
+          (await this.fileAt(space, head, clean)) ? head : undefined,
+        ];
+      });
+    } else loaded = await load();
+    const [markdown, updatedAt] = loaded;
     return {
       space,
       path: clean,
@@ -727,6 +750,7 @@ export class DocsService {
       markdown,
       sha: sha(markdown),
       updatedAt,
+      ...(version ? { version } : {}),
     };
   }
 
@@ -1247,6 +1271,9 @@ export class DocsService {
     /** The page as the writer read it. Edits made since then are merged
      *  in, not overwritten; a write that changes the same lines fails. */
     base?: string,
+    /** The commit the writer read it in (`read` with `pinned`). The write
+     *  fails when the page it read is no longer the one at `path`. */
+    readAt?: string,
   ): Promise<DocsPage> {
     await this.flushCommits(space);
     const clean = normalizeDocPath(path);
@@ -1263,7 +1290,25 @@ export class DocsService {
         return null;
       });
       if (base !== undefined) {
-        if (current !== null && current !== base) {
+        // The writer read a page here. If it moved or was deleted since,
+        // writing would make a new page at its old path; if another page
+        // took the path, it would be written over.
+        const where =
+          readAt !== undefined
+            ? await this.follow(space, clean, readAt, "HEAD")
+            : current === null
+              ? null
+              : clean;
+        if (current === null || where !== clean)
+          throw new DocsError(
+            where !== null &&
+              where !== clean &&
+              (await this.exists(space, where))
+              ? `The page you read moved to ${where}. Read it there and write to that path.`
+              : "The page you read was moved, deleted or replaced. Read the path again before writing to it.",
+            409,
+          );
+        if (current !== base) {
           const merged = merge3(base, current, markdown);
           if (merged.conflicts)
             throw new DocsError(
@@ -1495,7 +1540,7 @@ export class DocsService {
    * The path, in its ancestor `base`, of the page that `commit` holds at
    * `path`: undefined when the page was made after `base`, null when the
    * history between them is not one this reads (`base` is off `commit`'s
-   * own line, or a merge on it brought the page in).
+   * own line).
    */
   private async back(
     space: string,
@@ -1508,7 +1553,7 @@ export class DocsService {
     if (commits[0].parents[0] !== base) return null;
     let current = path;
     let touched = false;
-    for (const { parents, fields } of commits.toReversed()) {
+    for (const { fields } of commits.toReversed()) {
       let source: string | null = null;
       let made = false;
       for (let i = 0; i < fields.length;) {
@@ -1524,15 +1569,17 @@ export class DocsService {
         }
       }
       if (source === null && !made) continue;
-      // What a merge adds to its line came in with another one.
-      if (parents.length > 1) return null;
+      // New to this line here. From a merge it came in with another
+      // line, and was not on this one when `base` was made.
       if (made) return undefined;
       if (source !== null) current = source;
       touched = true;
     }
     if (!touched) return current;
     // Read forward again, by the same rules as any page: one they end on
-    // the way is not the page that is at `path` now.
+    // the way is not the page that is at `path` now. A rename a merge
+    // carried is only git's guess from its net diff; the merged line is
+    // followed commit by commit here.
     return (await this.follow(space, current, base, commit)) === path
       ? current
       : undefined;

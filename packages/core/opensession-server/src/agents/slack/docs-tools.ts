@@ -73,8 +73,9 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
   };
 
   // What this run last read of each page, so a write merges with what
-  // people typed since instead of overwriting it.
-  const lastRead = new Map<string, string>();
+  // people typed since instead of overwriting it, and the commit it read
+  // it in, so a write never lands on a page that later took the path.
+  const lastRead = new Map<string, { markdown: string; version?: string }>();
   const readKey = (space: string, path: string) => `${space}:${path}`;
 
   const tools = [
@@ -147,8 +148,13 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
       async (args: { space?: string; path: string }) => {
         try {
           const space = pickSpace(args.space);
-          const page = await docs.call("read", space, docsPagePath(args.path));
-          lastRead.set(readKey(space, page.path), page.markdown);
+          const page = await docs.call(
+            "read",
+            space,
+            docsPagePath(args.path),
+            true,
+          );
+          lastRead.set(readKey(space, page.path), page);
           return text(
             `${space}:${page.path} (${pageLink(space, page.path)})\n\n${page.markdown}`,
           );
@@ -161,7 +167,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
     ),
     tool(
       "write_page",
-      "Replace a page's whole Markdown, or create the page at that path. Read it first and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. What people changed since your read is merged in; if they changed the same lines, the write fails and you read again. Each write is one version in the page's history.",
+      "Replace a page's whole Markdown, or create the page at that path. Read it first and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. What people changed since your read is merged in; if they changed the same lines, or the page was moved or deleted, the write fails and you read again. Each write is one version in the page's history.",
       {
         space: spaceArg,
         path: z
@@ -184,6 +190,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
         try {
           const space = pickSpace(args.space);
           const path = docsPagePath(args.path);
+          const read = lastRead.get(readKey(space, path));
           const page = await docs.call(
             "writePage",
             space,
@@ -191,11 +198,12 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
             args.markdown,
             author,
             args.summary,
-            lastRead.get(readKey(space, path)),
+            read?.markdown,
+            read?.version,
           );
           // The next write merges against what this run has now seen, so
           // when people's edits were merged in, show the page as saved.
-          lastRead.set(readKey(space, page.path), page.markdown);
+          lastRead.set(readKey(space, page.path), page);
           // The app shows the page under the turn from this line
           // (docsPagesFromResult), so it stays first.
           const saved = docsPageResultLine(

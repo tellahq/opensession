@@ -1936,6 +1936,124 @@ describe("docs service", () => {
     expect(await lstat(join(work, "Plan.md")).catch(() => null)).toBeNull();
   }, 30_000);
 
+  test("a page an earlier merge renamed keeps its editor when someone from before it edits, pulls and pushes", async () => {
+    const { service, collab, closes, base, a, version } =
+      await planWithUnsavedEdit(false);
+    // A merged line renames the page.
+    await pushMerge(base, {
+      side: [
+        async (clone) => {
+          await git(["mv", "Plan.md", "Roadmap.md"], { cwd: clone });
+        },
+      ],
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(a.controls).toContainEqual({ t: "moved", path: "Roadmap.md" });
+    // Someone who last pulled before that merge retitles Plan.md, pulls
+    // and pushes: git carries their change to Roadmap.md.
+    await pushPulled(base, 2, async (clone) => {
+      const file = join(clone, "Plan.md");
+      const text = await readFile(file, "utf8");
+      await writeFile(file, text.replace("# Plan", "# Plan for Q2"));
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(closes.has("a")).toBe(false);
+    expect(a.controls).not.toContainEqual(PAGE_ENDED);
+    expect(a.text()).toContain("Plan for Q2");
+    expect(await service.locate("team", "Plan.md", version)).toBe("Roadmap.md");
+    // The edit the editor had not saved is still its own, on that page.
+    await collab.flush("team", []);
+    expect(
+      await readFile(join(base, "work", "team", "Roadmap.md"), "utf8"),
+    ).toBe("# Plan for Q2\n\nSoon. Launch in March.\n");
+  }, 30_000);
+
+  test("a write from a read of a page that moved since is refused, and says where it went", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One.\n" });
+    const read = await service.read("team", "Plan.md", true);
+    await service.move("team", "Plan.md", "Roadmap.md");
+    const write = service.writePage(
+      "team",
+      "Plan.md",
+      "One, edited.\n",
+      undefined,
+      undefined,
+      read.markdown,
+      read.version,
+    );
+    await expect(write).rejects.toThrow("moved to Roadmap.md");
+    const work = join(base, "work", "team");
+    expect(await lstat(join(work, "Plan.md")).catch(() => null)).toBeNull();
+    expect(await readFile(join(work, "Roadmap.md"), "utf8")).toBe("One.\n");
+  }, 30_000);
+
+  test("a write from a read of a page that was deleted since is refused", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One.\n" });
+    const read = await service.read("team", "Plan.md", true);
+    await service.remove("team", "Plan.md");
+    const write = service.writePage(
+      "team",
+      "Plan.md",
+      "One, edited.\n",
+      undefined,
+      undefined,
+      read.markdown,
+      read.version,
+    );
+    await expect(write).rejects.toThrow("moved, deleted or replaced");
+    expect(
+      await lstat(join(base, "work", "team", "Plan.md")).catch(() => null),
+    ).toBeNull();
+  }, 30_000);
+
+  test("a write from a read of a page never lands on another page that took its path", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One.\n" });
+    const read = await service.read("team", "Plan.md", true);
+    await service.move("team", "Plan.md", "Roadmap.md");
+    // Another page, started from the same text.
+    await service.createPage("team", { title: "Plan", markdown: "One.\n" });
+    const write = service.writePage(
+      "team",
+      "Plan.md",
+      "One, edited.\n",
+      undefined,
+      undefined,
+      read.markdown,
+      read.version,
+    );
+    await expect(write).rejects.toThrow("moved to Roadmap.md");
+    expect(await readFile(join(base, "work", "team", "Plan.md"), "utf8")).toBe(
+      "One.\n",
+    );
+  }, 30_000);
+
+  test("a write from a read still merges with edits made since, and one with no read makes the page", async () => {
+    const { service } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "One.\n\nTwo.\n",
+    });
+    const read = await service.read("team", "Plan.md", true);
+    await service.writePage("team", "Plan.md", "One.\n\nTwo, by hand.\n");
+    const merged = await service.writePage(
+      "team",
+      "Plan.md",
+      "One, by agent.\n\nTwo.\n",
+      undefined,
+      undefined,
+      read.markdown,
+      read.version,
+    );
+    expect(merged.markdown).toBe("One, by agent.\n\nTwo, by hand.\n");
+    const made = await service.writePage("team", "New.md", "Fresh.\n");
+    expect(made.markdown).toBe("Fresh.\n");
+  }, 30_000);
+
   test("a page that was a link between two pushed commits is another page", async () => {
     const { service, collab, clients, base } = await setup();
     const markdown = "# Plan\n\nLaunch in March.\n";
