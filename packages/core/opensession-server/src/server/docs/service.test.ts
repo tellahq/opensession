@@ -2303,6 +2303,84 @@ describe("docs service", () => {
     await again.close();
   }, 30_000);
 
+  test("a page moved in from another space is there before anything else is made, even when installing it failed", async () => {
+    const { service, base } = await setup();
+    const plan = await service.createPage("user-ada", {
+      title: "Plan",
+      markdown: "Ada's plan.\n",
+    });
+    // The Team checkout's index is locked while the move is published.
+    let locked = true;
+    const openStage = service["openStage"].bind(service);
+    service["openStage"] = async (space) => {
+      const stage = await openStage(space);
+      const install = stage.install;
+      stage.install = async () => {
+        if (locked) throw new Error("index.lock");
+        await install();
+      };
+      return stage;
+    };
+    const moved = await service.moveToSpace(
+      "user-ada",
+      plan.path,
+      "team",
+      null,
+    );
+    expect(moved).toBe("Plan.md");
+    expect(await shared(base, "Plan.md")).toBe("Ada's plan.\n");
+    locked = false;
+    // The path is taken: a new page of that title gets another name.
+    const made = await service.createPage("team", {
+      title: "Plan",
+      markdown: "Another plan.\n",
+    });
+    expect(made.path).toBe("Plan 2.md");
+    expect(await shared(base, "Plan.md")).toBe("Ada's plan.\n");
+    expect(await readFile(join(base, "work", "team", "Plan.md"), "utf8")).toBe(
+      "Ada's plan.\n",
+    );
+  }, 30_000);
+
+  test("a save the checkout could not take is tried again, and its room stays until it is written", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    // The checkout owes a catch-up it cannot make yet: nothing is saved.
+    let locked = true;
+    const takeRemote = service["takeRemote"].bind(service);
+    service["takeRemote"] = async (space) => {
+      if (locked) throw new Error("index.lock");
+      return takeRemote(space);
+    };
+    service["state"]("team").owed = true;
+    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(0, "Soon. ");
+    // Ada closes the tab; the save made then fails too.
+    collab.close("a");
+    await [...collab["rooms"].values()][0].saving;
+    const file = join(base, "work", "team", "Plan.md");
+    expect(await readFile(file, "utf8")).not.toContain("Soon.");
+    // Its grace period runs out with the edit still unsaved.
+    expireRooms(collab);
+    await tick(50);
+    expect(collab["rooms"].size).toBe(1);
+    // The lock clears; the next try writes the edit, and the room goes.
+    locked = false;
+    await until(async () => (await readFile(file, "utf8")).includes("Soon."));
+    expect(await readFile(file, "utf8")).toBe(
+      "# Plan\n\nSoon. Launch in March.\n",
+    );
+    await until(() => collab["rooms"].size === 0);
+    expect(collab["rooms"].size).toBe(0);
+  }, 30_000);
+
   test("a write is answered with the text of the commit it names, whatever is typed meanwhile", async () => {
     const { service, base, a } = await planWithUnsavedEdit(false);
     const text = async (version: string, path: string) =>

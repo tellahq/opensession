@@ -1434,15 +1434,12 @@ export class DocsService {
           () => false,
         );
         if (accepted) {
-          // The write is published, whatever happens next. Until the
-          // checkout has it, nothing else may change the checkout.
-          const state = this.state(space);
-          state.owed = true;
+          // The write is published, whatever happens next, and the space
+          // owes the shared repository a catch-up until it is installed.
           try {
             await markOurs(this.workDir(space), stage.tip());
             await stage.install();
             this.hooks.onExternalWrite?.(space, path, written, current);
-            state.owed = false;
           } catch (error) {
             // Taking it the ordinary way also tells the open editors.
             console.warn(`[docs] installing a write to ${path} failed:`, error);
@@ -2192,6 +2189,9 @@ export class DocsService {
           cwd: this.workDir(space),
         });
         shared = tip;
+        // Published, whatever happens next: until the checkout has it,
+        // nothing else may change the checkout (`catchUp`).
+        this.state(space).owed = true;
       },
       /** True once the shared repository has a staged commit. */
       shared: () => shared !== null,
@@ -2204,7 +2204,9 @@ export class DocsService {
         await git(["merge", "-q", "--ff-only", shared], {
           cwd: this.workDir(space),
         });
-        this.state(space).index = null;
+        const state = this.state(space);
+        state.index = null;
+        state.owed = false;
       },
       close: () => rm(root, { recursive: true, force: true }),
     };
@@ -2353,8 +2355,9 @@ export class DocsService {
                   await this.hooks.handOff(space, moved, write, commit);
                 else await commit();
               } finally {
-                // A checkout that cannot take it yet gets it from the
-                // shared repository at the next sync.
+                // A checkout that cannot take it yet owes the shared
+                // repository a catch-up, and takes it before anything
+                // else changes it (`catchUp`).
                 if (stage.shared())
                   await stage
                     .install()

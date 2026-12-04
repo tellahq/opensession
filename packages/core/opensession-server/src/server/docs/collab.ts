@@ -39,7 +39,7 @@ import {
   type PreservedBlocks,
 } from "./model";
 import { merge3 } from "./merge";
-import type { DocsService } from "./service";
+import { DocsError, type DocsService } from "./service";
 
 const SAVE_DEBOUNCE_MS = 700;
 /** What a pinned editor hears when its page cannot be found. */
@@ -49,6 +49,10 @@ const PAGE_GONE =
 const RETRY = Symbol("docs-pin-retry");
 const SAVE_MAX_MS = 4_000;
 const ROOM_GRACE_MS = 30_000;
+/** A save that failed is tried again after this long, doubling up to
+ *  `SAVE_RETRY_MAX_MS` while it keeps failing. */
+const SAVE_RETRY_MS = 500;
+const SAVE_RETRY_MAX_MS = 30_000;
 /** Closes a connection the client should open again (its page was
  *  replaced): only 4404 and 4410 make the client stay closed. */
 const COLLAB_REOPEN = 4409;
@@ -96,6 +100,11 @@ interface Room {
   authors: Map<string, DocsAuthor>;
   saveTimer: ReturnType<typeof setTimeout> | null;
   firstDirtyAt: number;
+  /** Saves that failed in a row, for a reason another try may get past
+   *  (the checkout could not be written just then). While this is not 0
+   *  the room has edits that are nowhere else: it is saved again with a
+   *  growing wait, and stays open until that works or its page ends. */
+  failedSaves: number;
   closeTimer: ReturnType<typeof setTimeout> | null;
   ready: Promise<void>;
   saving: Promise<void>;
@@ -284,6 +293,7 @@ export class DocsCollab {
       authors: new Map(),
       saveTimer: null,
       firstDirtyAt: 0,
+      failedSaves: 0,
       closeTimer: null,
       ready: Promise.resolve(),
       saving: Promise.resolve(),
@@ -567,6 +577,9 @@ export class DocsCollab {
         this.dispose(room);
         return;
       }
+      // Its edits are not saved yet: the room is all there is of them.
+      // The save that gets them written winds it down (`save`).
+      if (room.failedSaves) return;
       if (this.rooms.get(room.key) === room) this.rooms.delete(room.key);
       room.closed = true;
       if (room.saveTimer) clearTimeout(room.saveTimer);
@@ -625,15 +638,42 @@ export class DocsCollab {
           for (const conn of room.conns.values()) this.sendTo(conn, saved);
         }
         await this.saveState(room);
+        this.saved(room);
       } catch (error) {
         console.warn(
           `[docs] save failed for ${room.space}/${room.path}:`,
           error,
         );
         room.firstDirtyAt = room.firstDirtyAt || Date.now();
+        // Docs said no (the page is not there to write): asking again
+        // gets the same answer. Anything else may pass, so try again.
+        if (error instanceof DocsError) this.saved(room);
+        else this.retrySave(room);
       }
     });
     return room.saving;
+  }
+
+  /** A save went through, or will not: a room kept open only for it
+   *  winds down. */
+  private saved(room: Room) {
+    if (!room.failedSaves) return;
+    room.failedSaves = 0;
+    if (!room.conns.size && !room.closeTimer) this.dispose(room);
+  }
+
+  /** Save again after a wait that grows with each failure in a row. */
+  private retrySave(room: Room) {
+    const wait = Math.min(
+      SAVE_RETRY_MS * 2 ** room.failedSaves,
+      SAVE_RETRY_MAX_MS,
+    );
+    room.failedSaves++;
+    if (room.saveTimer) clearTimeout(room.saveTimer);
+    room.saveTimer = setTimeout(() => {
+      room.saveTimer = null;
+      void this.save(room);
+    }, wait);
   }
 
   async flush(space: string, paths: string[]) {
