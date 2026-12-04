@@ -10,9 +10,11 @@ import {
   geometry,
   leading,
   media,
+  motion,
   radius,
   space,
   text,
+  tint,
   weight,
 } from "../ui/tokens.stylex";
 import { Menu } from "../ui/menu";
@@ -49,6 +51,7 @@ import { tidyPath, type PathRoot } from "../lib/tidy-path";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { pointerCanHover } from "../lib/pointer";
 import { ExtBadge } from "./lang-marks";
+import { answerMarker, messageMarker } from "../ui/markers.stylex";
 
 export interface TouchedFile {
   path: string;
@@ -97,13 +100,104 @@ const styles = stylex.create({
     lineHeight: leading.box16,
     fontWeight: weight.medium,
     whiteSpace: "nowrap",
-    color: color.faint,
+    color: tint.faint75,
   },
-  /** The whole row is always on the page, and muted rather than hidden: an
-   *  action you can see is one you know exists, and faint ink on a
-   *  transparent button is quiet enough to read past. A phone gives each
-   *  action a 44px target; the row steps back by the extra half so the first
-   *  glyph keeps the reply's left edge. */
+  /** The duration and the icons wait for the answer's hover (or the row's
+   *  own), as a person's bubble row does. Touch screens, which cannot
+   *  hover, always show them. The file and asset chips stay: they are the
+   *  turn's result, not actions. */
+  reveal: {
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    // Shown on a resting pointer only, so a sweep across the transcript
+    // does not flash every row it crosses; it leaves a step slower.
+    transitionDuration: {
+      default: motion.standard,
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+    },
+    transitionDelay: {
+      default: "0s",
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+    },
+    // ui-audit-keep: a message's actions show with the message's hover, as in ChatGPT; touch always shows them.
+    opacity: {
+      default: 0,
+      [media.touch]: 1,
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+      // The answer is this row's previous sibling: its message box inside a
+      // fold, its virtual row (ANSWER_ROW) in the transcript.
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+    },
+  },
+  /** `reveal` for the icons, which also stay up while one has keyboard focus
+   *  or its menu is open. The `:has()` sits on the icons' own box: one in an
+   *  ancestor's condition restyles the whole page on every DOM change
+   *  (styles/has-selectors.test.ts). */
+  revealActions: {
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    // Shown on a resting pointer only, so a sweep across the transcript
+    // does not flash every row it crosses; it leaves a step slower.
+    transitionDuration: {
+      default: motion.standard,
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+    },
+    transitionDelay: {
+      default: "0s",
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+    },
+    // ui-audit-keep: a message's actions show with the message's hover, as in ChatGPT; touch always shows them.
+    opacity: {
+      default: 0,
+      [media.touch]: 1,
+      ":has(:focus-visible)": 1,
+      ":has([data-popup-open])": 1,
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+    },
+  },
+  /** A phone gives each action a 44px target; the row steps back by the
+   *  extra half so the first glyph keeps the reply's left edge. */
   actions: {
     display: "flex",
     alignItems: "center",
@@ -215,6 +309,10 @@ const styles = stylex.create({
  */
 export const TURN_FOOTER_LIFT = classString(styles.lift);
 
+/** The transcript row an answer sits in, when its footer is the next row:
+ *  hovering it shows the footer's actions. */
+export const ANSWER_ROW = stylex.props(answerMarker).className ?? "";
+
 interface Props {
   /** The turn's final answer entry — copy copies its markdown, fork forks from it. */
   entry: TranscriptEntry;
@@ -233,12 +331,11 @@ interface Props {
  * Quiet answer actions plus produced assets, and which files the turn wrote.
  * Work duration and model stay one click away.
  *
- * Nothing here is hover-revealed. Which files a turn touched, and how long it
- * took, are the answer's result — read as often as the answer itself — and an
- * affordance you have to hover to find is one you have to already suspect is
- * there. The row is muted instead: faint ink under the answer, at a size that
- * reads past. The full file list, with paths rather than bare names, is in the
- * ⋯ menu, which is also where a narrow row's "+N more" resolves.
+ * The duration and the icons show with the answer's hover, like the row
+ * under a person's bubble; touch screens always show them. Which files a turn
+ * touched stays on the page: that is the answer's result, read as often as
+ * the answer itself. The full file list, with paths rather than bare names,
+ * is in the ⋯ menu, which is also where a narrow row's "+N more" resolves.
  *
  * How long the turn worked leads the row, and its wall-clock time is that
  * number's tooltip: when the agent picks a task back up on its own, several
@@ -276,7 +373,12 @@ export const TurnFooter = function TurnFooter({
   const chips = assets.filter((path) => !inline.includes(path));
 
   return (
-    <div className={cn(stylex.props(styles.root).className, className)}>
+    <div
+      className={cn(
+        stylex.props(styles.root, messageMarker).className,
+        className,
+      )}
+    >
       {/* A little wider than the chat column: a page or picture reads better
           with the room, and the column still caps it on a narrow window.
           While the summary card is up the column steps left by
@@ -294,13 +396,15 @@ export const TurnFooter = function TurnFooter({
       <div {...stylex.props(styles.row)}>
         {duration && (
           <Tooltip label={fullTime(entry.timestamp)}>
-            <span {...stylex.props(styles.duration)}>{duration}</span>
+            <span {...stylex.props(styles.duration, styles.reveal)}>
+              {duration}
+            </span>
           </Tooltip>
         )}
         {chips.map((path) => (
           <AssetChip key={path} path={path} />
         ))}
-        <div {...stylex.props(styles.actions)}>
+        <div {...stylex.props(styles.actions, styles.revealActions)}>
           <Tooltip label={copied ? "Copied" : "Copy message"}>
             <Button
               variant="quiet"

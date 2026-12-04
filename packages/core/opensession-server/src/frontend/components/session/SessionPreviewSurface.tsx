@@ -2,19 +2,13 @@ import type { ComponentProps } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { VIEWER_REVIEW_MAIN } from "../../lib/session-viewer-classes";
 import { IconArrowUpRight, IconCopy, IconGlobe } from "../icons";
+import { EmptyState } from "../../ui/state";
 import { Button } from "../../ui/button";
 import { BrowserPane } from "../BrowserPane";
 import { keptFrameKey } from "../../lib/kept-frames";
 import { LINK_FRAME, PREVIEW_FRAME } from "../../lib/preview-url";
 import { PortalPane } from "../PortalPane";
-import {
-  color,
-  geometry,
-  leading,
-  space,
-  text,
-  weight,
-} from "../../ui/tokens.stylex";
+import { color, leading, space, text } from "../../ui/tokens.stylex";
 
 interface StagingDeployment {
   status: string;
@@ -150,43 +144,37 @@ function SessionStagingPane({
     );
   }
 
-  // Deploy hasn't opted into being framed (older preview, or the fusion CSP
-  // change hasn't reached it yet), so open it first-party in a new tab rather
-  // than show a blocked frame.
+  // The deploy does not let this app frame it (its CSP does not name this
+  // origin, or a login wall such as Vercel Authentication answers first), so
+  // open it first-party in a new tab rather than show a blocked frame.
   return (
     <div className={VIEWER_REVIEW_MAIN}>
-      <div {...stylex.props(styles.fallback)}>
-        <IconGlobe size={40} {...stylex.props(styles.dim)} />
-        <div {...stylex.props(styles.heading)}>
-          <div {...stylex.props(styles.title)}>Preview environment</div>
-          <div {...stylex.props(styles.small, styles.dim)}>
-            {deployment?.status === "Ready"
-              ? "Test this PR on real infra"
-              : `Deploy is ${(deployment?.status ?? "building").toLowerCase()}…`}
-          </div>
-        </div>
-        <Button
-          variant="default"
-          size="md"
-          icon={<IconGlobe size={20} />}
-          trailing={<IconArrowUpRight size={20} />}
-          render={<a href={url} target="_blank" rel="noopener" />}
-        >
-          Open staging
-        </Button>
-        <Button
-          variant="ghost"
-          icon={<IconCopy size={20} />}
-          onClick={() => shareLink(url, { toast: "Link copied" })}
-        >
-          Copy link
-        </Button>
-        <div {...stylex.props(styles.small, styles.note, styles.dim)}>
-          Opens in a new tab. This deploy isn&apos;t set up to embed here yet.
-        </div>
-      </div>
+      <EmptyState
+        placement="page"
+        icon={<IconGlobe size={22} />}
+        title="Preview environment"
+        action={
+          <Button
+            variant="default"
+            size="md"
+            trailing={<IconArrowUpRight size={20} />}
+            render={<a href={url} target="_blank" rel="noopener" />}
+          >
+            Open
+          </Button>
+        }
+      >
+        {fallbackLine(deployment?.status)}
+      </EmptyState>
     </div>
   );
+}
+
+/** One line under the fallback's title: where Open goes, or why not yet. */
+function fallbackLine(status: string | undefined): string {
+  if (status === "Ready") return "Opens in a new tab";
+  if (status && /error|fail|cancel/i.test(status)) return "Deploy failed";
+  return "Deploying…";
 }
 
 const styles = stylex.create({
@@ -197,29 +185,4 @@ const styles = stylex.create({
     lineHeight: leading.small,
     color: color.dim,
   },
-  fallback: {
-    display: "flex",
-    flex: 1,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.s16,
-    padding: space.s32,
-    textAlign: "center",
-  },
-  dim: { color: color.dim },
-  heading: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: space.s4,
-  },
-  title: {
-    fontSize: text.body,
-    lineHeight: leading.body,
-    fontWeight: weight.medium,
-    color: color.fg,
-  },
-  small: { fontSize: text.label, lineHeight: leading.small },
-  note: { maxWidth: geometry.measureNarrow, lineHeight: leading.relaxed },
 });

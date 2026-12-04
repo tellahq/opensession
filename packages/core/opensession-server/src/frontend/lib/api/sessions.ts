@@ -198,24 +198,6 @@ export async function fetchTranscript(
   );
 }
 
-/** A session read as a thread (server session-thread.ts): the ask that
- *  started it, how many messages sit between, and the latest turn. */
-export interface SessionThread {
-  first: TranscriptEntry | null;
-  hidden: number;
-  entries: TranscriptEntry[];
-}
-
-export async function fetchSessionThread(
-  sessionId: string,
-  { all = false, signal }: { all?: boolean; signal?: AbortSignal } = {},
-): Promise<SessionThread> {
-  return request<SessionThread>(
-    `/sessions/${encodeURIComponent(sessionId)}/thread${all ? "?all=1" : ""}`,
-    { signal, label: "Couldn't load the conversation" },
-  );
-}
-
 export interface SubagentTranscript {
   meta: {
     agentId: string;

@@ -18,6 +18,10 @@
  * Firefox all lay MathML out natively.
  */
 
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import { color, space } from "../ui/tokens.stylex";
+import { richBlock } from "./blocks.stylex";
 import type { FenceUpgrader } from "./fence-upgraders";
 
 type Katex = typeof import("katex").default;
@@ -28,10 +32,58 @@ function loadKatex(): Promise<Katex> {
   return katexPromise;
 }
 
+/**
+ * KaTeX writes MathML only, so there is no katex.css and the browser lays
+ * the math out in the current text colour with its own math font. A ```math
+ * fence or a `$$` block becomes a centred block that scrolls sideways when an
+ * expression is wider than the column. Inline math is the placeholder span
+ * markdown.ts emits, which keeps the written source as its text until it is
+ * typeset. KaTeX's own nodes inside a block are laid out in styles/blocks.css,
+ * the one part StyleX cannot class.
+ */
+const styles = stylex.create({
+  block: {
+    marginTop: space.s2,
+    marginInline: 0,
+    marginBottom: space.s8,
+    paddingBlock: space.s8,
+    paddingInline: space.s12,
+    overflowX: "auto",
+    overflowY: "hidden",
+    textAlign: "center",
+    color: color.fg,
+    fontSize: richBlock.mathSize,
+  },
+  inline: {
+    color: "inherit",
+    whiteSpace: { default: null, ":is([data-rendered])": "nowrap" },
+    // A one-line `$$x$$` typesets in display mode inside its paragraph.
+    display: { default: null, ":is([data-display][data-rendered])": "block" },
+    overflowX: {
+      default: null,
+      ":is([data-display][data-rendered])": "auto",
+    },
+    textAlign: {
+      default: null,
+      ":is([data-display][data-rendered])": "center",
+    },
+    marginBlock: {
+      default: null,
+      ":is([data-display][data-rendered])": space.s4,
+    },
+    marginInline: {
+      default: null,
+      ":is([data-display][data-rendered])": 0,
+    },
+  },
+});
+
 /** The class of an inline placeholder, and the substring of a rendered
  *  body that says one is present (MarkdownBody gates its pass on it). */
 export const MATH_PLACEHOLDER_CLASS = "md-math";
-export const MATH_PLACEHOLDER_MARK = `class="${MATH_PLACEHOLDER_CLASS}"`;
+export const MATH_PLACEHOLDER_MARK = `class="${MATH_PLACEHOLDER_CLASS} `;
+/** The block's hook: styles/blocks.css lays KaTeX's own nodes out under it. */
+const MATH_BLOCK_CLASS = "md-math-block";
 
 export interface MathMatch {
   /** The whole match, `$...$` or `$$...$$`. */
@@ -107,7 +159,7 @@ function escapeAttr(v: string): string {
 export function mathPlaceholder(match: MathMatch): string {
   const display = match.display ? ' data-display=""' : "";
   return (
-    `<span ${MATH_PLACEHOLDER_MARK}${display} data-math="${escapeAttr(match.source)}">` +
+    `<span ${MATH_PLACEHOLDER_MARK}${classString(styles.inline)}"${display} data-math="${escapeAttr(match.source)}">` +
     `${escapeAttr(match.raw)}</span>`
   );
 }
@@ -180,7 +232,7 @@ export const mathUpgrader: FenceUpgrader = {
     const html = renderMathHtml(katex, source, true);
     if (html === null) return false;
     const block = document.createElement("div");
-    block.className = "md-math-block";
+    block.className = `${MATH_BLOCK_CLASS} ${classString(styles.block)}`;
     block.innerHTML = html;
     pre.replaceWith(block);
     return true;

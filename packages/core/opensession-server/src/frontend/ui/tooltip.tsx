@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ControlScaleReset } from "./control-scale-scope";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { ExclusivePopupProvider } from "./exclusive-popups";
@@ -166,46 +167,50 @@ export function Tooltip({
   return (
     <BaseTooltip.Root>
       <BaseTooltip.Trigger render={children} />
-      <BaseTooltip.Portal
-        // Base UI otherwise inherits a containing popup's portal target. Mount
-        // tooltips at the page root so their floating layer can sit above that
-        // popup instead of being trapped inside its stacking context.
-        container={typeof document !== "undefined" ? document.body : undefined}
-      >
-        <BaseTooltip.Positioner
-          side={side}
-          align={align}
-          sideOffset={offset}
-          collisionPadding={6}
-          {...stylex.props(popup.layer)}
+      <ControlScaleReset>
+        <BaseTooltip.Portal
+          // Base UI otherwise inherits a containing popup's portal target. Mount
+          // tooltips at the page root so their floating layer can sit above that
+          // popup instead of being trapped inside its stacking context.
+          container={
+            typeof document !== "undefined" ? document.body : undefined
+          }
         >
-          <BaseTooltip.Popup
-            {...sx(
-              [styles.chip, multiline ? styles.multiline : styles.single],
-              popupClassName,
-            )}
+          <BaseTooltip.Positioner
+            side={side}
+            align={align}
+            sideOffset={offset}
+            collisionPadding={6}
+            {...stylex.props(popup.layer)}
           >
-            <span
-              {...stylex.props(
-                multiline
-                  ? styles.labelMultiline
-                  : [styles.labelSingle, styles.capBand, styles.inkRoom],
+            <BaseTooltip.Popup
+              {...sx(
+                [styles.chip, multiline ? styles.multiline : styles.single],
+                popupClassName,
               )}
             >
-              {label}
-            </span>
-            {shortcut && shortcut.length > 0 && (
-              <span {...stylex.props(styles.keys)}>
-                {shortcut.map((k, i) => (
-                  <kbd key={i} {...stylex.props(styles.key)}>
-                    <span {...stylex.props(styles.capBand)}>{k}</span>
-                  </kbd>
-                ))}
+              <span
+                {...stylex.props(
+                  multiline
+                    ? styles.labelMultiline
+                    : [styles.labelSingle, styles.capBand, styles.inkRoom],
+                )}
+              >
+                {label}
               </span>
-            )}
-          </BaseTooltip.Popup>
-        </BaseTooltip.Positioner>
-      </BaseTooltip.Portal>
+              {shortcut && shortcut.length > 0 && (
+                <span {...stylex.props(styles.keys)}>
+                  {shortcut.map((k, i) => (
+                    <kbd key={i} {...stylex.props(styles.key)}>
+                      <span {...stylex.props(styles.capBand)}>{k}</span>
+                    </kbd>
+                  ))}
+                </span>
+              )}
+            </BaseTooltip.Popup>
+          </BaseTooltip.Positioner>
+        </BaseTooltip.Portal>
+      </ControlScaleReset>
     </BaseTooltip.Root>
   );
 }

@@ -20,6 +20,9 @@ import { panelGapScale } from "./pane-gap.stylex";
 /** The side panel's edge is being dragged (useSidePanel sets the class on
  *  <body>, which React never renders). */
 const RESIZING = ":is(body.resizing-panel *)";
+/** The sidebar's edge is being dragged over the desktop shell's material. */
+const SIDEBAR_DRAG_BACKDROP =
+  ":is(html.material-backdrop body.resizing-sidebar [data-new-layout] *)";
 /** `value` under the pointer and for the whole drag, `rest` otherwise. */
 const lit = <T>(rest: T, value: T) => ({
   default: rest,
@@ -100,7 +103,13 @@ export const paneGapStyles = stylex.create({
     },
     width: space.s4,
     flexShrink: 0,
-    backgroundColor: color.sidebar,
+    // While the sidebar is dragged over the macOS material the panel's cut
+    // is off (app-shell-classes `SIDEBAR_DRAG_BACKDROP`), so the gap clears
+    // its own paint and the material still shows through it.
+    backgroundColor: {
+      default: color.sidebar,
+      [SIDEBAR_DRAG_BACKDROP]: color.transparent,
+    },
   },
   /** The pages' edges along the panel's gap, a hairline in the outline's
    *  colour each side, from the row's bottom line down. The side panel's
@@ -141,7 +150,10 @@ export const paneGapStyles = stylex.create({
       left: panelGapScale.handleLineCenter,
       width: panelGapScale.handleLine,
       backgroundColor: lit(color.transparent, color.accent),
-      transitionProperty: "background-color",
+      // Lights at once and fades out. Where the gap is cut out, the cut
+      // opens for the line in the same frame, and a fade in showed the
+      // gap's own fill there first: a white flash before the accent.
+      transitionProperty: lit("background-color", "none"),
       transitionDuration: motion.micro,
       transitionTimingFunction: motion.ease,
     },

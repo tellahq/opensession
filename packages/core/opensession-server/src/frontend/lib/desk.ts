@@ -1,9 +1,6 @@
 // The Desk: a standing coordinator session per person (src/server/desk.ts),
-// which the native app's voice calls and old links still open. The web's
-// first row is Needs you instead: everything waiting on you, read from the
-// Desk's live state endpoint, which needs no model to build.
+// which the native app's voice calls and old links still open.
 
-import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { getCurrentUser } from "../components/UserPicker";
 import { request } from "./api/request";
@@ -139,80 +136,6 @@ export async function fetchDeskState(
   const state = deskStateSchema.parse(body);
   lastState = { user: getCurrentUser(), state };
   return state;
-}
-
-/** Everything waiting on you, for the Needs you page: questions first, then
- *  finished work you have not opened since (server desk-state.ts). */
-export async function fetchNeedsYou(
-  signal?: AbortSignal,
-): Promise<DeskBoardItem[]> {
-  const user = encodeURIComponent(getCurrentUser());
-  const body = await request<unknown>(`/desk/state?user=${user}&limit=50`, {
-    signal,
-    label: "Couldn't load what needs you",
-  });
-  const state = deskStateSchema.parse(body);
-  setNeedsYou(needsYouItems(state));
-  return lastNeedsYou!.items;
-}
-
-/** One list: the questions, then the unread work, each newest first. */
-export function needsYouItems(state: DeskBoardState): DeskBoardItem[] {
-  return [...state.waiting, ...state.review];
-}
-
-let lastNeedsYou: { user: string; items: DeskBoardItem[] } | null = null;
-const needsYouListeners = new Set<() => void>();
-
-function setNeedsYou(items: DeskBoardItem[]) {
-  lastNeedsYou = { user: getCurrentUser(), items };
-  for (const listener of needsYouListeners) listener();
-}
-
-/** The list as last loaded on this page, so a reopened page paints at once. */
-export function lastNeedsYouItems(): DeskBoardItem[] | null {
-  return lastNeedsYou?.user === getCurrentUser() ? lastNeedsYou.items : null;
-}
-
-/** Take one item off the list at once (read, answered, replied to), before
- *  the next load confirms it. */
-export function dropNeedsYou(sessionId: string) {
-  const items = lastNeedsYouItems();
-  if (items) setNeedsYou(items.filter((item) => item.sessionId !== sessionId));
-}
-
-/** How often the sidebar's count refreshes while nothing else loads it. */
-const NEEDS_YOU_POLL_MS = 30_000;
-let needsYouTimer: number | undefined;
-
-function loadNeedsYouQuietly() {
-  if (!document.hidden) void fetchNeedsYou().catch(() => {});
-}
-
-function subscribeNeedsYou(listener: () => void) {
-  needsYouListeners.add(listener);
-  if (needsYouListeners.size === 1) {
-    loadNeedsYouQuietly();
-    needsYouTimer = window.setInterval(loadNeedsYouQuietly, NEEDS_YOU_POLL_MS);
-    document.addEventListener("visibilitychange", loadNeedsYouQuietly);
-  }
-  return () => {
-    needsYouListeners.delete(listener);
-    if (needsYouListeners.size > 0) return;
-    window.clearInterval(needsYouTimer);
-    document.removeEventListener("visibilitychange", loadNeedsYouQuietly);
-  };
-}
-
-/** Everything waiting on you, kept fresh while anything shows it: null
- *  until the first load lands. */
-export function useNeedsYou(): DeskBoardItem[] | null {
-  return useSyncExternalStore(subscribeNeedsYou, lastNeedsYouItems, () => null);
-}
-
-/** Reload the list now (the page opening, a reply landing). */
-export function refreshNeedsYou(signal?: AbortSignal) {
-  return fetchNeedsYou(signal);
 }
 
 let lastState: { user: string; state: DeskBoardState } | null = null;

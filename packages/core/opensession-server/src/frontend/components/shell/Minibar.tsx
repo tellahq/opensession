@@ -41,6 +41,7 @@ import {
   stroke,
 } from "../../ui/tokens.stylex";
 import { bubbleHostMarker, minibarScale } from "../../lib/shell.stylex";
+import { updateToastScale } from "../../lib/sidebar.stylex";
 import {
   ContextMenu,
   Menu,
@@ -51,24 +52,29 @@ import {
 import { Dot } from "../../ui/status";
 import { a11y } from "../../ui/visually-hidden";
 import { Tooltip } from "../../ui/tooltip";
-import {
-  IconDotsHorizontal,
-  IconGear,
-  IconMessages,
-  IconSliders,
-} from "../icons";
+import { IconDotsHorizontal, IconMessages, IconSliders } from "../icons";
 import { MINIBAR_ITEMS, type MinibarItem } from "./minibar-model";
 import { BubbleGlyph, type BubbleGlyphId } from "./BubbleGlyph";
 import { useMinibarIconsPref } from "../../lib/minibar-icons-pref";
+import { useMaterialPref } from "../../lib/glass-pref";
 import { useHiddenChannels } from "../../lib/channel-sections";
 import {
   hasUnreadConversation,
   useSlackConversations,
 } from "../../lib/slack-conversations";
 import { OrganizationSwitcher } from "../OrganizationSwitcher";
+import { UsageLimitsTile } from "./UsageLimits";
 
 /** Inside the desktop shell, whose traffic lights reach past the rail. */
 const SHELL = ":is(html.wco *)";
+/** A shell that cannot move its traffic lights keeps the 48px window row. */
+const SHELL_FIXED_ROW = ":is(html.wco:not(.titlebar-follows-row) *)";
+
+/** The status glyph slides up into place, as the update control does. */
+const statusIn = stylex.keyframes({
+  from: { opacity: 0, transform: updateToastScale.from },
+  to: { opacity: 1, transform: updateToastScale.to },
+});
 
 const styles = stylex.create({
   glyph: { position: "relative", display: "inline-flex" },
@@ -81,11 +87,11 @@ const styles = stylex.create({
   },
   /**
    * The rail. In the desktop shell the places start under the traffic
-   * lights (12px, centred on a 44px row, so they end at 28px): 40px puts the
-   * first glyph 20px under them, the same step as from one glyph to the
-   * next. A hairline divides it from the sidebar, stopping short of
-   * the window's bottom edge by the workspace panel's own 4px gap, so the
-   * two end on one line; in the shell it starts under the lights' row. With
+   * lights, and the first one is centred on the sidebar's place title: 40px
+   * under the 44px row a shell that moves its lights uses, 44px under the
+   * 48px row an older shell keeps (its title sits 4px lower). A hairline
+   * divides it from the sidebar, stopping short of the window's bottom edge
+   * by the workspace panel's own 4px gap, so the two end on one line; in the shell it starts under the lights' row. With
    * the sidebar closed there is nothing to divide: the panel sits right
    * beside the rail.
    */
@@ -97,7 +103,11 @@ const styles = stylex.create({
     flexDirection: "column",
     alignItems: "center",
     gap: space.s4,
-    paddingTop: { default: space.s8, [SHELL]: space.s40 },
+    paddingTop: {
+      default: space.s8,
+      [SHELL]: space.s40,
+      [SHELL_FIXED_ROW]: minibarScale.shellTopFixedRow,
+    },
     paddingBottom: space.s8,
     "::after": {
       content: '""',
@@ -121,6 +131,8 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s4,
   },
+  // Bubbles have no plate to set them apart, only the air around them.
+  placesBubbly: { gap: space.s8 },
   spacer: { minHeight: 0, flex: 1 },
   // A menu row's glyph column is 20px; the minibar draws its glyphs at 24.
   menuIconSlot: { display: "inline-flex", flexShrink: 0 },
@@ -134,7 +146,7 @@ const styles = stylex.create({
     placeItems: "center",
     color: color.accentInk,
     animationName: {
-      default: "update-toast-in",
+      default: statusIn,
       [media.reducedMotion]: "none",
     },
     animationDuration: motion.long,
@@ -213,16 +225,16 @@ function PlaceButton({
   return (
     <Tooltip label={label} side="right">
       <Button
-        variant="ghost"
+        // A bubble is its own plate: its tile drops the wash and Glass's
+        // raised plate behind it.
+        variant={badged ? "tile-bubble" : "tile"}
         size="xl"
         icon={<PlaceGlyph icon={icon} unread={unread} badged={badged} />}
         aria-label={unread ? `${label}, new activity` : label}
         // Lights the tile: Button's lit state covers the place you are in.
         aria-current={active ? "page" : undefined}
-        // A bubble reads its tile's hover, press and open state; and as its
-        // own plate it drops the tile's wash (base-global.css).
+        // A bubble reads its tile's hover, press and open state.
         xstyle={badged ? bubbleHostMarker : undefined}
-        data-bubble-host={badged ? "" : undefined}
         // Called bare: a navigation action handed the click event would read
         // it as its own optional argument.
         onClick={() => onClick()}
@@ -319,9 +331,10 @@ function MinibarItemToggles({
 }
 
 /**
- * The new layout's left edge: the places at the top, then Settings and the
- * organization at the bottom. It is the only part of the window left on the
- * chrome material; the sidebar and the workspace sit on the page beside it.
+ * The new layout's left edge: the places at the top, then usage limits and
+ * the organization (whose menu holds Settings) at the bottom. It is the only
+ * part of the window left on the chrome material; the sidebar and the
+ * workspace sit on the page beside it.
  *
  * What it carries besides Sessions is yours to choose: right-click it, or
  * use ⋯ → Show in minibar, to drop a place or pin a single page beside them
@@ -360,7 +373,9 @@ export function Minibar({
 }) {
   const navigation = useNavigation();
   const supportIsPage = useSupportIsPage();
-  const iconStyle = useMinibarIconsPref();
+  const minibarIcons = useMinibarIconsPref();
+  // Calm style keeps the minibar flat whatever the icons setting says.
+  const iconStyle = useMaterialPref() === "calm" ? "flat" : minibarIcons;
   // A place's glyph, or its bubble under the Bubbly minibar icons setting.
   // A bubble carries its own glossy badge; a flat glyph gets the plain red
   // dot, like the bell.
@@ -410,7 +425,12 @@ export function Minibar({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger render={<MinibarRail />}>
-        <div {...stylex.props(styles.places)}>
+        <div
+          {...stylex.props(
+            styles.places,
+            iconStyle !== "flat" && styles.placesBubbly,
+          )}
+        >
           <PlaceButton
             label="Sessions"
             active={place === "sessions" && !pinnedHere}
@@ -500,17 +520,8 @@ export function Minibar({
         <div {...stylex.props(styles.spacer)} />
         <ConnectionStatusTile />
         {accessory}
-        {/* Opens on the Personal tab; the organization's own settings
-            are in its menu just below. */}
-        <Tooltip label="Settings" side="right">
-          <Button
-            variant="ghost"
-            size="xl"
-            icon={<IconGear size={24} />}
-            aria-label="Settings"
-            onClick={() => navigation.openSettings("myAccounts")}
-          />
-        </Tooltip>
+        <UsageLimitsTile />
+        {/* Settings lives in the organization's menu. */}
         <OrganizationSwitcher
           connected={connected}
           onOpenSettings={navigation.openSettings}
@@ -525,9 +536,9 @@ export function Minibar({
 }
 
 /**
- * A restart or a lost connection, while it lasts: an accent ring above
- * Settings, where the Update nudge lands once a restart shipped new code. It
- * replaces the status toast, which sat on the composer.
+ * A restart or a lost connection, while it lasts: an accent ring above the
+ * usage ring, where the Update nudge lands once a restart shipped new code.
+ * It replaces the status toast, which sat on the composer.
  */
 function ConnectionStatusTile() {
   const status = useConnectionStatus();

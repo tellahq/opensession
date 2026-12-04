@@ -72,7 +72,9 @@ const styles = stylex.create({
     color: color.faint,
   },
   ring: { rotate: "-90deg" },
-  ringTrack: { stroke: color.line },
+  // The meters' opaque track, so a part-filled ring reads as a gauge and
+  // not as a spinner.
+  ringTrack: { stroke: color.active },
   ringFill: {
     transitionProperty: "stroke-dashoffset",
     transitionDuration: motion.long,
@@ -123,6 +125,8 @@ const swatches = stylex.create({
 const ringTones = stylex.create({
   accent: { stroke: color.accent },
   red: { stroke: color.red },
+  yellow: { stroke: color.yellow },
+  dim: { stroke: color.dim },
   faint: { stroke: color.faint },
 });
 export type ContextRingTone = keyof typeof ringTones;
@@ -266,7 +270,7 @@ export function ContextRing({
   tone: ContextRingTone;
   size?: number;
 }) {
-  const sw = 2;
+  const sw = Math.max(2, size / 8);
   const r = (size - sw) / 2;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - Math.min(Math.max(frac, 0), 1));

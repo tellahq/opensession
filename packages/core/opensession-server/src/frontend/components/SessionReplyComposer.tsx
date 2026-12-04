@@ -38,11 +38,14 @@ export function SessionReplyComposer({
   catalog,
   placeholder = "Reply…",
   onReplied,
+  restAsPill = false,
 }: {
   target: UnifiedSession;
   catalog: ReplyComposerCatalog;
   placeholder?: string;
   onReplied?: () => void;
+  /** One quiet line until focused (ComposerConfig.restAsPill). */
+  restAsPill?: boolean;
 }) {
   const { connected, models, defaultModel, accounts, send } = catalog;
   const currentUser = useCurrentUser();
@@ -155,6 +158,7 @@ export function SessionReplyComposer({
       config={{
         draftKey,
         placeholder: connected ? placeholder : "Not connected",
+        restAsPill,
         disabled: !connected,
         sendDisabled: (text) =>
           !text.trim() && images.length === 0 && files.length === 0,

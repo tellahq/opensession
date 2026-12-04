@@ -1,3 +1,6 @@
+import { isStandaloneDisplay } from "../../lib/platform";
+import { ControlScaleScope } from "../../ui/control-scale-scope";
+import { chromeGlyph } from "../../ui/control-scale";
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import type { ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
@@ -148,82 +151,90 @@ export function SessionHeader({
     />
   );
   const header = (
-    <TopBar className={VIEWER_HEADER} ref={headerRef}>
-      <TopBarLeading className={VIEWER_TITLE}>
-        {/* A worker keeps the repo as its own crumb, ahead of the parent
+    // On a desktop the header is the new layout's 30px row: every control in
+    // it, whoever draws it, is 30px tall with a 20px glyph.
+    <ControlScaleScope
+      scale={isPhone ? null : "header"}
+      glyph={isPhone ? null : chromeGlyph.header}
+    >
+      <TopBar className={VIEWER_HEADER} ref={headerRef}>
+        <TopBarLeading className={VIEWER_TITLE}>
+          {/* A worker keeps the repo as its own crumb, ahead of the parent
             crumb; everywhere else the repo glyph rides inside the title
             button, so the two read and hover as one thing. */}
-        {parentSession ? repoMark : null}
-        {/* A worker session sits UNDER the session that spawned it, so the
+          {parentSession ? repoMark : null}
+          {/* A worker session sits UNDER the session that spawned it, so the
             bar reads repo > session > worker and the middle crumb is the way
             back up. It replaces the "worker of …" chip that used to trail the
             title while a temporary tab said the same thing again in the strip. */}
-        {parentSession && openSession && (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              xstyle={headerTitle.crumbUp}
-              onClick={() => openSession(parentSession.id)}
-              title={`Back to ${workspaceName || parentSession.title}`}
-            >
-              <span {...stylex.props(styles.crumbName)}>
-                {workspaceName || parentSession.title}
-              </span>
-            </Button>
-            <IconChevronDown
-              size={20}
-              {...stylex.props(styles.crumbChevron)}
-              aria-hidden="true"
+          {parentSession && openSession && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                xstyle={headerTitle.crumbUp}
+                onClick={() => openSession(parentSession.id)}
+                title={`Back to ${workspaceName || parentSession.title}`}
+              >
+                <span {...stylex.props(styles.crumbName)}>
+                  {workspaceName || parentSession.title}
+                </span>
+              </Button>
+              <IconChevronDown
+                size={20}
+                {...stylex.props(styles.crumbChevron)}
+                aria-hidden="true"
+              />
+            </>
+          )}
+          {renameDraft !== null ? (
+            <>
+              {!parentSession && repoGlyph}
+              <Input
+                size="inline"
+                xstyle={headerTitle.rename}
+                value={renameDraft}
+                autoFocus
+                onChange={(event) => onRenameDraftChange(event.target.value)}
+                onFocus={(event) => event.target.select()}
+                onBlur={() => onCommitRename()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") onCommitRename();
+                  else if (event.key === "Escape") onCancelRename();
+                  event.stopPropagation();
+                }}
+              />
+            </>
+          ) : (
+            <WorkspaceTitlePopover
+              session={session}
+              leading={parentSession ? null : repoGlyph}
+              repoControl={repoBar}
+              title={
+                parentSession ? session.title : workspaceName || session.title
+              }
+              sessions={
+                parentSession || !workspaceSessions?.length
+                  ? [session]
+                  : workspaceSessions
+              }
+              canRename={canRename}
+              renameLabel={
+                !parentSession && session.workspaceId
+                  ? "Rename workspace"
+                  : "Rename session"
+              }
+              onRenameTo={onCommitRename}
+              onRename={() =>
+                onRenameDraftChange(
+                  parentSession
+                    ? session.title
+                    : workspaceName || session.title,
+                )
+              }
             />
-          </>
-        )}
-        {renameDraft !== null ? (
-          <>
-            {!parentSession && repoGlyph}
-            <Input
-              size="inline"
-              xstyle={headerTitle.rename}
-              value={renameDraft}
-              autoFocus
-              onChange={(event) => onRenameDraftChange(event.target.value)}
-              onFocus={(event) => event.target.select()}
-              onBlur={() => onCommitRename()}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") onCommitRename();
-                else if (event.key === "Escape") onCancelRename();
-                event.stopPropagation();
-              }}
-            />
-          </>
-        ) : (
-          <WorkspaceTitlePopover
-            session={session}
-            leading={parentSession ? null : repoGlyph}
-            repoControl={repoBar}
-            title={
-              parentSession ? session.title : workspaceName || session.title
-            }
-            sessions={
-              parentSession || !workspaceSessions?.length
-                ? [session]
-                : workspaceSessions
-            }
-            canRename={canRename}
-            renameLabel={
-              !parentSession && session.workspaceId
-                ? "Rename workspace"
-                : "Rename session"
-            }
-            onRenameTo={onCommitRename}
-            onRename={() =>
-              onRenameDraftChange(
-                parentSession ? session.title : workspaceName || session.title,
-              )
-            }
-          />
-        )}
-        {/* Where the session came FROM, as a quiet mark AFTER the name. It
+          )}
+          {/* Where the session came FROM, as a quiet mark AFTER the name. It
             used to be a tinted pill at the head of the row, which made the
             loudest thing in the bar a fact you read once — and put it in
             front of the repo, where it read as part of the path. Origins
@@ -235,76 +246,76 @@ export function SessionHeader({
             typing. "opensession" is the default origin (web UI): as a chip
             it's noise, and for backstage-repo sessions it read as the repo
             said twice. */}
-        {session.source !== "opensession" &&
-          (brandLogo(session.source) ? (
-            <span
-              {...stylex.props(styles.mark, styles.faint)}
-              title={`From ${sessionSourceName(session.source)}`}
-              aria-label={`From ${sessionSourceName(session.source)}`}
-              role="img"
-            >
-              <BrandMark name={session.source} size={14} />
-            </span>
-          ) : (
-            <span className={cn(SOURCE_CHIP, sourceChipTone(session.source))}>
-              {session.source}
-            </span>
-          ))}
-        {/* A quiet robot after the title says the opening turn came from an
+          {session.source !== "opensession" &&
+            (brandLogo(session.source) ? (
+              <span
+                {...stylex.props(styles.mark, styles.faint)}
+                title={`From ${sessionSourceName(session.source)}`}
+                aria-label={`From ${sessionSourceName(session.source)}`}
+                role="img"
+              >
+                <BrandMark name={session.source} size={14} />
+              </span>
+            ) : (
+              <span className={cn(SOURCE_CHIP, sourceChipTone(session.source))}>
+                {session.source}
+              </span>
+            ))}
+          {/* A quiet robot after the title says the opening turn came from an
             agent action. Named automation runs link to their settings; report
             tasks and delegated sessions keep the same mark without pretending
             they are owned by that automation. */}
-        {session.automation ? (
-          <Tooltip label={`Automation · ${session.automation}`} side="bottom">
-            <Button
-              variant="quiet"
-              size="sm"
-              xstyle={styles.pullIn}
-              aria-label={`Open ${session.automation} automation settings`}
-              icon={<IconRobot size={20} />}
-              render={
-                <a
-                  href={`${BASE_PATH}/automations/${encodeURIComponent(session.automationId || session.automation)}`}
-                />
-              }
-            />
-          </Tooltip>
-        ) : sessionWasAgentStarted(session) ? (
-          <span
-            {...stylex.props(styles.agentMark)}
-            role="img"
-            aria-label="Started by an agent"
-            title="Started by an agent"
-          >
-            <IconRobot size={20} />
-          </span>
-        ) : null}
-        {/* Where this session's runs execute when it is not this machine: a
+          {session.automation ? (
+            <Tooltip label={`Automation · ${session.automation}`} side="bottom">
+              <Button
+                variant="quiet"
+                size="sm"
+                xstyle={styles.pullIn}
+                aria-label={`Open ${session.automation} automation settings`}
+                icon={<IconRobot size={20} />}
+                render={
+                  <a
+                    href={`${BASE_PATH}/automations/${encodeURIComponent(session.automationId || session.automation)}`}
+                  />
+                }
+              />
+            </Tooltip>
+          ) : sessionWasAgentStarted(session) ? (
+            <span
+              {...stylex.props(styles.agentMark)}
+              role="img"
+              aria-label="Started by an agent"
+              title="Started by an agent"
+            >
+              <IconRobot size={20} />
+            </span>
+          ) : null}
+          {/* Where this session's runs execute when it is not this machine: a
             Sandbox or a Runner. Purely from session fields until opened; no
             provider polling in the header. The move into a Sandbox is in the
             ⋯ menu. */}
-        <SandboxBadge
-          sessionId={session.id}
-          sandbox={session.sandbox}
-          runner={session.runner}
-        />
-        {/* An archived session says so right after its name, ahead of the ⋯
+          <SandboxBadge
+            sessionId={session.id}
+            sandbox={session.sandbox}
+            runner={session.runner}
+          />
+          {/* An archived session says so right after its name, ahead of the ⋯
             menu, so the way back sits beside the thing it restores. */}
-        {session.archived && (
-          <Tooltip label="Unarchive session" side="bottom">
-            <Button
-              variant="ghost"
-              size="md"
-              xstyle={styles.fixedButton}
-              icon={<IconArchive size={20} aria-hidden />}
-              disabled={archiving}
-              onClick={onArchive}
-            >
-              {archiving ? "Unarchiving…" : "Unarchive"}
-            </Button>
-          </Tooltip>
-        )}
-        {/* This workspace's own controls, at the end of its own cluster: the
+          {session.archived && (
+            <Tooltip label="Unarchive session" side="bottom">
+              <Button
+                variant="ghost"
+                size="md"
+                xstyle={styles.fixedButton}
+                icon={<IconArchive size={20} aria-hidden />}
+                disabled={archiving}
+                onClick={onArchive}
+              >
+                {archiving ? "Unarchiving…" : "Unarchive"}
+              </Button>
+            </Tooltip>
+          )}
+          {/* This workspace's own controls, at the end of its own cluster: the
             ⋯ menu, then a contextual action such as the PR-session + or the
             lone-session "+ New tab". The menu used to sit at the far right of
             the bar, a whole header away from the thing it acts on and mixed in
@@ -313,11 +324,11 @@ export function SessionHeader({
             two are 32px ghost squares, so they take the icon cluster's own 2px
             gap rather than the row's 10px and read as one pair, and the pair
             is pulled in a little because each button already pads its glyph. */}
-        {!isPhone && (
-          <div {...stylex.props(styles.controls)}>
-            {menu}
-            {menuTrailing}
-            {/* With no tab strip on screen the affordance to spawn a sibling
+          {!isPhone && (
+            <div {...stylex.props(styles.controls)}>
+              {menu}
+              {menuTrailing}
+              {/* With no tab strip on screen the affordance to spawn a sibling
                 session lives here beside the title (⌘⌥N does the same). The
                 moment the strip appears, whether from a second session, an
                 open view tab like Review, or a split, its own + takes over
@@ -327,57 +338,69 @@ export function SessionHeader({
                 the other end of the bar, so the 32px square, radius, hover
                 wash and press scale match by construction rather than by
                 hand-matching a chip. */}
-            {/* Not on a worker: its header is a level below the workspace, and
+              {/* Not on a worker: its header is a level below the workspace, and
                 a new tab belongs to the session above it. */}
-            {!session.desk &&
-              openNewSession &&
-              !menuTrailing &&
-              !tabStripVisible &&
-              !parentSession &&
-              workspaceSessionCount === 1 && (
-                <Tooltip
-                  label="New tab in this workspace"
-                  shortcut={newSiblingKeys ?? undefined}
-                >
-                  <Button
-                    variant="ghost"
-                    size="md"
-                    xstyle={styles.noFlex}
-                    onClick={(event) => {
-                      const animate =
-                        event.detail > 0 &&
-                        !window.matchMedia("(prefers-reduced-motion: reduce)")
-                          .matches;
-                      const rect = animate
-                        ? event.currentTarget.getBoundingClientRect()
-                        : null;
-                      void openNewSession(
-                        "share",
-                        rect
-                          ? {
-                              left: rect.left,
-                              top: rect.top,
-                              width: rect.width,
-                              height: rect.height,
-                            }
-                          : undefined,
-                      );
-                    }}
-                    aria-label="New tab"
-                    // 22, the standard standalone step the ⋯ and side-panel
-                    // glyphs use. IconPlus now draws the set's 14.5 span, so
-                    // it lands at their size and weight without a bump.
-                    icon={<IconPlus size={22} />}
-                  />
-                </Tooltip>
-              )}
-          </div>
-        )}
-      </TopBarLeading>
-      <TopBarActions className={VIEWER_HEADER_ACTIONS} ref={headerActionsRef}>
-        {actions}
-      </TopBarActions>
-    </TopBar>
+              {!session.desk &&
+                openNewSession &&
+                !menuTrailing &&
+                !tabStripVisible &&
+                !parentSession &&
+                workspaceSessionCount === 1 && (
+                  <Tooltip
+                    label="New tab in this workspace"
+                    shortcut={newSiblingKeys ?? undefined}
+                  >
+                    <Button
+                      variant="ghost"
+                      size="md"
+                      xstyle={styles.noFlex}
+                      onClick={(event) => {
+                        const animate =
+                          event.detail > 0 &&
+                          !window.matchMedia("(prefers-reduced-motion: reduce)")
+                            .matches;
+                        const rect = animate
+                          ? event.currentTarget.getBoundingClientRect()
+                          : null;
+                        void openNewSession(
+                          "share",
+                          rect
+                            ? {
+                                left: rect.left,
+                                top: rect.top,
+                                width: rect.width,
+                                height: rect.height,
+                              }
+                            : undefined,
+                        );
+                      }}
+                      aria-label="New tab"
+                      // 22, the standard standalone step the ⋯ and side-panel
+                      // glyphs use. IconPlus now draws the set's 14.5 span, so
+                      // it lands at their size and weight without a bump.
+                      icon={<IconPlus size={22} />}
+                    />
+                  </Tooltip>
+                )}
+            </div>
+          )}
+        </TopBarLeading>
+        <TopBarActions className={VIEWER_HEADER_ACTIONS} ref={headerActionsRef}>
+          {isPhone ? (
+            // In the phone top bar its buttons are 44px touch targets; the
+            // installed app inks them in the foreground with a larger glyph.
+            <ControlScaleScope
+              scale={isStandaloneDisplay ? "headerStandalone" : "headerPhone"}
+              glyph={isStandaloneDisplay ? chromeGlyph.standalone : null}
+            >
+              {actions}
+            </ControlScaleScope>
+          ) : (
+            actions
+          )}
+        </TopBarActions>
+      </TopBar>
+    </ControlScaleScope>
   );
 
   // Phones: the whole header rides in the top bar's right slot (the

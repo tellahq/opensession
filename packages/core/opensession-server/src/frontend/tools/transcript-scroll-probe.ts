@@ -43,6 +43,9 @@ export type ProbeMotion = {
   name: string;
   target: string;
   inRow: boolean;
+  /** An animation whose first keyframe is fully transparent: an arrival
+   * fade. Read from the keyframes, since StyleX names them by hash. */
+  fadeIn?: boolean;
 };
 
 export type ProbeFrame = {
@@ -264,6 +267,15 @@ export function installTranscriptScrollProbe(): void {
     target: EventTarget | null,
   ) => {
     if (!(target instanceof Element) || !target.closest(SCROLLER)) return;
+    const animation =
+      type === "animation"
+        ? target
+            .getAnimations()
+            .find((a) => "animationName" in a && a.animationName === name)
+        : undefined;
+    const effect = animation?.effect;
+    const first =
+      effect instanceof KeyframeEffect ? effect.getKeyframes()[0] : undefined;
     state.motion.push({
       t: performance.now(),
       phase: state.phase,
@@ -271,6 +283,7 @@ export function installTranscriptScrollProbe(): void {
       name,
       target: describe(target),
       inRow: Boolean(target.closest("[data-transcript-key]")),
+      fadeIn: first?.opacity === "0",
     });
   };
   document.addEventListener(
@@ -503,9 +516,7 @@ export function findRowGeometryTransitions(window: ProbeWindow): ProbeMotion[] {
 export function findRowArrivalAnimations(window: ProbeWindow): ProbeMotion[] {
   return window.motion.filter(
     (motion) =>
-      motion.type === "animation" &&
-      motion.inRow &&
-      /transcript-enter|ghost-in/.test(motion.name),
+      motion.type === "animation" && motion.inRow && motion.fadeIn === true,
   );
 }
 

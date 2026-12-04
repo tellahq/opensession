@@ -17,8 +17,169 @@ import {
   chevronRightIconMarkup,
   expandIconMarkup,
 } from "../components/icons";
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  corner,
+  focus,
+  font,
+  motion,
+  radius,
+  space,
+  stroke,
+} from "../ui/tokens.stylex";
 import { openBlockExpand } from "./block-expand";
+import { richBlock, slidesMarker } from "./blocks.stylex";
 import { type MarkdownContext, renderMarkdown } from "./markdown";
+import { MARKDOWN, mediaStyles } from "./markdown-classes";
+
+/** A short settle rather than a slide: the global reduced-motion rule
+ *  (base-theme.css) takes it to nothing. */
+const slideIn = stylex.keyframes({
+  from: { opacity: 0 },
+  to: { opacity: 1 },
+});
+
+/**
+ * One slide at a time in a 16:9 well on the diagram canvas, a nav row under
+ * it, and the same expand control a chart carries. A slide's own headings
+ * are marked's, sized for the deck in styles/blocks.css.
+ */
+const styles = stylex.create({
+  wrap: {
+    position: "relative",
+    marginTop: space.s2,
+    marginInline: 0,
+    marginBottom: space.s8,
+  },
+  deck: {
+    overflow: "hidden",
+    backgroundColor: richBlock.diagramCanvas,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    borderRadius: richBlock.wellRadius,
+    ["cornerShape"]: corner.squircle,
+    outline: { default: "none", ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": focus.offset },
+  },
+  stage: {
+    position: "relative",
+    aspectRatio: "16 / 9",
+    overflow: "auto",
+    overscrollBehavior: "contain",
+    // Expanded (components/BlockExpandDialog.tsx): the deck takes the
+    // dialog's width and stops short of its height, so the nav row stays in
+    // view.
+    maxHeight: {
+      default: null,
+      [stylex.when.ancestor(":is([data-expanded])", slidesMarker)]:
+        richBlock.slidesExpandedMax,
+    },
+  },
+  slide: {
+    display: { default: "none", ":is([data-current])": "block" },
+    boxSizing: "border-box",
+    minHeight: "100%",
+    paddingTop: { default: space.s24, [richBlock.coarse]: space.s20 },
+    paddingRight: {
+      default: richBlock.slidePadEnd,
+      [richBlock.coarse]: space.s40,
+    },
+    paddingBottom: { default: space.s24, [richBlock.coarse]: space.s20 },
+    paddingLeft: {
+      default: richBlock.slidePadStart,
+      [richBlock.coarse]: space.s20,
+    },
+    animationName: { default: null, ":is([data-current])": slideIn },
+    animationDuration: {
+      default: null,
+      ":is([data-current])": motion.standard,
+    },
+    animationTimingFunction: {
+      default: null,
+      ":is([data-current])": motion.ease,
+    },
+    animationFillMode: { default: null, ":is([data-current])": "both" },
+  },
+  nav: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    paddingBlock: space.s6,
+    paddingInline: space.s8,
+    borderTopWidth: stroke.hairline,
+    borderTopStyle: "solid",
+    borderTopColor: color.line,
+  },
+  arrow: {
+    display: "grid",
+    placeItems: "center",
+    width: {
+      default: richBlock.control28,
+      [richBlock.coarse]: richBlock.touch44,
+    },
+    height: {
+      default: richBlock.control28,
+      [richBlock.coarse]: richBlock.touch44,
+    },
+    padding: 0,
+    borderWidth: 0,
+    borderStyle: "none",
+    borderRadius: radius.capsule,
+    backgroundColor: {
+      default: "transparent",
+      ":hover:not(:disabled)": color.hover,
+    },
+    color: { default: color.dim, ":hover:not(:disabled)": color.fg },
+    cursor: { default: "pointer", ":disabled": "default" },
+    opacity: { default: null, ":disabled": richBlock.slidesDisabled },
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": richBlock.focusOffset1 },
+  },
+  dots: {
+    display: "flex",
+    flex: "1",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: space.s6,
+  },
+  dot: {
+    position: "relative",
+    width: space.s6,
+    height: space.s6,
+    padding: 0,
+    borderWidth: 0,
+    borderStyle: "none",
+    borderRadius: radius.capsule,
+    backgroundColor: {
+      default: color.dim,
+      ':is([aria-current="true"])': color.fg,
+    },
+    opacity: { default: richBlock.faded40, ':is([aria-current="true"])': 1 },
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": richBlock.focusOffset1 },
+    // The dot stays small; the finger gets a square around it.
+    "::before": {
+      content: '""',
+      position: "absolute",
+      insetBlock: richBlock.dotBleedBlock,
+      insetInline: richBlock.dotBleedInline,
+    },
+  },
+  count: {
+    fontSize: richBlock.text11,
+    fontVariantNumeric: "tabular-nums",
+    color: color.dim,
+  },
+});
+
+/** The deck's hook: an expanded deck focuses it on open. */
+const DECK_CLASS = "md-slides";
+/** The slide's hook: styles/blocks.css sizes marked's headings under it. */
+const SLIDE_CLASS = "md-slide";
 
 /** How far a finger travels before it turns a page. */
 const SWIPE_DISTANCE = 40;
@@ -54,19 +215,19 @@ export function buildSlidesDeck(
   let index = Math.min(Math.max(options.index ?? 0, 0), count - 1);
 
   const wrap = document.createElement("div");
-  wrap.className = "md-slides-wrap";
+  wrap.className = classString(styles.wrap, slidesMarker);
   const deck = document.createElement("div");
-  deck.className = "md-slides";
+  deck.className = `${DECK_CLASS} ${classString(styles.deck)}`;
   deck.tabIndex = 0;
   deck.setAttribute("role", "group");
   deck.setAttribute("aria-roledescription", "slide deck");
   deck.setAttribute("aria-label", `Slides, ${count} in total`);
 
   const stage = document.createElement("div");
-  stage.className = "md-slides-stage";
+  stage.className = classString(styles.stage);
   const panes = slides.map((slide, i) => {
     const pane = document.createElement("div");
-    pane.className = "md-slide markdown";
+    pane.className = `${SLIDE_CLASS} ${MARKDOWN} ${classString(styles.slide)}`;
     pane.setAttribute("role", "group");
     pane.setAttribute("aria-roledescription", "slide");
     pane.setAttribute("aria-label", `Slide ${i + 1} of ${count}`);
@@ -76,30 +237,34 @@ export function buildSlidesDeck(
   });
 
   const nav = document.createElement("div");
-  nav.className = "md-slides-nav";
+  nav.className = classString(styles.nav);
   const prev = button(
-    "md-slides-arrow",
+    classString(styles.arrow),
     "Previous slide",
     chevronLeftIconMarkup(18),
   );
   const next = button(
-    "md-slides-arrow",
+    classString(styles.arrow),
     "Next slide",
     chevronRightIconMarkup(18),
   );
   const dots = document.createElement("div");
-  dots.className = "md-slides-dots";
+  dots.className = classString(styles.dots);
   const dotButtons =
     count <= MAX_DOTS
       ? slides.map((_, i) => {
-          const dot = button("md-slides-dot", `Go to slide ${i + 1}`, "");
+          const dot = button(
+            classString(styles.dot),
+            `Go to slide ${i + 1}`,
+            "",
+          );
           dot.addEventListener("click", () => go(i));
           dots.append(dot);
           return dot;
         })
       : [];
   const counter = document.createElement("span");
-  counter.className = "md-slides-count";
+  counter.className = classString(styles.count);
   counter.setAttribute("aria-live", "polite");
   nav.append(prev, dots, counter, next);
   deck.append(stage, nav);
@@ -159,8 +324,9 @@ export function buildSlidesDeck(
   );
 
   if (options.expandable) {
+    // The picture's expand puck (markdown-classes.ts), at a diagram's inset.
     const expand = button(
-      "md-diagram-expand",
+      `md-diagram-expand ${classString(mediaStyles.expand, mediaStyles.expandDiagram)}`,
       "Expand slides",
       expandIconMarkup(),
     );
@@ -175,7 +341,7 @@ export function buildSlidesDeck(
           });
           large.el.dataset.expanded = "";
           host.append(large.el);
-          large.el.querySelector<HTMLElement>(".md-slides")?.focus();
+          large.el.querySelector<HTMLElement>(`.${DECK_CLASS}`)?.focus();
           return () => large.el.remove();
         },
       });

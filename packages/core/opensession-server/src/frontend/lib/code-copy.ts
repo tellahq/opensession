@@ -13,9 +13,15 @@ import {
   copyIconMarkup,
   slidersIconMarkup,
 } from "../components/icons";
+import { classString } from "../ui/sx";
 import { REPLACED_FENCE_SELECTOR } from "./fence-upgraders";
+import { codeStyles } from "./markdown-classes";
 import { copyToClipboard } from "./share-link";
 
+// The class names below are hooks: this file finds its controls by them
+// (closest() in the delegated listener), and the fence's own <pre> styles off
+// `md-code-wrap` and its `data-wrapped` (codeStyles.pre). Their look is the
+// StyleX beside each (lib/markdown-classes.ts).
 const WRAP_CLASS = "md-code-wrap";
 const CONTROLS_CLASS = "md-code-controls";
 const COPY_BUTTON_CLASS = "md-code-copy";
@@ -116,22 +122,22 @@ export function decorateCodeBlocks(
     // its fence outright is in the registry (fence-upgraders.ts).
     if (pre.querySelector(REPLACED_FENCE_SELECTOR)) continue;
     const wrap = document.createElement("div");
-    wrap.className = WRAP_CLASS;
+    wrap.className = `${WRAP_CLASS} ${classString(codeStyles.wrap)}`;
     wrap.dataset.wrapped = String(wrapLines);
 
     const controls = document.createElement("div");
-    controls.className = CONTROLS_CLASS;
+    controls.className = `${CONTROLS_CLASS} ${classString(codeStyles.controls)}`;
 
     const copyButton = document.createElement("button");
     copyButton.type = "button";
-    copyButton.className = COPY_BUTTON_CLASS;
+    copyButton.className = `${COPY_BUTTON_CLASS} ${classString(codeStyles.iconButton, codeStyles.copy)}`;
     copyButton.title = COPY_LABEL;
     copyButton.setAttribute("aria-label", COPY_LABEL);
     // Both glyphs are always in the DOM, stacked in one grid cell, so the
     // swap to the check has no layout in it and cannot shift the button.
     copyButton.innerHTML =
-      `<span class="md-code-copy-glyph" data-state="idle">${copyIconMarkup()}</span>` +
-      `<span class="md-code-copy-glyph" data-state="done">${checkIconMarkup()}</span>`;
+      `<span class="${classString(codeStyles.copyGlyph, codeStyles.copyGlyphIdle)}" data-state="idle">${copyIconMarkup()}</span>` +
+      `<span class="${classString(codeStyles.copyGlyph, codeStyles.copyGlyphDone)}" data-state="done">${checkIconMarkup()}</span>`;
 
     const panelId = `md-code-settings-${++settingsId}`;
     const titleId = `${panelId}-title`;
@@ -139,29 +145,33 @@ export function decorateCodeBlocks(
 
     const settingsButton = document.createElement("button");
     settingsButton.type = "button";
-    settingsButton.className = SETTINGS_BUTTON_CLASS;
+    settingsButton.className = `${SETTINGS_BUTTON_CLASS} ${classString(codeStyles.iconButton, codeStyles.settingsTrigger)}`;
     settingsButton.title = SETTINGS_LABEL;
     settingsButton.setAttribute("aria-label", SETTINGS_LABEL);
     settingsButton.setAttribute("aria-haspopup", "dialog");
     settingsButton.setAttribute("aria-expanded", "false");
     settingsButton.setAttribute("aria-controls", panelId);
     settingsButton.innerHTML = slidersIconMarkup();
+    settingsButton.firstElementChild?.setAttribute(
+      "class",
+      classString(codeStyles.settingsGlyph),
+    );
 
     const settings = document.createElement("div");
     settings.id = panelId;
-    settings.className = SETTINGS_PANEL_CLASS;
+    settings.className = `${SETTINGS_PANEL_CLASS} ${classString(codeStyles.settings)}`;
     settings.setAttribute("role", "dialog");
     settings.setAttribute("aria-labelledby", titleId);
     settings.hidden = true;
     settings.innerHTML =
-      `<div class="md-code-settings-copy">` +
-      `<div class="md-code-settings-title" id="${titleId}">Code wrapping</div>` +
-      `<div class="md-code-settings-description" id="${descriptionId}">Wrap long lines to fit this code block.</div>` +
+      `<div class="${classString(codeStyles.settingsCopy)}">` +
+      `<div class="${classString(codeStyles.settingsTitle)}" id="${titleId}">Code wrapping</div>` +
+      `<div class="${classString(codeStyles.settingsDescription)}" id="${descriptionId}">Wrap long lines to fit this code block.</div>` +
       `</div>`;
 
     const wrapButton = document.createElement("button");
     wrapButton.type = "button";
-    wrapButton.className = WRAP_BUTTON_CLASS;
+    wrapButton.className = `${WRAP_BUTTON_CLASS} ${classString(codeStyles.toggle)}`;
     wrapButton.title = wrapLines
       ? "Turn off code wrapping"
       : "Turn on code wrapping";

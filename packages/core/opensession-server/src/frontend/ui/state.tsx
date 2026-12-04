@@ -76,6 +76,11 @@ const ink = (c: string, pct: number) =>
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
+// A ghost holds its place before it shows itself: `both` keeps it at 0%
+// opacity through the delay, so the shape reserves its height from the first
+// paint and only a wait long enough to notice ever shows it.
+const ghostIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
+
 // A page's empty sheets arrive as one stack and fan apart, so the picture
 // lands as a small gesture rather than appearing whole.
 const fanBack = stylex.keyframes({
@@ -368,12 +373,13 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
+  loadingLabelFit: { maxWidth: "100%" },
   dim: { color: color.dim },
 
   // The delay sits on the outside and the breath on the inside: both
   // animate opacity, so they cannot share an element.
   ghostFrame: {
-    animationName: "ghost-in",
+    animationName: ghostIn,
     animationDuration: motion.standard,
     animationTimingFunction: motion.ease,
     animationDelay: motion.ghostDelay,
@@ -417,6 +423,11 @@ const styles = stylex.create({
     paddingInline: space.s14,
     paddingBlock: geometry.ghostRowPadBlock,
   },
+  // A list in a page's column: it runs past the content edge by the rows'
+  // own inset, as the page's lists do (PR_LIST, Archived), so a ghost's text
+  // sits on the edge the section labels and the title share.
+  pageList: { marginInline: `calc(-1 * ${space.s12})` },
+  pageRow: { paddingInline: space.s12 },
   ghostRowDivided: {
     borderTopWidth: geometry.hairline,
     borderTopStyle: "solid",
@@ -754,6 +765,7 @@ export function EmptyState({
 export function LoadingState({
   placement = "block",
   spinner = true,
+  fit = false,
   className,
   xstyle,
   style,
@@ -762,6 +774,9 @@ export function LoadingState({
 }: React.ComponentPropsWithoutRef<"div"> & {
   placement?: StatePlacement;
   spinner?: boolean;
+  /** The label keeps to the host's column, so a long one wraps instead of
+   *  widening it (a repository's name while it is being added). */
+  fit?: boolean;
   /** StyleX merged last in the primitive's own stylex.props call, so it wins
    *  by argument order. Never pass StyleX through `className`. */
   xstyle?: Styles;
@@ -784,7 +799,12 @@ export function LoadingState({
       {block && spinner && (
         <PageLoader className={stylex.props(styles.dim).className} />
       )}
-      <div {...sx(styles.loadingLabel, SELECTABLE)}>
+      <div
+        {...sx(
+          [styles.loadingLabel, fit && styles.loadingLabelFit],
+          SELECTABLE,
+        )}
+      >
         {!block && spinner && <Spinner />}
         {children}
       </div>
@@ -800,7 +820,7 @@ export function LoadingState({
  * The hold-back is the part worth stating. Most of what these stand in for
  * arrives fast enough that a placeholder would flash and go, which is more
  * distracting than the gap it filled, so only a wait long enough to notice
- * gets stood in for. It is spelled as a delayed CSS fade (`ghost-in`, base.css)
+ * gets stood in for. It is spelled as a delayed CSS fade (`ghostIn`)
  * rather than a mounted-later component, which is what keeps the shape in
  * layout from the first paint: the height is reserved while the ghost is still
  * invisible, so real rows replace it in place instead of dropping the page
@@ -901,6 +921,7 @@ export function ListSkeleton({
   rows = 6,
   variant = "cards",
   lines = 1,
+  placement,
   rowClassName,
   label = "Loading",
   className,
@@ -918,12 +939,16 @@ export function ListSkeleton({
   /** Rows that carry a second line (a subject under a name) stand in with
    *  two bars. Cards always have two. */
   lines?: 1 | 2;
+  /** `page`: the list sits in a page's column (Issues, Archived, Feed) and
+   *  takes the page lists' outdent, so no caller re-derives it. */
+  placement?: "page";
   /** Match the geometry of the row this stands in for. */
   rowClassName?: string;
   label?: string;
 }) {
   const cards = variant === "cards";
   const divided = variant === "rows";
+  const page = placement === "page";
   return (
     <Skeleton
       label={label}
@@ -933,6 +958,7 @@ export function ListSkeleton({
           styles.column,
           cards && styles.cardsGap,
           !cards && !divided && styles.bareGap,
+          page && styles.pageList,
         ],
         className,
         style,
@@ -944,6 +970,7 @@ export function ListSkeleton({
           {...sx(
             [
               cards ? styles.ghostCard : styles.ghostRow,
+              page && !cards && styles.pageRow,
               divided && i > 0 && styles.ghostRowDivided,
             ],
             rowClassName,

@@ -2,7 +2,7 @@ import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
 import { sx } from "./sx";
-import { color, corner, radius, space } from "./tokens.stylex";
+import { color, corner, glassCard, radius, space } from "./tokens.stylex";
 
 type CardElement = "article" | "div" | "section" | "ul";
 
@@ -56,8 +56,11 @@ export type CardStyles = StyleXStyles<{
 
 type CardProps = React.HTMLAttributes<HTMLElement> & {
   as?: CardElement;
-  /** `raised`: the raised fill, for a dashboard of tiles on a panel. */
-  surface?: "panel" | "raised";
+  /** `raised`: the raised fill, for a dashboard of tiles on a panel.
+   *  `dashboard`: the same, and under Glass the composer's material (a
+   *  translucent paper with a sheen and a lit rim), so a dashboard's numbers
+   *  sit in the same glass as the input that asks about them. */
+  surface?: "panel" | "raised" | "dashboard";
   /** Placement, padding and the card's own layout; merged last. */
   xstyle?: CardStyles;
 };
@@ -87,6 +90,24 @@ const styles = stylex.create({
   list: { margin: space.s0, listStyle: "none", paddingInlineStart: space.s0 },
   clip: { overflow: "hidden" },
   raised: { backgroundColor: color.raised },
+  dashboard: {
+    "--viz-card-fill": {
+      default: null,
+      ":is(html[data-material=glass] *)": glassCard.fill,
+    },
+    backgroundColor: {
+      default: color.raised,
+      ":is(html[data-material=glass] *)": glassCard.paper,
+    },
+    backgroundImage: {
+      default: null,
+      ":is(html[data-material=glass] *)": glassCard.sheen,
+    },
+    boxShadow: {
+      default: null,
+      ":is(html[data-material=glass] *)": glassCard.shadow,
+    },
+  },
 });
 
 function cardProps(
@@ -106,6 +127,7 @@ function cardProps(
       [
         styles.card,
         surface === "raised" && styles.raised,
+        surface === "dashboard" && styles.dashboard,
         Component === "ul" && styles.list,
         extra,
         xstyle,
@@ -121,9 +143,9 @@ export function Card(props: CardProps): React.ReactElement {
 }
 
 /**
- * A card of rows with a hairline between each. The divider is drawn on the
- * caller's own children, which StyleX cannot reach (it only styles elements
- * it renders), so base-global.css draws it off `data-card-list`.
+ * A card of rows with a hairline between each. Each row draws its own,
+ * keyed on this card's `data-card-list` (`cardListChild` in
+ * ui/card-list-styles), so a row spreads that style first.
  */
 export function CardList(props: CardProps): React.ReactElement {
   return cardProps({ ...props, ...{ "data-card-list": "" } }, styles.clip);

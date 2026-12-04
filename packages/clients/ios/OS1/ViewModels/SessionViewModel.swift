@@ -376,21 +376,34 @@ final class SessionViewModel {
         }
     }
 
-    func showSteeredMessageForScreenshot() {
+    /// Your own message the server accepted but no run has read yet: faded,
+    /// with Edit and Delete. Added once the transcript snapshot has landed,
+    /// which would otherwise replace it.
+    func showSteeredMessageForScreenshot() async {
         holdsScreenshotFixture = true
+        for _ in 0..<100 where isLoadingConversation {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        try? await Task.sleep(for: .seconds(2))
         let id = "screenshot-steered-message"
-        upsert([TranscriptEntry(
+        var entry = TranscriptEntry(
             id: id,
             type: "user",
             content: "Please include the native paused-state handling too.",
             timestamp: ISO8601DateFormatter().string(from: .now)
-        )])
-        pendingDeliveryIds = [id]
-        queuedItems.removeAll { $0.id == id }
-        steeredItems.removeAll { $0.id == id }
-        deliveringItems.removeAll { $0.id == id }
+        )
+        // Yours, whoever owns the session, so it draws with Edit and Delete.
+        entry.sender = [ServerConfig.shared.githubLogin, ServerConfig.shared.userName]
+            .first { !$0.isEmpty && $0 != "ios" }
+        upsert([entry])
         isLoadingConversation = false
         rebuildDisplayItems()
+        // The watch's queue_update names only real deliveries, so it would
+        // un-fade the fixture; hold it for the length of a capture.
+        for _ in 0..<240 {
+            pendingDeliveryIds.insert(id)
+            try? await Task.sleep(for: .milliseconds(250))
+        }
     }
 
     /// A team note tagging two teammates, one of whom has seen it, for
@@ -465,6 +478,15 @@ final class SessionViewModel {
     /// A fetch failed with nothing loaded — the panel offers a retry instead
     /// of an endless spinner.
     private(set) var prLoadFailed = false
+    /// The last fetch hit a GitHub rate limit. With nothing loaded the panel
+    /// shows the wait and when it ends instead of a Retry that cannot succeed
+    /// before the reset; loaded details stay on screen (stale beats blank).
+    private(set) var prRateLimit: PrRateLimit?
+    /// One reload armed for the moment the rate limit lifts.
+    private var prRateLimitReloadTask: Task<Void, Never>?
+    /// Read again just after the reset, not on it: the web waits the same
+    /// second (`usePrData`), so GitHub's clock has rolled over too.
+    static let prRateLimitReloadMargin: Duration = .seconds(1)
     private var prTask: Task<Void, Never>?
     private var prLoadGeneration = 0
     /// Re-fetches a merged PR while its link waits on production. No event
@@ -772,8 +794,11 @@ final class SessionViewModel {
         outbox: Outbox = .shared,
         conversationLoadTimeout: TimeInterval = 15,
         clock: any Clock<Duration> = ContinuousClock(),
-        prLoader: @escaping @MainActor (String) async throws -> PrDetails? = {
-            try await OS1API.pr(sessionId: $0)
+        prLoader: @escaping @MainActor (String) async throws -> PrDetails? = { id in
+            #if DEBUG
+            if let stub = PrLoadFailure.screenshotStub() { throw stub }
+            #endif
+            return try await OS1API.pr(sessionId: id)
         },
         prReadyMarker: @escaping @MainActor (PrReadyTarget) async throws -> Void = {
             try await OS1API.markPrReady($0)
@@ -976,6 +1001,7 @@ final class SessionViewModel {
         prLoadGeneration += 1
         prTask?.cancel()
         cancelProductionPoll()
+        cancelPrRateLimitReload()
         notesTask?.cancel()
         socket?.disconnect()
         socket = nil
@@ -1010,11 +1036,45 @@ final class SessionViewModel {
             guard !Task.isCancelled, generation == prLoadGeneration else { return }
             prDetails = details
             prLoadFailed = false
+            prRateLimit = nil
+            cancelPrRateLimitReload()
         } catch {
             guard !Task.isCancelled, generation == prLoadGeneration else { return }
             prLoadFailed = prDetails == nil
+            if let failure = error as? PrLoadFailure, failure.isRateLimited {
+                prRateLimit = PrRateLimit(retryAt: failure.retryAt)
+                schedulePrRateLimitReload(at: failure.retryAt)
+            } else {
+                prRateLimit = nil
+                cancelPrRateLimitReload()
+            }
         }
         scheduleProductionPoll()
+    }
+
+    /// Arm one reload for when a rate limit lifts. A limit without a known
+    /// reset arms nothing: the next live event, foreground or pull-to-refresh
+    /// reads again, as before. Re-arming replaces the previous reload.
+    private func schedulePrRateLimitReload(at retryAt: Date?) {
+        cancelPrRateLimitReload()
+        guard !stopped, !isAway, let retryAt else { return }
+        let wait = max(0, retryAt.timeIntervalSinceNow)
+        let delay = Duration.milliseconds(Int64((wait * 1000).rounded(.up)))
+            + Self.prRateLimitReloadMargin
+        let clock = clock
+        prRateLimitReloadTask = Task { [weak self] in
+            do {
+                try await clock.sleep(for: delay)
+            } catch { return }
+            guard let self, !Task.isCancelled, !self.stopped else { return }
+            self.prRateLimitReloadTask = nil
+            self.loadPr()
+        }
+    }
+
+    private func cancelPrRateLimitReload() {
+        prRateLimitReloadTask?.cancel()
+        prRateLimitReloadTask = nil
     }
 
     /// Arm the next production check while the loaded PR awaits production
@@ -1448,8 +1508,10 @@ final class SessionViewModel {
         guard !stopped else { return }
         stopTyping()
         isAway = true
-        // `appDidBecomeActive` refetches, which re-arms the poll.
+        // `appDidBecomeActive` refetches, which re-arms the poll and, while
+        // GitHub still rate-limits, the reload at its reset.
         cancelProductionPoll()
+        cancelPrRateLimitReload()
         // Time away from the foreground never counts toward the reconnect
         // grace; `appDidBecomeActive` restarts it if the drop outlives the
         // background. An outage already on screen is folded back too, as the
@@ -1608,6 +1670,23 @@ final class SessionViewModel {
         sendSeq += 1
     }
 
+    /// How a send meets a busy run. An explicit pick (the send menu's Steer
+    /// or Queue row, Command+Return) always wins. While a new session's
+    /// workspace is still being prepared nothing has started yet, so a plain
+    /// send steers like the web: the server records it right after the
+    /// opening message and delivers it as soon as the agent can take it,
+    /// instead of queueing it behind the whole opening turn. Otherwise the
+    /// person's Return preference decides, queue by default.
+    nonisolated static func sendBusyMode(
+        override: String?,
+        preference: String?,
+        workspacePreparing: Bool
+    ) -> String {
+        if let override { return override }
+        if workspacePreparing { return "steer" }
+        return preference ?? "queue"
+    }
+
     /// Hand the draft to the outbox. It's on disk before the composer clears,
     /// and it stays there until the server says it has it — so a send made in
     /// a tunnel arrives when the signal does, in the order it was written.
@@ -1618,9 +1697,11 @@ final class SessionViewModel {
         guard attachedFiles.count == files.count else { return }
         guard !typed.isEmpty || !images.isEmpty || !files.isEmpty else { return }
         let text = quoteSelection.message(with: typed)
-        let busyMode = busyModeOverride
-            ?? UserDefaults.standard.string(forKey: "os1.composer.busySend")
-            ?? "queue"
+        let busyMode = Self.sendBusyMode(
+            override: busyModeOverride,
+            preference: UserDefaults.standard.string(forKey: "os1.composer.busySend"),
+            workspacePreparing: workspacePreparing
+        )
         guard let item = outbox.enqueue(
             sessionId: session.id,
             content: text,
@@ -1659,7 +1740,11 @@ final class SessionViewModel {
     func sendQuickReply(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        let busyMode = UserDefaults.standard.string(forKey: "os1.composer.busySend") ?? "queue"
+        let busyMode = Self.sendBusyMode(
+            override: nil,
+            preference: UserDefaults.standard.string(forKey: "os1.composer.busySend"),
+            workspacePreparing: workspacePreparing
+        )
         guard let item = outbox.enqueue(
             sessionId: session.id,
             content: text,
@@ -2198,6 +2283,24 @@ final class SessionViewModel {
             return
         }
         socket?.takeQueued(sessionId: session.id, queueId: item.id)
+    }
+
+    /// Delete one of your messages the conversation accepted but no run has
+    /// picked up yet. Not optimistic: the server answers with the row upserted
+    /// empty, which drops it, or leaves it when a run took it first.
+    func deletePendingMessage(_ entry: TranscriptEntry) {
+        socket?.deleteQueued(sessionId: session.id, entryId: entry.id)
+    }
+
+    /// Take a waiting message back into the composer. The server withdraws it
+    /// before replying through queuedPromptTaken, so it never also sends.
+    func editPendingMessageInComposer(_ entry: TranscriptEntry) {
+        guard draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              attachedImages.isEmpty else {
+            notice = "Send or clear your draft before editing a message."
+            return
+        }
+        socket?.takeQueued(sessionId: session.id, entryId: entry.id)
     }
 
     /// Pull back a steer only while it is still waiting behind the engine's

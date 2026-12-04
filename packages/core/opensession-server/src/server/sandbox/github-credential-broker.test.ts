@@ -254,8 +254,14 @@ describe("in a shell", () => {
       stderr: "pipe",
       stdin: "pipe",
     });
-    proc.stdin.write("protocol=https\nhost=github.com\n\n");
-    proc.stdin.end();
+    // A script that never reads stdin (`gh auth status`) can exit before the
+    // write lands; the closed pipe is expected then, not a failure.
+    try {
+      proc.stdin.write("protocol=https\nhost=github.com\n\n");
+      proc.stdin.end();
+    } catch (error) {
+      if ((error as { code?: string }).code !== "EPIPE") throw error;
+    }
     const [stdout, stderr, code] = await Promise.all([
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),

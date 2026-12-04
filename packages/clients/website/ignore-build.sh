@@ -18,6 +18,7 @@ git diff --quiet "$base" HEAD -- \
   packages/core/opensession-server/src/shared \
   packages/core/opensession-server/src/simulator-portal/protocol.ts \
   packages/core/opensession-server/src/server/workflow-types.ts \
+  packages/core/opensession-server/src/server/stylex-transform.ts \
   packages/core/protocol \
   packages/clients/mac/build/icon-512.png \
   packages/clients/ios/OS1/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png \

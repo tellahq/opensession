@@ -12,14 +12,9 @@ import { PRODUCT_NAME } from "../../lib/brand";
 import { pngFromImageFile, pngFromImageUrl } from "../../lib/icon-image";
 import { REPO_TILE_INK, repoColor, repoIconFill } from "../../lib/repo-colors";
 import { errorMessage } from "../../lib/error-message";
-import { OverlayAction } from "../../ui/overlay-action";
-import { overlayActionMarker } from "../../ui/markers.stylex";
 import { Field, Input } from "../../ui/input";
-import { ListRow } from "../../ui/list-row";
-import { pickFiles } from "../../lib/file-picker";
 import {
   SettingCard,
-  SettingCardSkeleton,
   SettingRow,
   SettingRowControl,
   SettingRowDescription,
@@ -32,8 +27,8 @@ import {
 } from "../../ui/settings";
 import { toast } from "../../ui/toast";
 import { InlineAlert } from "../../ui/state";
-import { IconArrowUpToLine, IconTrash } from "../icons";
 import { IdentityRows } from "../SetupIdentity";
+import { PictureEditor } from "./PictureEditor";
 import { useSetupStatus } from "../../hooks/useSetupStatus";
 import { shouldReloadAfterGithubAuthEnabled } from "../../lib/github-app-setup";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
@@ -44,24 +39,14 @@ import * as stylex from "@stylexjs/stylex";
 import {
   color,
   controlHeight,
-  corner,
   geometry,
   leading,
   media,
-  motion,
-  radius,
   space,
-  stroke,
   text,
   tint,
-  weight,
 } from "../../ui/tokens.stylex";
-import {
-  settingsMedia,
-  settingsSize,
-  uploadMarker,
-} from "../../lib/settings.stylex";
-import { focusStyles } from "../../ui/focus-styles";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 /**
  * The organization's name and mark.
@@ -207,69 +192,34 @@ export function OrganizationProfileSection({
   ).toUpperCase();
   const showIcon = !!settings?.organizationIconUrl && !iconFailed;
   const fallbackColor = repoColor(settings?.organizationName || "organization");
+  // Until the settings arrive the card is drawn as it will be, its controls
+  // disabled: a two-row skeleton stood in for four rows whose fields wrap
+  // under their titles on a phone, so Sign-in and everything below it fell
+  // by a third of the screen when the card landed.
+  const locked = busy || !settings;
   const iconEditor = (
-    <div {...stylex.props(overlayActionMarker, styles.iconEditor)}>
-      <ListRow
-        variant="bare"
-        disabled={busy}
-        onClick={() =>
-          void pickFiles({ multiple: false, accept: "image/*" }).then(
-            ([file]) => {
-              if (file) void upload(file);
-            },
-          )
-        }
-        aria-label={
-          showIcon ? "Change organization icon" : "Upload organization icon"
-        }
-        xstyle={[
-          focusStyles.ring,
-          uploadMarker,
-          styles.iconButton,
-          onboarding ? styles.iconButtonLarge : styles.iconButtonSize,
-        ]}
-        style={
-          showIcon
-            ? undefined
-            : {
-                backgroundImage: repoIconFill(fallbackColor),
-                color: REPO_TILE_INK,
-              }
-        }
-      >
-        {showIcon ? (
-          <img
-            src={settings?.organizationIconUrl || undefined}
-            alt=""
-            {...stylex.props(styles.iconImage)}
-            onError={() => setIconFailed(true)}
-          />
-        ) : (
-          initials
-        )}
-        <span {...stylex.props(styles.uploadHint)}>
-          <IconArrowUpToLine size={20} />
-        </span>
-      </ListRow>
-      {settings?.organizationIconUrl && (
-        <OverlayAction
-          icon={<IconTrash {...stylex.props(styles.removeGlyph)} size={20} />}
-          disabled={busy}
-          onClick={removeIcon}
-          aria-label="Remove organization icon"
-          title="Remove icon"
-        />
-      )}
-    </div>
+    <PictureEditor
+      src={showIcon ? settings?.organizationIconUrl || null : null}
+      fallback={initials}
+      fallbackStyle={{
+        backgroundImage: repoIconFill(fallbackColor),
+        color: REPO_TILE_INK,
+      }}
+      noun="organization icon"
+      removable={!!settings?.organizationIconUrl}
+      busy={locked}
+      large={onboarding}
+      onPick={(file) => void upload(file)}
+      onRemove={removeIcon}
+      onImageError={() => setIconFailed(true)}
+    />
   );
   const organizationNameInput = (
     <Input
-      xstyle={[styles.nameInput, onboarding && styles.nameInputLarge]}
-      // data-setup-field: FirstMile promotes this to the large field step.
-      data-setup-field="org-name"
+      xstyle={[styles.nameInput, onboarding && styles.nameInputWide]}
       value={draft}
       maxLength={80}
-      disabled={busy}
+      disabled={locked}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => void commitName()}
       onKeyDown={(event) => {
@@ -285,7 +235,7 @@ export function OrganizationProfileSection({
     <>
       {loadError && !settings ? (
         <InlineAlert onRetry={() => void load()}>{loadError}</InlineAlert>
-      ) : settings ? (
+      ) : (
         <>
           <SettingCard xstyle={onboarding ? styles.onboardingCard : null}>
             {onboarding ? (
@@ -328,8 +278,6 @@ export function OrganizationProfileSection({
             )}
           </SettingCard>
         </>
-      ) : (
-        <SettingCardSkeleton rows={2} label="Loading organization settings" />
       )}
     </>
   );
@@ -376,12 +324,11 @@ function SignInSection() {
   return (
     <div {...stylex.props(styles.signIn)}>
       <SettingsGroupLabel>Sign-in</SettingsGroupLabel>
-      {!github ? (
-        failed ? (
-          <InlineAlert>Couldn&rsquo;t load sign-in settings.</InlineAlert>
-        ) : (
-          <SettingCardSkeleton rows={1} label="Loading sign-in" />
-        )
+      {/* While it loads, the row as it will be with nothing pressed: the
+          one-line skeleton was shorter than the row, whose switch wraps
+          under its words on a phone. */}
+      {!github && failed ? (
+        <InlineAlert>Couldn&rsquo;t load sign-in settings.</InlineAlert>
       ) : (
         <SettingCard>
           <SettingRow>
@@ -395,19 +342,19 @@ function SignInSection() {
             <SettingRowControl>
               <Segmented
                 label="Sign in with"
-                value={github.userPrAuth ? "github" : "none"}
+                value={github ? (github.userPrAuth ? "github" : "none") : null}
                 onValueChange={(value) => void select(value)}
               >
                 <SegmentedOption
                   value="none"
-                  disabled={saving}
+                  disabled={saving || !github}
                   xstyle={styles.signInOption}
                 >
                   None
                 </SegmentedOption>
                 <SegmentedOption
                   value="github"
-                  disabled={saving}
+                  disabled={saving || !github}
                   xstyle={styles.signInOption}
                 >
                   GitHub
@@ -436,87 +383,13 @@ export function GeneralPanel() {
 }
 
 const styles = stylex.create({
-  iconEditor: {
-    position: "relative",
-    display: "flex",
-    flexShrink: 0,
-    flexDirection: "column",
-    alignItems: "center",
-    gap: space.s6,
-  },
   nameInput: {
     width: settingsSize.input,
     maxWidth: "100%",
   },
-  // Over Input's own metrics, at both widths (settingsMedia.over): the
-  // onboarding step's large field.
-  nameInputLarge: {
-    height: space.s48,
-    minHeight: space.s48,
-    width: "100%",
-    paddingInline: space.s14,
-    fontSize: text.body,
-    lineHeight: leading.body,
-  },
-  iconButton: {
-    lineHeight: leading.title,
-    position: "relative",
-    display: "flex",
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderRadius: radius.lg,
-    fontSize: text.sectionTitle,
-    fontWeight: weight.strong,
-    outlineStyle: "solid",
-    outlineWidth: stroke.hairline,
-    outlineColor: color.divider,
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
-    },
-    ["cornerShape"]: corner.squircle,
-  },
-  iconButtonLarge: {
-    width: settingsSize.orgIconOnboarding,
-    height: settingsSize.orgIconOnboarding,
-  },
-  iconButtonSize: {
-    width: settingsSize.orgIcon,
-    height: settingsSize.orgIcon,
-  },
-  iconImage: {
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-  },
-  uploadHint: {
-    pointerEvents: "none",
-    position: "absolute",
-    inset: 0,
-    display: "grid",
-    placeItems: "center",
-    borderRadius: "inherit",
-    backgroundColor: tint.black50,
-    color: color.onScrim,
-    // ui-audit-keep: the upload hint over an avatar that is itself the button.
-    opacity: {
-      default: 0,
-      [stylex.when.ancestor(":hover", uploadMarker)]: {
-        default: null,
-        [media.hover]: 1,
-      },
-      [stylex.when.ancestor(":focus-visible", uploadMarker)]: 1,
-    },
-    transitionProperty: "opacity",
-    transitionTimingFunction: motion.ease,
-    transitionDuration: motion.micro,
-    ["cornerShape"]: corner.squircle,
-  },
-  removeGlyph: {
-    color: color.red,
-  },
+  // The onboarding step's field fills its column at a flat 36px, a phone
+  // too; the step itself sets its body type (SettingsOnboarding, ui/input).
+  nameInputWide: { width: "100%", height: controlHeight.lg },
   onboardingCard: {
     marginInline: "auto",
     maxWidth: geometry.card,

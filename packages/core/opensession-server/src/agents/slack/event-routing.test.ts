@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   shouldHandleAppMention,
   shouldHandleDirectMessage,
+  botDirectMessageCheck,
   isExternalSlackSender,
   slackEventSenderTeam,
 } from "./event-routing";
@@ -143,5 +144,32 @@ describe("slackEventSenderTeam", () => {
     ).toBe("TC");
     expect(slackEventSenderTeam({ team: "TB" })).toBe("TB");
     expect(slackEventSenderTeam({})).toBeNull();
+  });
+});
+
+describe("botDirectMessageCheck", () => {
+  const slack: Record<string, { ok: boolean; error?: string }> = {
+    DBOT: { ok: true },
+    DPEOPLE: { ok: false, error: "channel_not_found" },
+    DLIMITED: { ok: false, error: "ratelimited" },
+  };
+
+  test("only a DM the bot can read is a DM to the bot", async () => {
+    const lookups: string[] = [];
+    const isBotDm = botDirectMessageCheck(async (channel) => {
+      lookups.push(channel);
+      return slack[channel]!;
+    });
+
+    expect(await isBotDm("DBOT")).toBe(true);
+    expect(await isBotDm("DPEOPLE")).toBe(false);
+    expect(await isBotDm("DPEOPLE")).toBe(false);
+    expect(lookups).toEqual(["DBOT", "DPEOPLE"]);
+  });
+
+  test("a transient Slack error is retried, not dropped", async () => {
+    const isBotDm = botDirectMessageCheck(async (channel) => slack[channel]!);
+
+    await expect(isBotDm("DLIMITED")).rejects.toThrow("ratelimited");
   });
 });

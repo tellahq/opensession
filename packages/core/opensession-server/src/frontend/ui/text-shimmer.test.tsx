@@ -12,8 +12,11 @@ describe("TextShimmer", () => {
 
     expect(markup.match(/Thinking/g)).toHaveLength(2);
     expect(markup).toContain('aria-hidden="true"');
-    expect(markup).toContain("animation-name:text-shimmer-window");
-    expect(markup).toContain("animation-name:text-shimmer-copy");
+    const names = [...markup.matchAll(/animation-name:([^;"]+)/g)].map(
+      (m) => m[1],
+    );
+    expect(names).toHaveLength(2);
+    expect(names[0]).not.toBe(names[1]);
     expect(markup).not.toContain("background-position");
   });
 });

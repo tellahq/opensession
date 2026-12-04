@@ -26,6 +26,9 @@ export interface MeetingNoteSummary {
   gist: string;
   /** Where the call ran, as it was named then: `#design`, a session title. */
   place: string;
+  /** Attendees' pictures by name, when the source has them (Slack). Others
+   *  are Open Session people, whose pictures the app already knows. */
+  avatars?: Record<string, string>;
   /** Set when the notes came from somewhere else: Slack's own huddle notes. */
   source?: MeetingNoteSource;
 }
@@ -126,6 +129,20 @@ export function actionItems(markdown: string): string[] {
 }
 
 /** The summary without its action items, which a note lists on their own. */
+/** A transcript mark like `[3:23]` or `[1:02:10]`, with any run of them
+ *  after it (`[1:49], [2:08]`). */
+const TIME_MARKS =
+  /\s*\[\d{1,2}:\d{2}(?::\d{2})?\](?:,\s*\[\d{1,2}:\d{2}(?::\d{2})?\])*/g;
+
+/** A note's Markdown as it reads in the app: people by name rather than as
+ *  @-mentions, which drew a chip in nearly every line, and without the
+ *  `[m:ss]` marks that point into a transcript kept somewhere else. */
+export function readableNotes(markdown: string): string {
+  return markdown
+    .replace(/(^|[\s(])@(?=\p{Lu})/gu, "$1")
+    .replace(TIME_MARKS, "");
+}
+
 export function withoutActionItems(markdown: string): string {
   const kept: string[] = [];
   let inside = false;

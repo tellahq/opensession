@@ -19,7 +19,6 @@ import {
   skipPendingAskForMessage,
 } from "../asks";
 import { prepareEntriesForWire, transcriptMatchSnippet } from "../jsonl-parser";
-import { sessionThread } from "../session-thread";
 import { classifyEntry } from "@tellahq/opensession-protocol/notices";
 import {
   pastedTextsFromWire,
@@ -1668,23 +1667,6 @@ export async function handleSessionsRoutes(
     return Response.json(
       prepareEntriesForWire(await mergedSessionTranscriptAsync(session)),
     );
-  }
-
-  // A session as a thread (Needs you): its first ask, a count of what sits
-  // between, and the latest turn; `?all=1` sends every message instead.
-  {
-    const m = path.match(/^\/api\/sessions\/(.+)\/thread$/);
-    if (m && req.method === "GET") {
-      const session = await findSessionAsync(decodeURIComponent(m[1]));
-      if (!session)
-        return Response.json({ error: "Session not found" }, { status: 404 });
-      return Response.json(
-        sessionThread(
-          prepareEntriesForWire(await mergedSessionTranscriptAsync(session)),
-          { all: url.searchParams.get("all") === "1" },
-        ),
-      );
-    }
   }
 
   // One transcript entry, unclamped. The WS wire clamps giant entry contents

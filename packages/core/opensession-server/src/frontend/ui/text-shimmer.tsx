@@ -6,6 +6,18 @@ import { space } from "./tokens.stylex";
 const BAND =
   "linear-gradient(90deg, transparent 25%, black 45%, black 55%, transparent 75%)";
 
+// The masked window and its duplicate text move in opposite directions: the
+// transforms cancel for the glyphs, so they stay registered with the label
+// while the mask crosses it on a compositor layer, with no repaint per frame.
+const sweepWindow = stylex.keyframes({
+  from: { transform: "translateX(-100%)" },
+  to: { transform: "translateX(100%)" },
+});
+const sweepCopy = stylex.keyframes({
+  from: { transform: "translateX(100%)" },
+  to: { transform: "translateX(-100%)" },
+});
+
 const styles = stylex.create({
   root: { position: "relative", display: "inline-block", contain: "paint" },
   highlight: {
@@ -31,7 +43,7 @@ const styles = stylex.create({
 });
 
 const sweepAnimation: CSSProperties = {
-  animationName: "text-shimmer-window",
+  animationName: sweepWindow,
   animationDuration: "var(--text-shimmer-duration, 2s)",
   animationTimingFunction: "var(--text-shimmer-easing, linear)",
   animationDelay: "var(--text-shimmer-delay, 0s)",
@@ -41,7 +53,7 @@ const sweepAnimation: CSSProperties = {
 
 const copyAnimation: CSSProperties = {
   ...sweepAnimation,
-  animationName: "text-shimmer-copy",
+  animationName: sweepCopy,
 };
 
 /**

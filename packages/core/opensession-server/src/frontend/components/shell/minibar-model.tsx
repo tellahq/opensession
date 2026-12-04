@@ -10,6 +10,7 @@ import {
   IconClock,
   IconDatabase,
   IconDollarCircle,
+  IconHub,
   IconFile,
   IconFlag,
   IconHash,
@@ -78,7 +79,7 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
     label: "Library",
     icon: <IconBooks size={24} />,
     place: "library",
-    open: (navigation) => navigation.openPrs(),
+    open: (navigation) => navigation.openLibrary(),
   },
   {
     id: "prs",
@@ -156,6 +157,13 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
     icon: <IconDollarCircle size={24} />,
     open: (navigation) => navigation.openChartMogul(),
     onPage: onView("chartmogul"),
+  },
+  {
+    id: "mcpanalytics",
+    label: "PostHog",
+    icon: <IconHub size={24} />,
+    open: (navigation) => navigation.openMcpAnalytics(),
+    onPage: onView("mcpanalytics"),
   },
   {
     id: "meetings",

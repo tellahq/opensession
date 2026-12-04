@@ -468,6 +468,11 @@ An Ask session can still delegate: a Code session it starts with
 `create_session` in a workspace that has a checkout works in that checkout,
 like any session in the workspace (`spawn_task` gives it a checkout of its
 own). That is a visible new session, not a write by the Ask session itself.
+The one exception is an Ask child that reads its parent's checkout, like a
+`request_review` reviewer: a Code session it starts, whichever parent it
+names, always gets a checkout of its own (`askChildReadsParentCheckout`). A
+branch that already has a checkout, or a fork of a Code session, is refused,
+so a reviewer never writes to the work it was asked to review.
 
 ## Local file requests
 

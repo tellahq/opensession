@@ -16,6 +16,7 @@ import {
 } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "path";
 import type { BunFile, BunPlugin } from "bun";
+import { minifyCss } from "./css-minify";
 import { EMBEDDED_FRONTEND } from "./embedded-frontend";
 import {
   stylexCss,
@@ -30,6 +31,7 @@ import {
   publishStableFrontendSnapshot,
 } from "./stable-frontend";
 import { stateDir } from "./paths";
+import { agentIconRevision } from "./organization-settings";
 import { gitIdentityFor } from "./shared/user-mappings";
 import { broadcastToAll } from "./ws-hub";
 import {
@@ -345,16 +347,10 @@ export async function compileAssets(): Promise<BundleMeta> {
   const outputNames = result.outputs.map((o) => o.path.split("/").pop()!);
   const preload = await staticImportClosure(entryName, new Set(outputNames));
 
-  // Bun 1.3.14's CSS minifier strips the space after var(...) and breaks the
-  // .panel-overlay / .sidebar-overlay inset (and a few color-mix percentages),
-  // which knocks out the mobile overlay layer. Bypass it: write the source CSS
-  // unmodified with a content-hashed name and serve it ourselves.
-  // base.css is the permanent foundation (tokens, reset, platform chrome);
-  // legacy.css is the last of the old component stylesheet and is meant to
-  // stay empty. Bun's CSS build resolves base.css's local imports,
-  // but the unminified source path below bypasses that output. Inline those
-  // modules here in the same order before appending legacy.css, so every rule
-  // keeps its cascade position.
+  // The global sheet is stitched by hand rather than through Bun's CSS build,
+  // which drops repeated @supports blocks (see css-minify.ts).
+  // Inline base.css's local imports in order so every rule keeps its cascade
+  // position, append StyleX and xterm, then minify the whole sheet.
   const baseCss = await Bun.file(`${FRONTEND_SRC}/styles/base.css`).text();
   const localImportPattern = /^@import "\.\/([^"]+)";$/gm;
   const importedCss = await Promise.all(
@@ -367,7 +363,6 @@ export async function compileAssets(): Promise<BundleMeta> {
     /^@import "\.\/([^"]+)";$/gm,
     () => importedCss[nextImport++] ?? "",
   );
-  cssSrc += `\n${await Bun.file(`${FRONTEND_SRC}/styles/legacy.css`).text()}`;
   // StyleX, last in this sheet: unlayered after base.css, so a component's
   // class (0,1,0) beats base.css's element resets (see stylexCss()).
   const sxCss = await stylexCss([...stylexRules.values()].flat());
@@ -380,6 +375,7 @@ export async function compileAssets(): Promise<BundleMeta> {
     ).text();
     cssSrc += `\n\n/* ── vendored @xterm/xterm/css/xterm.css (Shell tab) ── */\n${xtermCss}`;
   } catch {}
+  cssSrc = minifyCss(cssSrc);
   const cssHash = Bun.hash(cssSrc).toString(36);
   const cssName = `global-${cssHash}.css`;
   // Atomic: a mid-write bundle file has shipped corrupt before ("useState is
@@ -467,7 +463,7 @@ export function bundleVersion(meta: BundleMeta): string {
 /** The per-instance blob stitched into index.html: identity, URLs, and the ids
  *  the SPA needs before its first fetch. Kept as one helper so the boot render
  *  and any inputs it feeds never drift on which fields the instance carries. */
-function frontendInstance() {
+async function frontendInstance() {
   return {
     productName: productName(),
     productMark: productMark(),
@@ -475,6 +471,7 @@ function frontendInstance() {
     publicBaseUrl: configuredServer().publicBaseUrl,
     webhookBaseUrl: configuredServer().webhookBaseUrl,
     githubBotLogins: githubBotLogins(),
+    agentIconRevision: (await agentIconRevision()) ?? undefined,
     defaultRepoId: defaultRepo().id,
     plainWorkspaceId: plainWorkspaceId() || undefined,
     devMode: IS_DEV || process.env.OPENSESSION_DEMO === "1" ? true : undefined,
@@ -492,7 +489,10 @@ export async function renderIndexHtml(
   const embeddedShell = g.__opensessionFrontendShell as string | undefined;
   let indexHtml =
     embeddedShell ?? (await readFile(join(sourceRoot, "index.html"), "utf8"));
-  const instance = JSON.stringify(frontendInstance()).replace(/</g, "\\u003c");
+  const instance = JSON.stringify(await frontendInstance()).replace(
+    /</g,
+    "\\u003c",
+  );
   const htmlProductName = productName()
     .replaceAll("&", "&amp;")
     .replaceAll('"', "&quot;")

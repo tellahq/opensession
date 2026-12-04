@@ -67,6 +67,7 @@ import {
 } from "../../lib/channel-commands";
 import { emojiByName, type EmojiEntry } from "../../lib/emoji";
 import { docTitle } from "../../lib/brand";
+import { splitSearchQuery } from "../../lib/channel-search";
 import { changeMembership } from "../../lib/channel-membership";
 import {
   channelsRoute,
@@ -121,6 +122,7 @@ import {
   IconPin,
   IconPeople,
   IconSearch,
+  IconFile,
   IconX,
 } from "../icons";
 import { ChannelCallButton } from "./ChannelCallButton";
@@ -133,6 +135,8 @@ import { ConversationGlyph, ConversationList } from "./ConversationList";
 import { ActivityPage } from "./ActivityPage";
 import { BrowseChannelsPage } from "./BrowseChannelsPage";
 import { DraftsPage } from "./DraftsPage";
+import { PersonPopover } from "./PersonCard";
+import { usePeopleStatus } from "../../hooks/usePeopleStatus";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
 import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
@@ -159,6 +163,7 @@ const PIN_GLYPH = <IconPin size={22} />;
 const DOWN_GLYPH = <IconArrowDown size={20} />;
 const UP_GLYPH = <IconArrowUp size={20} />;
 const SEARCH_GLYPH = <IconSearch size={20} />;
+const FILE_GLYPH = <IconFile size={20} aria-hidden />;
 
 function MessageList({
   state,
@@ -923,6 +928,32 @@ export function ChannelsPage(props: {
   );
 }
 
+/** The browser tab: the page or conversation, after the count of unread
+ *  conversations you have not hidden, as Slack's tab counts them. */
+function useChannelsTitle(title: string | undefined) {
+  const { payload } = useSlackConversations();
+  const hidden = useHiddenChannels();
+  const unread = (payload?.conversations ?? []).filter(
+    (c) => c.unread && !staysHidden(c, hidden),
+  ).length;
+  const full = title
+    ? `${unread ? `(${unread}) ` : ""}${docTitle(title)}`
+    : undefined;
+  useEffect(() => {
+    if (full) document.title = full;
+  }, [full]);
+}
+
+/** The browser tab's words for each Channels page. */
+const PAGE_TITLES = new Map<string, string>([
+  ["threads", "Threads"],
+  ["drafts", "Drafts & sent"],
+  ["search", "Search"],
+  ["activity", "Activity"],
+  ["unreads", "Unreads"],
+  ["browse", "Browse channels"],
+]);
+
 /** Slack's Shift+Esc: every unread conversation outside Hidden marked read,
  *  after a confirm. Unreads takes the key first for its own list. */
 function MarkAllReadKey() {
@@ -973,6 +1004,13 @@ function ChannelsPlace({
   const phone = useIsPhone();
   const { payload, error } = useSlackConversations(!route.id || phone);
   const pullToRefresh = usePullToRefresh(refreshConversations);
+  // The tab reads the page, as a conversation's does its name.
+  const pageTitle = route.id
+    ? undefined
+    : route.page === "search" && splitSearchQuery(route.query ?? "").text
+      ? `Search: ${splitSearchQuery(route.query ?? "").text}`
+      : (PAGE_TITLES.get(route.page ?? "") ?? "Channels");
+  useChannelsTitle(pageTitle);
   const navigation = useNavigation();
 
   // Option+Up and Down step through the sidebar's conversations, as in
@@ -1050,7 +1088,13 @@ function ChannelsPlace({
   if (route.page === "threads") return <ThreadsPage navigate={navigate} />;
   if (route.page === "drafts") return <DraftsPage navigate={navigate} />;
   if (route.page === "search")
-    return <SearchPage query={route.query} navigate={navigate} />;
+    return (
+      <SearchPage
+        query={route.query}
+        tab={route.searchTab}
+        navigate={navigate}
+      />
+    );
 
   if (!route.id) {
     if (phone)
@@ -1171,9 +1215,21 @@ function ConversationView({
     return () => window.removeEventListener("keydown", onEscape);
   }, []);
 
+  // A direct message's header: the person's presence and status emoji.
+  const dmStatus = usePeopleStatus(
+    listed?.kind === "dm" && listed.userId ? [listed.userId] : [],
+  ).get(listed?.userId ?? "");
   const head = info ?? listed;
   const label = head ? displayName(head) : "";
   const isChannel = info?.kind === "channel" || info?.kind === "private";
+  // A direct or group message, as Slack search's `in:` names it: a DM by the
+  // other person. Its pins, files and search open like a channel's.
+  const scope =
+    info?.kind === "dm" && listed?.userId
+      ? `in:<@${listed.userId}>`
+      : info?.kind === "group"
+        ? `in:<#${channelId}>`
+        : undefined;
   const [joining, setJoining] = useState(false);
   // Which details tab is open, for this channel only (it closes when you
   // switch channels).
@@ -1205,9 +1261,7 @@ function ConversationView({
           onConfirm: () => void setMember(false),
         })
       : void setMember(false);
-  useEffect(() => {
-    if (label) document.title = docTitle(label);
-  }, [label]);
+  useChannelsTitle(label || undefined);
 
   // The slash commands Channels runs itself. False keeps the text in the
   // composer, so a command that can't run here can be changed.
@@ -1328,10 +1382,11 @@ function ConversationView({
           {...stylex.props(styles.section)}
         >
           <header className={`wco-chrome ${classString(styles.header)}`}>
-            {isChannel && head ? (
-              // Slack opens a channel's details from its name.
+            {(isChannel || (scope && head?.kind === "group")) && head ? (
+              // Slack opens a channel's details from its name, and a group
+              // message's members.
               <ListRow
-                onClick={() => setDetailsTab("about")}
+                onClick={() => setDetailsTab(isChannel ? "about" : "members")}
                 aria-label={`${label} details`}
                 variant="bare"
                 xstyle={[
@@ -1343,6 +1398,48 @@ function ConversationView({
                 <ConversationGlyph conversation={head} size={20} />
                 <h1 {...stylex.props(styles.title)}>{head.name}</h1>
               </ListRow>
+            ) : head?.kind === "dm" && listed?.userId ? (
+              // Slack opens the person's profile from a DM's name.
+              <PersonPopover
+                userId={listed.userId}
+                name={head.name}
+                avatarUrl={head.avatarUrl}
+                trigger={
+                  <ListRow
+                    variant="bare"
+                    xstyle={[
+                      styles.headerRow,
+                      styles.nameRow,
+                      focusStyles.ringInset,
+                    ]}
+                  />
+                }
+              >
+                <ConversationGlyph
+                  conversation={head}
+                  size={20}
+                  presence={dmStatus?.presence}
+                  onPage
+                />
+                <h1 {...stylex.props(styles.title)}>{head.name}</h1>
+                {dmStatus?.statusEmoji && (
+                  <span
+                    title={dmStatus.statusText}
+                    aria-label={dmStatus.statusText || "Status"}
+                    {...stylex.props(styles.headerStatus)}
+                  >
+                    {dmStatus.statusEmoji.startsWith("http") ? (
+                      <img
+                        src={dmStatus.statusEmoji}
+                        alt=""
+                        {...stylex.props(styles.headerStatusImage)}
+                      />
+                    ) : (
+                      dmStatus.statusEmoji
+                    )}
+                  </span>
+                )}
+              </PersonPopover>
             ) : (
               <>
                 {head && <ConversationGlyph conversation={head} size={20} />}
@@ -1369,7 +1466,7 @@ function ConversationView({
                     {info.memberCount}
                   </ListRow>
                 )}
-              {isChannel && info && (
+              {(isChannel || scope) && info && (
                 <Tooltip label="Pinned and bookmarks">
                   <Button
                     variant="ghost"
@@ -1415,6 +1512,28 @@ function ConversationView({
                       >
                         {SEARCH_GLYPH}
                         <Menu.Label>Search in channel</Menu.Label>
+                      </Menu.Item>
+                    )}
+                    {scope && (
+                      <Menu.Item
+                        onClick={() =>
+                          navigate({
+                            view: "channels",
+                            page: "search",
+                            query: scope,
+                          })
+                        }
+                      >
+                        {SEARCH_GLYPH}
+                        <Menu.Label>Search in conversation</Menu.Label>
+                      </Menu.Item>
+                    )}
+                    {scope && (
+                      // Slack's Files tab in a direct message: what was
+                      // shared here, newest first.
+                      <Menu.Item onClick={() => setDetailsTab("files")}>
+                        {FILE_GLYPH}
+                        <Menu.Label>Files</Menu.Label>
                       </Menu.Item>
                     )}
                     <Menu.Item
@@ -1549,9 +1668,10 @@ function ConversationView({
             />
           )}
           {leaveDialog}
-          {isChannel && info && (
+          {(isChannel || scope) && info && (
             <ChannelDetailsDialog
               channelId={channelId}
+              scope={scope}
               conversation={info}
               tab={detailsTab}
               onTab={setDetailsTab}
@@ -1841,6 +1961,8 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
+  headerStatus: { flexShrink: 0, fontSize: text.label },
+  headerStatusImage: { width: space.s16, height: space.s16 },
   nameRow: {
     marginLeft: `calc(-1 * ${space.s6})`,
     flexShrink: 1,

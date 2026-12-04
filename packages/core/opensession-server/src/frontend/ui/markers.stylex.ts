@@ -42,3 +42,12 @@ export const emptyArtMarker = stylex.defineMarker();
 export const appBodyMarker = stylex.defineMarker();
 /** A Feed entry: its reference and size show with the entry's hover. */
 export const feedItemMarker = stylex.defineMarker();
+/** A transcript message (a person's bubble row, an answer's action row): its
+ *  action row shows with the message's hover. */
+export const messageMarker = stylex.defineMarker();
+/** An agent answer: the action row right after it (its TurnFooter) shows
+ *  with the answer's hover, through `when.ancestor(":hover + *", …)`. */
+export const answerMarker = stylex.defineMarker();
+/** A settings link row: its chevron and trailing value darken with the
+ *  row's hover, in place of a fill (ui/settings SettingLinkRow). */
+export const linkRowMarker = stylex.defineMarker();

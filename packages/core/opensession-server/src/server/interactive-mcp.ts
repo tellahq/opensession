@@ -57,6 +57,10 @@ import {
   chartmogulToolsAvailable,
   createChartMogulMcpServer,
 } from "./chartmogul-mcp";
+import {
+  createMcpAnalyticsMcpServer,
+  mcpAnalyticsToolsAvailable,
+} from "./mcp-analytics-mcp";
 import { createHtmlMcpServer } from "./html-mcp";
 import { createCommentsMcpServer } from "./comments-mcp";
 import { createDatabasesMcpServer } from "../agents/slack/databases-tools";
@@ -156,6 +160,20 @@ export function editorFixtureGrantUser(
 function chartmogulServerFor(): Record<string, () => unknown> {
   if (!chartmogulToolsAvailable()) return {};
   return { "opensession-chartmogul": () => createChartMogulMcpServer() };
+}
+
+/** PostHog's MCP analytics, once the instance is connected (the PostHog
+ *  page in Library connects it): query it and save charts to the
+ *  page. Absent otherwise, as ChartMogul's are. */
+function mcpAnalyticsServerFor(
+  sessionId: string,
+  user: string,
+): Record<string, () => unknown> {
+  if (!mcpAnalyticsToolsAvailable()) return {};
+  return {
+    "opensession-mcp-analytics": () =>
+      createMcpAnalyticsMcpServer({ sessionId, user }),
+  };
 }
 
 function desktopServerFor(sessionId: string): Record<string, unknown> {
@@ -687,6 +705,7 @@ function interactiveServerRecord(
           // revenue and customer names are company data, and automation
           // input does not get to steer what is read out of them.
           ...chartmogulServerFor(),
+          ...mcpAnalyticsServerFor(sessionId, createdBy),
           // The Sandbox desktop for the agent: screenshot, mouse, keyboard.
           // Only a sandboxed session has one; the person watches the same
           // screen in the session's Desktop tab.

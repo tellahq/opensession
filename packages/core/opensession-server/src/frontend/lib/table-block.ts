@@ -24,8 +24,297 @@ import {
   checkIconMarkup,
   copyIconMarkup,
 } from "../components/icons";
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  tracking,
+  weight,
+  controlHeight,
+  focus,
+  layer,
+} from "../ui/tokens.stylex";
+import { richBlock, tableCopyMarker } from "./blocks.stylex";
+import { proseStyles } from "./markdown-classes";
 import type { FenceUpgrader } from "./fence-upgraders";
 import { copyToClipboard } from "./share-link";
+
+/**
+ * A condition that holds wherever the block renders (inside a message), at
+ * (0,2,0): it outranks base-markdown.css's `.markdown <el>` rules and ties
+ * `.markdown .md-code-well` for the block's own elements, as the old
+ * `.markdown .md-…` selectors did. Each use repeats a default value; it falls
+ * away once those prose rules move onto marked's own elements.
+ */
+const PROSE = ":is(.markdown *)";
+/** The same at (0,2,1), which ties `.markdown :is(th, td):last-child`. */
+const PROSE_CELL = ":is(.markdown td)";
+/** Inside an opened `.md` document, where the prose table's width cap and
+ *  header type outranked the grid's own. */
+const DOC = ":is(.markdown-doc *)";
+
+/** The column header of the sorted column, as seen from inside it. */
+const SORTED = ':is(th:not([aria-sort="none"]) > *)';
+
+/**
+ * A well like the chart's, with a bar on top (row count, filter, copy) and
+ * the grid in a scroller under it: tall tables cap and scroll with the header
+ * pinned, wide ones scroll sideways.
+ *
+ * Inside a message the prose table rules (`.markdown table`, `th`, `td` in
+ * base-markdown.css) outrank one StyleX class, so a value the grid replaces
+ * repeats under `prose.any` (or `prose.cell` against the cell rules), and a value
+ * those rules give the grid that it keeps (the header's type) is stated here.
+ */
+const styles = stylex.create({
+  wrap: {
+    marginTop: space.s2,
+    marginInline: 0,
+    marginBottom: space.s8,
+    backgroundColor: color.panel,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    borderRadius: richBlock.wellRadius,
+    ["cornerShape"]: corner.squircle,
+    overflow: "hidden",
+  },
+  bar: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    rowGap: space.s6,
+    columnGap: space.s8,
+    paddingTop: { default: space.s6, [richBlock.coarse]: space.s4 },
+    paddingRight: { default: space.s6, [richBlock.coarse]: space.s4 },
+    paddingBottom: { default: space.s6, [richBlock.coarse]: space.s4 },
+    paddingLeft: space.s12,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.line,
+  },
+  count: {
+    marginRight: "auto",
+    fontSize: text.meta,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+    whiteSpace: "nowrap",
+  },
+  filter: {
+    flex: richBlock.filterFlex,
+    minWidth: 0,
+    maxWidth: richBlock.filterMax,
+    height: {
+      default: richBlock.control28,
+      [richBlock.coarse]: richBlock.touch44,
+    },
+    paddingBlock: 0,
+    paddingInline: space.s8,
+    // Under 16px iOS zooms the page when the field takes focus.
+    fontSize: { default: text.label, [media.phone]: text.inputPhone },
+    color: color.fg,
+    backgroundColor: color.control,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    outline: { default: "none", ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": richBlock.focusOffset1 },
+    "::placeholder": { color: color.faint },
+  },
+  copy: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s4,
+    height: {
+      default: richBlock.control28,
+      [richBlock.coarse]: richBlock.touch44,
+    },
+    paddingTop: 0,
+    paddingRight: space.s8,
+    paddingBottom: 0,
+    paddingLeft: space.s6,
+    borderWidth: 0,
+    borderStyle: "none",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: { default: "transparent", ":hover": color.hover },
+    color: { default: color.dim, ":hover": color.fg },
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    transitionProperty: "background, color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": richBlock.focusOffset1 },
+  },
+  // Both glyphs share one cell, so the swap to the check carries no layout.
+  copyIcon: { display: "grid" },
+  copyGlyph: {
+    gridArea: "1 / 1",
+    display: "grid",
+    placeItems: "center",
+  },
+  copyIdle: {
+    opacity: {
+      default: null,
+      [stylex.when.ancestor(":is([data-copied])", tableCopyMarker)]: 0,
+    },
+  },
+  copyDone: {
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":is([data-copied])", tableCopyMarker)]: 1,
+    },
+    color: color.green,
+  },
+  scroll: {
+    maxHeight: richBlock.tableScrollMax,
+    overflow: "auto",
+    overscrollBehavior: "contain",
+  },
+  // A real table in its own scroller, so the header can stick. Separate
+  // borders, not collapsed: a collapsed border belongs to the row and stays
+  // behind when the sticky header moves. No max width: the grid runs past
+  // the edge and scrolls rather than squeezing its columns until words
+  // break.
+  table: {
+    display: { default: "table", [PROSE]: "table" },
+    width: "max-content",
+    minWidth: "100%",
+    maxWidth: { default: "none", [DOC]: "100%" },
+    margin: { default: 0, [PROSE]: 0 },
+    overflowX: "auto",
+    borderCollapse: { default: "separate", [PROSE]: "separate" },
+    borderSpacing: 0,
+    fontSize: text.label,
+  },
+  th: {
+    position: "sticky",
+    top: 0,
+    zIndex: layer.tableHead,
+    // Longhands, so they replace the prose cell's (merged under this).
+    paddingTop: 0,
+    paddingRight: 0,
+    paddingBottom: 0,
+    paddingLeft: 0,
+    textAlign: "left",
+    // A document's header reads a step larger and stronger.
+    fontSize: { default: text.meta, [DOC]: text.label },
+    fontWeight: weight.strong,
+    letterSpacing: tracking.tight,
+    color: { default: color.faint, [DOC]: color.dim },
+    backgroundColor: color.panel,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.lineStrong,
+  },
+  // A column of numbers reads down its decimal point.
+  thNum: {
+    textAlign: { default: "right", [PROSE]: "right" },
+    fontVariantNumeric: "tabular-nums",
+  },
+  sort: {
+    display: "flex",
+    alignItems: "center",
+    gap: richBlock.sortGap,
+    width: "100%",
+    minHeight: {
+      default: controlHeight.md,
+      [richBlock.coarse]: richBlock.touch44,
+    },
+    paddingBlock: space.s6,
+    paddingInline: space.s12,
+    borderWidth: 0,
+    borderStyle: "none",
+    backgroundColor: { default: "transparent", ":hover": color.hover },
+    // The sorted column's label stays full strength, under the pointer too.
+    color: { default: color.faint, ":hover": color.dim, [SORTED]: color.fg },
+    font: "inherit",
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    letterSpacing: tracking.tight,
+    textAlign: "inherit",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    transitionProperty: "background, color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": focus.insetOffset },
+  },
+  sortNum: { justifyContent: "flex-end" },
+  // The arrow shows only on the sorted column: up for ascending, down for
+  // descending. The reserved width keeps the label still when it appears.
+  sortGlyph: {
+    display: "grid",
+    width: richBlock.glyph14,
+    height: richBlock.glyph14,
+    flex: "none",
+  },
+  sortUp: {
+    gridArea: "1 / 1",
+    display: {
+      default: "none",
+      ':is([aria-sort="ascending"] > * > * > *)': "block",
+    },
+  },
+  sortDown: {
+    gridArea: "1 / 1",
+    display: {
+      default: "none",
+      ':is([aria-sort="descending"] > * > * > *)': "block",
+    },
+  },
+  // Cells wrap at a bounded width and keep an embedded line break; nothing
+  // written is hidden behind an ellipsis.
+  td: {
+    paddingBlock: {
+      default: richBlock.cellPadBlock,
+      [PROSE_CELL]: richBlock.cellPadBlock,
+    },
+    // Longhands, so they replace the prose cell's (merged under this).
+    paddingLeft: space.s12,
+    paddingRight: space.s12,
+    borderBottomWidth: {
+      default: stroke.hairline,
+      ":is(tr:last-child > *)": 0,
+    },
+    borderBottomStyle: {
+      default: "solid",
+      ":is(tr:last-child > *)": "none",
+    },
+    borderBottomColor: {
+      default: color.line,
+      ":is(tr:last-child > *)": "currentColor",
+    },
+    verticalAlign: "top",
+    whiteSpace: "pre-line",
+    // A phone's prose cells break at words (`.markdown :is(td, th)`); a
+    // grid's cells keep breaking anywhere.
+    overflowWrap: { default: "anywhere", [PROSE_CELL]: "anywhere" },
+    minWidth: richBlock.cellMin,
+    maxWidth: richBlock.cellMax,
+    backgroundColor: {
+      default: null,
+      [media.hover]: {
+        default: null,
+        ":is(tbody > tr:hover > *)": color.hover,
+      },
+    },
+  },
+  tdNum: { textAlign: "right", fontVariantNumeric: "tabular-nums" },
+});
 
 export const TABLE_LANGS = ["csv", "tsv", "table"] as const;
 
@@ -316,20 +605,25 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+const tdClass = classString(proseStyles.td, styles.td);
+const tdNumClass = classString(proseStyles.td, styles.td, styles.tdNum);
+
 function buildTableBlock(data: TableData): HTMLElement {
   const { header, rows, numeric } = data;
   let sortCol = -1;
   let sortDir: SortDir = "asc";
   let query = "";
 
-  const wrap = element("div", "md-table-wrap");
-  const bar = element("div", "md-table-bar");
-  const count = element("span", "md-table-count");
+  // `md-table-wrap` and `md-table` are hooks: markdown-tables.ts skips a
+  // grid's table by them when it upgrades prose tables.
+  const wrap = element("div", `md-table-wrap ${classString(styles.wrap)}`);
+  const bar = element("div", classString(styles.bar));
+  const count = element("span", classString(styles.count));
   count.setAttribute("aria-live", "polite");
   bar.append(count);
 
   if (rows.length > FILTER_THRESHOLD) {
-    const filter = element("input", "md-table-filter");
+    const filter = element("input", classString(styles.filter));
     filter.type = "search";
     filter.placeholder = "Filter rows";
     filter.setAttribute("aria-label", "Filter rows");
@@ -342,15 +636,15 @@ function buildTableBlock(data: TableData): HTMLElement {
     bar.append(filter);
   }
 
-  const copy = element("button", "md-table-copy");
+  const copy = element("button", classString(styles.copy, tableCopyMarker));
   copy.type = "button";
   copy.title = "Copy the rows shown as CSV";
-  const copyIcon = element("span", "md-table-copy-icon");
+  const copyIcon = element("span", classString(styles.copyIcon));
   // Both glyphs share one cell, so the swap to the check moves nothing.
   copyIcon.innerHTML =
-    `<span class="md-table-copy-glyph" data-state="idle">${copyIconMarkup(16)}</span>` +
-    `<span class="md-table-copy-glyph" data-state="done">${checkIconMarkup(16)}</span>`;
-  const copyLabel = element("span", "md-table-copy-label");
+    `<span class="${classString(styles.copyGlyph, styles.copyIdle)}" data-state="idle">${copyIconMarkup(16)}</span>` +
+    `<span class="${classString(styles.copyGlyph, styles.copyDone)}" data-state="done">${checkIconMarkup(16)}</span>`;
+  const copyLabel = document.createElement("span");
   copyLabel.textContent = COPY_LABEL;
   copy.append(copyIcon, copyLabel);
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -367,20 +661,32 @@ function buildTableBlock(data: TableData): HTMLElement {
   });
   bar.append(copy);
 
-  const scroll = element("div", "md-table-scroll");
-  const table = element("table", "md-table");
+  const scroll = element("div", classString(styles.scroll));
+  const table = element(
+    "table",
+    `md-table ${classString(proseStyles.table, styles.table)}`,
+  );
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
   const heads = header.map((name, col) => {
     const th = document.createElement("th");
     th.scope = "col";
-    if (numeric[col]) th.classList.add("md-table-num");
-    const button = element("button", "md-table-sort");
+    th.className = classString(
+      proseStyles.th,
+      styles.th,
+      numeric[col] && styles.thNum,
+    );
+    const button = element(
+      "button",
+      classString(styles.sort, numeric[col] && styles.sortNum),
+    );
     button.type = "button";
-    const label = element("span", "md-table-sort-label");
+    const label = document.createElement("span");
     label.textContent = name || `Column ${col + 1}`;
-    const glyph = element("span", "md-table-sort-glyph");
-    glyph.innerHTML = arrowUpIconMarkup(14) + arrowDownIconMarkup(14);
+    const glyph = element("span", classString(styles.sortGlyph));
+    glyph.innerHTML =
+      arrowUpIconMarkup(14, classString(styles.sortUp)) +
+      arrowDownIconMarkup(14, classString(styles.sortDown));
     button.append(label, glyph);
     button.addEventListener("click", () => {
       if (sortCol !== col) {
@@ -434,7 +740,7 @@ function buildTableBlock(data: TableData): HTMLElement {
       const tr = document.createElement("tr");
       row.forEach((cell, col) => {
         const td = document.createElement("td");
-        if (numeric[col]) td.className = "md-table-num";
+        td.className = numeric[col] ? tdNumClass : tdClass;
         td.textContent = cell;
         tr.append(td);
       });

@@ -15,10 +15,115 @@
  * chips render quiet: a chip that does nothing must not invite a click.
  */
 
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  focus,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { richBlock } from "./blocks.stylex";
 import type { FenceUpgrader } from "./fence-upgraders";
 
+/** Hooks: the viewer's click handler finds a chip's block by the first, and
+ *  `applyQuiet` finds a block's chips by the second. */
 export const CHOICES_BLOCK_CLASS = "md-choices";
 export const CHOICE_CLASS = "md-choice";
+
+/** A chip whose block is quiet: answered, or nowhere to send. */
+const QUIET = ":is([data-quiet] > *)";
+
+/**
+ * A wrapping row of round pills. They wear the composer's material (its fill
+ * and a hairline of its edge), the same as the quick-reply pills above the
+ * composer (components/ReplySuggestions.tsx): a reply offered in the answer
+ * is the same kind of thing as one offered below it, and both lead into the
+ * box you type in. A filled grey block at semibold read as heavier than the
+ * prose that asks the question, so the label sits at medium weight and the
+ * outline, not a fill, carries the shape.
+ */
+const styles = stylex.create({
+  block: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s6,
+    marginTop: space.s6,
+    marginInline: 0,
+    marginBottom: space.s10,
+  },
+  chip: {
+    position: "relative",
+    display: "inline-flex",
+    alignItems: "center",
+    minHeight: {
+      default: richBlock.choiceHeight,
+      [media.phone]: richBlock.touch44,
+    },
+    maxWidth: "100%",
+    paddingBlock: { default: space.s6, [media.phone]: space.s10 },
+    paddingInline: { default: space.s14, [media.phone]: space.s16 },
+    borderWidth: 0,
+    borderStyle: "none",
+    // Half the one-line height, not a pill: a reply long enough to wrap keeps
+    // rounded ends instead of turning into a lozenge. Round, not squircled,
+    // to match the app's other pills.
+    borderRadius: {
+      default: richBlock.choiceRadius,
+      [media.phone]: richBlock.choiceRadiusPhone,
+    },
+    // Answered, or nowhere to send: the chips stay as a record of what was
+    // offered, at the weight of a note rather than a control.
+    backgroundColor: {
+      default: richBlock.composerSurface,
+      [QUIET]: "transparent",
+    },
+    // Light takes the softer edge of the chrome around it (--floating-ring);
+    // dark keeps the firmer line, which helps lift the chip.
+    boxShadow: {
+      default: richBlock.choiceEdge,
+      ':is(html[data-theme="light"] :not([data-quiet]) > *)':
+        richBlock.choiceEdgeLight,
+      [QUIET]: richBlock.insetDivider,
+    },
+    color: { default: color.fg, [QUIET]: color.faint },
+    font: "inherit",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    lineHeight: leading.box20,
+    textAlign: "left",
+    overflowWrap: "anywhere",
+    cursor: { default: "pointer", [QUIET]: "default" },
+    transitionProperty: "background-color",
+    transitionDuration: richBlock.choiceFade,
+    transitionTimingFunction: "ease",
+    outline: { default: null, ":focus-visible": focus.ring },
+    outlineOffset: { default: null, ":focus-visible": focus.offset },
+    // The hover wash is translucent ink laid over the control surface, not in
+    // place of it: a chip sits on the page's own fill, where swapping the
+    // surface for the wash would step it the wrong way in one theme.
+    "::before": {
+      content: '""',
+      display: { default: null, [QUIET]: "none" },
+      position: "absolute",
+      inset: 0,
+      borderRadius: "inherit",
+      ["cornerShape"]: "inherit",
+      backgroundColor: {
+        default: "transparent",
+        ":hover": color.hover,
+        ":active": color.pressed,
+      },
+      pointerEvents: "none",
+      transitionProperty: "background-color",
+      transitionDuration: richBlock.choiceFade,
+      transitionTimingFunction: "ease",
+    },
+  },
+});
 /** The transcript container a block reads its scope from (MarkdownBody uses
  *  the same class as its lazy-upgrade root). */
 const SCOPE_SELECTOR = ".viewer-messages";
@@ -114,7 +219,7 @@ export const choicesUpgrader: FenceUpgrader = {
     const choices = parseChoices(source);
     if (!choices || !alive() || !root.contains(pre)) return false;
     const block = document.createElement("div");
-    block.className = CHOICES_BLOCK_CLASS;
+    block.className = `${CHOICES_BLOCK_CLASS} ${classString(styles.block)}`;
     block.setAttribute("role", "group");
     block.setAttribute("aria-label", "Quick replies");
     const eid = pre.closest("[data-eid]")?.getAttribute("data-eid");
@@ -122,7 +227,7 @@ export const choicesUpgrader: FenceUpgrader = {
     for (const choice of choices) {
       const chip = document.createElement("button");
       chip.type = "button";
-      chip.className = CHOICE_CLASS;
+      chip.className = `${CHOICE_CLASS} ${classString(styles.chip)}`;
       chip.dataset.choice = "";
       // Untrusted text: never markup.
       chip.textContent = choice;

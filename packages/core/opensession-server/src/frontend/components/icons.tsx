@@ -1,4 +1,7 @@
 import React from "react";
+import * as stylex from "@stylexjs/stylex";
+import { media, stroke as strokeWidths } from "../ui/tokens.stylex";
+import { IconStyle } from "../ui/control-scale";
 
 /**
  * Icon set lifted from an `iconic-pro` library
@@ -51,8 +54,12 @@ function Svg({
   size = 22,
   dense: _dense,
   children,
+  className,
   ...rest
 }: IconProps & { children: React.ReactNode }) {
+  // A surface that sizes or colours the glyphs in it (a strip of chrome, a
+  // sheet row) sets this around them (ui/control-scale).
+  const surface = React.useContext(IconStyle);
   return (
     <svg
       width={size}
@@ -61,17 +68,36 @@ function Svg({
       fill="none"
       aria-hidden="true"
       {...rest}
+      className={
+        surface
+          ? [stylex.props(surface).className, className]
+              .filter(Boolean)
+              .join(" ")
+          : className
+      }
     >
       {children}
     </svg>
   );
 }
 
+const strokeStyles = stylex.create({
+  // On a `GlyphTile`'s bright plate (`data-glyph-tile`) a white line draws a
+  // weight up, 2 for the set's 1.5: it reads thinner there than on paper.
+  path: {
+    strokeWidth: {
+      default: null,
+      ":where([data-glyph-tile] *)": strokeWidths.double,
+    },
+  },
+});
+
 const stroke = {
   stroke: "currentColor",
   strokeWidth: 1.5,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
+  className: stylex.props(strokeStyles.path).className,
 };
 
 const ARROW_UP_PATHS = ["M17.25 10.25L12 4.75L6.75 10.25", "M12 19.25V5.75"];
@@ -98,16 +124,53 @@ export function IconArrowUpToLine(p: IconProps) {
   );
 }
 
+/** The arrow drops out through the bottom of its clip box and falls back in
+ *  from the top, like a download landing. It accelerates out and decelerates
+ *  in, so the timing lives in the keyframes. */
+const arrowDropKeyframes = stylex.keyframes({
+  "0%": {
+    transform: "translateY(0)",
+    opacity: 1,
+    animationTimingFunction: "cubic-bezier(0.55, 0, 1, 0.45)",
+  },
+  "40%": { transform: "translateY(80%)", opacity: 0 },
+  "40.01%": {
+    transform: "translateY(-80%)",
+    opacity: 0,
+    animationTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
+  },
+  "100%": { transform: "translateY(0)", opacity: 1 },
+});
+
+const arrowStyles = stylex.create({
+  // The hover is the button's, wherever the icon sits inside it.
+  drop: {
+    animationName: {
+      default: null,
+      ":is(button:hover:not(:disabled) *)": {
+        default: null,
+        [media.motionOk]: arrowDropKeyframes,
+      },
+    },
+    animationDuration: {
+      default: null,
+      ":is(button:hover:not(:disabled) *)": {
+        default: null,
+        [media.motionOk]: "0.6s",
+      },
+    },
+  },
+});
+
 /** `arrowDrop` makes the arrow drop out of the icon's box and land again
- *  while the button holding it is hovered (base-global.css,
- *  `data-arrow-drop`); the svg's own box clips it. */
+ *  while the button holding it is hovered; the svg's own box clips it. */
 export function IconArrowDown({
   arrowDrop = false,
   ...p
 }: IconProps & { arrowDrop?: boolean }) {
   return (
     <Svg {...p} overflow="hidden">
-      <g data-arrow-drop={arrowDrop ? "" : undefined}>
+      <g {...(arrowDrop ? stylex.props(arrowStyles.drop) : {})}>
         {ARROW_DOWN_PATHS.map((d) => (
           <path key={d} {...stroke} d={d} />
         ))}
@@ -255,6 +318,31 @@ export function IconSidebarRight(p: IconProps) {
         d="M6.75 4.75H17.25C18.3546 4.75 19.25 5.64543 19.25 6.75V17.25C19.25 18.3546 18.3546 19.25 17.25 19.25H6.75C5.64543 19.25 4.75 18.3546 4.75 17.25V6.75C4.75 5.64543 5.64543 4.75 6.75 4.75Z"
       />
       <path {...stroke} d="M14.75 4.75V19.25" />
+    </Svg>
+  );
+}
+
+/**
+ * IconSidebarRight's frame with the column folded into a card floating in the
+ * top-right corner: the side panel shown as the summary card instead. Kept in
+ * the panel toggle's family so the two read as one surface, docked or floating,
+ * and nothing like the expand arrows that move a tab to full width.
+ */
+export function IconFloatingCard(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M6.75 4.75H17.25C18.3546 4.75 19.25 5.64543 19.25 6.75V17.25C19.25 18.3546 18.3546 19.25 17.25 19.25H6.75C5.64543 19.25 4.75 18.3546 4.75 17.25V6.75C4.75 5.64543 5.64543 4.75 6.75 4.75Z"
+      />
+      <rect
+        x="11.5"
+        y="7.5"
+        width="5"
+        height="6.5"
+        rx="1.25"
+        fill="currentColor"
+      />
     </Svg>
   );
 }
@@ -579,6 +667,17 @@ export function IconSmile(p: IconProps) {
       <path {...stroke} d="M9 14.25c.75.9 1.8 1.5 3 1.5s2.25-.6 3-1.5" />
       <circle cx="9.5" cy="10" r="1" fill="currentColor" />
       <circle cx="14.5" cy="10" r="1" fill="currentColor" />
+    </Svg>
+  );
+}
+
+// "Aa": the channel composer's show and hide formatting toggle.
+export function IconTextCapitalise(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path {...stroke} d="M4.75 17.25 8 6.75l3.25 10.5M6 14.25h4" />
+      <circle {...stroke} cx="16.5" cy="14.5" r="2.75" />
+      <path {...stroke} d="M19.25 11.75v5.5" />
     </Svg>
   );
 }
@@ -1364,9 +1463,10 @@ const STROKE_MARKUP =
   `stroke="currentColor" stroke-width="${stroke.strokeWidth}"` +
   ` stroke-linecap="${stroke.strokeLinecap}" stroke-linejoin="${stroke.strokeLinejoin}"`;
 
-function iconMarkup(inner: string, size: number): string {
+function iconMarkup(inner: string, size: number, className?: string): string {
+  const cls = className ? ` class="${className}"` : "";
   return (
-    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"` +
+    `<svg${cls} width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"` +
     ` aria-hidden="true">${inner}</svg>`
   );
 }
@@ -1407,13 +1507,19 @@ export function checkIconMarkup(size = MIN_ICON_SIZE): string {
 }
 
 /** <IconArrowUp> as markup. */
-export function arrowUpIconMarkup(size = MIN_ICON_SIZE): string {
-  return iconMarkup(pathsMarkup(ARROW_UP_PATHS), size);
+export function arrowUpIconMarkup(
+  size = MIN_ICON_SIZE,
+  className?: string,
+): string {
+  return iconMarkup(pathsMarkup(ARROW_UP_PATHS), size, className);
 }
 
 /** <IconArrowDown> as markup. */
-export function arrowDownIconMarkup(size = MIN_ICON_SIZE): string {
-  return iconMarkup(pathsMarkup(ARROW_DOWN_PATHS), size);
+export function arrowDownIconMarkup(
+  size = MIN_ICON_SIZE,
+  className?: string,
+): string {
+  return iconMarkup(pathsMarkup(ARROW_DOWN_PATHS), size, className);
 }
 
 // ── Callout glyphs ─────────────────────────────────────────────────────────
@@ -1449,26 +1555,40 @@ export type CalloutIconKind =
   | "warning"
   | "caution";
 
-/** The callout title glyph for one admonition kind, as markup. */
+/** The callout title glyph for one admonition kind, as markup. `className`
+ *  lands on the `<svg>`; `strokeWidth` replaces the shared 1.5 on every
+ *  stroke (a callout's white glyph on a bright plate reads thinner). */
 export function calloutIconMarkup(
   kind: CalloutIconKind,
   size = MIN_ICON_SIZE,
+  { className, strokeWidth }: { className?: string; strokeWidth?: number } = {},
 ): string {
+  const markup = calloutIconBody(kind);
+  const inner =
+    strokeWidth === undefined
+      ? markup
+      : markup.replaceAll(
+          `stroke-width="${stroke.strokeWidth}"`,
+          `stroke-width="${strokeWidth}"`,
+        );
+  return iconMarkup(inner, size, className);
+}
+
+function calloutIconBody(kind: CalloutIconKind): string {
   switch (kind) {
     case "note":
-      return iconMarkup(
+      return (
         `<circle cx="12" cy="12" r="7.25" ${STROKE_MARKUP}/>` +
-          pathsMarkup(INFO_CIRCLE_PATHS),
-        size,
+        pathsMarkup(INFO_CIRCLE_PATHS)
       );
     case "tip":
-      return iconMarkup(pathsMarkup(LIGHTBULB_PATHS), size);
+      return pathsMarkup(LIGHTBULB_PATHS);
     case "important":
-      return iconMarkup(pathsMarkup(REPORT_PATHS), size);
+      return pathsMarkup(REPORT_PATHS);
     case "warning":
-      return iconMarkup(pathsMarkup(WARNING_TRIANGLE_PATHS), size);
+      return pathsMarkup(WARNING_TRIANGLE_PATHS);
     case "caution":
-      return iconMarkup(pathsMarkup(OCTAGON_ALERT_PATHS), size);
+      return pathsMarkup(OCTAGON_ALERT_PATHS);
   }
 }
 
@@ -1529,9 +1649,13 @@ export function chevronLeftIconMarkup(size = MIN_ICON_SIZE): string {
   return iconMarkup(pathsMarkup([CHEVRON_LEFT_PATH]), size);
 }
 
-/** <IconChevronRight> as markup: the fold caret on a JSON tree row. */
-export function chevronRightIconMarkup(size = MIN_ICON_SIZE): string {
-  return iconMarkup(pathsMarkup([CHEVRON_RIGHT_PATH]), size);
+/** <IconChevronRight> as markup: the fold caret on a JSON tree row.
+ *  `className` lands on the `<svg>` (the caret turns with its row). */
+export function chevronRightIconMarkup(
+  size = MIN_ICON_SIZE,
+  className?: string,
+): string {
+  return iconMarkup(pathsMarkup([CHEVRON_RIGHT_PATH]), size, className);
 }
 
 /** <IconFile> as markup. */

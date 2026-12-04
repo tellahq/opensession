@@ -184,7 +184,6 @@ const styles = stylex.create({
   // a box around the page itself; inset row separators carry the structure.
   // The list extends 12px past the content edge so the hover wash has room.
   list: { marginInline: `calc(-1 * ${space.s12})` },
-  skeletonRow: { paddingLeft: space.s12, paddingRight: space.s12 },
   section: { marginTop: space.s24 },
   sectionLabel: {
     margin: space.s0,
@@ -926,8 +925,7 @@ export function Archived({ sessions, loaded, onSelect, onChanged }: Props) {
             variant="rows"
             rows={8}
             label="Loading archived sessions"
-            className={stylex.props(styles.list).className}
-            rowClassName={stylex.props(styles.skeletonRow).className}
+            placement="page"
           />
         ) : archived.length === 0 ? (
           <>

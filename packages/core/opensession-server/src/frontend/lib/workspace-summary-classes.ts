@@ -408,10 +408,10 @@ export const wsSummary = stylex.create({
     "::-webkit-scrollbar": { display: "none" },
   },
 
-  /** One frame in that strip: the picture, with its filename under it. The
-   *  element is a `MediaButton`, which owns the bare button, its focus ring
-   *  and its zeroed line; the frame's layout is `frameBody`, a box inside it,
-   *  which gives the caption back its line. Spread `wsFrameMarker` with it. */
+  /** One frame in that strip. The element is a `MediaButton`, which owns
+   *  the bare button, its focus ring and its zeroed line; the frame's layout
+   *  is `frameBody`, a box inside it, which gives text back its line. Spread
+   *  `wsFrameMarker` with it. */
   frame: {
     flexShrink: 0,
     scrollSnapAlign: "start",
@@ -471,16 +471,6 @@ export const wsSummary = stylex.create({
 
   /** The filename under a frame: the picture is the content, but the name
    *  is how you refer to it ("use the dark one"). */
-  frameCaption: {
-    display: "block",
-    width: "100%",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
 
   /** The address of a live page, laid over its bottom-left corner like a
    *  video's title: dark glass, so it reads on any page. */

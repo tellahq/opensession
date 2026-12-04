@@ -334,6 +334,9 @@ export interface UnifiedSession {
   };
   loop?: {
     prompt: string;
+    /** A few plain words naming what the loop watches, shown instead of the
+     *  prompt on the loop's line. Unset: the prompt is shown. */
+    title?: string;
     intervalMinutes: number;
     /** ISO time the loop stops by itself. Unset: runs until /loop stop. */
     until?: string;
@@ -786,6 +789,9 @@ export interface NativeSessionFile {
   lastRunError?: { message: string; at: string }; // last run died on a terminal error; cleared on the next clean run
   loop?: {
     prompt: string;
+    /** A few plain words naming what the loop watches, shown instead of the
+     *  prompt on the loop's line. Unset: the prompt is shown. */
+    title?: string;
     intervalMinutes: number;
     /** ISO time the loop stops by itself. Unset: runs until /loop stop. */
     until?: string;

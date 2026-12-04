@@ -8,9 +8,12 @@ import {
   countContentLoadingMarks,
   countChartsOutsideKit,
   countStatsOutsideKit,
+  countHandLargeTitles,
   stringConstants,
   countStylexRawValues,
   countUtilityClasses,
+  countGlobalCssLines,
+  countStylexBackgroundShorthands,
 } from "./ui-audit";
 
 /**
@@ -225,4 +228,38 @@ test("stat-outside-kit counts figures set in the stat type by hand", () => {
     // text.stat in a comment does not count
   `;
   expect(countStatsOutsideKit(src)).toBe(2);
+});
+
+test("hand-large-title counts large titles drawn outside PageTitle", () => {
+  const src = `
+    <h1 data-large-title {...stylex.props(styles.title)}>Support</h1>
+    const styles = stylex.create({ title: { fontSize: text.pageDisplay } });
+    // data-large-title and text.pageDisplay in a comment do not count
+    <PageLargeHead title="Support" />
+    const LARGE_TITLE_SELECTOR = "[data-large-title]";
+  `;
+  expect(countHandLargeTitles(src)).toBe(2);
+});
+
+test("global-css-line counts rule lines, not comments or blank lines", () => {
+  const css = `/* tokens
+     spread over lines */
+:root {
+
+  --bg: #000; /* inline */
+}
+`;
+  expect(countGlobalCssLines(css)).toBe(3);
+});
+
+test("stylex-background-shorthand finds background in create and keyframes only", () => {
+  const src = `
+    const styles = stylex.create({
+      band: { background: fill, backgroundColor: color.bg },
+      tile: (fill: string) => ({ "background": fill }),
+    });
+    const fade = stylex.keyframes({ from: { background: "red" } });
+    const inline = { background: "red" };
+  `;
+  expect(countStylexBackgroundShorthands(src)).toBe(3);
 });

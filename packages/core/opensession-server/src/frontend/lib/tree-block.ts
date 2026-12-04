@@ -17,10 +17,132 @@ import {
   fileIconMarkup,
   folderIconMarkup,
 } from "../components/icons";
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  corner,
+  focus,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { richBlock, treeRowMarker } from "./blocks.stylex";
+import { proseStyles } from "./markdown-classes";
 import type { FenceUpgrader } from "./fence-upgraders";
 
+/** Inside an opened `.md` document, whose item rhythm outranked the tree's
+ *  own. A selector string: StyleX takes a `:is()` condition only as a
+ *  literal key. */
+const DOC = ":is(.markdown-doc *)";
+
+/** The block's hook: `setOpenableTreePaths` finds every mounted tree by it. */
 export const TREE_BLOCK_CLASS = "md-tree";
-export const TREE_ROW_CLASS = "md-tree-row";
+
+/** A row that does something on a click: a folder folds, an openable file
+ *  opens in the Changes pane. Any other row is a focusable label. */
+const ACTIVE_ROW = ":is([data-tree-dir], [data-openable])";
+
+/**
+ * The same well a diagram or chart sits in, with one row per node: a caret
+ * for a directory, a glyph, the name, an optional dim note. Rows are real
+ * buttons, so they take focus and the keyboard for free. A file row that the
+ * session can open (data-openable, set by the viewer) takes the hover wash
+ * and pointer; one it cannot stays a focusable label.
+ */
+const styles = stylex.create({
+  block: {
+    marginTop: space.s2,
+    marginInline: 0,
+    marginBottom: space.s8,
+    paddingBlock: space.s6,
+    paddingInline: space.s4,
+    backgroundColor: richBlock.diagramCanvas,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    borderRadius: richBlock.wellRadius,
+    ["cornerShape"]: corner.squircle,
+    overflowX: "auto",
+  },
+  // The list's margins and indent are the prose list's (proseStyles.list,
+  // merged under this): the 20px indent adds up with the row's own depth
+  // padding, and a nested level hangs under its folder as a sub-list does.
+  list: {
+    paddingBlock: 0,
+    paddingRight: 0,
+    listStyle: "none",
+  },
+  // Items sit flush in a message; a document keeps its own item rhythm.
+  item: {
+    marginBlock: { default: 0, [DOC]: space.s4 },
+    marginInline: 0,
+    paddingBlock: 0,
+    paddingRight: 0,
+    paddingLeft: { default: 0, [DOC]: space.s4 },
+  },
+  row: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+    width: "100%",
+    minHeight: {
+      default: richBlock.control28,
+      [media.phone]: richBlock.touch44,
+    },
+    paddingTop: space.s2,
+    paddingRight: space.s8,
+    paddingBottom: space.s2,
+    paddingLeft: richBlock.treeIndent,
+    borderWidth: 0,
+    borderStyle: "none",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: "transparent",
+      [`${ACTIVE_ROW}:hover`]: color.hover,
+    },
+    color: { default: color.dim, [ACTIVE_ROW]: color.fg },
+    font: "inherit",
+    fontSize: text.label,
+    fontWeight: { default: null, ":is([data-tree-dir])": weight.medium },
+    lineHeight: leading.box20,
+    textAlign: "left",
+    whiteSpace: "nowrap",
+    cursor: { default: "default", [ACTIVE_ROW]: "pointer" },
+    outline: { default: null, ":focus-visible": focus.ring },
+    outlineOffset: { default: null, ":focus-visible": focus.insetOffset },
+  },
+  glyph: {
+    display: "inline-flex",
+    flex: "none",
+    width: richBlock.glyph16,
+    height: richBlock.glyph16,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  caret: {
+    transitionProperty: "transform",
+    transitionDuration: richBlock.choiceFade,
+    transitionTimingFunction: "ease",
+    transform: {
+      default: null,
+      [stylex.when.ancestor(':is([aria-expanded="true"])', treeRowMarker)]:
+        richBlock.quarterTurn,
+    },
+  },
+  name: { minWidth: 0 },
+  note: {
+    marginLeft: space.s6,
+    color: color.faint,
+    fontWeight: weight.regular,
+  },
+});
 const SCOPE_SELECTOR = ".viewer-messages";
 /** Directories this deep and shallower start open (root is depth 0). */
 const OPEN_DEPTH = 1;
@@ -226,9 +348,9 @@ function span(className: string, markup?: string): HTMLSpanElement {
 function buildRow(node: TreeNode, depth: number, path: string): HTMLElement {
   const row = document.createElement("button");
   row.type = "button";
-  row.className = TREE_ROW_CLASS;
+  row.className = classString(styles.row, treeRowMarker);
   row.style.setProperty("--md-tree-depth", String(depth));
-  const name = span("md-tree-name");
+  const name = span(classString(styles.name));
   // Untrusted text: never markup.
   name.textContent = node.name;
   if (node.dir) {
@@ -236,21 +358,24 @@ function buildRow(node: TreeNode, depth: number, path: string): HTMLElement {
     row.setAttribute("aria-expanded", String(depth <= OPEN_DEPTH));
     row.setAttribute("aria-label", `${node.name} folder`);
     row.append(
-      span("md-tree-caret", chevronRightIconMarkup(16)),
-      span("md-tree-icon", folderIconMarkup(16)),
+      span(
+        classString(styles.glyph),
+        chevronRightIconMarkup(16, classString(styles.caret)),
+      ),
+      span(classString(styles.glyph), folderIconMarkup(16)),
       name,
     );
   } else {
     row.dataset.treePath = path;
     row.setAttribute("aria-label", path);
     row.append(
-      span("md-tree-caret"),
-      span("md-tree-icon", fileIconMarkup(16)),
+      span(classString(styles.glyph)),
+      span(classString(styles.glyph), fileIconMarkup(16)),
       name,
     );
   }
   if (node.note) {
-    const note = span("md-tree-note");
+    const note = span(classString(styles.note));
     note.textContent = node.note;
     row.append(note);
   }
@@ -265,11 +390,12 @@ function buildList(
   root: TreeNode | undefined,
 ): HTMLUListElement {
   const list = document.createElement("ul");
-  list.className = "md-tree-list";
+  list.className = classString(proseStyles.list, styles.list);
   for (const node of nodes) {
     const path =
       node === root ? "" : prefix ? `${prefix}/${node.name}` : node.name;
     const item = document.createElement("li");
+    item.className = classString(proseStyles.li, styles.item);
     item.append(buildRow(node, depth, path));
     if (node.dir && node.children.length > 0) {
       const children = buildList(node.children, depth + 1, path, undefined);
@@ -299,7 +425,7 @@ export const treeUpgrader: FenceUpgrader = {
     const nodes = parseTree(source);
     if (!nodes || !alive() || !root.contains(pre)) return false;
     const block = document.createElement("div");
-    block.className = TREE_BLOCK_CLASS;
+    block.className = `${TREE_BLOCK_CLASS} ${classString(styles.block)}`;
     block.setAttribute("aria-label", "File tree");
     block.append(buildList(nodes, 0, "", treeRoot(nodes)));
     // Folding is local to the block; a click on a file row bubbles up to the

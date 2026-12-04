@@ -56,6 +56,7 @@ import {
 } from "../ui/tokens.stylex";
 import { plainScale, supportRowMarker } from "../lib/channels.stylex";
 import { ListRow } from "../ui/list-row";
+import { PageLargeHead } from "../ui/page-header";
 import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { Dot } from "../ui/status";
 import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
@@ -106,21 +107,10 @@ const styles = stylex.create({
     paddingTop: plainScale.phoneListTop,
     paddingBottom: plainScale.phoneListBottom,
   },
-  phoneHead: {
-    display: "flex",
-    minWidth: 0,
-    alignItems: "center",
-    gap: space.s8,
-    paddingInline: space.s16,
-    paddingTop: space.s4,
-    paddingBottom: space.s8,
-  },
-  phoneTitle: {
-    margin: 0,
-    fontSize: text.pageTitle,
-    fontWeight: weight.title,
-    color: color.fg,
-  },
+  /** The large title's room: the page's gutter, and the floating bar's
+   *  clearance above it (`scrollPhone`), so the title lands where a Page's
+   *  does under the same bar. */
+  phoneHead: { paddingInline: space.s16, paddingTop: space.s8 },
   phoneBody: { paddingInline: space.s6 },
   scrollColumn: {
     paddingInline: space.s6,
@@ -480,11 +470,11 @@ export function SupportQueueList({
     return (
       <div {...stylex.props(styles.scroll, styles.scrollPhone)}>
         <div {...stylex.props(styles.phoneHead)}>
-          <h1 data-large-title {...stylex.props(styles.phoneTitle)}>
-            Support
-          </h1>
-          {shown && <span {...stylex.props(styles.count)}>{shown.length}</span>}
-          {labelMenu}
+          <PageLargeHead
+            title="Support"
+            count={shown?.length}
+            action={labelMenu || undefined}
+          />
         </div>
         <div {...stylex.props(styles.phoneBody)}>{body}</div>
       </div>

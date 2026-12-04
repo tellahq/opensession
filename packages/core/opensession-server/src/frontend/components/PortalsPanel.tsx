@@ -1,5 +1,6 @@
 import { focusStyles } from "../ui/focus-styles";
 import * as stylex from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import {
   color,
   controlHeight,
@@ -107,12 +108,15 @@ export function PortalsPage({
   onPinPortal,
   onStartPortal,
   onPortalAction,
+  xstyle,
 }: {
   sessionId: string;
   status: PreviewStatus | null;
   activePortal?: PortalTarget | null;
   onBack: () => void;
   hideHeader?: boolean;
+  /** Placement of the page's body in its host. */
+  xstyle?: StyleXStyles;
   onOpenPortal?: (target: PortalTarget) => void;
   onPinPortal?: (target: PortalTarget) => void;
   onStartPortal?: (recipe: PreviewPortalRecipe) => Promise<void>;
@@ -141,7 +145,7 @@ export function PortalsPage({
           }
         />
       )}
-      <div {...stylex.props(styles.body)}>
+      <div {...stylex.props(styles.body, xstyle)}>
         {error ? <InlineAlert>{error}</InlineAlert> : null}
         {!status ? (
           <DiscoveringRow />

@@ -15,32 +15,49 @@ function durationMinutes(amount: string, unit?: string): number {
   return unit === "h" || unit === "hr" ? n * 60 : n;
 }
 
-/** `<interval> [for <duration>] <prompt>`, e.g. `15m for 2h check CI`. The
- *  interval is raised to MIN_LOOP_MINUTES and the duration capped at a day. */
+/** Longest loop name: it has to fit one line on the composer. */
+export const MAX_LOOP_TITLE_LENGTH = 60;
+
+/** A loop name as `/loop` carries it: one line, no brackets, bounded. */
+export function cleanLoopTitle(title: string): string {
+  return title
+    .replace(/[[\]\s]+/g, " ")
+    .trim()
+    .slice(0, MAX_LOOP_TITLE_LENGTH)
+    .trim();
+}
+
+/** `<interval> [for <duration>] [[<name>]] <prompt>`, e.g.
+ *  `15m for 2h [CI] check CI and fix failures`. The interval is raised to
+ *  MIN_LOOP_MINUTES and the duration capped at a day. The bracketed name is
+ *  what the person sees on the loop's line; without one they see the prompt. */
 export function parseLoopCommand(rest: string): {
   intervalMinutes: number;
   forMinutes?: number;
+  title?: string;
   prompt: string;
 } | null {
   const match = rest
     .trim()
     .match(
-      /^(\d+)\s*(m|min|h|hr)?(?:\s+for\s+(\d+)\s*(m|min|h|hr)?)?\s+([\s\S]+)$/,
+      /^(\d+)\s*(m|min|h|hr)?(?:\s+for\s+(\d+)\s*(m|min|h|hr)?)?\s+(?:\[([^\]\n]+)\](?!\()\s+)?([\s\S]+)$/,
     );
   if (!match) return null;
-  const prompt = match[5]!.trim();
+  const prompt = match[6]!.trim();
   if (!prompt) return null;
+  const title = match[5] ? cleanLoopTitle(match[5]) : "";
   const intervalMinutes = Math.max(
     MIN_LOOP_MINUTES,
     durationMinutes(match[1]!, match[2]),
   );
-  if (!match[3]) return { intervalMinutes, prompt };
+  const named = title ? { title } : {};
+  if (!match[3]) return { intervalMinutes, ...named, prompt };
   const forMinutes = Math.min(
     MAX_LOOP_FOR_MINUTES,
     durationMinutes(match[3], match[4]),
   );
   if (forMinutes <= 0) return null;
-  return { intervalMinutes, forMinutes, prompt };
+  return { intervalMinutes, forMinutes, ...named, prompt };
 }
 
 /** "every 15m until 14:30 UTC" for status lines and tool results. */

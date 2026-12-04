@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SessionBuildWire } from "@tellahq/opensession-protocol/session";
 import { BASE_PATH } from "../lib/base";
-import { checkToneClass } from "../lib/pr-checks";
+import { sessionPrRefs } from "../lib/session-prs";
+import type { UnifiedSession } from "../lib/types";
 import {
-  buildGroupUrl,
   buildVisual,
   hiddenBuildGroupKeys,
   isBuildLive,
   hideBuildGroup,
   hideKey,
+  prBranchKeys,
   visibleBuildGroups,
   type BuildGroup,
   type RolloutApp,
@@ -29,7 +30,6 @@ import { composerFlap } from "../ui/composer-flap";
 import { elapsedSince, formatDuration } from "../lib/time";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { InlineAlert } from "../ui/state";
 import { Tooltip } from "../ui/tooltip";
 import { CheckStatusIcon } from "./CheckStatusIcon";
@@ -40,8 +40,10 @@ const RESYNC_WHILE_LIVE_MS = 60_000;
 /**
  * GitHub Actions runs and rollouts the session follows (server/
  * session-builds.ts): the CI of its branch and, once its PR merged, the
- * deploy of the merge commit. Fed from webhooks by the server, so the hook
- * loads the list on mount and follows `session_builds` frames.
+ * deploy of the merge commit. A branch with a PR leaves its CI to the
+ * summary card's checks, so the flap does not say it twice. Fed from
+ * webhooks by the server, so the hook loads the list on mount and follows
+ * `session_builds` frames.
  *
  * Frames are not replayed: one sent while the socket was down, or while the
  * tab slept, is gone. So the hook loads the list again on every reconnect,
@@ -53,9 +55,15 @@ const RESYNC_WHILE_LIVE_MS = 60_000;
  * is nothing to show, so the phone composer can still rest as a pill.
  */
 export function useBuildsFlap(
-  sessionId: string,
+  session: UnifiedSession,
   connected: boolean,
 ): ReactNode {
+  const sessionId = session.id;
+  // Its PRs as the summary card reads them, flat primary fields included.
+  const prBranches = useMemo(
+    () => prBranchKeys(sessionPrRefs(session)),
+    [session],
+  );
   const { addHandler } = useSessionSocket();
   const [builds, setBuilds] = useState<SessionBuildWire[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -103,7 +111,7 @@ export function useBuildsFlap(
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
-  const groups = visibleBuildGroups(builds, hidden, now);
+  const groups = visibleBuildGroups(builds, hidden, now, prBranches);
   const anyLive = groups.some((g) => g.live);
 
   // A missed final frame would leave a build running forever: while one
@@ -157,6 +165,7 @@ function BuildsFlap({
         <BuildGroupFlap
           key={group.key}
           group={group}
+          title={groupTitle(group, groups)}
           now={now}
           separated={i > 0}
           open={open.has(group.key)}
@@ -174,39 +183,37 @@ function BuildsFlap({
   );
 }
 
-function groupTitle(group: BuildGroup): string {
-  const sha = group.sha.slice(0, 7);
-  if (group.prNumber != null) {
-    if (group.live) return `Deploying PR #${group.prNumber}`;
-    return group.failed
-      ? `Deploy of PR #${group.prNumber} failed`
-      : `PR #${group.prNumber} deployed`;
-  }
-  if (group.live) return `Building ${sha}`;
-  return group.failed ? `Build failed on ${sha}` : `Build passed on ${sha}`;
+/** "Checks" for a branch's CI, "Deploy" for a merge's rollout. Only when
+ *  two groups would read the same does the repo or branch join it. */
+function groupTitle(group: BuildGroup, groups: BuildGroup[]): string {
+  const kind = (g: BuildGroup) => (g.prNumber != null ? "Deploy" : "Checks");
+  const twins = groups.filter((g) => g !== group && kind(g) === kind(group));
+  if (!twins.length) return kind(group);
+  const repo = group.repo.split("/").pop() ?? group.repo;
+  const sameRepo = twins.some(
+    (g) => g.repo.toLowerCase() === group.repo.toLowerCase(),
+  );
+  const where = sameRepo ? (group.branch ?? group.sha.slice(0, 7)) : repo;
+  return `${kind(group)} · ${where}`;
 }
 
-function groupSummary(group: BuildGroup): string {
+/** What a folded group says next to its glyph: the progress while it runs,
+ *  else how it ended, in a word or two. */
+function groupStatus(group: BuildGroup): string {
   const rows = [
     ...group.workflows,
     ...group.rollouts.flatMap((a) => a.targets),
   ];
-  const count = (pred: (r: SessionBuildWire) => boolean) =>
-    rows.filter(pred).length;
-  const parts = [
-    [count((r) => r.state === "failure"), "failed"],
-    [count((r) => r.state === "running" || r.state === "queued"), "running"],
-    [count((r) => r.state === "success"), "passed"],
-    [count((r) => r.state === "cancelled"), "cancelled"],
-  ] as const;
-  return parts
-    .filter(([n]) => n > 0)
-    .map(([n, label]) => `${n} ${label}`)
-    .join(" · ");
+  const count = (state: SessionBuildWire["state"]) =>
+    rows.filter((r) => r.state === state).length;
+  if (group.failed) return `${count("failure")} failed`;
+  if (group.live) return `${count("success")} of ${rows.length}`;
+  return count("cancelled") ? "Cancelled" : "Passed";
 }
 
 function BuildGroupFlap({
   group,
+  title,
   now,
   separated,
   open,
@@ -214,15 +221,15 @@ function BuildGroupFlap({
   onHide,
 }: {
   group: BuildGroup;
+  title: string;
   now: number;
   separated: boolean;
   open: boolean;
   onToggle: () => void;
   onHide: () => void;
 }) {
-  const title = groupTitle(group);
   const visual = group.live ? "pending" : group.failed ? "failure" : "success";
-  const hasDetail = group.workflows.length > 0 || group.rollouts.length > 0;
+  const status = groupStatus(group);
   return (
     // The summary row comes last so the runs unfold above it: the flap's
     // bottom is pinned to the composer, so the toggle stays where it was
@@ -231,7 +238,7 @@ function BuildGroupFlap({
       {...stylex.props(styles.group, separated && styles.groupSeparated)}
       aria-label={title}
     >
-      {open && hasDetail && (
+      {open && (
         <div {...stylex.props(styles.runs)}>
           {group.workflows.length > 0 && (
             <ul {...stylex.props(styles.runList)}>
@@ -241,56 +248,43 @@ function BuildGroupFlap({
             </ul>
           )}
           {group.rollouts.length > 0 && (
-            <div {...stylex.props(styles.rollouts)}>
-              <span {...stylex.props(styles.rolloutsLabel)}>Rollouts</span>
-              <ul {...stylex.props(styles.rolloutList)}>
-                {group.rollouts.map((app) => (
-                  <RolloutRow key={app.app} app={app} now={now} />
-                ))}
-              </ul>
-            </div>
+            <ul {...stylex.props(styles.runList)}>
+              {group.rollouts.map((app) => (
+                <RolloutRow key={app.app} app={app} now={now} />
+              ))}
+            </ul>
           )}
         </div>
       )}
       <div {...stylex.props(styles.summary)}>
-        <span {...stylex.props(styles.statusGlyph, checkTone[visual])}>
-          <CheckStatusIcon kind={visual} />
-        </span>
-        <a
-          href={buildGroupUrl(group)}
-          target="_blank"
-          rel="noreferrer"
-          {...stylex.props(styles.title)}
-        >
-          {title}
-        </a>
-        {hasDetail ? (
-          <Button
-            variant="quiet"
-            size="sm"
-            // Negative margins keep the touch target from growing the row.
-            xstyle={styles.toggle}
-            aria-expanded={open}
-            aria-label={
-              open ? `Hide runs of ${title}` : `Show runs of ${title}`
-            }
-            onClick={onToggle}
-            trailing={
-              <IconChevronDown
-                size={20}
-                {...stylex.props(styles.chevron, !open && styles.chevronClosed)}
-              />
-            }
-          >
-            <span {...stylex.props(styles.summaryCount)}>
-              {groupSummary(group)}
+        <Button
+          variant="quiet"
+          size="sm"
+          // ui-audit-keep: a flap row's toggle holds its 16px glyph, title
+          // and chevron so one hover plate wraps them, at the row's height.
+          xstyle={composerFlap.toggle}
+          icon={
+            <span {...stylex.props(checkTone[visual])}>
+              <CheckStatusIcon kind={visual} />
             </span>
-          </Button>
-        ) : (
-          <span {...stylex.props(styles.summaryText)}>
-            {groupSummary(group)}
+          }
+          iconTone="full"
+          aria-expanded={open}
+          aria-label={`${open ? "Hide" : "Show"} runs of ${title}`}
+          onClick={onToggle}
+          trailing={
+            <span
+              {...stylex.props(styles.chevron, !open && styles.chevronClosed)}
+            >
+              <IconChevronDown size={20} />
+            </span>
+          }
+        >
+          <span {...stylex.props(composerFlap.toggleLabel, styles.title)}>
+            {title}
           </span>
-        )}
+        </Button>
+        <span {...stylex.props(styles.truncate, styles.status)}>{status}</span>
         <Tooltip label="Close" side="top">
           <Button
             variant="quiet"
@@ -307,24 +301,23 @@ function BuildGroupFlap({
   );
 }
 
+/** A run's own line: the glyph already says how it is doing, so this is
+ *  only the time, or the state when there is no time to give. */
 function workflowStatus(run: SessionBuildWire, now: number): string {
-  const jobs = run.jobs ? `${run.jobs.done}/${run.jobs.total} jobs` : null;
-  const took = run.endedAt
-    ? formatDuration(Date.parse(run.endedAt) - Date.parse(run.startedAt))
-    : null;
   switch (run.state) {
     case "queued":
       return "Queued";
     case "running":
-      return ["Running", jobs, elapsedSince(Date.parse(run.startedAt), now)]
-        .filter(Boolean)
-        .join(" · ");
-    case "success":
-      return took ? `Passed in ${took}` : "Passed";
+      return elapsedSince(Date.parse(run.startedAt), now);
     case "cancelled":
       return "Cancelled";
+    case "success":
     case "failure":
-      return took ? `Failed after ${took}` : "Failed";
+      return run.endedAt
+        ? (formatDuration(
+            Date.parse(run.endedAt) - Date.parse(run.startedAt),
+          ) ?? "")
+        : "";
   }
 }
 
@@ -435,13 +428,32 @@ const checkTone = stylex.create({
 
 const styles = stylex.create({
   statusGlyph: { flexShrink: 0 },
-  // Negative margins keep the touch target from growing the row.
-  toggle: {
-    marginBlock: { default: `-${space.s6}`, [media.phone]: `-${space.s12}` },
-    marginInlineStart: "auto",
+  truncate: {
     minWidth: 0,
-    flexShrink: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
   },
+  title: { color: color.fg },
+  chevron: {
+    display: "grid",
+    flexShrink: 0,
+    color: color.faint,
+    transitionProperty: "rotate",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.standard,
+  },
+  // Ends at the close button, as the scripts flap's status does, so the
+  // runs above line their times up with it.
+  status: {
+    flexGrow: 1,
+    flexShrink: 0,
+    textAlign: "end",
+    fontSize: text.label,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  // Negative margins keep the touch target from growing the row.
   close: {
     marginBlock: { default: `-${space.s6}`, [media.phone]: `-${space.s12}` },
     marginInlineEnd: {
@@ -492,75 +504,11 @@ const styles = stylex.create({
     gap: space.s8,
     padding: 0,
   },
-  rollouts: {
-    display: "flex",
-    flexDirection: "column",
-    gap: space.s8,
-  },
-  rolloutsLabel: {
-    fontSize: text.meta,
-    fontWeight: weight.medium,
-    color: color.dim,
-  },
-  rolloutList: {
-    margin: 0,
-    display: "flex",
-    listStyleType: "none",
-    flexDirection: "column",
-    gap: space.s8,
-    padding: 0,
-  },
   summary: {
     display: "flex",
     minWidth: 0,
     alignItems: "center",
     gap: space.s8,
-  },
-  title: {
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    color: color.fg,
-    textDecorationLine: {
-      default: "none",
-      ":hover": {
-        default: null,
-        [media.hover]: "underline",
-      },
-    },
-  },
-  chevron: {
-    transitionProperty: "transform, translate, scale, rotate",
-    transitionTimingFunction: motion.ease,
-    transitionDuration: motion.standard,
-  },
-  summaryCount: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontVariantNumeric: "tabular-nums",
-    display: {
-      default: null,
-      [media.phone]: "none",
-    },
-  },
-  summaryText: {
-    marginLeft: "auto",
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.dim,
-    fontVariantNumeric: "tabular-nums",
-    display: {
-      default: null,
-      [media.phone]: "none",
-    },
   },
   runTitle: {
     minWidth: 0,
@@ -593,18 +541,18 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: space.s2,
   },
+  // The Button's icon gap, so run titles line up with the toggle's title.
   runHead: {
     display: "flex",
     minWidth: 0,
     alignItems: "center",
-    gap: space.s8,
+    gap: space.s6,
   },
   runStatus: {
     marginLeft: "auto",
     flexShrink: 0,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.dim,
+    fontSize: text.label,
+    color: color.faint,
     fontVariantNumeric: "tabular-nums",
   },
   rollout: {
@@ -638,6 +586,6 @@ const styles = stylex.create({
     paddingTop: space.s10,
   },
   chevronClosed: {
-    rotate: "180deg",
+    rotate: "-90deg",
   },
 });

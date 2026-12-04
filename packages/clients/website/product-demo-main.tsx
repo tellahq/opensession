@@ -1366,6 +1366,8 @@ const [{ App }, { TooltipProvider }] = await Promise.all([
   import("../../core/opensession-server/src/frontend/App"),
   import("../../core/opensession-server/src/frontend/ui/tooltip"),
 ]);
+// After App, so the StyleX sheet follows base.css as it does in the app.
+await import("./stylex.generated.css");
 
 function ProductDemoApp() {
   useEffect(() => {

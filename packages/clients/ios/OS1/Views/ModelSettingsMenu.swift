@@ -22,10 +22,6 @@ struct ModelSettingsMenu: View {
     /// Every subscription account the server lists, for the weekly overview.
     /// Empty until the pools load, which only costs the Weekly remaining row.
     var accounts: [PooledAccount] = []
-    /// Conversation cost, in Options. Carried where this is the session's
-    /// own settings menu; suppressed on the composer's model pill, where
-    /// spend is not a model setting and the row would read as one.
-    var showsUsage = true
 
     var body: some View {
         // The web menu's shape: the five best models, More models, Effort,
@@ -132,12 +128,10 @@ struct ModelSettingsMenu: View {
             weeklyRemainingMenu
         }
         Section {
-            if showsUsage {
-                UsageMenuSection(usage: viewModel.usage)
-            }
-            // The same readout, kept in view above the composer. Here even
-            // where the usage row is not: this menu is where the web keeps
-            // the switch, and the composer's own menu is the one to hand.
+            // The conversation's usage lives here, as in the web's model
+            // menu: the composer itself carries no usage readout.
+            UsageMenuSection(usage: viewModel.usage)
+            // The same readout, kept in view above the composer.
             // A button, not a Toggle: iOS 26 draws a Toggle inside a nested
             // menu as a dimmed row with an empty one under it.
             Button {

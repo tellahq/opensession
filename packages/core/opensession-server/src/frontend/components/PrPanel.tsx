@@ -1,6 +1,7 @@
 import { repoLabel } from "../lib/repo-label";
 import { AGENT_NAME } from "../lib/brand";
 import { randomUUID } from "../lib/random-uuid";
+import { preloadDiffHighlighter } from "../lib/diff-highlighter";
 import React, {
   useEffect,
   useEffectEvent,
@@ -305,6 +306,11 @@ export function PrPanel({
   onPageChange,
   compactToolbar = false,
 }: Props) {
+  // A review opens on its files: fetch the diff highlighter alongside the
+  // pull request (lib/diff-highlighter.ts).
+  useEffect(() => {
+    void preloadDiffHighlighter();
+  }, []);
   const sessionSocket = useOptionalSessionSocket();
   const send = sendProp ?? sessionSocket?.send;
   const addHandler = addHandlerProp ?? sessionSocket?.addHandler;

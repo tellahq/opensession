@@ -31,6 +31,7 @@ import {
   SettingRowTitle,
   SettingsGroupLabel,
   SettingsAsPage,
+  SettingsBackSlot,
   SettingsHeader,
   SettingsPanel,
   SettingsSection,
@@ -397,15 +398,18 @@ export function MemoryRepoPage({
 
   // As a Library page, Back leads the header row instead.
   const asPage = useContext(SettingsAsPage);
+  // The window's corner bar is the way back there (SettingsPageBack).
+  const windowBack = useContext(SettingsBackSlot) !== null;
+  const title = info?.label ? `${info.label} memory` : "Memory repository";
 
   return (
     <SettingsPanel>
       <SettingsHeader
-        title={info?.label ? `${info.label} memory` : "Memory repository"}
+        title={title}
         description={`Git repository ${repo}. Sessions clone it, edit it and push; every change below can be reverted.`}
-        pageBack={{ label: "Memory", onClick: onBack }}
+        pageBack={{ label: "Memory", onClick: onBack, current: title }}
       />
-      {!asPage && (
+      {!asPage && !windowBack && (
         <div {...stylex.props(styles.intro)}>
           <Button
             variant="ghost"

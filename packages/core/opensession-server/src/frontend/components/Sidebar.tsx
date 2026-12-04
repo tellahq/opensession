@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { IconStyle, chromeGlyph } from "../ui/control-scale";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsPhone } from "../hooks/useIsPhone";
@@ -36,6 +37,7 @@ import {
   sidebarHeader,
 } from "../lib/sidebar-classes";
 import { createSidebarCollapseController } from "../lib/sidebar-collapse-controller";
+import { useCloseCtxMenuOnPageMove } from "../lib/sidebar-ctx";
 import {
   getSidebarDensity,
   onSidebarDensityChanged,
@@ -77,7 +79,11 @@ import { sortActiveRows } from "../lib/active-order";
 import { useActiveRowDrag } from "../hooks/useActiveRowDrag";
 import { useSidebarInventory } from "../lib/sidebar-inventory";
 import { isClaimed } from "../lib/sidebar-lanes";
-import { nextRenderedSidebarItem } from "../lib/sidebar-next";
+import {
+  nextRenderedSidebarItem,
+  openRowAfterSelected,
+  registerSidebarNext,
+} from "../lib/sidebar-next";
 import { rowsAtPlacement } from "../lib/sidebar-placement";
 import { createSupportRenderer } from "./sidebar/sidebar-support-renderer";
 import {
@@ -119,6 +125,7 @@ import type {
   FeedItem,
   SupportThread,
   UnifiedSession,
+  Workspace,
 } from "../lib/types";
 import { getWsTimePref, onWsTimeChanged } from "../lib/workspace-time";
 import { Button } from "../ui/button";
@@ -135,7 +142,6 @@ import { SupportQueueList } from "./SupportQueueList";
 import { placeNavGroups } from "./shell/place-nav-model";
 import { ChannelsSidebar } from "./channels/ChannelsSidebar";
 import { DraftRow } from "./sidebar/DraftRow";
-import { NeedsYouRow } from "./sidebar/NeedsYouRow";
 import { toast } from "../ui/toast";
 import { FeedRow } from "./sidebar/FeedRows";
 import { FilterPopover, RepoFilterChip } from "./sidebar/Filters";
@@ -165,6 +171,7 @@ import {
   space,
 } from "../ui/tokens.stylex";
 import { sidebarScroll } from "../lib/sidebar.stylex";
+import { useRememberedHeight } from "../hooks/useRememberedHeight";
 
 // Re-exported for App.tsx, which holds the sidebar ref.
 export type { SidebarHandle } from "../lib/sidebar-types";
@@ -221,6 +228,9 @@ const styles = stylex.create({
   },
   // Longhands, so they outrank the skeleton's own padding shorthands.
   skeleton: { paddingTop: space.s8, paddingBottom: space.s8 },
+  // Held at the list's remembered height until it settles (the height is
+  // inline); the rows past it are clipped rather than pushing below.
+  listReserved: { overflow: "hidden", flexShrink: 0 },
   skeletonRow: {
     paddingLeft: { default: space.s10, [media.phone]: space.s8 },
     paddingRight: { default: space.s10, [media.phone]: space.s8 },
@@ -229,11 +239,13 @@ const styles = stylex.create({
   },
   // An empty state inset into the rail. Longhands, so they outrank the
   // state's own padding block and gap.
+  // The air is padding, not margin: a margin on the list's last child
+  // collapses out past its bottom, so the list's remembered height came up
+  // short of the room it really takes.
   empty: {
     marginInline: space.s16,
-    marginBlock: space.s32,
-    paddingTop: space.s0,
-    paddingBottom: space.s0,
+    paddingTop: space.s32,
+    paddingBottom: space.s32,
   },
   emptyTight: { rowGap: space.s6, columnGap: space.s6 },
   emptyPhone: { paddingTop: space.s48, paddingBottom: space.s48 },
@@ -265,6 +277,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     databasesActive,
     analyticsActive,
     chartmogulActive,
+    mcpAnalyticsActive,
     meetingsActive,
     roadmapActive,
     showDraftRow,
@@ -273,9 +286,9 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     onDeleteWorkspace,
     archivedActive,
     catchUpActive,
-    needsYouActive,
     place,
     toolPage,
+    libraryHomeActive = false,
     channelId,
     supportThreadId,
     onUnreadChatsChange,
@@ -294,6 +307,17 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     navigation.openSession(session.id);
   };
   const isPhone = useIsPhone();
+  // The list's loading rows take the room the list took last time, so the
+  // rows, Archived and the setup card under it stay put when it arrives.
+  // The list is whole once the workspaces have landed as well as the
+  // sessions: an empty filter's "No matching workspaces" only shows then.
+  const sessionListLoading = sessionsLoading && sessions.length === 0;
+  const sessionListSettled = !sessionsLoading && workspaceDataReady;
+  const { ref: sessionListRef, reserved: sessionListReserved } =
+    useRememberedHeight(`sidebar-list:${place ?? "all"}`, sessionListSettled);
+  // Held until the workspaces are in too: sessions without their groups
+  // lay out taller than the grouped list that follows a moment later.
+  const sessionListHeld = !sessionListSettled && sessionListReserved !== null;
   const [search, setSearch] = useState("");
   const peopleActivityNow = useSidebarPeopleActivityNow(sessions);
   // Groups are collapsed by default; the expanded set persists per browser
@@ -474,16 +498,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       ? editingWorkspaceId === row.workspace.id
       : !!row.sessions[0] && editingSessionId === row.sessions[0].id;
   }
-  useEffect(() => {
-    if (!workspaceMenu) return;
-    const close = () => setWorkspaceMenu(null);
-    window.addEventListener("click", close);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("click", close);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [workspaceMenu]);
+  useCloseCtxMenuOnPageMove(!!workspaceMenu, () => setWorkspaceMenu(null));
 
   // Right-click menu on the sidebar itself — a band heading, the gap between
   // rows, the empty space under the list — listing every tool and source so a
@@ -671,6 +686,13 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     };
   }
 
+  // ⌘W on a workspace's last tab moves on to the row after the selected one.
+  useEffect(
+    () =>
+      registerSidebarNext(() => openRowAfterSelected(sidebarScrollRef.current)),
+    [sidebarScrollRef],
+  );
+
   function archiveWithNext(
     session: UnifiedSession,
     current: HTMLButtonElement | null = null,
@@ -787,6 +809,27 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       confirmLabel: "Delete",
       destructive: true,
       onConfirm,
+    });
+  }
+
+  // Deleting a workspace with sessions, from the right-click menu or the
+  // phone's long-press sheet. A sessionless draft uses confirmDeleteDraft.
+  function confirmDeleteWorkspace(workspace: Workspace) {
+    confirm({
+      title: `Delete workspace "${workspace.name}"?`,
+      description:
+        "All sessions in this workspace will be permanently deleted.",
+      confirmLabel: "Delete",
+      destructive: true,
+      onConfirm: () => {
+        void Promise.resolve(onDeleteWorkspace(workspace.id)).catch((error) =>
+          onToast?.(
+            error instanceof Error
+              ? error.message
+              : "Couldn't delete the workspace.",
+          ),
+        );
+      },
     });
   }
 
@@ -1054,6 +1097,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     databasesActive,
     analyticsActive,
     chartmogulActive,
+    mcpAnalyticsActive,
     meetingsActive,
     roadmapActive,
     isPhone,
@@ -1133,7 +1177,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       onSetStatus,
       onUnreadChatsChange,
       onToast,
-      confirm,
+      confirmDeleteWorkspace,
     },
   });
 
@@ -1494,7 +1538,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   // and Support list their own conversations (below). Team adds the teammates who used to
   // trail your sessions, and Library the automation runs.
   const placeGroups = place
-    ? placeNavGroups(place, allTools, navigation, toolPage)
+    ? placeNavGroups(place, allTools, navigation, toolPage, libraryHomeActive)
     : null;
   const listsSessions = !placeGroups;
   const listsTeam = !place || place === "team";
@@ -1605,7 +1649,8 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
               !borrowedLens &&
               headerActionsEl &&
               createPortal(
-                <>
+                // The top bar's grouped capsule sizes its glyphs.
+                <IconStyle value={chromeGlyph.capsule}>
                   <ListRow
                     variant="bare"
                     ref={setMobileFilterButton}
@@ -1615,7 +1660,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   >
                     <IconDotsHorizontal size={22} />
                   </ListRow>
-                </>,
+                </IconStyle>,
                 headerActionsEl,
               )}
 
@@ -1666,6 +1711,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                 }}
                 onStartSessionRename={startSessionRename}
                 onToast={onToast}
+                confirm={confirm}
                 onOpenReview={navigation.openSessionReview}
                 onHide={(row, hidden) =>
                   hidden ? clearHides([row.key]) : hideRow(row)
@@ -1676,23 +1722,26 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     onDeleteWorkspace(workspace.id, { draftOnly: true }),
                   )
                 }
+                onDelete={confirmDeleteWorkspace}
                 onClose={() => setWorkspaceMenu(null)}
               />
             )}
             {workspacesOpen && listsSessions && (
               <div
-                {...stylex.props(sidebarStyles.list, styles.listNoBand)}
+                ref={sessionListRef}
+                {...stylex.props(
+                  sidebarStyles.list,
+                  styles.listNoBand,
+                  sessionListHeld && styles.listReserved,
+                )}
+                style={
+                  sessionListHeld
+                    ? { height: sessionListReserved ?? undefined }
+                    : undefined
+                }
                 data-sidebar-list
               >
-                {/* Needs you heads your own list. A borrowed lens is someone
-                    else's list, and what waits on them is not yours. */}
-                {!borrowedLens && (
-                  <NeedsYouRow
-                    selected={!!needsYouActive}
-                    onClick={navigation.openNeedsYou}
-                  />
-                )}
-                {sessionsLoading && sessions.length === 0 && (
+                {sessionListLoading && (
                   <ListSkeleton
                     variant="bare"
                     rows={8}

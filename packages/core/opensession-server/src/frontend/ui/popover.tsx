@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ControlScaleReset } from "./control-scale-scope";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import * as stylex from "@stylexjs/stylex";
 import { popup } from "./popup-styles";
@@ -297,57 +298,59 @@ function Popup({
 }) {
   if (useDeferredPopupRoot()) return null;
   return (
-    <BasePopover.Portal container={portalContainer}>
-      <BasePopover.Positioner
-        positionMethod={positionMethod}
-        side={side}
-        align={align}
-        sideOffset={sideOffset}
-        alignOffset={alignOffset}
-        anchor={anchor}
-        collisionPadding={collisionPadding}
-        collisionBoundary={collisionBoundary}
-        collisionAvoidance={collisionAvoidance}
-        // Keep the diamond clear of the popup's rounded corners.
-        arrowPadding={14}
-        {...sx([popup.positioner, positionerXstyle], positionerClassName)}
-      >
-        <BasePopover.Popup
-          initialFocus={initialFocus}
-          finalFocus={finalFocus}
-          aria-label={ariaLabel}
-          {...sx(
-            [
-              styles.surface,
-              ring === "soft" ? styles.ringSoft : styles.ringDefault,
-              styles[elevation],
-              xstyle,
-            ],
-            className,
-          )}
+    <ControlScaleReset>
+      <BasePopover.Portal container={portalContainer}>
+        <BasePopover.Positioner
+          positionMethod={positionMethod}
+          side={side}
+          align={align}
+          sideOffset={sideOffset}
+          alignOffset={alignOffset}
+          anchor={anchor}
+          collisionPadding={collisionPadding}
+          collisionBoundary={collisionBoundary}
+          collisionAvoidance={collisionAvoidance}
+          // Keep the diamond clear of the popup's rounded corners.
+          arrowPadding={14}
+          {...sx([popup.positioner, positionerXstyle], positionerClassName)}
         >
-          {arrow && (
-            // A square rotated onto its point, half of it hanging off the
-            // popup edge: the outward two borders continue the popup's
-            // hairline. Base UI sets the cross-axis offset inline; the
-            // main-axis one is ours.
-            //
-            // The clip is what lets the arrow be glass. Unclipped, its
-            // inner half lies ON the popup, and two thinned fills stacked
-            // composite brighter than one — the whole diamond shows
-            // through the card as a wedge, which is exactly the seam a
-            // pointer is meant not to have. Clipped to the half that
-            // hangs off, arrow and popup tile edge to edge and read as
-            // one sheet of glass. Each polygon is that half plus a ~1px
-            // sliver past the diagonal, so the arrow's own fill covers
-            // the popup's hairline where it would otherwise draw a line
-            // across the arrow's base.
-            <BasePopover.Arrow {...stylex.props(styles.arrow)} />
-          )}
-          {children}
-        </BasePopover.Popup>
-      </BasePopover.Positioner>
-    </BasePopover.Portal>
+          <BasePopover.Popup
+            initialFocus={initialFocus}
+            finalFocus={finalFocus}
+            aria-label={ariaLabel}
+            {...sx(
+              [
+                styles.surface,
+                ring === "soft" ? styles.ringSoft : styles.ringDefault,
+                styles[elevation],
+                xstyle,
+              ],
+              className,
+            )}
+          >
+            {arrow && (
+              // A square rotated onto its point, half of it hanging off the
+              // popup edge: the outward two borders continue the popup's
+              // hairline. Base UI sets the cross-axis offset inline; the
+              // main-axis one is ours.
+              //
+              // The clip is what lets the arrow be glass. Unclipped, its
+              // inner half lies ON the popup, and two thinned fills stacked
+              // composite brighter than one — the whole diamond shows
+              // through the card as a wedge, which is exactly the seam a
+              // pointer is meant not to have. Clipped to the half that
+              // hangs off, arrow and popup tile edge to edge and read as
+              // one sheet of glass. Each polygon is that half plus a ~1px
+              // sliver past the diagonal, so the arrow's own fill covers
+              // the popup's hairline where it would otherwise draw a line
+              // across the arrow's base.
+              <BasePopover.Arrow {...stylex.props(styles.arrow)} />
+            )}
+            {children}
+          </BasePopover.Popup>
+        </BasePopover.Positioner>
+      </BasePopover.Portal>
+    </ControlScaleReset>
   );
 }
 

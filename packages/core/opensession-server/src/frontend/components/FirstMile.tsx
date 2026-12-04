@@ -46,6 +46,7 @@ import { OrganizationProfileSection } from "./settings/GeneralPanel";
 import { ProviderAccountsSection } from "./settings/ModelAccounts";
 import { IconCheck, IconGlobe, IconLink } from "./icons";
 import { githubAuthState, type SetupStatus } from "./setup-shared";
+import { SettingsOnboarding } from "../ui/settings-onboarding";
 
 interface FirstMileStep {
   id:
@@ -899,10 +900,6 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
                 {step.id !== "welcome" && (
                   <div
                     ref={panelScrollContentRef}
-                    // The settings sections hosted here are other components'
-                    // markup: base-global.css promotes their titles, flattens
-                    // their plates and sizes their fields from this hook.
-                    data-first-mile-content={step.id}
                     {...stylex.props(
                       styles.content,
                       step.id === "ready"
@@ -910,63 +907,77 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
                         : styles.contentNarrow,
                     )}
                   >
-                    {step.id === "github" && (
-                      <GithubAuthCard
-                        github={status.github}
-                        onSaved={setup.applyGithub}
-                        onboarding
-                        onPersonalSignIn={openPersonalGithub}
-                        onContentSizeChange={resizePanelForContentChange}
-                      />
-                    )}
-                    {step.id === "github-account" && (
-                      <div {...stylex.props(styles.account)}>
-                        <GithubAccounts
-                          personal
-                          showHeading={false}
-                          showHint={false}
-                          cancelOutside
-                          // Its card keeps a plate here (base-global.css).
-                          cardClassName="personal-github-card"
+                    {/* The settings sections hosted here are other
+                        components'. The step promotes their titles, sizes
+                        their fields and lays their plates flat onto its
+                        panel; the personal account step keeps its card's
+                        plate. */}
+                    <SettingsOnboarding
+                      value={step.id === "github-account" ? "plated" : "flat"}
+                    >
+                      {step.id === "github" && (
+                        <GithubAuthCard
+                          github={status.github}
+                          onSaved={setup.applyGithub}
+                          onboarding
+                          onPersonalSignIn={openPersonalGithub}
                           onContentSizeChange={resizePanelForContentChange}
-                          loadingFallback={
-                            <SettingCardSkeleton
-                              rows={1}
-                              icon={30}
-                              label="Loading GitHub account"
-                              data-first-mile-skeleton=""
-                            />
-                          }
                         />
-                      </div>
-                    )}
-                    {step.id === "organization" && (
-                      <OrganizationProfileSection
-                        githubOrganization={connectedGithubOrganization(status)}
-                        onboarding
-                      />
-                    )}
-                    {step.id === "ai" && (
-                      <ProviderAccountsSection onboarding onChanged={refetch} />
-                    )}
-                    {step.id === "repos" && (
-                      <ReposSection
-                        repos={status.repos}
-                        onChanged={refetch}
-                        compact
-                        showLifecycleStatus={false}
-                      />
-                    )}
-                    {step.id === "ready" && (
-                      <FirstMileSummary
-                        status={status}
-                        onSelect={(stepId) =>
-                          goTo(steps.findIndex((item) => item.id === stepId))
-                        }
-                        inviteCopied={inviteCopied}
-                        onCopyInviteLink={copyInviteLink}
-                      />
-                    )}
+                      )}
+                      {step.id === "github-account" && (
+                        <div {...stylex.props(styles.account)}>
+                          <GithubAccounts
+                            personal
+                            showHeading={false}
+                            showHint={false}
+                            cancelOutside
+                            // Its card sits on a control's plate here.
+                            cardAppearance="control"
+                            onContentSizeChange={resizePanelForContentChange}
+                            loadingFallback={
+                              <SettingCardSkeleton
+                                rows={1}
+                                icon={30}
+                                label="Loading GitHub account"
+                                appearance="control"
+                              />
+                            }
+                          />
+                        </div>
+                      )}
+                      {step.id === "organization" && (
+                        <OrganizationProfileSection
+                          githubOrganization={connectedGithubOrganization(
+                            status,
+                          )}
+                          onboarding
+                        />
+                      )}
+                      {step.id === "ai" && (
+                        <ProviderAccountsSection
+                          onboarding
+                          onChanged={refetch}
+                        />
+                      )}
+                      {step.id === "repos" && (
+                        <ReposSection
+                          repos={status.repos}
+                          onChanged={refetch}
+                          compact
+                          showLifecycleStatus={false}
+                        />
+                      )}
+                      {step.id === "ready" && (
+                        <FirstMileSummary
+                          status={status}
+                          onSelect={(stepId) =>
+                            goTo(steps.findIndex((item) => item.id === stepId))
+                          }
+                          inviteCopied={inviteCopied}
+                          onCopyInviteLink={copyInviteLink}
+                        />
+                      )}
+                    </SettingsOnboarding>
                   </div>
                 )}
               </div>

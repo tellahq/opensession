@@ -1,4 +1,5 @@
 import type { AnsweredAskData } from "@tellahq/opensession-protocol/notices";
+import { markdownStyles } from "../lib/markdown-classes";
 import { ANSWER_OPTION_LETTERS, answeredAskState } from "../lib/answered-ask";
 import { renderMarkdown } from "../lib/markdown";
 import * as stylex from "@stylexjs/stylex";
@@ -124,7 +125,7 @@ export function AnsweredAskCard({
                 )}
                 <div
                   // `markdown` is the hook base-markdown.css styles it by.
-                  className={`markdown ${stylex.props(styles.question).className}`}
+                  className={`markdown ${stylex.props(markdownStyles.root, styles.question).className}`}
                   dangerouslySetInnerHTML={{
                     __html: renderMarkdown(question.question, { repo }),
                   }}

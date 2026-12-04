@@ -265,7 +265,7 @@ try {
    unstyled div satisfies with the inherited body font, so it went on passing
    after that class was migrated away and stopped testing anything. Any legacy
    class is a wasting asset here by design; `.app` is base.css's, and base.css
-   is concatenated with legacy.css into the one global sheet, so it answers the
+   is concatenated with StyleX into the one global sheet, so it answers the
    question that actually matters (is the hand-written sheet being served) and
    does not expire when the last legacy rule goes. */
   const sanity = await evaluate(`(() => {

@@ -19,7 +19,7 @@ import {
 } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
-import { channelPage, channelState } from "../../lib/channel-page";
+import { channelPage } from "../../lib/channel-page";
 import { channelScale } from "../../lib/channels.stylex";
 import { focusStyles } from "../../ui/focus-styles";
 import {
@@ -34,7 +34,7 @@ import {
 } from "../../ui/tokens.stylex";
 import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { UnderlineTabs } from "../../ui/tabs";
 import { Tooltip } from "../../ui/tooltip";
 import { IconClock, IconPencil, IconSend, IconTrash, IconX } from "../icons";
@@ -247,7 +247,13 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
         )
       ) : tab === "scheduled" ? (
         scheduled === null && !scheduledError ? (
-          <LoadingState xstyle={channelState.pad48} />
+          <ListSkeleton
+            variant="bare"
+            placement="page"
+            lines={2}
+            rows={6}
+            label="Loading scheduled messages"
+          />
         ) : scheduledError ? (
           <InlineAlert appearance="plain" onRetry={() => void loadScheduled()}>
             {scheduledError}
@@ -293,7 +299,13 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           </EmptyState>
         )
       ) : sent === null && !error ? (
-        <LoadingState />
+        <ListSkeleton
+          variant="bare"
+          placement="page"
+          lines={2}
+          rows={6}
+          label="Loading sent messages"
+        />
       ) : error ? (
         <InlineAlert appearance="plain" onRetry={() => void loadSent()}>
           {error}

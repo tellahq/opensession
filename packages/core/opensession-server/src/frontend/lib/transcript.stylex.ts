@@ -188,8 +188,6 @@ export const walkthroughScale = stylex.defineConsts({
 export const inlineAssetScale = stylex.defineConsts({
   mediaHeight: "360px",
   mediaHeightPhone: "260px",
-  documentHeight: "440px",
-  documentHeightPhone: "360px",
   /** A framed HTML page keeps a 16:10 window. */
   pageAspect: "16 / 10",
 });

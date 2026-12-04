@@ -58,14 +58,6 @@ const styles = stylex.create({
       transitionTimingFunction: motion.ease,
     },
   },
-  /** A glance rather than a control (the usage ring beside the model pill):
-   *  28px, 36px on a phone, with the wash 2px in. */
-  small: {
-    alignSelf: "center",
-    width: { default: controlHeight.sm, [media.phone]: controlHeight.lg },
-    height: { default: controlHeight.sm, [media.phone]: controlHeight.lg },
-    "::before": { inset: space.s2 },
-  },
   /** A bar of 44px touch targets on a phone (the new-session footer), as
    *  `sendDisc.touch` is for the disc beside it. */
   touch: {
@@ -90,7 +82,6 @@ const styles = stylex.create({
 
 export type PaletteIconButtonProps =
   React.ComponentPropsWithoutRef<"button"> & {
-    size?: "md" | "sm";
     /** 44px on a phone, for a row of touch targets. */
     touch?: boolean;
     /** A toggle or a menu whose options are set away from their defaults. */
@@ -110,17 +101,11 @@ export const PaletteIconButton = React.forwardRef<
   HTMLButtonElement,
   PaletteIconButtonProps
 >(function PaletteIconButton(
-  { size = "md", touch, on, render, className, type = "button", ...props },
+  { touch, on, render, className, type = "button", ...props },
   ref,
 ) {
   const optics = sx(
-    [
-      styles.button,
-      size === "sm" && styles.small,
-      touch && styles.touch,
-      on && styles.on,
-      focusStyles.ring,
-    ],
+    [styles.button, touch && styles.touch, on && styles.on, focusStyles.ring],
     className,
   );
   if (render)

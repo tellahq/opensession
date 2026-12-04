@@ -5,6 +5,7 @@ export * from "./api/request";
 export * from "./api/reports";
 export * from "./api/databases";
 export * from "./api/chartmogul";
+export * from "./api/mcp-analytics";
 export * from "./api/roadmap";
 export * from "./api/sessions";
 export * from "./api/threads";

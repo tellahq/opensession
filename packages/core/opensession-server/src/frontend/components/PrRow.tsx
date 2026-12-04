@@ -75,7 +75,7 @@ export function PrRow({
   /** Pinned into the sidebar's Pinned band (per-user, like workspace pins). */
   pinned: boolean;
   onTogglePin: () => void;
-  /** Open the PR's workspace (resolve-or-create, Review tab). */
+  /** Open the PR's session: the one that made it, else its workspace's. */
   onOpen: () => void;
   /** Close the PR on the provider without merging (confirmed upstream). */
   onClose: () => void;
@@ -209,10 +209,8 @@ export function PrRow({
         </ContextMenu.Trigger>
         <ContextMenu.Popup>
           <ContextMenu.Item onClick={onOpen}>
-            {/* A PR an agent made opens its session (openPrWorkspace). */}
-            <MenuLabel>
-              {item.sessionId ? "Open session" : "Open review"}
-            </MenuLabel>
+            {/* Always a session, never Review (openPrWorkspace). */}
+            <MenuLabel>Open session</MenuLabel>
           </ContextMenu.Item>
           <ContextMenu.Item
             render={<a href={item.pr.url} target="_blank" rel="noopener" />}

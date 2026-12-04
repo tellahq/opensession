@@ -8,6 +8,7 @@ import {
 import { os1Shell } from "../../lib/os1-shell";
 import { cn } from "../../ui/cn";
 import { geometry } from "../../ui/tokens.stylex";
+import { platform } from "../../lib/shell.stylex";
 
 const styles = stylex.create({
   /**
@@ -21,6 +22,7 @@ const styles = stylex.create({
    */
   fill: {
     height: geometry.desktopHeaderHeight,
+    paddingTop: platform.rowDrop,
     minWidth: 0,
     flex: 1,
     display: {
@@ -58,11 +60,16 @@ const styles = stylex.create({
  */
 export function PaneTopRow({
   strip,
+  stripPending = false,
   pageRow = false,
   sidebarCollapsed = false,
   children,
 }: {
   strip: ReactNode;
+  /** The route will have a strip, but its tabs are still loading. The row
+   *  keeps the strip's share of it from the first paint, so the panel's
+   *  outline and the bar's controls start where they will stay. */
+  stripPending?: boolean;
   pageRow?: boolean;
   sidebarCollapsed?: boolean;
   children: ReactNode;
@@ -90,12 +97,13 @@ export function PaneTopRow({
       data-pane-top-row
       data-in-panel={(pageRow && !strip && !sidebarCollapsed) || undefined}
     >
-      {strip && (
+      {(strip || stripPending) && (
         <div
           {...stylex.props(appShellStyles.paneTopRowTabs)}
           data-pane-top-row-tabs
         >
-          {strip}
+          {/* A pending strip still has to read as not `:empty`. */}
+          {strip || <span aria-hidden="true" />}
         </div>
       )}
       {children}

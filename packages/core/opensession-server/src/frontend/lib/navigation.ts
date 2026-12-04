@@ -47,14 +47,16 @@ export interface NavigationActions {
   openAnalytics(): void;
   /** The company's subscription revenue (Library → ChartMogul). */
   openChartMogul(): void;
+  /** How agents use the MCP server (Library → PostHog). */
+  openMcpAnalytics(): void;
   /** Notes from every call you can see (Library → Meetings), or one note. */
   openMeetings(noteId?: string): void;
+  /** Library's home: the dashboard Library opens on. */
+  openLibrary(): void;
   /** The company roadmap (Library → Roadmap): the plan, or its ideas. */
   openRoadmap(target?: { tab?: "ideas"; id?: string }): void;
   openArchived(): void;
   openCatchUp(): void;
-  /** Everything waiting on you: questions, and work you have not checked. */
-  openNeedsYou(): void;
   /** The Channels place: a conversation id, `threads` or `drafts`, or
    *  whatever you last had open there. */
   openChannels(target?: string, thread?: string): void;

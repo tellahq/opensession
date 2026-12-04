@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { cardListChild } from "../ui/card-list-styles";
 import {
   color,
   controlHeight,
@@ -593,7 +594,7 @@ function WorkflowsEmptyState() {
             "Use a workflow to compare 3 approaches and pick a winner.",
             "Use a workflow with write agents: one per file, then merge.",
           ].map((s) => (
-            <li key={s} {...stylex.props(styles.k574)}>
+            <li key={s} {...stylex.props(cardListChild.rule, styles.k574)}>
               {s}
             </li>
           ))}

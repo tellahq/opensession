@@ -38,6 +38,8 @@ import { dismissToast, toast, type ToastOptions } from "../ui/toast";
 import { UNDO_MS, ageLabel, ageTone, shuffle } from "../lib/swipe-deck";
 import { errorMessage } from "../lib/error-message";
 import { InlineAlert } from "../ui/state";
+import { Page } from "../ui/page";
+import { IconUndo } from "./icons";
 
 /**
  * Support Tinder — the swipe deck for the Plain Todo queue, one ticket at
@@ -78,30 +80,6 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundColor: color.page,
   },
-  header: {
-    position: "relative",
-    display: "flex",
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingInline: space.s16,
-    paddingBlock: space.s12,
-  },
-  /** The back chevron is the phone's: a desktop leaves with Esc or the
-   *  sidebar. `contents`, so the button is the row's flex child. */
-  phoneOnly: { display: { default: "none", [media.phone]: "contents" } },
-  counter: {
-    position: "absolute",
-    left: "50%",
-    transform: "translateX(-50%)",
-    fontSize: text.label,
-    lineHeight: leading.label,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  /** With the chevron hidden this is the row's only in-flow child, and
-   *  justify-between alone would pack it against the left. */
-  undo: { marginInlineStart: "auto" },
   error: {
     display: "flex",
     flex: "1 1 0%",
@@ -118,8 +96,11 @@ const styles = stylex.create({
     lineHeight: leading.label,
     color: color.dim,
   },
+  // The column's full width, as the deck and the error that replace it are,
+  // so the words are swapped in one box rather than the box resizing.
   dealing: {
     display: "flex",
+    alignSelf: "stretch",
     flex: "1 1 0%",
     alignItems: "center",
     justifyContent: "center",
@@ -493,153 +474,122 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Named and counted by the page's header row, as Catch up is: on a phone
+  // the app's bar keeps the one Back, and Esc still leaves on desktop.
   return (
-    <div {...stylex.props(styles.page)}>
-      {/* Header: back + "N Left" counter, with the phone-only back chevron. */}
-      <div {...stylex.props(styles.header)}>
-        <span {...stylex.props(styles.phoneOnly)}>
-          <Button
-            variant="ghost"
-            size="md"
-            onClick={onExit}
-            title="Back (Esc)"
-            aria-label="Back"
-            icon={
-              <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
-                <path
-                  d="M10 3.5 5.5 8l4.5 4.5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            }
-          />
-        </span>
-        <div {...stylex.props(styles.counter)}>
-          {deck === null
-            ? "Support Tinder"
-            : done
-              ? "Queue clear"
-              : `${cards.length - index} Left`}
-        </div>
-        {/* ml-auto: with the chevron hidden this is the row's only in-flow
-				    child, and justify-between alone would pack it against the left. */}
+    <Page
+      title="Support Tinder"
+      count={deck !== null && !done && !error ? cards.length - index : null}
+      scroll={false}
+      action={
         <Button
           variant="ghost"
           size="md"
-          xstyle={styles.undo}
           onClick={undoLast}
           disabled={historyLen === 0 || busy}
           title="Undo last action (z)"
           aria-label="Undo last action"
-          icon={
-            <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M6.5 3.5 3 7l3.5 3.5M3 7h6.75A3.25 3.25 0 0 1 13 10.25v.25"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          }
+          icon={<IconUndo size={20} />}
         />
-      </div>
-
-      {error ? (
-        <div {...stylex.props(styles.error)}>
-          <InlineAlert appearance="plain">Couldn't load the queue</InlineAlert>
-          <div {...stylex.props(styles.errorText)}>{error}</div>
-        </div>
-      ) : deck === null ? (
-        <div {...stylex.props(styles.dealing)}>Dealing support tickets…</div>
-      ) : done ? (
-        <DeckDone
-          emoji="🎉"
-          title="Queue clear"
-          message={
-            index > 0
-              ? `You went through ${index} ticket${index === 1 ? "" : "s"}.`
-              : "No Todo tickets right now."
-          }
-          onExit={onExit}
-        />
-      ) : (
-        /* The deck area scrolls like a normal page: the card is auto-height
+      }
+    >
+      <div {...stylex.props(styles.page)}>
+        {error ? (
+          <div {...stylex.props(styles.error)}>
+            <InlineAlert appearance="plain">
+              Couldn't load the queue
+            </InlineAlert>
+            <div {...stylex.props(styles.errorText)}>{error}</div>
+          </div>
+        ) : deck === null ? (
+          <div {...stylex.props(styles.dealing)}>Dealing support tickets…</div>
+        ) : done ? (
+          <DeckDone
+            emoji="🎉"
+            title="Queue clear"
+            message={
+              index > 0
+                ? `You went through ${index} ticket${index === 1 ? "" : "s"}.`
+                : "No Todo tickets right now."
+            }
+            onExit={onExit}
+          />
+        ) : (
+          /* The deck area scrolls like a normal page: the card is auto-height
 				   (the full conversation, no inner scroll pane) and long threads
 				   just flow past the fold. */
-        <div ref={deckScrollRef} {...stylex.props(styles.deckScroll)}>
-          <div {...stylex.props(styles.deck)}>
-            {/* Peek of the next card behind the top one, for depth. */}
-            {next && <DeckPeek className={classString(styles.peek)} />}
-            <AnimatePresence initial={false} custom={dir}>
-              <TicketCard
-                key={card!.id}
-                thread={card!}
-                timeline={timelines[card!.id]}
-                custom={dir}
-                onSkip={skip}
-                onSpam={spam}
-              />
-            </AnimatePresence>
+          <div ref={deckScrollRef} {...stylex.props(styles.deckScroll)}>
+            <div {...stylex.props(styles.deck)}>
+              {/* Peek of the next card behind the top one, for depth. */}
+              {next && <DeckPeek className={classString(styles.peek)} />}
+              <AnimatePresence initial={false} custom={dir}>
+                <TicketCard
+                  key={card!.id}
+                  thread={card!}
+                  timeline={timelines[card!.id]}
+                  custom={dir}
+                  onSkip={skip}
+                  onSpam={spam}
+                />
+              </AnimatePresence>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Action bar (works without gestures). */}
-      {deck !== null && !done && !error && (
-        <div {...stylex.props(styles.actions)}>
-          <Button
-            variant="danger"
-            size="xl"
-            onClick={spam}
-            disabled={busy}
-            title="Mark customer as spam, closes the thread (← or s). Undo available."
-          >
-            Spam
-          </Button>
-          <Button
-            size="xl"
-            xstyle={styles.grow}
-            onClick={markDone}
-            disabled={busy}
-            title="Mark this thread Done (d). Undo available."
-          >
-            Done
-          </Button>
-          <Button
-            size="xl"
-            xstyle={styles.grow}
-            onClick={openSession}
-            disabled={opening}
-            title="Open the ticket's opensession session, starting triage if none exists (e)"
-          >
-            {opening ? "Opening…" : "Session"}
-          </Button>
-          <Button
-            size="xl"
-            xstyle={styles.grow}
-            onClick={() =>
-              card && window.open(plainThreadUrl(card.id), "_blank", "noopener")
-            }
-            title="Open in Plain (o)"
-          >
-            Plain
-          </Button>
-          <Button
-            variant="success-strong"
-            size="xl"
-            xstyle={styles.grow}
-            onClick={skip}
-            title="Skip, leaving the ticket as-is (→ or k)"
-          >
-            Skip
-          </Button>
-        </div>
-      )}
-    </div>
+        {/* Action bar (works without gestures). */}
+        {deck !== null && !done && !error && (
+          <div {...stylex.props(styles.actions)}>
+            <Button
+              variant="danger"
+              size="xl"
+              onClick={spam}
+              disabled={busy}
+              title="Mark customer as spam, closes the thread (← or s). Undo available."
+            >
+              Spam
+            </Button>
+            <Button
+              size="xl"
+              xstyle={styles.grow}
+              onClick={markDone}
+              disabled={busy}
+              title="Mark this thread Done (d). Undo available."
+            >
+              Done
+            </Button>
+            <Button
+              size="xl"
+              xstyle={styles.grow}
+              onClick={openSession}
+              disabled={opening}
+              title="Open the ticket's opensession session, starting triage if none exists (e)"
+            >
+              {opening ? "Opening…" : "Session"}
+            </Button>
+            <Button
+              size="xl"
+              xstyle={styles.grow}
+              onClick={() =>
+                card &&
+                window.open(plainThreadUrl(card.id), "_blank", "noopener")
+              }
+              title="Open in Plain (o)"
+            >
+              Plain
+            </Button>
+            <Button
+              variant="success-strong"
+              size="xl"
+              xstyle={styles.grow}
+              onClick={skip}
+              title="Skip, leaving the ticket as-is (→ or k)"
+            >
+              Skip
+            </Button>
+          </div>
+        )}
+      </div>
+    </Page>
   );
 }
 

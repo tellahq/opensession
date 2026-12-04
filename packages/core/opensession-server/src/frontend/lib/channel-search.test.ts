@@ -7,6 +7,9 @@ import {
   searchFromOf,
   searchInOf,
   splitSearchQuery,
+  searchLabel,
+  hasSearchFilters,
+  withoutSearchFilters,
   joinSearchQuery,
   withSearchIn,
   withSearchFrom,
@@ -94,4 +97,58 @@ test("the field shows the words, the chips keep the ids", () => {
     "deploy from:<@U1> in:<#C2>",
   );
   expect(joinSearchQuery("", [])).toBe("");
+});
+
+test("a past search reads with names, not ids", () => {
+  const channels = new Map([["C2", "design"]]);
+  const people = new Map([["U1", "Ada Lovelace"]]);
+  const label = (q: string) =>
+    searchLabel(
+      q,
+      (id) => {
+        const channel = channels.get(id);
+        return channel === undefined ? undefined : { channel };
+      },
+      (id) => people.get(id),
+    );
+  expect(label("launch from:<@U1> in:<#C2>")).toBe(
+    "launch from Ada Lovelace in #design",
+  );
+  expect(label("in:<#C9> from:<@U9>")).toBe("in a channel from someone");
+  expect(label("launch has:link")).toBe("launch has:link");
+});
+
+test("clearing filters keeps the words", () => {
+  const q = "launch from:<@U1> in:#design after:2026-11-24 HAS:LINK is:thread";
+  expect(hasSearchFilters(q)).toBe(true);
+  expect(withoutSearchFilters(q)).toBe("launch");
+  expect(hasSearchFilters("launch plan")).toBe(false);
+  expect(withoutSearchFilters("from:me")).toBe("");
+});
+
+test("the In filter keeps to a direct message by the other person", () => {
+  expect(withSearchIn("launch", "U123")).toBe("launch in:<@U123>");
+  expect(withSearchIn("launch in:<#C1>", "U123")).toBe("launch in:<@U123>");
+  expect(searchInOf("launch in:<@u123>")).toEqual({ person: "U123" });
+  expect(splitSearchQuery("plan in:<@U123>")).toEqual({
+    text: "plan",
+    filters: ["in:<@U123>"],
+  });
+  expect(
+    searchLabel(
+      "plan in:<@U123>",
+      () => undefined,
+      (id) => (id === "U123" ? "Ada" : undefined),
+    ),
+  ).toBe("plan with Ada");
+});
+
+test("a past search in a group message reads with its people", () => {
+  expect(
+    searchLabel(
+      "plan in:<#G1>",
+      (id) => (id === "G1" ? { people: "Ada, Grace" } : undefined),
+      () => undefined,
+    ),
+  ).toBe("plan with Ada, Grace");
 });

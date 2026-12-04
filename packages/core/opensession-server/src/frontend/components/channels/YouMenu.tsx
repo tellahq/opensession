@@ -43,7 +43,8 @@ export function YouMenu({
   /** A full-width row with your name and status, for the phone list. */
   row?: boolean;
 }) {
-  const [self, setSelf] = useState<SlackSelf | null>(null);
+  // undefined while the first fetch is out, null when there is no one.
+  const [self, setSelf] = useState<SlackSelf | null | undefined>(undefined);
   const [editing, setEditing] = useState<CurrentStatus | null>(null);
   const load = () => {
     fetchSelf()
@@ -51,6 +52,24 @@ export function YouMenu({
       .catch(() => setSelf(null));
   };
   useEffect(load, []);
+  // The phone row heads the list: hold its room while you load, or the
+  // whole list drops a row's height under the reader when you arrive.
+  if (self === undefined && row)
+    return (
+      <ListRow
+        variant="bare"
+        disabled
+        aria-hidden
+        tabIndex={-1}
+        xstyle={styles.row}
+      >
+        <span {...stylex.props(styles.avatarPlaceholder)} />
+        <span {...stylex.props(styles.rowText)}>
+          <span {...stylex.props(styles.rowName)}>{"\u00a0"}</span>
+          <span {...stylex.props(styles.meta)}>{"\u00a0"}</span>
+        </span>
+      </ListRow>
+    );
   if (!self) return null;
   const { person } = self;
   const active = person.presence === "active" && !self.away;
@@ -236,6 +255,12 @@ const PAUSED_ICON = <IconBellOff size={20} />;
 
 const styles = stylex.create({
   avatar: { position: "relative", display: "flex", flexShrink: 0 },
+  /** The row's picture before you load: the same box, nothing in it. */
+  avatarPlaceholder: {
+    flexShrink: 0,
+    width: channelScale.youAvatarRow,
+    height: channelScale.youAvatarRow,
+  },
   /** Your presence on your picture's corner, cut out of the page. */
   presence: {
     position: "absolute",

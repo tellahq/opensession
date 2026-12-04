@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { markdownStyles } from "../lib/markdown-classes";
 import { issuesScale } from "../lib/pages.stylex";
 import {
   color,
@@ -37,7 +38,7 @@ import { Menu, MenuLabel } from "../ui/menu";
 import { Badge } from "../ui/badge";
 import { ListRow } from "../ui/list-row";
 import { ExpandingSearch } from "./ExpandingSearch";
-import { EmptyState, LoadingState } from "../ui/state";
+import { EmptyState, ListSkeleton } from "../ui/state";
 import { cn } from "../ui/cn";
 import { MarkdownBody } from "./MarkdownBody";
 import { useCurrentUser } from "./UserPicker";
@@ -226,7 +227,12 @@ export function Issues({ sessions, onOpenSession }: Props) {
               Check the GitHub App connection for this workspace.
             </EmptyState>
           ) : (
-            <LoadingState>Loading issues…</LoadingState>
+            <ListSkeleton
+              variant="bare"
+              placement="page"
+              rows={6}
+              label="Loading issues"
+            />
           )
         ) : groups.length === 0 ? (
           <EmptyState
@@ -405,10 +411,10 @@ export function Issues({ sessions, onOpenSession }: Props) {
               </div>
               {preview.body ? (
                 <MarkdownBody
-                  // `markdown`: base-markdown.css styles the body by it.
+                  // `markdown`: the container's hook (selection, child trim).
                   className={cn(
                     "markdown",
-                    stylex.props(styles.body).className,
+                    stylex.props(markdownStyles.root, styles.body).className,
                   )}
                   html={renderPrCommentMarkdown(preview.body)}
                 />

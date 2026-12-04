@@ -4,6 +4,8 @@ import type { UnifiedSession } from "../lib/types";
 import {
   matchScore,
   matchWorkspaces,
+  groupByCategory,
+  sessionByline,
   orderGroupsByScore,
   sessionSearchIndex,
   sortByMatch,
@@ -245,6 +247,42 @@ describe("sortByMatch", () => {
       "c",
       "a",
       "b",
+    ]);
+  });
+});
+
+describe("sessionByline", () => {
+  const base = { id: "a", title: "Health monitor 15:00", startedBy: "Kent" };
+  test("names the person when no automation ran it", () => {
+    expect(sessionByline(session(base))).toBe("Kent");
+  });
+  test("names the automation, unless the title already does", () => {
+    expect(
+      sessionByline(session({ ...base, automation: "Nightly sweep" })),
+    ).toBe("Nightly sweep");
+    expect(
+      sessionByline(session({ ...base, automation: "Health Monitor" })),
+    ).toBeUndefined();
+  });
+});
+
+describe("groupByCategory", () => {
+  test("keeps each category together in first-seen order", () => {
+    const rows = [
+      { id: "a", category: "Actions" },
+      { id: "b", category: "Actions" },
+      { id: "n", category: "Navigate" },
+      { id: "c", category: "Actions" },
+      { id: "t", category: "Tools" },
+      { id: "m", category: "Navigate" },
+    ];
+    expect(groupByCategory(rows).map((row) => row.id)).toEqual([
+      "a",
+      "b",
+      "c",
+      "n",
+      "m",
+      "t",
     ]);
   });
 });

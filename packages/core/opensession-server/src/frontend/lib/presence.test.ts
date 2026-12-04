@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   dedupeViewers,
   facepileAvatarStyle,
+  facepileCutStyle,
   otherViewers,
   workspacePeople,
 } from "./presence";
@@ -51,6 +52,24 @@ describe("facepileAvatarStyle", () => {
       boxShadow: "var(--avatar-edge), 0 0 0 2px var(--bg)",
     });
     expect(facepileAvatarStyle(2, 3, "var(--bg)").zIndex).toBe(1);
+  });
+});
+
+describe("facepileCutStyle", () => {
+  test("leaves the first face whole", () => {
+    expect(facepileCutStyle(0, 24, 8)).toEqual({});
+  });
+
+  test("cuts the face before it, grown by the gap, out of each later face", () => {
+    const style = facepileCutStyle(1, 24, 8);
+    // The whole face, minus two rects and two corner discs.
+    expect(style.maskComposite).toBe("subtract, add, add, add, add");
+    const mask = String(style.mask);
+    expect(mask.split("gradient(").length - 1).toBe(5);
+    // The cut's corner is the face's own (32% of 24px) plus the 2px gap,
+    // and its edge sits at the 8px overlap plus that gap.
+    expect(mask).toContain("calc(7.68px * var(--rp, 1) + 2px)");
+    expect(mask).toContain("calc(10px - calc(7.68px");
   });
 });
 

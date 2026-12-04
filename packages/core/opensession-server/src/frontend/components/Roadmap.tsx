@@ -1,5 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useEffectEvent, useState } from "react";
+import { markdownStyles } from "../lib/markdown-classes";
+import type { ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   HEALTH_LABELS,
   HORIZON_LABELS,
@@ -26,11 +34,11 @@ import { errorMessage } from "../lib/error-message";
 import { renderMarkdown } from "../lib/markdown";
 import type { PageAskRequest } from "../lib/page-ask";
 import {
-  HEALTH_TONE,
   asksLabel,
-  ideasOf,
   plainText,
+  readRoadmapHeaderMemo,
   readRoadmapScope,
+  saveRoadmapHeaderMemo,
   saveRoadmapScope,
   scopeLabel,
   scopeProduct,
@@ -39,10 +47,11 @@ import {
   sourcesLine,
   type RoadmapTab,
 } from "../lib/roadmap-view";
+import { prListStyles } from "../lib/pr-list-classes";
+import { prListScale } from "../lib/prs.stylex";
 import { roadmapGeometry } from "../lib/roadmap.stylex";
 import { shortTime } from "../lib/time";
 import type { WSServerMessage } from "../lib/types";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Textarea } from "../ui/input";
@@ -50,16 +59,15 @@ import { ListRow } from "../ui/list-row";
 import { Menu } from "../ui/menu";
 import { Page } from "../ui/page";
 import { Segmented, SegmentedOption } from "../ui/segmented";
+import { focusStyles } from "../ui/focus-styles";
 import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import type { Styles } from "../ui/sx";
 import { toast } from "../ui/toast";
 import {
   color,
   controlHeight,
-  corner,
   leading,
   media,
-  radius,
   space,
   text,
   weight,
@@ -74,6 +82,7 @@ import {
 } from "./icons";
 import { MarkdownBody } from "./MarkdownBody";
 import { PinToSidebarButton } from "./PinToSidebarButton";
+import { UserAvatar } from "./UserAvatar";
 import { IdeaDetail, InitiativeDetail } from "./roadmap/RoadmapDetail";
 import {
   IdeaDialog,
@@ -97,6 +106,56 @@ const styles = stylex.create({
   actions: { display: "flex", alignItems: "center", gap: space.s8 },
   grow: { flex: 1 },
   state: { marginInline: "auto", marginTop: space.s48 },
+  // Every block of the plan is a section of the page in the Pull requests
+  // list's idiom (lib/pr-list-classes.ts): a heading at the section size,
+  // then rows on the page divided by inset hairlines. No plates.
+  sections: {
+    marginInline: prListScale.listOutdent,
+    display: "flex",
+    flexDirection: "column",
+    gap: { default: space.s40, [media.phone]: space.s32 },
+  },
+  sectionHead: { alignItems: "center", minHeight: controlHeight.md },
+  sectionCount: {
+    fontSize: text.sectionTitle,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  sectionMeta: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  sectionEnd: { marginInlineStart: "auto", display: "flex", gap: space.s4 },
+  // The direction reads as the page's opening prose: no fill, clamped to its
+  // first lines until opened.
+  directionBody: {
+    paddingInline: space.s12,
+    fontSize: text.body,
+    lineHeight: leading.relaxed,
+    color: color.fg,
+  },
+  directionClamp: {
+    maxHeight: roadmapGeometry.directionClamp,
+    overflow: "hidden",
+    maskImage: `linear-gradient(to bottom, ${color.mask} 0%, ${color.mask} 55%, transparent 100%)`,
+  },
+  directionMore: { marginInlineStart: space.s2, marginTop: space.s4 },
+  directionEmpty: {
+    margin: 0,
+    paddingInline: space.s12,
+    fontSize: text.body,
+    color: color.dim,
+  },
+  directionActions: {
+    marginTop: space.s12,
+    paddingInline: space.s12,
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s8,
+  },
+  editor: { width: "100%" },
   empty: { marginInline: "auto", maxWidth: roadmapGeometry.emptyWidth },
   emptyActions: {
     marginTop: space.s16,
@@ -105,216 +164,85 @@ const styles = stylex.create({
     justifyContent: "center",
     gap: space.s8,
   },
-  // The direction: the page's opening statement, on its own fill.
-  direction: {
-    borderRadius: radius.xl,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: color.panel,
-    padding: { default: space.s20, [media.phone]: space.s16 },
-    marginBottom: space.s24,
-  },
-  directionHead: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s8,
-    marginBottom: space.s8,
-  },
-  label: {
-    flex: 1,
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    color: color.dim,
-  },
-  directionBody: {
-    fontSize: text.body,
-    lineHeight: leading.relaxed,
-    color: color.fg,
-  },
-  directionEmpty: { fontSize: text.body, color: color.dim, margin: 0 },
-  directionActions: {
-    marginTop: space.s12,
-    display: "flex",
-    flexWrap: "wrap",
-    gap: space.s8,
-  },
-  editor: { width: "100%" },
-  board: {
-    display: "grid",
-    gridTemplateColumns: roadmapGeometry.boardColumns,
-    gap: { default: space.s16, [media.phone]: space.s24 },
-    alignItems: "start",
-  },
-  column: { display: "flex", flexDirection: "column", gap: space.s8 },
-  columnHead: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s6,
-    minHeight: controlHeight.md,
-    // The card's own inset, so the label lines up with the titles under it.
-    paddingInlineStart: space.s14,
-  },
-  columnTitle: {
-    fontSize: text.itemTitle,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  columnCount: {
-    flex: 1,
-    fontSize: text.itemTitle,
-    color: color.faint,
-    fontVariantNumeric: "tabular-nums",
-  },
-  columnEmpty: {
-    paddingInline: space.s14,
-    paddingBlock: space.s8,
-    fontSize: text.label,
-    color: color.faint,
-  },
-  cards: {
-    margin: 0,
-    padding: 0,
-    listStyle: "none",
-    display: "flex",
-    flexDirection: "column",
-    gap: space.s8,
-  },
-  card: {
-    flexDirection: "column",
-    alignItems: "stretch",
-    gap: space.s6,
-    width: "100%",
-    borderRadius: radius.xl,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: {
-      default: color.panel,
-      ":hover": { default: null, [media.hover]: color.selected },
-    },
-    paddingInline: space.s14,
-    paddingBlock: space.s12,
-    textAlign: "start",
-  },
-  cardSelected: { backgroundColor: color.selected },
-  cardTitle: {
-    overflow: "hidden",
-    display: "-webkit-box",
-    WebkitBoxOrient: "vertical",
-    WebkitLineClamp: 2,
-    fontSize: text.itemTitle,
-    fontWeight: weight.strong,
-    lineHeight: leading.snug,
-    color: color.fg,
-  },
-  gist: {
-    overflow: "hidden",
-    display: "-webkit-box",
-    WebkitBoxOrient: "vertical",
-    WebkitLineClamp: 2,
-    fontSize: text.label,
-    lineHeight: leading.snug,
-    color: color.dim,
-  },
-  meta: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    columnGap: space.s8,
-    rowGap: space.s4,
-    fontSize: text.meta,
-    color: color.faint,
-  },
-  done: { marginTop: space.s32 },
-  doneRows: {
-    margin: 0,
-    marginTop: space.s4,
-    padding: 0,
-    listStyle: "none",
-  },
-  doneRow: {
-    alignItems: "center",
-    gap: space.s8,
-    borderRadius: radius.control,
-    ["cornerShape"]: corner.squircle,
-    paddingInline: space.s14,
+  sectionEmpty: {
+    paddingInline: space.s12,
     paddingBlock: space.s6,
-    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    fontSize: text.label,
+    color: color.faint,
   },
-  doneTitle: {
+  // A row: the PR list's row with the roadmap's own columns (glyph, face,
+  // title over its gist, what it is at).
+  row: {
+    gridTemplateColumns: roadmapGeometry.rowColumns,
+    alignItems: "start",
+    rowGap: space.s2,
+  },
+  rowSelected: {
+    backgroundColor: color.selected,
+    "::after": { opacity: 0 },
+  },
+  glyph: {
+    display: "flex",
+    alignItems: "center",
+    height: roadmapGeometry.rowLine,
+    color: color.faint,
+  },
+  face: {
+    display: "flex",
+    alignItems: "center",
+    height: roadmapGeometry.rowLine,
+  },
+  onTrack: { color: color.green },
+  atRisk: { color: color.yellow },
+  offTrack: { color: color.red },
+  done: { color: color.green },
+  title: {
     minWidth: 0,
-    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    lineHeight: roadmapGeometry.rowLine,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  titleDone: { fontWeight: weight.regular, color: color.dim },
+  // The gist runs under the title and the trailing words, on the row's
+  // second line.
+  gist: {
+    gridColumn: "3 / -1",
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
     fontSize: text.label,
-    color: color.dim,
-  },
-  product: { fontWeight: weight.strong, color: color.dim },
-  doneMark: { display: "flex", flexShrink: 0, color: color.green },
-  doneWhen: {
-    flexShrink: 0,
-    fontSize: text.meta,
+    lineHeight: leading.snug,
     color: color.faint,
+  },
+  trail: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s12,
+    height: roadmapGeometry.rowLine,
+    fontSize: text.label,
+    color: color.faint,
+    whiteSpace: "nowrap",
     fontVariantNumeric: "tabular-nums",
   },
+  // The phone keeps only the one word that says how it is going.
+  trailExtra: { display: { default: null, [media.phone]: "none" } },
+  product: { fontWeight: weight.strong, color: color.dim },
+  asks: { fontWeight: weight.strong, color: color.accentInk },
   // Ideas
   ideasBar: {
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
     gap: space.s8,
-    marginBottom: space.s12,
+    paddingInline: space.s12,
+    marginBottom: space.s8,
   },
   spacer: { flex: 1 },
-  rows: {
-    margin: 0,
-    marginInline: `calc(-1 * ${space.s12})`,
-    padding: 0,
-    listStyle: "none",
-    display: "flex",
-    flexDirection: "column",
-    gap: space.s2,
-  },
-  row: {
-    flexDirection: "column",
-    gap: space.s4,
-    borderRadius: radius.control,
-    ["cornerShape"]: corner.squircle,
-    paddingInline: space.s12,
-    paddingBlock: space.s10,
-    minHeight: { default: null, [media.phone]: controlHeight.touch },
-  },
-  rowSelected: { backgroundColor: color.selected },
-  rowHead: {
-    display: "flex",
-    width: "100%",
-    minWidth: 0,
-    alignItems: "baseline",
-    gap: space.s12,
-  },
-  rowTitle: {
-    minWidth: 0,
-    flex: 1,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.itemTitle,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  asks: {
-    flexShrink: 0,
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    color: color.accentInk,
-    fontVariantNumeric: "tabular-nums",
-  },
-  quote: {
-    width: "100%",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    color: color.dim,
-  },
 });
 
 /** A StyleX class string for a primitive that still takes `className`. */
@@ -409,6 +337,22 @@ export function Roadmap({
     kind === "idea" ? roadmap?.ideas.find((i) => i.id === selected) : undefined;
   // An open initiative or idea narrows the header: its actions go short.
   const compact = phone || !!initiative || !!idea;
+  const newIdeas = view
+    ? view.ideas.filter((i) => i.status === "new").length
+    : null;
+  // The header's words from the last visit stand in while the roadmap loads
+  // (lib/roadmap-view.ts RoadmapHeaderMemo), so nothing in it moves when the
+  // data lands.
+  const [headerMemo] = useState(() => readRoadmapHeaderMemo(scope));
+  const shownScopeLabel = roadmap ? scopeLabel(roadmap, active) : null;
+  useEffect(() => {
+    if (shownScopeLabel === null || newIdeas === null) return;
+    saveRoadmapHeaderMemo(active, {
+      scopeLabel: shownScopeLabel,
+      newIdeas,
+    });
+  }, [active, shownScopeLabel, newIdeas]);
+  const ideasCount = newIdeas ?? headerMemo.newIdeas;
 
   return (
     <div {...stylex.props(styles.page)}>
@@ -416,7 +360,7 @@ export function Roadmap({
         title="Roadmap"
         controls={
           <div {...stylex.props(styles.actions)}>
-            {roadmap && (
+            {roadmap ? (
               <ProductMenu
                 roadmap={roadmap}
                 scope={active}
@@ -424,6 +368,10 @@ export function Roadmap({
                 onNew={() => setProductDialog("new")}
                 onEdit={setProductDialog}
               />
+            ) : (
+              <Button variant="ghost" size="sm" caret disabled>
+                {headerMemo.scopeLabel}
+              </Button>
             )}
             <Segmented
               label="Roadmap view"
@@ -436,9 +384,7 @@ export function Roadmap({
               <SegmentedOption value="plan">Plan</SegmentedOption>
               <SegmentedOption value="ideas">
                 Ideas
-                {view
-                  ? ` ${view.ideas.filter((i) => i.status === "new").length || ""}`
-                  : ""}
+                {ideasCount ? ` ${ideasCount}` : ""}
               </SegmentedOption>
             </Segmented>
           </div>
@@ -656,7 +602,7 @@ function Plan({
 }) {
   const done = initiativesIn(roadmap, "done").slice().reverse();
   return (
-    <>
+    <div {...stylex.props(styles.sections)}>
       <Direction
         // A different direction starts out of edit mode.
         key={directionProduct?.id ?? "company"}
@@ -668,52 +614,90 @@ function Plan({
         onDraft={onDraftDirection}
         onSaved={onSaved}
       />
-      <div {...stylex.props(styles.board)}>
-        {BOARD.map((horizon) => (
-          <Column
-            key={horizon}
-            horizon={horizon}
-            roadmap={roadmap}
-            productOf={productOf}
-            selected={selected}
-            onOpen={onOpen}
-            onCreate={() => onCreate(horizon)}
-          />
-        ))}
-      </div>
+      {BOARD.map((horizon) => (
+        <Horizon
+          key={horizon}
+          horizon={horizon}
+          roadmap={roadmap}
+          productOf={productOf}
+          selected={selected}
+          onOpen={onOpen}
+          onCreate={() => onCreate(horizon)}
+        />
+      ))}
       {done.length > 0 && (
-        <section aria-label="Done" {...stylex.props(styles.done)}>
-          <div {...stylex.props(styles.columnHead)}>
-            <span {...stylex.props(styles.columnTitle)}>Done</span>
-            <span {...stylex.props(styles.columnCount)}>{done.length}</span>
-          </div>
-          <ul {...stylex.props(styles.doneRows)}>
+        <section aria-label="Done">
+          <SectionHead title="Done" count={done.length} />
+          <div>
             {done.map((item) => (
-              <li key={item.id}>
-                <ListRow
-                  onClick={() => onOpen(item.id)}
-                  aria-current={item.id === selected ? "true" : undefined}
-                  className={cls(
-                    styles.doneRow,
-                    item.id === selected && styles.rowSelected,
-                  )}
-                >
-                  <span {...stylex.props(styles.doneMark)}>
-                    <IconCheckCircle size={20} />
-                  </span>
-                  <span {...stylex.props(styles.doneTitle)}>{item.title}</span>
-                  {item.completedAt && (
-                    <span {...stylex.props(styles.doneWhen)}>
-                      {shortTime(item.completedAt)}
-                    </span>
-                  )}
-                </ListRow>
-              </li>
+              <ListRow
+                key={item.id}
+                variant="bare"
+                onClick={() => onOpen(item.id)}
+                aria-current={item.id === selected ? "true" : undefined}
+                xstyle={rowStyle(item.id === selected)}
+              >
+                <span {...stylex.props(styles.glyph, styles.done)}>
+                  <IconCheckCircle size={20} />
+                </span>
+                <Owner name={item.owner} />
+                <span {...stylex.props(styles.title, styles.titleDone)}>
+                  {item.title}
+                </span>
+                <span {...stylex.props(styles.trail)}>
+                  {item.completedAt ? shortTime(item.completedAt) : null}
+                </span>
+              </ListRow>
             ))}
-          </ul>
+          </div>
         </section>
       )}
-    </>
+    </div>
+  );
+}
+
+/** The PR list's row (lib/pr-list-classes.ts) on the roadmap's columns. */
+function rowStyle(selected: boolean): Styles {
+  return [
+    prListStyles.row,
+    focusStyles.ring,
+    styles.row,
+    selected && styles.rowSelected,
+  ];
+}
+
+/** A section's heading: the Pull requests page's state heading, a faint
+ *  count or note after it, and the section's own actions at the far end. */
+function SectionHead({
+  title,
+  count,
+  note,
+  children,
+}: {
+  title: string;
+  count?: number;
+  note?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <h2 {...stylex.props(prListStyles.sectionLabel, styles.sectionHead)}>
+      {title}
+      {count ? (
+        <span {...stylex.props(styles.sectionCount)}>{count}</span>
+      ) : null}
+      {note && <span {...stylex.props(styles.sectionMeta)}>{note}</span>}
+      {children && <span {...stylex.props(styles.sectionEnd)}>{children}</span>}
+    </h2>
+  );
+}
+
+/** Who owns a row, as the PR list shows an author; a blank keeps the
+ *  column. */
+function Owner({ name }: { name?: string }) {
+  return (
+    <span {...stylex.props(styles.face)}>
+      {name ? <UserAvatar name={name} size={20} title={name} /> : null}
+    </span>
   );
 }
 
@@ -736,6 +720,19 @@ function Direction({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  // Whether the clamp hides anything, measured while it is clamped.
+  const [long, setLong] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el || expanded) return;
+    const measure = () => setLong(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value, expanded, draft]);
   const save = async () => {
     if (draft === null) return;
     setSaving(true);
@@ -753,39 +750,42 @@ function Direction({
   };
 
   return (
-    <section aria-label={label} {...stylex.props(styles.direction)}>
-      <div {...stylex.props(styles.directionHead)}>
-        <span {...stylex.props(styles.label)}>
-          {label}
-          {value && updatedBy && updatedAt && draft === null
-            ? ` · ${updatedBy}, ${shortTime(updatedAt)}`
-            : ""}
-        </span>
+    <section aria-label={label}>
+      <SectionHead
+        title={label}
+        note={
+          value && updatedBy && updatedAt && draft === null
+            ? `${updatedBy} · ${shortTime(updatedAt)}`
+            : undefined
+        }
+      >
         {value && draft === null && (
           <Button variant="ghost" size="sm" onClick={() => setDraft(value)}>
             Edit
           </Button>
         )}
-      </div>
+      </SectionHead>
       {draft !== null ? (
         <>
-          <Textarea
-            aria-label={label}
-            autoFocus
-            rows={6}
-            value={draft}
-            placeholder={
-              product
-                ? `Where ${product.name} is going, who it serves, and what it will and won't focus on.`
-                : "Where the company is going, who it serves, and what it will and won't focus on."
-            }
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void save();
-              if (e.key === "Escape") setDraft(null);
-            }}
-            xstyle={styles.editor}
-          />
+          <div {...stylex.props(styles.directionBody)}>
+            <Textarea
+              aria-label={label}
+              autoFocus
+              rows={10}
+              value={draft}
+              placeholder={
+                product
+                  ? `Where ${product.name} is going, who it serves, and what it will and won't focus on.`
+                  : "Where the company is going, who it serves, and what it will and won't focus on."
+              }
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void save();
+                if (e.key === "Escape") setDraft(null);
+              }}
+              xstyle={styles.editor}
+            />
+          </div>
           <div {...stylex.props(styles.directionActions)}>
             <Button
               variant="primary"
@@ -801,11 +801,32 @@ function Direction({
           </div>
         </>
       ) : value ? (
-        <MarkdownBody
-          html={renderMarkdown(value)}
-          // `markdown` is the prose stylesheet's hook (styles/base.css).
-          className={cn("markdown", cls(styles.directionBody))}
-        />
+        <>
+          <div
+            ref={bodyRef}
+            {...stylex.props(
+              styles.directionBody,
+              !expanded && styles.directionClamp,
+            )}
+          >
+            <MarkdownBody
+              html={renderMarkdown(value)}
+              // `markdown` is the prose stylesheet's hook (styles/base.css).
+              className={cn("markdown", cls(markdownStyles.root))}
+            />
+          </div>
+          {(long || expanded) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+              xstyle={styles.directionMore}
+            >
+              {expanded ? "Show less" : "Show more"}
+            </Button>
+          )}
+        </>
       ) : (
         <>
           <p {...stylex.props(styles.directionEmpty)}>
@@ -831,7 +852,7 @@ function Direction({
   );
 }
 
-function Column({
+function Horizon({
   horizon,
   roadmap,
   productOf,
@@ -849,10 +870,8 @@ function Column({
   const items = initiativesIn(roadmap, horizon);
   const label = HORIZON_LABELS[horizon];
   return (
-    <section aria-label={label} {...stylex.props(styles.column)}>
-      <div {...stylex.props(styles.columnHead)}>
-        <span {...stylex.props(styles.columnTitle)}>{label}</span>
-        <span {...stylex.props(styles.columnCount)}>{items.length || ""}</span>
+    <section aria-label={label}>
+      <SectionHead title={label} count={items.length}>
         <Tooltip label={`New initiative in ${label}`}>
           <Button
             variant="ghost"
@@ -862,74 +881,74 @@ function Column({
             onClick={onCreate}
           />
         </Tooltip>
-      </div>
+      </SectionHead>
       {items.length ? (
-        <ul {...stylex.props(styles.cards)}>
+        <div>
           {items.map((item) => (
-            <li key={item.id}>
-              <InitiativeCard
-                initiative={item}
-                ideas={ideasOf(roadmap, item.id).length}
-                product={productOf?.(item.product)}
-                selected={item.id === selected}
-                onOpen={() => onOpen(item.id)}
-              />
-            </li>
+            <InitiativeRow
+              key={item.id}
+              initiative={item}
+              product={productOf?.(item.product)}
+              selected={item.id === selected}
+              onOpen={() => onOpen(item.id)}
+            />
           ))}
-        </ul>
+        </div>
       ) : (
-        <div {...stylex.props(styles.columnEmpty)}>Nothing here yet</div>
+        <div {...stylex.props(styles.sectionEmpty)}>Nothing here yet</div>
       )}
     </section>
   );
 }
 
-function InitiativeCard({
+const HEALTH_INK = {
+  "on-track": styles.onTrack,
+  "at-risk": styles.atRisk,
+  "off-track": styles.offTrack,
+} as const;
+
+function InitiativeRow({
   initiative,
-  ideas,
   product,
   selected,
   onOpen,
 }: {
   initiative: Initiative;
-  ideas: number;
   /** The product's name, under All. */
   product?: string;
   selected: boolean;
   onOpen: () => void;
 }) {
   const gist = plainText(initiative.summary);
-  const sessions = initiative.links.length;
+  const health = initiative.health;
   return (
     <ListRow
       variant="bare"
       onClick={onOpen}
       aria-current={selected ? "true" : undefined}
-      className={cls(styles.card, selected && styles.cardSelected)}
+      xstyle={rowStyle(selected)}
     >
-      <span {...stylex.props(styles.cardTitle)}>{initiative.title}</span>
+      <span {...stylex.props(styles.glyph, health && HEALTH_INK[health])}>
+        <IconFlag size={20} />
+      </span>
+      <Owner name={initiative.owner} />
+      <span {...stylex.props(styles.title)}>{initiative.title}</span>
+      <span {...stylex.props(styles.trail)}>
+        {product && (
+          <span {...stylex.props(styles.product, styles.trailExtra)}>
+            {product}
+          </span>
+        )}
+        {initiative.target && (
+          <span {...stylex.props(styles.trailExtra)}>{initiative.target}</span>
+        )}
+        {health && (
+          <span {...stylex.props(HEALTH_INK[health])}>
+            {HEALTH_LABELS[health]}
+          </span>
+        )}
+      </span>
       {gist && <span {...stylex.props(styles.gist)}>{gist}</span>}
-      {(!!product ||
-        !!initiative.health ||
-        !!initiative.target ||
-        ideas > 0 ||
-        sessions > 0) && (
-        <span {...stylex.props(styles.meta)}>
-          {product && <span {...stylex.props(styles.product)}>{product}</span>}
-          {initiative.health && (
-            <Badge tone={HEALTH_TONE[initiative.health]} dot>
-              {HEALTH_LABELS[initiative.health]}
-            </Badge>
-          )}
-          {initiative.target && <span>{initiative.target}</span>}
-          {ideas > 0 && (
-            <span>
-              {ideas} idea{ideas === 1 ? "" : "s"}
-            </span>
-          )}
-          {sessions > 0 && <span>{sessions} linked</span>}
-        </span>
-      )}
     </ListRow>
   );
 }
@@ -982,81 +1001,89 @@ function Ideas({
   const count = (status: IdeaStatus) =>
     roadmap.ideas.filter((i) => i.status === status).length;
   return (
-    <>
-      <div {...stylex.props(styles.ideasBar)}>
-        <Segmented
-          label="Show ideas"
-          size="sm"
-          value={filter}
-          onValueChange={(value) =>
-            onFilter(IDEA_FILTERS.find((status) => status === value) ?? "new")
-          }
-        >
-          {IDEA_FILTERS.map((status) => (
-            <SegmentedOption key={status} value={status}>
-              {IDEA_STATUS_LABELS[status]} {count(status) || ""}
-            </SegmentedOption>
-          ))}
-        </Segmented>
-        <span {...stylex.props(styles.spacer)} />
-        <Button variant="ghost" icon={<IconPlus size={20} />} onClick={onNew}>
-          Add idea
-        </Button>
-      </div>
-      {shown.length ? (
-        <ul {...stylex.props(styles.rows)}>
-          {shown.map((idea) => {
-            const last = idea.signals[idea.signals.length - 1];
-            const when = lastSignalAt(idea) ?? idea.updatedAt;
-            const plannedIn = idea.initiativeId
-              ? titles.get(idea.initiativeId)
-              : undefined;
-            return (
-              <li key={idea.id}>
+    <div {...stylex.props(styles.sections)}>
+      <section aria-label="Ideas">
+        <div {...stylex.props(styles.ideasBar)}>
+          <Segmented
+            label="Show ideas"
+            size="sm"
+            value={filter}
+            onValueChange={(value) =>
+              onFilter(IDEA_FILTERS.find((status) => status === value) ?? "new")
+            }
+          >
+            {IDEA_FILTERS.map((status) => (
+              <SegmentedOption key={status} value={status}>
+                {IDEA_STATUS_LABELS[status]} {count(status) || ""}
+              </SegmentedOption>
+            ))}
+          </Segmented>
+          <span {...stylex.props(styles.spacer)} />
+          <Button variant="ghost" icon={<IconPlus size={20} />} onClick={onNew}>
+            Add idea
+          </Button>
+        </div>
+        {shown.length ? (
+          <div>
+            {shown.map((idea) => {
+              const last = idea.signals[idea.signals.length - 1];
+              const when = lastSignalAt(idea) ?? idea.updatedAt;
+              const plannedIn = idea.initiativeId
+                ? titles.get(idea.initiativeId)
+                : undefined;
+              const product = productOf?.(idea.product);
+              const line = [
+                plannedIn ? `In ${plannedIn}` : null,
+                last
+                  ? `${last.who ? `${last.who}: ` : ""}“${last.text}”`
+                  : idea.problem,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return (
                 <ListRow
+                  key={idea.id}
+                  variant="bare"
                   onClick={() => onOpen(idea.id)}
                   aria-label={`${idea.title}, ${asksLabel(idea)}`}
                   aria-current={idea.id === selected ? "true" : undefined}
-                  className={cls(
-                    styles.row,
-                    idea.id === selected && styles.rowSelected,
-                  )}
+                  xstyle={rowStyle(idea.id === selected)}
                 >
-                  <span {...stylex.props(styles.rowHead)}>
-                    <span {...stylex.props(styles.rowTitle)}>{idea.title}</span>
+                  <span {...stylex.props(styles.glyph)}>
+                    <IconLightbulb size={20} />
+                  </span>
+                  <Owner name={last?.who} />
+                  <span {...stylex.props(styles.title)}>{idea.title}</span>
+                  <span {...stylex.props(styles.trail)}>
+                    {product && (
+                      <span
+                        {...stylex.props(styles.product, styles.trailExtra)}
+                      >
+                        {product}
+                      </span>
+                    )}
+                    <span {...stylex.props(styles.trailExtra)}>
+                      {[sourcesLine(idea), shortTime(when)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
                     <span {...stylex.props(styles.asks)}>
                       {asksLabel(idea)}
                     </span>
                   </span>
-                  {(last || idea.problem) && (
-                    <span {...stylex.props(styles.quote)}>
-                      {last
-                        ? `${last.who ? `${last.who}: ` : ""}“${last.text}”`
-                        : idea.problem}
-                    </span>
-                  )}
-                  <span {...stylex.props(styles.meta)}>
-                    {[
-                      productOf?.(idea.product),
-                      sourcesLine(idea),
-                      plannedIn ? `In ${plannedIn}` : null,
-                      shortTime(when),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
+                  {line && <span {...stylex.props(styles.gist)}>{line}</span>}
                 </ListRow>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <EmptyState
-          xstyle={styles.empty}
-          icon={<IconFlag size={22} />}
-          title={`No ${IDEA_STATUS_LABELS[filter].toLowerCase()} ideas`}
-        />
-      )}
-    </>
+              );
+            })}
+          </div>
+        ) : (
+          <EmptyState
+            xstyle={styles.empty}
+            icon={<IconFlag size={22} />}
+            title={`No ${IDEA_STATUS_LABELS[filter].toLowerCase()} ideas`}
+          />
+        )}
+      </section>
+    </div>
   );
 }

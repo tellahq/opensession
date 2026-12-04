@@ -18,8 +18,10 @@ export const pageMedia = stylex.defineConsts({
 
 /** Analytics: the dashboard column, and the caps on its table columns. */
 export const analyticsScale = stylex.defineConsts({
-  /** Wider than a reading page, so four stat cards sit on one row. */
-  column: "1080px",
+  /** Wider than a reading page, so four stat cards sit on one row and
+   *  two charts side by side keep room to read. Analytics, ChartMogul and
+   *  PostHog share it. */
+  column: "1320px",
   /** A person's name beside their bar, never narrower than this. */
   personMin: "112px",
   repoCellMax: "128px",
@@ -107,12 +109,4 @@ export const issuesScale = stylex.defineConsts({
 export const catchUpScale = stylex.defineConsts({
   barTop: "max(12px, env(safe-area-inset-top))",
   deckColumn: "640px",
-});
-
-/** Needs you: how much of a message a thread shows before "Show more".
- *  The ask that started a session is context, so it gets less room than
- *  the latest answer, which is what you came to read. */
-export const needsYouScale = stylex.defineConsts({
-  askMax: "5lh",
-  answerMax: "10lh",
 });

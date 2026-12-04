@@ -3,7 +3,16 @@ import { statusMenuIcon } from "../../lib/sidebar-lanes";
 import { MINE_STATUS_META, type CtxEntry } from "../../lib/sidebar-types";
 import { snoozePresets } from "../../lib/snoozes";
 import { ROW_COLORS } from "../../lib/row-colors";
-import { IconMoon, IconPalette, IconPeople, IconStatusRing } from "../icons";
+import {
+  IconMoon,
+  IconPalette,
+  IconPeople,
+  IconRepo,
+  IconStatusRing,
+} from "../icons";
+import { repoLabel } from "../RepoTile";
+import { RepoFlyout } from "./RepoFlyout";
+import { repoMenuScale } from "../../lib/sidebar.stylex";
 import { UserAvatar } from "../UserAvatar";
 import { useWorkspaceCollaborators } from "../WorkspaceCollaborators";
 import { useWorkspaceRecord } from "../../lib/workspace-records";
@@ -32,6 +41,7 @@ const styles = stylex.create({
   },
   swatch: { width: space.s12, height: space.s12, borderRadius: radius.pill },
   contents: { display: "contents" },
+  repoPopup: { minWidth: repoMenuScale.minWidth },
 });
 
 /** A row's leading glyph, in the menu's quieter ink unless the row is a
@@ -217,6 +227,19 @@ export function SidebarCtxMenu({
                 <Menu.Label>None</Menu.Label>
                 <Menu.Check on={entry.current === null} />
               </Menu.Item>
+            </Menu.Popup>
+          </Menu.SubmenuRoot>
+        );
+      case "repo":
+        return (
+          <Menu.SubmenuRoot key={i}>
+            <FlyoutTrigger
+              icon={<IconRepo size={20} />}
+              label="Change repository"
+              value={repoLabel(entry.session.repo || "repository")}
+            />
+            <Menu.Popup xstyle={styles.repoPopup}>
+              <RepoFlyout entry={entry} />
             </Menu.Popup>
           </Menu.SubmenuRoot>
         );

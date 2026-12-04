@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import type { CommandMenuHandle } from "../components/CommandMenuHost";
 import { absoluteLink, copyToClipboard } from "../lib/share-link";
 import { matchesShortcut } from "../lib/shortcuts";
+import { onOpenShortcutSheet } from "../lib/shortcut-sheet";
 
 interface UseAppGlobalHotkeysOptions {
   commandMenuRef: RefObject<CommandMenuHandle | null>;
@@ -12,7 +13,6 @@ interface UseAppGlobalHotkeysOptions {
   toggleSidebarCollapsed: () => void;
   showToast: (message: string) => void;
   setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  openNeedsYou: () => void;
 }
 
 export function useAppGlobalHotkeys({
@@ -23,12 +23,17 @@ export function useAppGlobalHotkeys({
   toggleSidebarCollapsed,
   showToast,
   setShortcutsOpen,
-  openNeedsYou,
 }: UseAppGlobalHotkeysOptions) {
   // The link ⌘⇧C copies: the open session/workspace, or the open PR preview.
   // Assigned during render (below, once currentSession is known); null when
   // the current view has nothing linkable.
   const copyLinkPathRef = useRef<string | null>(null);
+
+  // The organization menu's "Keyboard shortcuts" opens the same sheet as ⌘/.
+  useEffect(
+    () => onOpenShortcutSheet(() => setShortcutsOpen(true)),
+    [setShortcutsOpen],
+  );
 
   // ⌘K toggles the command palette; ⌘S starts a session in a new workspace;
   // ⌘⇧C copies a link to the open session/PR.
@@ -41,7 +46,6 @@ export function useAppGlobalHotkeys({
   const hotkeyClosePalette = useEffectEvent(() => closePalette());
   const hotkeyToggleSidebar = useEffectEvent(() => toggleSidebarCollapsed());
   const hotkeyToast = useEffectEvent((message: string) => showToast(message));
-  const hotkeyOpenDesk = useEffectEvent(() => openNeedsYou());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (matchesShortcut(e, "command-menu")) {
@@ -54,13 +58,6 @@ export function useAppGlobalHotkeys({
         // it opens over whatever is on screen and closes the same way.
         e.preventDefault();
         setShortcutsOpen((o) => !o);
-        return;
-      }
-      if (matchesShortcut(e, "desk")) {
-        // The Desk is the first row of the sessions list; this opens it
-        // from anywhere, the way the row does.
-        e.preventDefault();
-        hotkeyOpenDesk();
         return;
       }
       if (matchesShortcut(e, "sidebar-toggle")) {

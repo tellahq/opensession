@@ -63,7 +63,6 @@
  */
 
 import * as stylex from "@stylexjs/stylex";
-import { cn } from "../ui/cn";
 import {
   sidebarBandMarker,
   sidebarHeaderMarker,
@@ -76,6 +75,7 @@ import {
   corner,
   focus,
   geometry,
+  glassRow,
   leading,
   media,
   motion,
@@ -274,6 +274,9 @@ export const sidebarStyles = stylex.create({
         default: null,
         [media.hover]: `linear-gradient(${color.hover}, ${color.hover})`,
       },
+      // Glass: the selected row is a plate, which the hover does not wash.
+      ":is(html[data-material=glass] *):is(button[data-sidebar-row][data-selected])":
+        glassRow.gloss,
     },
   },
   group: { marginBottom: scale.groupGapVar },
@@ -442,6 +445,13 @@ export const sidebarStyles = stylex.create({
     backgroundColor: {
       default: color.transparent,
       ":is([data-selected])": color.selected,
+      ":is(html[data-material=glass] *):is(button[data-sidebar-row][data-selected])":
+        glassRow.plate,
+    },
+    boxShadow: {
+      default: null,
+      ":is(html[data-material=glass] *):is(button[data-sidebar-row][data-selected])":
+        glassRow.shadow,
     },
     paddingBlock: {
       default: scale.rowPadVar,
@@ -471,7 +481,13 @@ export const sidebarStyles = stylex.create({
     transitionDuration: motion.standard,
     transitionTimingFunction: motion.ease,
   },
-  rowSelected: { backgroundColor: color.selected },
+  rowSelected: {
+    backgroundColor: {
+      default: color.selected,
+      ":is(html[data-material=glass] *):is(button[data-sidebar-row][data-selected])":
+        glassRow.plate,
+    },
+  },
   reserve1: { paddingRight: rowRight(space.s8, space.s8, scale.reserve1) },
   reserve2: { paddingRight: rowRight(space.s8, space.s8, scale.reserve2) },
   reserve3: { paddingRight: rowRight(space.s8, space.s8, scale.reserve3) },
@@ -495,8 +511,18 @@ export const sidebarStyles = stylex.create({
     flex: "1 1 0%",
     overflow: "hidden",
     whiteSpace: "nowrap",
-    WebkitMaskImage: `linear-gradient(to right, ${color.mask} ${scale.titleFade}, transparent)`,
-    maskImage: `linear-gradient(to right, ${color.mask} ${scale.titleFade}, transparent)`,
+    // While the sidebar is dragged every title changes width each frame, and
+    // on macOS a masked box resized every frame is now and then drawn
+    // without its mask: titles blinked out mid-drag. They clip hard until
+    // the drop instead (shell-resize, app-shell-classes).
+    WebkitMaskImage: {
+      default: `linear-gradient(to right, ${color.mask} ${scale.titleFade}, transparent)`,
+      ":is(body.resizing-sidebar *)": "none",
+    },
+    maskImage: {
+      default: `linear-gradient(to right, ${color.mask} ${scale.titleFade}, transparent)`,
+      ":is(body.resizing-sidebar *)": "none",
+    },
     fontSize: { default: text.body, [media.desktop]: text.itemTitle },
     lineHeight: scale.titleLeading,
     fontWeight: {
@@ -1019,7 +1045,29 @@ export const sidebarStyles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
-  toolRowActive: { backgroundColor: color.selected, color: color.fg },
+  // Glass: the place you are in is a plate, which the hover does not wash.
+  toolRowActive: {
+    backgroundColor: {
+      default: color.selected,
+      ":is(html[data-material=glass] *):is([aria-current=page])":
+        glassRow.plate,
+    },
+    backgroundImage: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: `linear-gradient(${color.hover}, ${color.hover})`,
+      },
+      ":is(html[data-material=glass] *):is([aria-current=page])":
+        glassRow.gloss,
+    },
+    boxShadow: {
+      default: null,
+      ":is(html[data-material=glass] *):is([aria-current=page])":
+        glassRow.shadow,
+    },
+    color: color.fg,
+  },
   // A swiped row's action glyph keeps its size in the column.
   swipeGlyph: { flexShrink: 0 },
 });
@@ -2117,12 +2165,8 @@ export function sidebarRowTime(options: SidebarRowTimeOptions): string {
  *  Padding, corner and gap are longhands: the place lists put this on a
  *  plain `ListRow`, whose shorthands they then outrank. */
 export function sidebarToolRow(active: boolean): string {
-  return cn(sx(sidebarToolRowStyles(active)), active && SIDEBAR_TOOL_ROW_HOOK);
+  return sx(sidebarToolRowStyles(active));
 }
-
-/** The hook styles/base-material.css plates the active tool row by, under
- *  the Glass material. Not styling. */
-export const SIDEBAR_TOOL_ROW_HOOK = "sidebar-tool-row";
 
 /** {@link sidebarToolRow} as StyleX, for a primitive's `xstyle`. */
 export function sidebarToolRowStyles(active: boolean): Styles {

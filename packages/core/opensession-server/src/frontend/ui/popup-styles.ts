@@ -70,6 +70,13 @@ export const popup = stylex.create({
     overscrollBehavior: "contain",
     padding: space.s6,
   },
+  /** A menu's scroller: as tall as the room, not a picker's fixed cap. */
+  menuScroll: {
+    maxHeight: {
+      default: geometry.menuMaxHeight,
+      [media.phone]: geometry.popupMaxHeightPhone,
+    },
+  },
   /** One row. Lit by Base UI's `data-highlighted`, so the keyboard lights
    *  rows the way the pointer does. */
   item: {

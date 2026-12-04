@@ -73,7 +73,6 @@ export function InlineAssetCard({
   const file = assetFileFor(path, files ?? []);
   const kind = assetPreviewKind(path);
   const name = path.split("/").pop() || path;
-  const isMedia = kind === "image" || kind === "video";
   const page = kind === "html";
   const scale =
     page && box && box.width < PAGE_WIDTH ? box.width / PAGE_WIDTH : 1;
@@ -113,14 +112,9 @@ export function InlineAssetCard({
         ref={boxRef}
         {...stylex.props(
           styles.box,
-          page
-            ? styles.page
-            : isMedia
-              ? // A picture or a recording: tall enough to read a
-                // screenshot, short enough to scroll past.
-                styles.media
-              : // A document or data file: a page's worth of it.
-                styles.document,
+          // A picture or a recording: tall enough to read a screenshot,
+          // short enough to scroll past.
+          page ? styles.page : styles.media,
         )}
       >
         {scale < 1 && box ? (
@@ -186,12 +180,6 @@ const styles = stylex.create({
     height: {
       default: inlineAssetScale.mediaHeight,
       [media.phone]: inlineAssetScale.mediaHeightPhone,
-    },
-  },
-  document: {
-    height: {
-      default: inlineAssetScale.documentHeight,
-      [media.phone]: inlineAssetScale.documentHeightPhone,
     },
   },
   scaledPage: {
