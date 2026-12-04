@@ -1381,27 +1381,11 @@ export class DocsService {
       // A merge's net diff hides what it brought in: a page renamed away
       // and back looks untouched, one deleted beside an identical new file
       // looks renamed. Follow those commits one by one instead, from
-      // where the two lines met.
+      // where the two lines met, then see what the merge itself did.
       if (parents.length > 1) {
-        const across = await this.followAcross(
-          space,
-          current,
-          parents[0],
-          parents[1],
-        );
-        if (across === null) return null;
-        // The merge commit can change things itself. A resolution that
-        // deletes the page, or leaves a link at its path, ends it; one
-        // that renames it takes the page along.
-        if (await this.regularFile(space, hash, across)) current = across;
-        else {
-          const renamed = await this.renamedByMerge(space, hash, parents, [
-            current,
-            across,
-          ]);
-          if (renamed === null) return null;
-          current = renamed;
-        }
+        const merged = await this.followMerge(space, current, hash, parents);
+        if (merged === null) return null;
+        current = merged;
         continue;
       }
       let renamed: string | null = null;
@@ -1458,31 +1442,123 @@ export class DocsService {
     return /^100\d{3} blob /.test(held.stdout);
   }
 
+  /** Whether `commit` holds anything at `path`. */
+  private async holds(
+    space: string,
+    commit: string,
+    path: string,
+  ): Promise<boolean> {
+    const held = await git(["cat-file", "-e", `${commit}:${path}`], {
+      cwd: this.workDir(space),
+      check: false,
+    });
+    return held.code === 0;
+  }
+
   /**
-   * Where the merge commit `merge` itself moved a page, which each parent
-   * holds at the path of the same position in `paths` (if it has it):
-   * the one page new in the merge that every parent's file became. Null
-   * when the parents disagree, or no such page is there: a file either
-   * parent already had came in with a merged line, and is another page.
+   * Where the page its first parent holds at `path` is in the merge commit
+   * `merge`; null when the merge ended it or left it unclear.
+   *
+   * The merged-in line is followed on its own first: it may have renamed
+   * the page, or ended it. The merge commit can then differ from what the
+   * two lines add up to, so its own tree decides: the page is at the path
+   * the merged-in line gave it, at its first-parent path when the merge
+   * kept that name against a rename, or at a path the merge renamed it to.
+   */
+  private async followMerge(
+    space: string,
+    path: string,
+    merge: string,
+    parents: readonly string[],
+  ): Promise<string | null> {
+    const [ours, theirs] = parents;
+    const across = await this.acrossTo(space, path, ours, theirs);
+    if (across === null) return null;
+    // Each parent that has the page, with the page's path there.
+    const held: [commit: string, path: string][] = [[ours, path]];
+    if (across !== undefined) held.push([theirs, across]);
+    const moved = across !== undefined && across !== path;
+    const atOurs = await this.regularFile(space, merge, path);
+    const atTheirs = moved
+      ? await this.regularFile(space, merge, across)
+      : atOurs;
+    // Neither name is left: the merge renamed the page, or removed it.
+    if (!atOurs && !atTheirs)
+      return this.renamedByMerge(space, merge, parents, held);
+    let found = path;
+    if (moved) {
+      // The merged-in line renamed the page. Its old path holds another
+      // page in the merge when that line put one there; with both names
+      // left and no such page, either file may be the page.
+      const reused = await this.holds(space, theirs, path);
+      if (atTheirs && atOurs && !reused) return null;
+      if (!atTheirs && reused) return null;
+      if (atTheirs) found = across;
+    }
+    // As for an ordinary commit: a page whose text changed while the same
+    // commit made a new page may have moved there, with another put at
+    // its path. Only pages the merge itself made count; the others came
+    // in with a line and were followed there.
+    const cwd = this.workDir(space);
+    const blobs = await git(
+      [
+        "rev-parse",
+        `${merge}:${found}`,
+        ...held.map(([commit, at]) => `${commit}:${at}`),
+      ],
+      { cwd },
+    );
+    const [now, ...before] = blobs.stdout.trim().split("\n");
+    if (before.includes(now)) return found;
+    return (await this.madeByMerge(space, merge, parents)).some(isPagePath)
+      ? null
+      : found;
+  }
+
+  /** The paths in the merge commit `merge` that none of its parents has. */
+  private async madeByMerge(
+    space: string,
+    merge: string,
+    parents: readonly string[],
+  ): Promise<string[]> {
+    const cwd = this.workDir(space);
+    let made: Set<string> | null = null;
+    for (const parent of parents) {
+      const { stdout } = await git(
+        [
+          "diff",
+          "--no-renames",
+          "--diff-filter=A",
+          "--name-only",
+          "-z",
+          parent,
+          merge,
+        ],
+        { cwd },
+      );
+      const added = new Set(stdout.split("\0").filter(Boolean));
+      made = made === null ? added : made.intersection(added);
+    }
+    return [...(made ?? [])];
+  }
+
+  /**
+   * Where the merge commit `merge` itself moved a page, given each parent
+   * that has it and its path there (`held`): the one page new in the
+   * merge that every such parent's file became. Null when they disagree,
+   * or no such page is there: a file a parent already had came in with a
+   * merged line, and is another page.
    */
   private async renamedByMerge(
     space: string,
     merge: string,
     parents: readonly string[],
-    paths: readonly string[],
+    held: readonly (readonly [commit: string, path: string])[],
   ): Promise<string | null> {
     const cwd = this.workDir(space);
-    const inParent = async (parent: string, path: string) =>
-      (
-        await git(["cat-file", "-e", `${parent}:${path}`], {
-          cwd,
-          check: false,
-        })
-      ).code === 0;
+    const made = new Set(await this.madeByMerge(space, merge, parents));
     let found: string | null = null;
-    for (const [index, path] of paths.entries()) {
-      const parent = parents[index];
-      if (!(await inParent(parent, path))) continue;
+    for (const [parent, path] of held) {
       const { stdout } = await git(
         ["diff", "--name-status", "-M", "-C", "-z", parent, merge],
         { cwd },
@@ -1497,11 +1573,7 @@ export class DocsService {
         }
         const source = fields[i++];
         const target = fields[i++];
-        if (source !== path) continue;
-        const brought = await Promise.all(
-          parents.map((other) => inParent(other, target)),
-        );
-        if (!brought.includes(true)) targets.push(target);
+        if (source === path && made.has(target)) targets.push(target);
       }
       if (targets.length !== 1) return null;
       if (found !== null && found !== targets[0]) return null;
@@ -1509,6 +1581,24 @@ export class DocsService {
     }
     if (found === null || !isEditablePagePath(found)) return null;
     return (await this.regularFile(space, merge, found)) ? found : null;
+  }
+
+  /**
+   * Where the page at `path` in `ours` is on the line `theirs`, judged by
+   * `theirs`' own commits since the two lines met: null when they ended
+   * it, undefined when `theirs` never had it (a page made on our side).
+   */
+  private async acrossTo(
+    space: string,
+    path: string,
+    ours: string,
+    theirs: string,
+  ): Promise<string | null | undefined> {
+    const cwd = this.workDir(space);
+    const met = await git(["merge-base", ours, theirs], { cwd, check: false });
+    const base = met.stdout.trim();
+    if (!base || !(await this.holds(space, base, path))) return undefined;
+    return this.follow(space, path, base, theirs);
   }
 
   /**
@@ -1522,16 +1612,8 @@ export class DocsService {
     ours: string,
     theirs: string,
   ): Promise<string | null> {
-    const cwd = this.workDir(space);
-    const met = await git(["merge-base", ours, theirs], { cwd, check: false });
-    const base = met.stdout.trim();
-    if (!base) return path;
-    const shared = await git(["cat-file", "-e", `${base}:${path}`], {
-      cwd,
-      check: false,
-    });
-    if (shared.code !== 0) return path;
-    return this.follow(space, path, base, theirs);
+    const across = await this.acrossTo(space, path, ours, theirs);
+    return across === undefined ? path : across;
   }
 
   async createPage(

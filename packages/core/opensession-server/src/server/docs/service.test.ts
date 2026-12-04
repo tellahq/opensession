@@ -1516,15 +1516,20 @@ describe("docs service", () => {
     expect(history.map((entry) => entry.message)).toEqual(["Step"]);
   }, 30_000);
 
-  /** Push a merge of two lines that both keep every page, where the merge
-   *  commit itself is changed by `resolve` and `after` commits on top. The
-   *  merged-in line adds Side.md, holding `side`, and starts at `fork`. */
+  /**
+   * Push a merge commit. Its first line adds Main.md; the merged-in line
+   * starts at `fork` and makes one commit per step in `side` (by default
+   * one that adds Side.md). `resolve` changes the merge commit itself, and
+   * `after` is committed on top of it.
+   */
   async function pushMerge(
     base: string,
-    resolve: (clone: string) => Promise<void>,
-    after?: (clone: string) => Promise<void>,
-    side = "# Side\n",
-    fork = "HEAD",
+    steps: {
+      resolve: (clone: string) => Promise<void>;
+      side?: ((clone: string) => Promise<void>)[];
+      after?: (clone: string) => Promise<void>;
+      fork?: string;
+    },
   ) {
     const clone = await mkdtemp(join(base, "clone-merge-"));
     await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
@@ -1538,9 +1543,16 @@ describe("docs service", () => {
       await git(["add", "-A"], { cwd: clone });
       await git(["commit", "-qm", message], { cwd: clone, env });
     };
-    await git(["checkout", "-q", "-b", "side", fork], { cwd: clone });
-    await writeFile(join(clone, "Side.md"), side);
-    await commit("Side");
+    await git(["checkout", "-q", "-b", "side", steps.fork ?? "HEAD"], {
+      cwd: clone,
+    });
+    const side = steps.side ?? [
+      (dir: string) => writeFile(join(dir, "Side.md"), "# Side\n"),
+    ];
+    for (const step of side) {
+      await step(clone);
+      await commit("Side");
+    }
     await git(["checkout", "-q", "main"], { cwd: clone });
     await writeFile(join(clone, "Main.md"), "# Main\n");
     await commit("Main");
@@ -1548,17 +1560,19 @@ describe("docs service", () => {
       cwd: clone,
       env,
     });
-    await resolve(clone);
+    await steps.resolve(clone);
     await commit("Merge side");
-    if (after) {
-      await after(clone);
+    if (steps.after) {
+      await steps.after(clone);
       await commit("After the merge");
     }
     await git(["push", "-q", "origin", "main"], { cwd: clone });
   }
 
-  test("a page a pushed merge commit deleted, then made again, is another page", async () => {
-    const { service, collab, clients, base } = await setup();
+  /** A page with an editor on it that has typed "Soon. " and not saved. */
+  async function planWithUnsavedEdit(pinned: boolean) {
+    const made = await setup();
+    const { service, collab, clients } = made;
     const markdown = "# Plan\n\nLaunch in March.\n";
     const { version } = await service.createPage("team", {
       title: "Plan",
@@ -1571,49 +1585,48 @@ describe("docs service", () => {
       "team",
       "Plan.md",
       { name: "Ada" },
-      { path: "Plan.md", version: version! },
+      pinned ? { path: "Plan.md", version: version! } : undefined,
     );
     a.hello();
+    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(0, "Soon. ");
+    return { ...made, a, markdown, version: version! };
+  }
+
+  const PAGE_ENDED = {
+    t: "error",
+    message: "This page was deleted, moved out of this space, or replaced.",
+  };
+
+  test("a page a pushed merge commit deleted, then made again, is another page", async () => {
+    const { service, base, a, markdown, version } =
+      await planWithUnsavedEdit(true);
     // Both lines keep Plan.md; the merge of them removes it, and the next
     // commit makes a new page there from the same text.
-    await pushMerge(
-      base,
-      (clone) => rm(join(clone, "Plan.md")),
-      (clone) => writeFile(join(clone, "Plan.md"), markdown),
-    );
+    await pushMerge(base, {
+      resolve: (clone) => rm(join(clone, "Plan.md")),
+      after: (clone) => writeFile(join(clone, "Plan.md"), markdown),
+    });
     await service.syncFromBare("team");
     await tick(50);
-    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
-    expect(a.controls).toContainEqual({
-      t: "error",
-      message: "This page was deleted, moved out of this space, or replaced.",
-    });
+    expect(await service.locate("team", "Plan.md", version)).toBeNull();
+    expect(a.controls).toContainEqual(PAGE_ENDED);
   }, 30_000);
 
   test("a page a pushed merge commit renamed keeps its editor and unsaved edits", async () => {
-    const { service, collab, clients, closes, base } = await setup();
-    const { version } = await service.createPage("team", {
-      title: "Plan",
-      markdown: "# Plan\n\nLaunch in March.\n",
-    });
-    const a = new FakeClient("a", collab);
-    clients.set("a", a);
-    await collab.open("a", "team", "Plan.md", { name: "Ada" });
-    a.hello();
-    // Typed, and not saved yet when the push arrives.
-    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
-    (paragraph.get(0) as Y.XmlText).insert(0, "Soon. ");
+    const { service, collab, closes, base, a, version } =
+      await planWithUnsavedEdit(false);
     // Both lines keep Plan.md; the merge of them renames it.
-    await pushMerge(base, async (clone) => {
-      await git(["mv", "Plan.md", "Roadmap.md"], { cwd: clone });
+    await pushMerge(base, {
+      resolve: async (clone) => {
+        await git(["mv", "Plan.md", "Roadmap.md"], { cwd: clone });
+      },
     });
     await service.syncFromBare("team");
     await tick(50);
     expect(a.controls).toContainEqual({ t: "moved", path: "Roadmap.md" });
     expect(closes.has("a")).toBe(false);
-    expect(await service.locate("team", "Plan.md", version!)).toBe(
-      "Roadmap.md",
-    );
+    expect(await service.locate("team", "Plan.md", version)).toBe("Roadmap.md");
     await collab.flush("team", []);
     const work = join(base, "work", "team");
     expect(await readFile(join(work, "Roadmap.md"), "utf8")).toContain(
@@ -1623,24 +1636,104 @@ describe("docs service", () => {
   }, 30_000);
 
   test("a merge commit that drops a page beside one its other line brought ends the page", async () => {
-    const { service, base } = await setup();
-    const markdown = "# Plan\n\nLaunch in March.\n";
-    const { version } = await service.createPage("team", {
-      title: "Plan",
-      markdown,
-    });
+    const { service, base, markdown, version } =
+      await planWithUnsavedEdit(true);
     // The merged-in line started before the page was made, and brings
     // Side.md with the page's text; the merge removes Plan.md. To git that
     // reads as a rename, but Side.md was never the page.
-    await pushMerge(
-      base,
-      (clone) => rm(join(clone, "Plan.md")),
-      undefined,
-      markdown,
-      "HEAD~1",
-    );
+    await pushMerge(base, {
+      fork: "HEAD~1",
+      side: [(clone) => writeFile(join(clone, "Side.md"), markdown)],
+      resolve: (clone) => rm(join(clone, "Plan.md")),
+    });
     await service.syncFromBare("team");
-    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+    expect(await service.locate("team", "Plan.md", version)).toBeNull();
+  }, 30_000);
+
+  test("a merge commit that moves a page and puts a new one at its path ends the page", async () => {
+    const { service, collab, base, a, version } =
+      await planWithUnsavedEdit(true);
+    // Both lines keep Plan.md; the merge moves it and makes a new Plan.md.
+    // Which of the two the page became is not clear, so it is neither.
+    await pushMerge(base, {
+      resolve: async (clone) => {
+        await git(["mv", "Plan.md", "Roadmap.md"], { cwd: clone });
+        await writeFile(join(clone, "Plan.md"), "# Plan\n\nHire first.\n");
+      },
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(await service.locate("team", "Plan.md", version)).toBeNull();
+    expect(a.controls).toContainEqual(PAGE_ENDED);
+    await collab.flush("team", []);
+    const work = join(base, "work", "team");
+    expect(await readFile(join(work, "Plan.md"), "utf8")).toBe(
+      "# Plan\n\nHire first.\n",
+    );
+    expect(await readFile(join(work, "Roadmap.md"), "utf8")).not.toContain(
+      "Soon.",
+    );
+  }, 30_000);
+
+  test("a merge commit that keeps a page's name against a rename it merges keeps the editor", async () => {
+    const { service, collab, closes, base, a, version } =
+      await planWithUnsavedEdit(false);
+    // The merged-in line renames the page; the merge puts the name back.
+    await pushMerge(base, {
+      side: [
+        async (clone) => {
+          await git(["mv", "Plan.md", "Roadmap.md"], { cwd: clone });
+        },
+      ],
+      resolve: async (clone) => {
+        await git(["mv", "Roadmap.md", "Plan.md"], { cwd: clone });
+      },
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(closes.has("a")).toBe(false);
+    expect(a.controls).not.toContainEqual(PAGE_ENDED);
+    expect(await service.locate("team", "Plan.md", version)).toBe("Plan.md");
+    await collab.flush("team", []);
+    expect(
+      await readFile(join(base, "work", "team", "Plan.md"), "utf8"),
+    ).toContain("Soon. Launch in March.");
+  }, 30_000);
+
+  test("a merge commit that keeps only the page a renaming line put at the old path ends the page", async () => {
+    const { service, base, version } = await planWithUnsavedEdit(true);
+    // The merged-in line renames the page, then makes another Plan.md.
+    // The merge drops the renamed page: the Plan.md left is the other one.
+    await pushMerge(base, {
+      side: [
+        async (clone) => {
+          await git(["mv", "Plan.md", "Roadmap.md"], { cwd: clone });
+        },
+        (clone) => writeFile(join(clone, "Plan.md"), "# Plan\n\nHire first.\n"),
+      ],
+      resolve: (clone) => rm(join(clone, "Roadmap.md")),
+    });
+    await service.syncFromBare("team");
+    expect(await service.locate("team", "Plan.md", version)).toBeNull();
+  }, 30_000);
+
+  test("a merge commit that keeps both names of a page a line renamed ends the page", async () => {
+    const { service, base, a, markdown, version } =
+      await planWithUnsavedEdit(true);
+    // The merged-in line renames the page; the merge keeps Roadmap.md and
+    // also puts Plan.md back. Either file may be the page, so neither is.
+    await pushMerge(base, {
+      side: [
+        async (clone) => {
+          await git(["mv", "Plan.md", "Roadmap.md"], { cwd: clone });
+        },
+      ],
+      resolve: (clone) => writeFile(join(clone, "Plan.md"), markdown),
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(await service.locate("team", "Plan.md", version)).toBeNull();
+    expect(a.controls).toContainEqual(PAGE_ENDED);
   }, 30_000);
 
   test("a page that was a link between two pushed commits is another page", async () => {
