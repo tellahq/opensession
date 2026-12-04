@@ -16,7 +16,7 @@ import { Input } from "../../ui/input";
 import { useChannelMutes } from "../../lib/channel-mute";
 import { lightsUp, muteOf } from "../../lib/channel-mute-model";
 import { copyConversationLink } from "../../lib/channel-link";
-import { MuteSubmenu } from "./MuteMenu";
+import { MuteItem, MuteSubmenu } from "./MuteMenu";
 
 const SORTS: readonly { id: SidebarSort; label: string }[] = [
   { id: "default", label: "Your order" },
@@ -518,6 +518,12 @@ function ConversationRow({
             <MenuLabel>Mark as read</MenuLabel>
           </ContextMenu.Item>
         )}
+        <MuteItem
+          id={conversation.id}
+          channel={
+            conversation.kind === "channel" || conversation.kind === "private"
+          }
+        />
         <MuteSubmenu id={conversation.id} />
         <ContextMenu.Item onClick={() => copyConversationLink(conversation.id)}>
           <IconLink size={20} className={MENU_ICON} />
