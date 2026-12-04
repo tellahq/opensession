@@ -138,6 +138,21 @@ async function until(done: () => boolean, ms = 20_000) {
   while (!done() && Date.now() < end) await Bun.sleep(25);
 }
 
+describe("Co-editing", () => {
+  test("opens Markdown pages only, never another file in the space", async () => {
+    const page = connect("ada", "team", "Welcome.md");
+    await until(() => page.frames > 0 || page.closed);
+    expect(page.opened).toBe(true);
+    expect(page.closed).toBe(false);
+    page.socket.close();
+    for (const path of [".gitignore", "assets/logo.png", "Welcome.md.txt"]) {
+      const socket = connect("ada", "team", path);
+      await until(() => socket.closed);
+      expect(socket.opened).toBe(false);
+    }
+  }, 30_000);
+});
+
 describe("Private pages", () => {
   test("stay with their owner over HTTP and the co-editing socket", async () => {
     const created = await as("ada", "pages", {

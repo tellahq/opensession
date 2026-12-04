@@ -88,6 +88,17 @@ class FakeClient {
 const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("docs service", () => {
+  test("a room's save writes Markdown pages only", async () => {
+    const { service, base } = await setup();
+    await service.tree("team");
+    const ignore = join(base, "work", "team", ".gitignore");
+    const before = await readFile(ignore, "utf8");
+    await expect(
+      service.savePage("team", () => ".gitignore", "# nothing\n", []),
+    ).rejects.toThrow("Not a page.");
+    expect(await readFile(ignore, "utf8")).toBe(before);
+  }, 30_000);
+
   test("a new team space starts with a welcome page in git", async () => {
     const { service, base } = await setup();
     const tree = await service.tree("team");

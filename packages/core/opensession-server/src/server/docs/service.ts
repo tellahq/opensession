@@ -1111,6 +1111,7 @@ export class DocsService {
       const at = page();
       if (at === null) return null;
       const clean = normalizeDocPath(at);
+      if (!isPagePath(clean)) throw new DocsError("Not a page.");
       // A room saves the page it opened; once that moved or went to the
       // trash, writing would bring the old path back.
       if (!(await this.exists(space, clean)))

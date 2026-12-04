@@ -12,7 +12,7 @@
 import { randomUUID } from "node:crypto";
 import { docsViewer } from "../routes/docs";
 import { crossSiteViolation } from "../web-auth";
-import { normalizeDocPath } from "../../shared/docs/paths";
+import { isPagePath, normalizeDocPath } from "../../shared/docs/paths";
 import type { DocsAuthor, DocsPagePin } from "../../shared/docs/types";
 import { docs } from "./client";
 
@@ -66,6 +66,10 @@ export function handleDocsCollabUpgrade(
   } catch {
     return new Response("Bad path.", { status: 400 });
   }
+  // Only Markdown pages are edited live, as over HTTP: any other file in
+  // the space (its .gitignore, an attachment) is not a document.
+  if (!isPagePath(path) || (pin && !isPagePath(pin.path)))
+    return new Response("Not a page.", { status: 400 });
   const upgraded = server.upgrade(req, {
     data: {
       docsCollab: {
