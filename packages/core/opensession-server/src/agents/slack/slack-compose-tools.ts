@@ -92,10 +92,6 @@ export function createSlackComposeMcpServer(ctx: {
   sessionId: string;
   deliver?: SlackComposeOutcomeDelivery;
   threads?: SessionSlackThreads;
-  /** The turn's person's own Slack grant, the only credential used for
-   *  threads and files outside the session's own threads. Absent: none, so
-   *  such lookups are refused. */
-  slackGrant?: () => Promise<string | undefined>;
   /** Where downloads go for the agent to open them (default: copied into a
    *  Sandbox session's machine, host paths otherwise). */
   place?: PlaceDownloads;
@@ -175,7 +171,7 @@ export function createSlackComposeMcpServer(ctx: {
       ),
       tool(
         "slack_download_file",
-        "Download files attached in Slack (a video, screen recording, image, PDF, any attachment) to where you work and return their local paths. No arguments: every file in the Slack thread this session started from. file_id: one file. channel with thread_ts: another thread. Use it instead of asking anyone to re-upload a Slack file. Only files the Slack bot can see, 50 MB each.",
+        "Download files attached in Slack (a video, screen recording, image, PDF, any attachment) to where you work and return their local paths. No arguments: every file in the Slack thread this session started from (and threads it posted to). file_id: one of those files. channel with thread_ts: one of those threads. Use it instead of asking anyone to re-upload a Slack file. Only files the Slack bot can see, 50 MB each.",
         {
           file_id: z
             .string()
@@ -204,7 +200,6 @@ export function createSlackComposeMcpServer(ctx: {
             return text(
               await downloadForSession(ctx.sessionId, args, {
                 sessionThreads: await threadsOf(ctx.sessionId),
-                personalToken: ctx.slackGrant ?? (async () => undefined),
                 place,
                 uploadsDir: ctx.uploadsDir,
               }),

@@ -7,9 +7,13 @@
  * never a host path it would fail to open.
  */
 
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { basename, dirname } from "node:path";
-import { sanitizeAttachmentName } from "./prompt-attachments";
+import {
+  MAX_SHIPPED_ATTACHMENT_BYTES,
+  sanitizeAttachmentName,
+  type StagedAttachment,
+} from "./prompt-attachments";
 import type { Sandbox } from "./sandbox";
 import { hasRemoteWorkspace } from "./sandbox/workspace-exec";
 import { findSession } from "./session-cache";
@@ -127,4 +131,59 @@ export async function placeFilesForSession(
     }
   }
   return placed;
+}
+
+type LocatorSession = Parameters<typeof hasRemoteWorkspace>[0] & {
+  id: string;
+  sandbox?: { provider?: string; sandboxId?: string; workspace?: string };
+};
+
+async function sizeOf(path: string): Promise<number> {
+  return stat(path).then(
+    (info) => info.size,
+    () => 0,
+  );
+}
+
+/**
+ * Where a recovered attachment can be opened by a turn that runs off this
+ * machine (recoverUnansweredPrompts' `locate`), or undefined for a session on
+ * this machine. Files that fit the remote payload budget, after the turn's own
+ * attachments, ride the turn as usual. A larger one is copied into the
+ * session's Sandbox when it already has one; a Sandbox this turn's launch has
+ * yet to provision, or a Runner, gets a reason instead of a path, and the
+ * agent fetches the file once it runs there.
+ */
+export async function recoveredFileLocator(
+  session: LocatorSession,
+  turnAttachments: StagedAttachment[],
+  deps: {
+    place?: typeof placeFilesForSession;
+    budget?: number;
+  } = {},
+): Promise<
+  ((file: StagedAttachment) => Promise<Placement | undefined>) | undefined
+> {
+  if (!hasRemoteWorkspace(session)) return undefined;
+  const budget = deps.budget ?? MAX_SHIPPED_ATTACHMENT_BYTES;
+  let shipped = 0;
+  for (const own of turnAttachments) shipped += await sizeOf(own.path);
+  return async (file) => {
+    const size = await sizeOf(file.path);
+    if (shipped + size <= budget) {
+      shipped += size;
+      return undefined;
+    }
+    if (!session.runner && !session.sandbox?.sandboxId)
+      return {
+        error:
+          "too large to send with this turn, and the Sandbox did not exist yet to copy it into",
+      };
+    const [placed] = await (deps.place ?? placeFilesForSession)(
+      session.id,
+      [file],
+      { folder: "recovered" },
+    );
+    return placed ?? { error: "could not be copied" };
+  };
 }

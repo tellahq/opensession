@@ -412,16 +412,6 @@ describe("slackThreadFiles", () => {
     expect(listing.error).toContain("ratelimited");
   });
 
-  test("reads with a person's grant when given one", async () => {
-    const auth: string[] = [];
-    globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
-      auth.push(new Headers(init?.headers).get("authorization") || "");
-      return Response.json({ ok: true, messages: [] });
-    }) as unknown as typeof fetch;
-    await slackThreadFiles("C1", "1.2", "xoxp-person");
-    expect(auth).toEqual(["Bearer xoxp-person"]);
-  });
-
   test("throws Slack's error when the bot cannot read the thread", async () => {
     globalThis.fetch = (async () =>
       Response.json({

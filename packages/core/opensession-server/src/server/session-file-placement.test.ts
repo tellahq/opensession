@@ -13,6 +13,7 @@ import { guestRemoteArg, guestScript } from "./sandbox/adapters/tart";
 import {
   copyIntoSandbox,
   placeFilesForSession,
+  recoveredFileLocator,
   sandboxWriteChars,
 } from "./session-file-placement";
 
@@ -158,6 +159,74 @@ describe("placeFilesForSession", () => {
     });
     expect(placed).toEqual({
       error: "this session's Sandbox is not reachable",
+    });
+  });
+});
+
+describe("recoveredFileLocator", () => {
+  const big = {
+    name: "recording.mov",
+    path: join(import.meta.dir, "session-file-placement.ts"),
+  };
+  const small = {
+    name: "notes.txt",
+    path: join(import.meta.dir, "session-file-placement.test.ts"),
+  };
+  const sandboxed = (sandboxId?: string) =>
+    ({
+      id: "bks-1",
+      sandbox: { provider: "daytona", workspace: "volume", sandboxId },
+    }) as any;
+
+  test("a session on this machine reads host paths, no locator", async () => {
+    expect(await recoveredFileLocator({ id: "bks-1" }, [])).toBeUndefined();
+  });
+
+  test("what fits the payload budget rides the turn", async () => {
+    const locate = await recoveredFileLocator(sandboxed("sb-1"), [], {
+      budget: 1024 * 1024,
+    });
+    expect(await locate!(small)).toBeUndefined();
+  });
+
+  test("a larger file is copied into a Sandbox that already exists", async () => {
+    const placed: string[] = [];
+    const locate = await recoveredFileLocator(sandboxed("sb-1"), [], {
+      budget: 10,
+      place: async (_id, files, opts) => {
+        placed.push(`${opts?.folder}:${files[0]!.name}`);
+        return [{ path: "/sandbox/scratch/recovered/recording.mov" }];
+      },
+    });
+    expect(await locate!(big)).toEqual({
+      path: "/sandbox/scratch/recovered/recording.mov",
+    });
+    expect(placed).toEqual(["recovered:recording.mov"]);
+  });
+
+  test("a Sandbox not provisioned yet gets a reason, not a copy attempt", async () => {
+    let tried = false;
+    const locate = await recoveredFileLocator(sandboxed(undefined), [], {
+      budget: 10,
+      place: async () => {
+        tried = true;
+        return [];
+      },
+    });
+    expect(await locate!(big)).toEqual({
+      error:
+        "too large to send with this turn, and the Sandbox did not exist yet to copy it into",
+    });
+    expect(tried).toBe(false);
+  });
+
+  test("the turn's own attachments use the budget first", async () => {
+    const locate = await recoveredFileLocator(sandboxed("sb-1"), [big], {
+      budget: 1,
+      place: async () => [{ error: "this session works on a Runner" }],
+    });
+    expect(await locate!(small)).toEqual({
+      error: "this session works on a Runner",
     });
   });
 });

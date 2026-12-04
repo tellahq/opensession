@@ -147,7 +147,7 @@ export async function recoverUnansweredPrompts(
     );
   if (missing && opts.slackThread)
     extras.push(
-      "Files from this session's Slack thread can be fetched again with slack_download_file (opensession-slack).",
+      "Files from this session's Slack thread can be fetched again with slack_download_file (opensession-slack), which puts them where you work.",
     );
   const note =
     "Earlier messages in this session never reached an agent: the run meant to answer them failed before it started. " +

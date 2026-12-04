@@ -25,7 +25,7 @@ import {
 import { deskTextNavigation } from "./desk-text-navigation";
 import { DESK_COMPACTION } from "./desk";
 import type { McpScope } from "./runner-shared";
-import { mkdir, readFile, stat } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import {
   runAgent,
   isAgentSessionBusy,
@@ -195,10 +195,7 @@ import { sandboxSessionScratchDir } from "./session-scratch";
 import { remoteGuestOsForProvider } from "./sandbox/adapters/bootstrap";
 import { primeWorkspaceSandbox } from "./sandbox/workspace-rpc";
 import { maybeLaunchRunnerRun } from "./runner-session";
-import {
-  MAX_SHIPPED_ATTACHMENT_BYTES,
-  type StagedAttachment,
-} from "./prompt-attachments";
+import type { StagedAttachment } from "./prompt-attachments";
 import {
   shouldPersistModelSwitch,
   type ImageInput,
@@ -3306,35 +3303,12 @@ async function runSessionPromptInner(
       (entry) => entry.id !== durablePromptEntryId,
     );
     if (unanswered.length) {
-      let shipped = 0;
-      if (hasRemoteWorkspace(session))
-        for (const own of attachments)
-          shipped += await stat(own.path).then(
-            (info) => info.size,
-            () => 0,
-          );
+      const { recoveredFileLocator } = await import("./session-file-placement");
       const recovered = await recoverUnansweredPrompts(unanswered, {
         sessionId,
         slackThread: !!session.slackOrigin,
         maxImages: MAX_PROMPT_IMAGES - (images?.length ?? 0),
-        locate: hasRemoteWorkspace(session)
-          ? async (file) => {
-              const size = await stat(file.path).then(
-                (info) => info.size,
-                () => 0,
-              );
-              if (shipped + size <= MAX_SHIPPED_ATTACHMENT_BYTES) {
-                shipped += size;
-                return undefined;
-              }
-              const { placeFilesForSession } =
-                await import("./session-file-placement");
-              const [placed] = await placeFilesForSession(sessionId, [file], {
-                folder: "recovered",
-              });
-              return placed ?? { error: "could not be copied" };
-            }
-          : undefined,
+        locate: await recoveredFileLocator(session, attachments),
       });
       if (recovered.note)
         prompt = `${wrapContext(recovered.note, "handoff")}\n\n${prompt}`;
