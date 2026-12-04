@@ -1406,6 +1406,49 @@ describe("docs service", () => {
     expect(file).not.toContain("typing");
   }, 30_000);
 
+  test("a last save queued behind a push that replaced its page writes nothing", async () => {
+    const { service, collab, clients, base } = await setup();
+    const markdown = "# Plan\n\nLaunch in March.\n";
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown,
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open(
+      "a",
+      "team",
+      "Plan.md",
+      { name: "Ada" },
+      { path: "Plan.md", version: version! },
+    );
+    a.hello();
+    // From the same template: the new file has the old one's bytes.
+    await pushReplacement(base, markdown);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const gate = service["exclusive"]("team", () => held);
+    const queued = service["state"]("team").queue;
+    const sync = service.syncFromBare("team");
+    for (let i = 0; service["state"]("team").queue === queued; i++) {
+      if (i > 500) throw new Error("the sync never queued its merge");
+      await tick(10);
+    }
+    // The editor types and closes the tab: its last save queues behind
+    // the merge.
+    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(0, "Typed. ");
+    await tick(20);
+    collab.close("a");
+    await tick(20);
+    release();
+    await Promise.all([gate, sync]);
+    await collab.flush("team", []);
+    await tick(50);
+    const file = await readFile(join(base, "work", "team", "Plan.md"), "utf8");
+    expect(file).toBe(markdown);
+  }, 30_000);
+
   test("saves queued behind a push's merge follow it: moved pages save where they went, ended ones write nothing", async () => {
     const { service, collab, clients, base } = await setup();
     const open = new Map<string, FakeClient>();

@@ -924,7 +924,9 @@ export class DocsCollab {
     const room = this.rooms.get(roomKey(space, path));
     if (!room || room.closed) return;
     const pinned = [...room.conns.values()].filter((conn) => conn.pin);
-    if (!pinned.length) return;
+    // A room everyone has left may still hold a last save for the old
+    // page: with nobody there to keep the path, it retires too.
+    if (!pinned.length && room.conns.size) return;
     const message = control({ t: "error", message: PAGE_GONE });
     for (const conn of pinned) {
       this.transport.send(conn.id, message);
