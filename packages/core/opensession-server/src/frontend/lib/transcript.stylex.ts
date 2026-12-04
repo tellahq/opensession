@@ -182,14 +182,21 @@ export const walkthroughScale = stylex.defineConsts({
   summaryMax: "68ch",
 });
 
-/** An asset shown inline in the transcript (InlineAssetCard): a picture or
- *  recording is tall enough to read a screenshot and short enough to scroll
- *  past; a document or data file gets a page's worth. Desktop and phone. */
+/** An asset shown inline in the transcript (InlineAssetCard): a picture
+ *  fills the card's width in its own shape, so a screenshot reads without
+ *  opening it, up to a tall cap (a phone screenshot would run a screen and
+ *  more); a recording takes the 16:9 a screen recording has under the same
+ *  cap. Desktop and phone. */
 export const inlineAssetScale = stylex.defineConsts({
-  mediaHeight: "360px",
-  mediaHeightPhone: "260px",
+  mediaCap: "min(720px, 80vh)",
+  mediaCapPhone: "min(560px, 70vh)",
   /** A framed HTML page keeps a 16:10 window. */
   pageAspect: "16 / 10",
+  videoAspect: "16 / 9",
+  /** The hairline a picture keeps against a page of the same colour. */
+  mediaEdge: "var(--media-edge)",
+  half: "0.5px",
+  halfIn: "-0.5px",
 });
 
 /** A review loop or check-back fold's heading (ReviewLoopBlock): its hover
