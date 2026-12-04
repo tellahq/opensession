@@ -11,6 +11,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { prKey } from "../agents/github/constants";
+import type { UnifiedSession } from "./types";
 
 const scratch = mkdtempSync(join(tmpdir(), "opensession-workspace-resolve-"));
 const previousState = process.env.OPENSESSION_STATE_DIR;
@@ -44,7 +45,9 @@ const { __resetWorkspaceProjectionForTest, createWorkspace, getWorkspace } =
 const {
   __setPrLookupForTest,
   __setSessionLookupForTest,
+  pickPrSession,
   resolvePrWorkspace,
+  resolvedPrSessionId,
   workspaceBacksOpenPr,
 } = await import("./workspace-resolve");
 
@@ -310,6 +313,9 @@ describe("resolvePrWorkspace", () => {
 
     expect(resolved?.created).toBe(false);
     expect(resolved?.workspace.id).toBe(home.id);
+    // The caller opens the PR in the session that made it.
+    expect(resolved?.footerSessionId).toBe("os-footer-session");
+    expect(await resolvedPrSessionId(resolved!)).toBe("os-footer-session");
   });
 
   test("an empty keyed PR workspace still wins without a footer session", async () => {
@@ -343,5 +349,109 @@ describe("resolvePrWorkspace", () => {
     });
 
     expect(resolved).toBeNull();
+  });
+});
+
+describe("pickPrSession", () => {
+  const pr = { repo: repoId, number: 77, branch: "feature" };
+  const at = (minute: number) =>
+    new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
+  const session = (
+    id: string,
+    minute: number,
+    extra: Record<string, unknown> = {},
+  ): UnifiedSession =>
+    ({
+      id,
+      source: "opensession",
+      repo: repoId,
+      branch: "feature",
+      workspaceId: "w1",
+      createdAt: at(minute),
+      lastActivity: at(minute),
+      ...extra,
+    }) as unknown as UnifiedSession;
+  const pick = (
+    sessions: UnifiedSession[],
+    footerSession: UnifiedSession | null = null,
+    workspace: { prNumber?: number; branch?: string } = {},
+  ): string | null =>
+    pickPrSession({
+      sessions,
+      workspace: { id: "w1", repo: repoId, ...workspace },
+      pr,
+      footerSession,
+    });
+
+  test("opens the live session that made the PR before any other", () => {
+    const maker = session("os-maker", 1, {
+      branch: "elsewhere",
+      workspaceId: "w2",
+    });
+    expect(pick([session("os-later", 5)], maker)).toBe("os-maker");
+  });
+
+  test("an automation run that made the PR is its session", () => {
+    const run = session("bks-run", 1, {
+      automation: "nightly",
+      workspaceId: undefined,
+    });
+    expect(pick([], run)).toBe("bks-run");
+  });
+
+  test("falls back to the newest live person session carrying the PR", () => {
+    expect(
+      pick([
+        session("os-old", 1),
+        session("os-new", 2),
+        session("os-archived", 3, { archived: true }),
+        session("os-other-branch", 4, { branch: "unrelated" }),
+        session("os-other-workspace", 5, { workspaceId: "w2" }),
+        session("bks-run", 6, { automation: "nightly" }),
+      ]),
+    ).toBe("os-new");
+  });
+
+  test("a session started for the PR is reused, even with no branch", () => {
+    // A shared-checkout repo's session records no branch of its own.
+    const started = session("os-started", 1, { branch: "" });
+    expect(pick([started])).toBeNull();
+    expect(pick([started], null, { prNumber: 77 })).toBe("os-started");
+    expect(pick([started], null, { branch: "feature" })).toBe("os-started");
+    // A session on the PR's branch still wins over a later unrelated tab.
+    expect(
+      pick(
+        [session("os-on-branch", 1), session("os-tab", 2, { branch: "" })],
+        null,
+        {
+          prNumber: 77,
+        },
+      ),
+    ).toBe("os-on-branch");
+  });
+
+  test("an archived maker beats starting a new empty session", () => {
+    const maker = session("os-maker", 1, { archived: true });
+    expect(pick([], maker)).toBe("os-maker");
+    // Work that continued in a live tab is where the PR opens.
+    expect(pick([session("os-live", 2)], maker)).toBe("os-live");
+  });
+
+  test("a run on the PR is better than nothing", () => {
+    const reviewRun = session(`bks-ghpr-${prKey(77, ghRepo)}-review`, 3, {
+      automation: "github-pr-review",
+      branch: "feature-os-review",
+    });
+    const otherPrRun = session(`bks-ghpr-${prKey(78, ghRepo)}-review`, 9, {
+      automation: "github-pr-review",
+      branch: "other-os-review",
+    });
+    expect(pick([reviewRun, otherPrRun])).toBe(reviewRun.id);
+    expect(pick([session("os-person", 1), reviewRun])).toBe("os-person");
+  });
+
+  test("answers null when no session holds the PR, so one is started", () => {
+    expect(pick([])).toBeNull();
+    expect(pick([session("os-archived", 1, { archived: true })])).toBeNull();
   });
 });

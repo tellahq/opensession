@@ -15,9 +15,8 @@ import {
   saveActiveViewTab,
   type ActiveViewTab,
 } from "../lib/active-view-tab";
-import { resolveWorkspaceApi, type OpenPr } from "../lib/api";
+import { resolveWorkspaceApi } from "../lib/api";
 import type { Route } from "../lib/app-route";
-import { DEFAULT_REPO_ID } from "../lib/brand";
 import { ensureFeedMeta } from "../lib/feeds-meta";
 import {
   defaultSessionWorkspaceView,
@@ -25,10 +24,8 @@ import {
   workspaceLandingReady,
 } from "../lib/landing-session";
 import { viewTabScope } from "../lib/kept-frames";
-import { findPrWorkspaceId } from "../lib/pr-workspace";
 import { markRead } from "../lib/reads";
-import { takeReviewAskLanding } from "../lib/review-ask-landing";
-import { prOwnerSessionId, type ReviewQueueItem } from "../lib/review-queue";
+import type { ReviewQueueItem } from "../lib/review-queue";
 import {
   sessionCarriesPr,
   sessionHasPr,
@@ -46,7 +43,7 @@ import type {
   Workspace,
 } from "../lib/types";
 import { getWorkspaceLastSession } from "../lib/workspace-last-session";
-import { addReviewTab, requestReviewFocus } from "../lib/workspace-pane-state";
+import { addReviewTab } from "../lib/workspace-pane-state";
 import {
   buildWorkspacePaneTabs,
   sessionlessWorkspacePanes,
@@ -104,10 +101,10 @@ export function useWorkspacePanes({
     stackFor,
     pendingReviewOpen,
     setPendingReviewOpen,
-    setReviewFocusPr,
     takePendingReviewFocus,
-    focusReviewPr,
     openPrSession,
+    resolvePrSession,
+    showPrSession,
     suppressWsSeedRef,
     composeInWorkspaceRef,
   } = viewState;
@@ -369,108 +366,53 @@ export function useWorkspacePanes({
   // number came out of prose, so it can be a typo or an invention.
   const [prRefMissing, setPrRefMissing] = useState(false);
   // Retired standalone pages (2026-07-24): /pr/…, /support/… and /reviews
-  // deep links resolve into the workspace container and redirect (replace).
-  // The old components keep rendering as the in-flight/failure fallback, so
-  // a failed resolve degrades to the previous behavior instead of a dead
-  // link. Bare /reviews goes home — the sidebar bands are the inbox now.
+  // deep links redirect (replace): a PR and an old review link to a session,
+  // a ticket to its workspace. The old components keep rendering as the
+  // in-flight/failure fallback, so a failed resolve is not a dead link.
+  // Bare /reviews goes home — the sidebar bands are the inbox now.
   // Read through an effect event so the redirect doesn't re-run when the
   // refresh closure moves.
   const redirectRefreshWorkspaces = useEffectEvent(refreshWorkspaces);
   const redirectToSessionChat = useEffectEvent(openSessionChat);
-  const redirectToPrSession = useEffectEvent(openPrSession);
+  const redirectResolvePrSession = useEffectEvent(resolvePrSession);
+  const redirectShowPrSession = useEffectEvent(showPrSession);
   useEffect(() => {
     let stale = false;
-    const toWorkspace = (
-      workspaceId: string,
-      tab: "review" | "conversation",
-    ) => {
-      if (stale) return;
-      redirectRefreshWorkspaces();
-      navigate({ view: "workspace", id: workspaceId, tab }, { replace: true });
-    };
     if (route.view === "pr") {
       setPrRefMissing(false);
-      // A review-request notification opens a chat (lib/review-ask-landing):
-      // the session that made the PR, else the PR's workspace session.
-      if (takeReviewAskLanding(route)) {
-        const askedFrom = prOwnerSessionId(sessionsRef.current, route);
-        if (askedFrom) redirectToSessionChat(askedFrom, { replace: true });
-        else redirectToPrSession(route, { replace: true });
-        return;
-      }
-      // A deep link (or a fallback that landed here) whose workspace this
-      // client already knows resolves without the round-trip, so the review
-      // opens rather than the page spending the wait as a spinner.
-      const prIdentity = {
-        repo: route.repo,
-        number: route.number,
-        branch: route.branch,
-      };
-      const known = findPrWorkspaceId(
-        workspacesRef.current,
-        sessionsRef.current,
-        prIdentity,
-      );
-      if (known) {
-        requestReviewFocus(setReviewFocusPr, {
-          repo: route.repo,
-          branch: route.branch,
-          number: route.number,
-          workspaceId: known,
-        });
-        toWorkspace(known, "review");
-        return () => {
-          stale = true;
-        };
-      }
-      resolveWorkspaceApi({ pr: prIdentity })
-        .then(({ workspaceId, pr }) => {
-          // The workspace is the PR's home, not the PR itself: it holds
-          // every PR its sessions opened. Say which one this link meant,
-          // or the review opens on whichever came first.
-          requestReviewFocus(setReviewFocusPr, {
-            repo: pr?.repo ?? route.repo,
-            branch: pr?.branch ?? route.branch,
-            number: pr?.number ?? route.number,
-            workspaceId,
-          });
-          toWorkspace(workspaceId, "review");
+      // A PR link lands in the PR's session, like every other way into a PR
+      // (openPrSession). The standalone preview stays up while the server
+      // answers, and after a failed answer: addressed by branch there is
+      // still a preview to render; by number alone it means no such PR, and
+      // the pane has to say so rather than spin.
+      const prRoute = route;
+      redirectResolvePrSession(prRoute)
+        .then((opened) => {
+          if (!stale) redirectShowPrSession(opened, { replace: true });
         })
         .catch(() => {
-          // Addressed by branch there is still a preview to render; by
-          // number alone a failed resolve means no such PR, and the pane
-          // has to say so rather than spin.
-          if (!stale && route.branch === undefined) setPrRefMissing(true);
+          if (!stale && prRoute.branch === undefined) setPrRefMissing(true);
         });
     } else if (route.view === "support") {
       resolveWorkspaceApi({ plainThreadId: route.threadId })
-        .then(({ workspaceId }) => toWorkspace(workspaceId, "conversation"))
-        .catch(() => {});
-    } else if (route.view === "reviews") {
-      if (!route.id) {
-        navigate({ view: "prs" }, { replace: true });
-      } else {
-        const id = route.id;
-        const s = sessionsRef.current.find(
-          (x) => x.id === id || x.aliasIds?.includes(id),
-        );
-        if (s?.workspaceId)
+        .then(({ workspaceId }) => {
+          if (stale) return;
+          redirectRefreshWorkspaces();
           navigate(
-            { view: "workspace", id: s.workspaceId, tab: "review" },
+            { view: "workspace", id: workspaceId, tab: "conversation" },
             { replace: true },
           );
-        else if (s?.branch)
-          resolveWorkspaceApi({
-            pr: { repo: s.repo || DEFAULT_REPO_ID, branch: s.branch },
-          })
-            .then(({ workspaceId }) => toWorkspace(workspaceId, "review"))
-            .catch(() => {});
-      }
+        })
+        .catch(() => {});
+    } else if (route.view === "reviews") {
+      // An old review link names a session: open it, chat in front.
+      if (!route.id) navigate({ view: "prs" }, { replace: true });
+      else redirectToSessionChat(route.id, { replace: true });
     }
     return () => {
       stale = true;
     };
-  }, [route, loading, navigate, workspacesRef, sessionsRef, setReviewFocusPr]);
+  }, [route, navigate]);
   // The current code session's Review pane, surfaced as a leftmost view-tab in
   // the top strip (siblings share the worktree/PR, so one Review tab suffices).
   const currentHasWorkspace =
@@ -657,37 +599,11 @@ export function useWorkspacePanes({
     }
     if (videoActive) setActiveViewTab(null);
   }
-  // A sidebar PR row opens a session, never a bare PR. A PR an agent made
-  // (an automation run, usually: its session has no workspace row to cover
-  // the PR) opens that session, whose chat holds the report, the proof and
-  // the Merge button. Any other PR opens its workspace's session, a new one
-  // with the PR attached when it has none (openPrSession). Review stays one
-  // tab away.
+  // A sidebar PR row opens a session, never a bare PR: the one that holds
+  // its work, or a new one in its workspace with the PR attached
+  // (openPrSession). Review stays one tab away.
   const openPrWorkspace = async (item: ReviewQueueItem) => {
-    if (item.sessionId) openSessionChat(item.sessionId);
-    else openPrSession(item.pr);
-  };
-  const openPrReview = async (pr: OpenPr) => {
-    await (async () => {
-      const { workspaceId } = await resolveWorkspaceApi({
-        pr: {
-          repo: pr.repo,
-          number: pr.number,
-          branch: pr.branch,
-          title: pr.title,
-        },
-      });
-      await refreshWorkspaces();
-      focusReviewPr({
-        repo: pr.repo,
-        branch: pr.branch,
-        number: pr.number,
-        workspaceId,
-      });
-      navigate({ view: "workspace", id: workspaceId, tab: "review" });
-    })().catch(async () => {
-      navigate({ view: "pr", repo: pr.repo, branch: pr.branch });
-    });
+    openPrSession(item.pr);
   };
   // Sidebar feed row (a video, a dashboard, …) to the item's ONE workspace, its web
   // panel foregrounded (the feeds design).
@@ -787,7 +703,6 @@ export function useWorkspacePanes({
     closeConversationTab,
     closeVideoTab,
     openPrWorkspace,
-    openPrReview,
     openFeedItemWorkspace,
     openTicketWorkspace,
     openReviewForSession,
