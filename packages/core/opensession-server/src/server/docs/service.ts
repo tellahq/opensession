@@ -1095,17 +1095,22 @@ export class DocsService {
    */
   async savePage(
     space: string,
-    path: string,
+    /** Where the page is, read once the save holds the space's lock: a
+     *  merge or move that ran first may have moved the page, or ended it
+     *  (null), and the save follows that, not where it was queued. */
+    page: () => string | null,
     markdown: string,
     authors: DocsAuthor[],
     /** The file as the room last saw it. A file changed since then (a
      *  merge, or a write from outside the room on its way to it) is merged
      *  with `markdown`, not overwritten. */
     base?: string | null,
-  ): Promise<string> {
-    const clean = normalizeDocPath(path);
+  ): Promise<string | null> {
     await this.ensureSpace(space);
     const written = await this.exclusive(space, async () => {
+      const at = page();
+      if (at === null) return null;
+      const clean = normalizeDocPath(at);
       // A room saves the page it opened; once that moved or went to the
       // trash, writing would bring the old path back.
       if (!(await this.exists(space, clean)))
@@ -1119,7 +1124,7 @@ export class DocsService {
       await this.reindex(space, clean);
       return next;
     });
-    this.scheduleCommit(space, authors);
+    if (written !== null) this.scheduleCommit(space, authors);
     return written;
   }
 
@@ -2191,6 +2196,10 @@ export class DocsService {
     await this.flushCommits(space);
     const changed = await this.exclusive(space, async () => {
       const files = await this.mergeRemote(space);
+      // Open pages follow the merge before the lock goes, as for a push
+      // that merged (`pushOrMerge`): a save queued behind it then finds
+      // its page where it is now, or finds it ended.
+      await this.merged(space, files);
       // Push what the bare repository lacks: a merge, or a commit whose
       // push failed earlier (a briefly locked ref), which would otherwise
       // stay local until the next edit.
@@ -2201,7 +2210,6 @@ export class DocsService {
         });
       return files;
     });
-    await this.merged(space, changed);
     return changed.flatMap((file) =>
       file.from && file.status === "R" ? [file.from, file.path] : [file.path],
     );

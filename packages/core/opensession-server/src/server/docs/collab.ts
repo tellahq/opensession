@@ -97,6 +97,9 @@ interface Room {
   ready: Promise<void>;
   saving: Promise<void>;
   closed: boolean;
+  /** The page this room edited is gone (deleted, or replaced by a push):
+   *  a save still waiting for the space's lock writes nothing. */
+  gone: boolean;
   /** Moves and deletes under way on this page (`fence`). */
   fences: number;
   /** Frames that arrived while fenced, applied on release. */
@@ -244,6 +247,7 @@ export class DocsCollab {
       ready: Promise.resolve(),
       saving: Promise.resolve(),
       closed: false,
+      gone: false,
       fences: 0,
       held: [],
     };
@@ -546,11 +550,13 @@ export class DocsCollab {
         if (markdown !== room.lastWritten) {
           const written = await this.service.savePage(
             room.space,
-            room.path,
+            () => (room.gone ? null : room.path),
             markdown,
             authors,
             room.lastWritten,
           );
+          // The page ended while this save waited: its edits go with it.
+          if (written === null) return;
           room.lastWritten = markdown;
           // The file had changes this room had not seen: they were merged
           // into it, and come back to everyone here the same way.
@@ -894,6 +900,7 @@ export class DocsCollab {
   /** Close a room whose page is gone: its editors leave, nothing saves. */
   private closeRoom(room: Room) {
     room.closed = true;
+    room.gone = true;
     const message = control({ t: "removed" });
     for (const conn of [...room.conns.values()]) {
       this.transport.send(conn.id, message);
@@ -933,6 +940,7 @@ export class DocsCollab {
     }
     if (room.conns.size) return;
     room.closed = true;
+    room.gone = true;
     this.rooms.delete(room.key);
     if (room.saveTimer) clearTimeout(room.saveTimer);
     if (room.closeTimer) clearTimeout(room.closeTimer);

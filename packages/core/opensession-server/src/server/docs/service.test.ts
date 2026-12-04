@@ -1071,7 +1071,7 @@ describe("docs service", () => {
     });
     // Someone's edit is waiting for its batch commit when a page is
     // created beside it.
-    await service.savePage("team", "Plan.md", "Rewritten.\n", [
+    await service.savePage("team", () => "Plan.md", "Rewritten.\n", [
       { name: "Ada" },
     ]);
     await service.createPage("team", { title: "Notes", markdown: "Hi\n" });
@@ -1404,6 +1404,72 @@ describe("docs service", () => {
     expect(file).toContain("Plan typed. About plan.");
     expect(file).not.toContain("roadmap");
     expect(file).not.toContain("typing");
+  }, 30_000);
+
+  test("saves queued behind a push's merge follow it: moved pages save where they went, ended ones write nothing", async () => {
+    const { service, collab, clients, base } = await setup();
+    const open = new Map<string, FakeClient>();
+    for (const title of ["Plan", "Roadmap"]) {
+      const { version } = await service.createPage("team", {
+        title,
+        markdown: `# ${title}\n\nAbout ${title.toLowerCase()}.\n`,
+      });
+      const client = new FakeClient(title, collab);
+      clients.set(title, client);
+      await collab.open(
+        title,
+        "team",
+        `${title}.md`,
+        { name: title },
+        { path: `${title}.md`, version: version! },
+      );
+      client.hello();
+      open.set(title, client);
+    }
+    const type = (title: string, text: string) => {
+      const paragraph = open
+        .get(title)!
+        .doc.getXmlFragment("default")
+        .get(1) as Y.XmlElement;
+      (paragraph.get(0) as Y.XmlText).insert(0, text);
+    };
+    await divergeCheckout(base);
+    await pushSteps(base, [
+      async (clone) => {
+        await git(["rm", "-q", "Roadmap.md"], { cwd: clone });
+      },
+      async (clone) => {
+        await git(["mv", "Plan.md", "Roadmap.md"], { cwd: clone });
+      },
+    ]);
+    // Hold the space's lock until the sync has queued its merge, then
+    // queue both rooms' saves behind it, with the paths they had.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const gate = service["exclusive"]("team", () => held);
+    const queued = service["state"]("team").queue;
+    const sync = service.syncFromBare("team");
+    for (let i = 0; service["state"]("team").queue === queued; i++) {
+      if (i > 500) throw new Error("the sync never queued its merge");
+      await tick(10);
+    }
+    type("Plan", "Plan typed. ");
+    type("Roadmap", "Old roadmap typed. ");
+    const saves = collab.flush("team", []);
+    await tick(20);
+    release();
+    await Promise.all([gate, sync, saves]);
+    await collab.flush("team", []);
+    const file = await readFile(
+      join(base, "work", "team", "Roadmap.md"),
+      "utf8",
+    );
+    expect(file).toContain("Plan typed. About plan.");
+    expect(file).not.toContain("roadmap");
+    const left = await readFile(join(base, "work", "team", "Plan.md"), "utf8")
+      .then(() => true)
+      .catch(() => false);
+    expect(left).toBe(false);
   }, 30_000);
 
   test("a page deleted beside an identical new page is not followed there", async () => {
