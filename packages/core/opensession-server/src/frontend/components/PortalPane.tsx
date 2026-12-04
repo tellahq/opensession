@@ -15,6 +15,7 @@ export function PortalPane({
   keepAliveKey,
   commentSessionId,
   leading,
+  inPanel,
 }: {
   target: PortalTarget;
   keepAliveKey?: string;
@@ -24,6 +25,8 @@ export function PortalPane({
   onClose?: () => void;
   /** Left of the address bar, in place of the live dot. */
   leading?: ReactNode;
+  /** In the side panel; see BrowserPane. */
+  inPanel?: boolean;
 }) {
   return (
     <BrowserPane
@@ -34,6 +37,7 @@ export function PortalPane({
       allow="clipboard-read; clipboard-write; fullscreen"
       keepAliveKey={keepAliveKey}
       commentSessionId={commentSessionId}
+      inPanel={inPanel}
       sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads"
       leading={leading ?? <Dot tone="green" xstyle={[styles.dot]} />}
       actions={

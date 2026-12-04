@@ -90,6 +90,9 @@ interface BrowserPaneProps {
   keepAliveKey?: string;
   /** The session a comment on this page goes to; enables Annotate. */
   commentSessionId?: string;
+  /** In the side panel, whose open tab fills with the panel's plate rather
+   *  than the page. The toolbar and loading cover take that tab's fill. */
+  inPanel?: boolean;
 }
 
 /**
@@ -116,6 +119,7 @@ function OwnedBrowserPane({
   allow,
   sandbox,
   commentSessionId,
+  inPanel = false,
 }: BrowserPaneProps) {
   // The frame's own navigation is cross-origin and invisible to us, so the
   // address bar tracks what this pane loaded (the given URL, or one typed in)
@@ -160,7 +164,7 @@ function OwnedBrowserPane({
   }
 
   return (
-    <div {...stylex.props(styles.pane)}>
+    <div {...stylex.props(styles.pane, inPanel && styles.paneInPanel)}>
       <BrowserToolbar
         name={name}
         address={reported ?? address}
@@ -176,7 +180,7 @@ function OwnedBrowserPane({
         onAnnotate={setAnnotating}
       />
       <div {...stylex.props(styles.stage)}>
-        {loading ? <BrowserLoading name={name} /> : null}
+        {loading ? <BrowserLoading name={name} inPanel={inPanel} /> : null}
         {commentSessionId && annotating ? (
           <BrowserAnnotationLayer
             sessionId={commentSessionId}
@@ -217,6 +221,7 @@ function KeptBrowserPane({
   sandbox,
   keepAliveKey: key,
   commentSessionId,
+  inPanel = false,
 }: BrowserPaneProps & { keepAliveKey: string }) {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [annotating, setAnnotating] = useState(false);
@@ -243,7 +248,7 @@ function KeptBrowserPane({
   );
 
   return (
-    <div {...stylex.props(styles.pane)}>
+    <div {...stylex.props(styles.pane, inPanel && styles.paneInPanel)}>
       <BrowserToolbar
         name={name}
         address={address}
@@ -443,8 +448,9 @@ const styles = stylex.create({
     height: "100%",
     minHeight: 0,
     flexDirection: "column",
-    backgroundColor: color.panel,
+    backgroundColor: color.page,
   },
+  paneInPanel: { backgroundColor: color.panelSurface },
   loader: { color: color.dim },
   /** The address reads quieter than the page until you edit it. */
   address: {
