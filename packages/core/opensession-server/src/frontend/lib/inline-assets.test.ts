@@ -12,14 +12,26 @@ describe("inlineAssetPaths", () => {
     ).toEqual(["report.html", "mock.html", "shots/before.png"]);
   });
 
-  test("skips files with no preview and caps the count", () => {
+  test("only pictures, recordings and pages, capped", () => {
     expect(
       inlineAssetPaths(
-        ["a.bin", "b.mp3", "c.md", "d.md", "e.md", "f.md"],
+        ["a.bin", "b.mp3", "c.md", "d.css", "e.pdf", "f.png", "g.mp4"],
         "",
         [],
       ),
-    ).toEqual(["c.md", "d.md", "e.md"]);
+    ).toEqual(["f.png", "g.mp4"]);
+    expect(
+      inlineAssetPaths(["a.png", "b.jpg", "c.html", "d.webp"], "", []),
+    ).toEqual(["a.png", "b.jpg", "c.html"]);
+  });
+
+  test("a named code file stays out", () => {
+    expect(
+      inlineAssetPaths([], "See proto2.css and rex.jpg.", [
+        "proto2.css",
+        "rex.jpg",
+      ]),
+    ).toEqual(["rex.jpg"]);
   });
 
   test("ignores ambiguous names and partial matches", () => {

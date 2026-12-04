@@ -1,12 +1,20 @@
-import { assetPreviewKind } from "./asset-preview";
+import { assetPreviewKind, type AssetPreviewKind } from "./asset-preview";
 
 /** How many assets one answer shows inline; the rest stay chips. */
 export const MAX_INLINE_ASSETS = 3;
 
+const INLINE_KINDS: ReadonlySet<AssetPreviewKind> = new Set([
+  "image",
+  "video",
+  "html",
+]);
+
 /**
  * The assets an answer shows inline, in order: the ones its turn wrote, then
  * ones its text names (by full path, or by a file name no other asset shares).
- * Only files with a preview qualify: a binary or a sound has nothing to show.
+ * Only pictures, recordings and pages qualify: they read at a glance. Code,
+ * data, Markdown and PDFs stay chips, since a page of their text under the
+ * answer is bulk, not a result to look at.
  */
 export function inlineAssetPaths(
   written: readonly string[],
@@ -18,7 +26,7 @@ export function inlineAssetPaths(
   const add = (path: string) => {
     if (out.length >= max || out.includes(path)) return;
     const kind = assetPreviewKind(path);
-    if (kind === "binary" || kind === "audio") return;
+    if (!INLINE_KINDS.has(kind)) return;
     out.push(path);
   };
   for (const path of written) add(path);
