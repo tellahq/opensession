@@ -22,6 +22,7 @@ import {
   type KeptFrame,
 } from "../lib/kept-frames";
 import { addressHost } from "../lib/preview-url";
+import { useFrameSrc } from "../lib/preview-unlock";
 import { wsSummary } from "../lib/workspace-summary-classes";
 import { useFrameFocus } from "../hooks/useFrameFocus";
 import { useFrameLocation } from "../hooks/useFrameLocation";
@@ -100,6 +101,7 @@ function KeptFrameBox({
     () => keptFrameReturned(key, window.history.length),
   );
   useFrameLocation(frameRef, (href) => keptFrameNavigated(key, href));
+  const src = useFrameSrc(frame.address);
   // Whether the page is playing sound, for the sidebar's speaker.
   useEffect(() => {
     const listener = (event: MessageEvent) => {
@@ -153,16 +155,18 @@ function KeptFrameBox({
       ) : null}
       {/* Scaled down as a thumbnail; the box and its address stay full size. */}
       <div ref={pageRef} {...stylex.props(styles.page)}>
-        <iframe
-          key={`${frame.address}#${frame.nonce}`}
-          ref={frameRef}
-          {...stylex.props(browserStyles.frame)}
-          src={frame.address}
-          title={frame.title}
-          onLoad={() => keptFrameLoaded(key, window.history.length)}
-          allow={frame.allow}
-          sandbox={frame.sandbox}
-        />
+        {src ? (
+          <iframe
+            key={`${src}#${frame.nonce}`}
+            ref={frameRef}
+            {...stylex.props(browserStyles.frame)}
+            src={src}
+            title={frame.title}
+            onLoad={() => keptFrameLoaded(key, window.history.length)}
+            allow={frame.allow}
+            sandbox={frame.sandbox}
+          />
+        ) : null}
       </div>
       {thumb ? <span {...stylex.props(wsSummary.frameEdge)} /> : null}
       {thumb ? (

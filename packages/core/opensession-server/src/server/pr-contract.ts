@@ -68,6 +68,9 @@ export interface PrStaging {
   embeddable?: boolean;
   /** The URL already serves a deploy, e.g. the previous one during a rebuild. */
   live?: boolean;
+  /** The deploy sits behind Vercel Deployment Protection: the browser must
+   *  unlock it through `/api/preview-unlock` before framing it. */
+  unlock?: boolean;
   /** Route the link opens when the session has no recorded preview path. */
   defaultPath?: string;
   /** The PR is merged and in production: the link is the production site,
