@@ -1664,6 +1664,43 @@ describe("docs service", () => {
     );
   }, 30_000);
 
+  test("a page renamed and rewritten between two merges of a line is followed to where the second puts it", async () => {
+    const { service, collab, closes, base, a, version } =
+      await planWithUnsavedEdit(false);
+    await collab.flush("team", []);
+    await service.flushCommits("team");
+    await pushMerge(base, { side: [addNotes] });
+    const tip = await mergedTip(base);
+    // On the main line the page is renamed, then its text replaced: the
+    // two ends no longer look like one file to git.
+    const rewritten = "# Roadmap\n\nEverything here is new.\n";
+    await pushSteps(base, [
+      (clone) => rename(join(clone, "Plan.md"), join(clone, "Roadmap.md")),
+      (clone) => writeFile(join(clone, "Roadmap.md"), rewritten),
+    ]);
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(a.controls).toContainEqual({ t: "moved", path: "Roadmap.md" });
+    // The line, which still has Plan.md as it was, is merged again, and
+    // the merge itself moves the page back to Plan.md.
+    await pushMerge(base, {
+      fork: tip,
+      main: (clone) => writeFile(join(clone, "Later.md"), "# Later\n"),
+      side: [(clone) => writeFile(join(clone, "Ideas.md"), "# Ideas\n")],
+      resolve: (clone) =>
+        rename(join(clone, "Roadmap.md"), join(clone, "Plan.md")),
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(closes.has("a")).toBe(false);
+    expect(a.controls).not.toContainEqual({ t: "removed" });
+    expect(a.controls.at(-1)).toEqual({ t: "moved", path: "Plan.md" });
+    expect(a.text()).toContain("Everything here is new.");
+    expect(await service.locate("team", "Plan.md", version)).toBe("Plan.md");
+    const history = await service.history("team", "Plan.md");
+    expect(history.map((entry) => entry.sha)).toContain(version);
+  }, 30_000);
+
   test("a page made on a line that is merged twice is the same page after both", async () => {
     const { service, base } = await setup();
     await service.createPage("team", { title: "Plan", markdown: "# Plan\n" });

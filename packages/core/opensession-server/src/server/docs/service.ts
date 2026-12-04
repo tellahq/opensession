@@ -1929,13 +1929,13 @@ export class DocsService {
   ): Promise<string | undefined> {
     const commits = await this.line(space, base, commit);
     if (!commits.length) return path;
-    if (commits[0].parents[0] !== base)
-      return this.backAcross(space, path, commit, base, throughTrash);
+    // Every name the page had on the line, newest first.
+    const names = [path];
     let current = path;
     let touched = false;
+    let made = false;
     for (const { fields } of commits.toReversed()) {
       let source: string | null = null;
-      let made = false;
       for (let i = 0; i < fields.length;) {
         const status = fields[i++].trim().charAt(0);
         if (status === "R" || status === "C") {
@@ -1948,13 +1948,26 @@ export class DocsService {
           if (status === "A" || status === "T") made = true;
         }
       }
-      if (source === null && !made) continue;
       // New to this line here. From a merge it came in with another
-      // line, and was not on this one when `base` was made.
-      if (made) return undefined;
-      if (source !== null) current = source;
+      // line, and was not on this one before.
+      if (made) break;
+      if (source === null) continue;
+      current = source;
+      names.push(source);
       touched = true;
     }
+    const parted = commits[0].parents.at(0);
+    if (parted !== base)
+      return this.backAcross(
+        space,
+        path,
+        commit,
+        base,
+        names,
+        made || !parted ? undefined : { commit: parted, path: current },
+        throughTrash,
+      );
+    if (made) return undefined;
     if (!touched) return current;
     // Read forward again, by the same rules as any page: one they end on
     // the way is not the page that is at `path` now. A rename a merge
@@ -1970,25 +1983,41 @@ export class DocsService {
    * `back` for a `base` that is not on `commit`'s own line: it came in
    * with a merge on the way, as when a line that was merged before goes
    * on and is merged again, and the two then part at that line's earlier
-   * tip. Reading back along `commit`'s line would pass that merge by, so
-   * the page is looked for from `base` instead: its path there is the one
-   * that, followed forward through the merge, is the page at `path`. That
-   * is tried for the file `base` has at `path`, and for whatever git's
-   * diff of the two says became it.
+   * tip. Reading back along `commit`'s line passes that merge by, so the
+   * page is looked for from `base` instead: its path there is the one
+   * that, followed forward through the merge, is the page at `path`.
+   *
+   * That is tried for each name the page had on `commit`'s line since
+   * (`names`: it may have been renamed and rewritten, which no diff of
+   * the two ends shows), for where the page went on `base`'s side from
+   * where that line began (`before`), and for whatever git's diff of the
+   * two says became it.
    */
   private async backAcross(
     space: string,
     path: string,
     commit: string,
     base: string,
+    names: readonly string[],
+    before: { commit: string; path: string } | undefined,
     throughTrash: boolean,
   ): Promise<string | undefined> {
+    const candidates = new Set(names);
+    if (before) {
+      const there = await this.follow(
+        space,
+        before.path,
+        before.commit,
+        base,
+        throughTrash,
+      );
+      if (there !== null) candidates.add(there);
+    }
     const { stdout } = await git(
       ["diff", "--name-status", "-M", "-C", "-z", base, commit],
       { cwd: this.workDir(space) },
     );
     const fields = stdout.split("\0").filter(Boolean);
-    const candidates = new Set([path]);
     for (let i = 0; i < fields.length;) {
       const status = fields[i++].trim().charAt(0);
       if (status !== "R" && status !== "C") {
