@@ -227,12 +227,23 @@ const DOCS_COMMITTER = {
 const OURS_NOTES = "docs-own";
 
 /**
- * `git log` options that list one file's commits through its renames. A
- * merge is shown as its change against its own line: with no diff of its
+ * `git log` options that list one file's commits through its renames.
+ *
+ * A merge is shown as its change against its own line: with no diff of its
  * own (git's default) it has no file name, and a rename the merge itself
  * made, into the trash say, would end the list there.
+ *
+ * A commit is listed only after every commit that came from it. git keeps
+ * one name for the file as it reads back, and by date alone it can reach
+ * a commit down another merged line before the rename that came after
+ * it, when their dates are the same or a clock was off, and then misses
+ * the file there under its earlier name.
  */
-const FOLLOW_FILE = ["--follow", "--diff-merges=first-parent"] as const;
+const FOLLOW_FILE = [
+  "--follow",
+  "--diff-merges=first-parent",
+  "--date-order",
+] as const;
 
 /**
  * git, with every path argument taken as the file it names. A page can be

@@ -1313,10 +1313,12 @@ describe("docs service", () => {
     await git(["push", "-q", "origin", "main"], { cwd: clone });
   }
 
-  /** Push one commit per step from a clone of the shared repository. */
+  /** Push one commit per step from a clone of the shared repository,
+   *  dated `date` when the machine they come from has its clock off. */
   async function pushSteps(
     base: string,
     steps: ((clone: string) => Promise<void>)[],
+    date?: string,
   ) {
     const clone = join(base, `clone-${Math.random().toString(36).slice(2)}`);
     await git(["clone", "-q", join(base, "repos", "team.git"), clone]);
@@ -1325,6 +1327,7 @@ describe("docs service", () => {
       GIT_AUTHOR_EMAIL: "s@example.test",
       GIT_COMMITTER_NAME: "S",
       GIT_COMMITTER_EMAIL: "s@example.test",
+      ...(date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {}),
     };
     for (const step of steps) {
       await step(clone);
@@ -1672,12 +1675,18 @@ describe("docs service", () => {
     await pushMerge(base, { side: [addNotes] });
     const tip = await mergedTip(base);
     // On the main line the page is renamed, then its text replaced: the
-    // two ends no longer look like one file to git.
+    // two ends no longer look like one file to git. The clock they were
+    // committed by was years behind, so by date they come before the page
+    // was made, and its history has to be read in the commits' own order.
     const rewritten = "# Roadmap\n\nEverything here is new.\n";
-    await pushSteps(base, [
-      (clone) => rename(join(clone, "Plan.md"), join(clone, "Roadmap.md")),
-      (clone) => writeFile(join(clone, "Roadmap.md"), rewritten),
-    ]);
+    await pushSteps(
+      base,
+      [
+        (clone) => rename(join(clone, "Plan.md"), join(clone, "Roadmap.md")),
+        (clone) => writeFile(join(clone, "Roadmap.md"), rewritten),
+      ],
+      "2001-01-01T00:00:00Z",
+    );
     await service.syncFromBare("team");
     await tick(50);
     expect(a.controls).toContainEqual({ t: "moved", path: "Roadmap.md" });
