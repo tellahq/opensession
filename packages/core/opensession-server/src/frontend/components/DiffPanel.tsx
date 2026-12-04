@@ -848,10 +848,12 @@ const styles = stylex.create({
   },
   end: { marginLeft: "auto" },
   // The toolbar paints through the section's 10px top gutter (its ::after).
+  // It rides over the file headers (CommentableDiff, z 6), so a header its
+  // file pushes off the top slides under the toolbar instead of over it.
   toolbarBand: {
     position: "sticky",
     top: diffPanelOffset.top,
-    zIndex: 1,
+    zIndex: 7,
     backgroundColor: color.panelSurface,
     "::after": {
       content: "''",
@@ -901,7 +903,7 @@ const styles = stylex.create({
   repoTabs: {
     position: "sticky",
     top: diffPanelOffset.top,
-    zIndex: 2,
+    zIndex: 8,
     overflowX: "auto",
     borderBottomStyle: "solid",
     borderBottomWidth: stroke.hairline,

@@ -10,7 +10,15 @@
 import { requestUser, type RouteContext } from "./context";
 import { defaultRepo, personaName } from "../config";
 import { hostRepoId, prHostFor } from "../pr-host";
-import { cachedPrDetailsForSession, reconcilePrDetails } from "../pr-info";
+import {
+  cachedPrDetailsForSession,
+  previewUnlockAllowed,
+  reconcilePrDetails,
+} from "../pr-info";
+import {
+  previewBypassSecret,
+  previewUnlockLocation,
+} from "../preview-protection";
 import { getPrStack, linkPrStack, mergePrStack } from "../pr-stack";
 import {
   findSessionAsync,
@@ -121,6 +129,30 @@ export async function handlePrRoutes(
   ctx: RouteContext,
 ): Promise<Response | undefined> {
   const { req, url, path, publicPrefix } = ctx;
+
+  // Unlock a PR preview behind Vercel Deployment Protection for this browser
+  // (preview-protection.ts): redirect into the preview with the bypass
+  // secret so Vercel sets its bypass cookie there. Only an origin the embed
+  // probe served as a protected preview qualifies, and an automation's
+  // identity gets nothing, since the redirect carries the secret.
+  if (path === "/api/preview-unlock" && req.method === "GET") {
+    const origin = url.searchParams.get("origin") || "";
+    const secret = previewBypassSecret();
+    if (
+      ctx.authUser?.automation === true ||
+      !secret ||
+      !previewUnlockAllowed(origin)
+    )
+      return new Response(null, { status: 404 });
+    return new Response(null, {
+      status: 302,
+      headers: {
+        location: previewUnlockLocation(origin, secret),
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+      },
+    });
+  }
 
   // Every open PR in the repo, attributed to teammates via the GitHub
   // identity table — the sidebar's Open PRs section (which must include

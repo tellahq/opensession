@@ -96,6 +96,7 @@ export function PanelPortals({
     <PortalPane
       target={portal}
       commentSessionId={sessionId}
+      inPanel
       leading={
         <Menu.Root>
           <Menu.Trigger

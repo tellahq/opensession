@@ -303,10 +303,12 @@ and keep the newest wording when a later ruling replaces an older one.
   across on a wide window, two on a narrower one, one on a phone. Its
   figures are the dashboards' `StatTile`s; each source is a `VizCard`
   whose name with a chevron opens its page, over rows that open the thing:
-  the title at `text.body` over where it is from a step down in faint
-  `text.itemTitle` (a pull request's repo and number, a
-  meeting's channel), then who was there (`MeetingFaces`, shared with
-  Meetings) and when. No tiles repeating the sidebar. (2026-12-02)
+  the title at `text.body` over where it is from two steps down in faint
+  `text.label` (a pull request's repo and number, a
+  meeting's channel), 2px apart at `leading.tight` so the source line
+  never crowds the title, then who was there (`MeetingFaces`, shared with
+  Meetings) and when, the time also faint `text.label`. No tiles repeating
+  the sidebar. (2026-12-04)
 - An item opened in a pane beside its list (a meeting note) names itself:
   its title heads the pane on the page title's line with Close at the end,
   never a generic bar ("Meeting notes") over a second title. Who took part
