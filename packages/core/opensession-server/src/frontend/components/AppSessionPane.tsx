@@ -358,20 +358,23 @@ export function AppSessionPane({
           onOpenSubagent: openSubagent,
           onSubagentBack: popSubagent,
           onSubagentLabel: nameSubagent,
-          parentSession: viewerSession.parentSessionId
-            ? (() => {
-                const parent = sessions.find(
-                  (session) => session.id === viewerSession.parentSessionId,
-                );
-                return parent
-                  ? {
-                      id: parent.id,
-                      title: parent.title,
-                      model: parent.model,
-                    }
-                  : null;
-              })()
-            : null,
+          // The way back up from a drilled-into worker. A worker with a tab
+          // needs none: its parent is the tab beside it.
+          parentSession:
+            viewerSession.parentSessionId && !tabStripVisible
+              ? (() => {
+                  const parent = sessions.find(
+                    (session) => session.id === viewerSession.parentSessionId,
+                  );
+                  return parent
+                    ? {
+                        id: parent.id,
+                        title: parent.title,
+                        model: parent.model,
+                      }
+                    : null;
+                })()
+              : null,
         }}
       />
     </SessionPaneProviders>
