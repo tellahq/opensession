@@ -421,7 +421,6 @@ export function AppContent({
     route,
     navigate,
     sessionsRef,
-    workspacesRef,
     refreshWorkspaces,
     openPrRef,
     inject,
@@ -459,7 +458,7 @@ export function AppContent({
     pendingReviewOpen,
     setPendingReviewOpen,
     reviewFocusPr,
-    focusReviewPr,
+    openPrSession,
     suppressWsSeedRef,
     focusComposerOnOpen,
     setFocusComposerOnOpen,
@@ -810,7 +809,6 @@ export function AppContent({
     closeConversationTab,
     closeVideoTab,
     openPrWorkspace,
-    openPrReview,
     openFeedItemWorkspace,
     openTicketWorkspace,
     openReviewForSession,
@@ -1262,7 +1260,7 @@ export function AppContent({
     openSessionChat,
     openTicket: openTicketWorkspace,
     openFeedItem: openFeedItemWorkspace,
-    openPr: (repo, branch) => navigate({ view: "pr", repo, branch }),
+    openPr: (repo, branch) => openPrSession({ repo, branch }),
     openNewWorkspace: () => openPalette(),
     openNewSessionInRepo,
     openDraft,
@@ -1297,7 +1295,9 @@ export function AppContent({
       <div className={`app ${stylex.props(styles.app).className ?? ""}`}>
         {!forceFirstMile && onboarding.state === "loading" ? (
           <div {...stylex.props(styles.boot)}>
-            <LoadingState>Preparing Open Session…</LoadingState>
+            {/* The launch logo already says this while it is up; the label
+                would only show through behind it. */}
+            {!splashUp && <LoadingState>Preparing Open Session…</LoadingState>}
           </div>
         ) : !forceFirstMile && onboarding.state === "failed" ? (
           <div {...stylex.props(styles.boot, styles.bootFailed)}>
@@ -1472,7 +1472,7 @@ export function AppContent({
                       <WorkspacePane
                         key={route.id}
                         onOpenPr={(repo, branch) =>
-                          navigate({ view: "pr", repo, branch })
+                          openPrSession({ repo, branch })
                         }
                         focusPr={reviewFocusPr ?? undefined}
                         onBack={() => setActiveViewTab(null)}
@@ -1633,7 +1633,7 @@ export function AppContent({
                       onSelect={(id) => navigate({ view: "reviews", id })}
                       onOpenSession={(id) => navigate({ view: "session", id })}
                       onOpenPr={(repo, branch) =>
-                        navigate({ view: "pr", repo, branch })
+                        openPrSession({ repo, branch })
                       }
                       onAddToInput={addToSessionInput}
                       send={send}
@@ -1845,19 +1845,13 @@ export function AppContent({
                         refreshWorkspaces();
                         return workspaceId;
                       }}
-                      onOpenWorkspace={(workspaceId, pr) => {
-                        focusReviewPr({
+                      onOpenWorkspace={(_workspaceId, pr) =>
+                        openPrSession({
                           repo: pr.repo,
                           branch: pr.branch,
                           number: pr.number,
-                          workspaceId,
-                        });
-                        navigate({
-                          view: "workspace",
-                          id: workspaceId,
-                          tab: "review",
-                        });
-                      }}
+                        })
+                      }
                     />
                   ) : null}
                 </AppShell>
@@ -1902,7 +1896,7 @@ export function AppContent({
               sessions={sessions}
               actions={commandActions}
               onSelectSession={(id) => navigate({ view: "session", id })}
-              onSelectPr={(pr) => void openPrReview(pr)}
+              onSelectPr={(pr) => openPrSession(pr)}
               onOpenWithMcp={(server) => openPalette(undefined, [server])}
               onOpenConversation={(id) => navigate({ view: "channels", id })}
             />

@@ -8,14 +8,14 @@ import {
   saveActiveViewTab,
   type ActiveViewTab,
 } from "../lib/active-view-tab";
-import { newSessionApi, resolveWorkspaceApi } from "../lib/api";
+import { openPrApi, type OpenedPr } from "../lib/api";
+import { viewTabScope } from "../lib/kept-frames";
 import type { Route } from "../lib/app-route";
 import { resolveAnonymousUserPath } from "../lib/auth-ready";
 import { BASE_PATH } from "../lib/base";
-import { findPrSessionId, findPrWorkspaceId } from "../lib/pr-workspace";
 import { onTabSplitChanged } from "../lib/split-tabs";
 import { onTabOrderChanged } from "../lib/tab-order";
-import type { UnifiedSession, Workspace } from "../lib/types";
+import type { UnifiedSession } from "../lib/types";
 import {
   requestReviewFocus,
   type ReviewFocus,
@@ -27,11 +27,18 @@ import { noteSlackActivity } from "../lib/slack-conversations";
 
 const todosResponseSchema = z.object({ todos: z.array(z.unknown()) });
 
+/** A PR as an entry point names it: by number, by branch, or both. */
+export interface PrTarget {
+  repo: string;
+  number?: number;
+  branch?: string;
+  title?: string;
+}
+
 interface UseAppViewStateOptions {
   route: Route;
   navigate: ReturnType<typeof import("./useAppRoute").useAppRoute>["navigate"];
   sessionsRef: RefObject<UnifiedSession[]>;
-  workspacesRef: RefObject<Workspace[]>;
   refreshWorkspaces: () => Promise<void>;
   openPrRef: RefObject<(repo: string, number: number) => void>;
   inject: (session: UnifiedSession, opts?: { sticky?: boolean }) => void;
@@ -42,7 +49,6 @@ export function useAppViewState({
   route,
   navigate,
   sessionsRef,
-  workspacesRef,
   refreshWorkspaces,
   openPrRef,
   inject,
@@ -154,70 +160,55 @@ export function useAppViewState({
   const focusReviewPr = (focus: Omit<ReviewFocus, "seq">) => {
     requestReviewFocus(setReviewFocusPr, focus);
   };
-  // Open a PR as its workspace's session: the conversation that made the PR,
-  // not a Review panel. A session is the unit of work, so every way into a PR
-  // (a `repo#123` chip in prose, a sidebar PR row, a review ask) lands in a
-  // chat with the PR attached. Most opens need no server at all (the workspace
-  // and session lists already say where the PR lives); the rest resolve first
-  // and keep the current view up meanwhile. With no session of its own yet,
-  // the PR gets a new empty one in its workspace, on its branch, so the
-  // summary card shows the PR beside a fresh chat; if that create fails the
-  // workspace composer takes over. Only an unresolvable PR falls through to
-  // the standalone route, which says there is no such PR.
-  const startingPrSession = useRef<string | null>(null);
-  const openPrSession = (
-    pr: { repo: string; number?: number; branch?: string; title?: string },
-    options?: { replace?: boolean },
-  ) => {
-    const identity = { repo: pr.repo, number: pr.number, branch: pr.branch };
-    const toSession = (workspaceId: string, id: string) => {
-      // The workspace remembers the pane it last showed; a PR opens on its chat.
-      saveActiveViewTab(workspaceId, null);
-      setActiveViewTabState(null);
-      navigate({ view: "session", id }, options);
-    };
-    const open = (workspaceId: string) => {
-      const sessionId = findPrSessionId(
-        sessionsRef.current,
-        workspaceId,
-        identity,
-      );
-      if (sessionId) {
-        toSession(workspaceId, sessionId);
-        return;
-      }
-      if (startingPrSession.current === workspaceId) return;
-      startingPrSession.current = workspaceId;
-      newSessionApi(`workspace:${workspaceId}`, getCurrentUser(), "share")
-        .then(({ id, session }) => {
-          if (session) inject(session, { sticky: true });
-          refreshWorkspaces();
-          toSession(workspaceId, id);
-        })
-        .catch(() => {
-          composeInWorkspaceRef.current = workspaceId;
-          setActiveViewTabState(null);
-          navigate({ view: "workspace", id: workspaceId }, options);
-        })
-        .finally(() => {
-          if (startingPrSession.current === workspaceId)
-            startingPrSession.current = null;
-        });
-    };
-    const known = findPrWorkspaceId(
-      workspacesRef.current,
-      sessionsRef.current,
-      identity,
-    );
-    if (known) {
-      open(known);
+  // Open a PR as a session: the conversation that holds its work, not a
+  // Review panel. A session is the unit of work, so every way into a PR (a
+  // `repo#123` chip in prose, a sidebar PR row, ⌘K, a `/pr` link, a review
+  // ask) asks the server the same question and lands in the same chat with
+  // the PR attached. The server picks the session and starts an empty one in
+  // the PR's workspace when it has none (openPrApi); the current view stays
+  // up meanwhile. Clicks that overlap share one request.
+  const openingPrs = useRef(new Map<string, Promise<OpenedPr>>());
+  const resolvePrSession = (pr: PrTarget): Promise<OpenedPr> => {
+    const key = `${pr.repo}\u0000${pr.branch ?? ""}\u0000${pr.number ?? ""}`;
+    const pending = openingPrs.current.get(key);
+    if (pending) return pending;
+    const opening = openPrApi(pr, getCurrentUser())
+      .then((opened) => {
+        if (opened.session) inject(opened.session, { sticky: true });
+        void refreshWorkspaces();
+        return opened;
+      })
+      .finally(() => openingPrs.current.delete(key));
+    openingPrs.current.set(key, opening);
+    return opening;
+  };
+  const showPrSession = (opened: OpenedPr, options?: { replace?: boolean }) => {
+    setActiveViewTabState(null);
+    // The session's workspace can hold several PRs. Review is a tab away,
+    // and should open on the one this visit came for.
+    if (opened.pr)
+      focusReviewPr({ ...opened.pr, workspaceId: opened.workspaceId });
+    if (!opened.sessionId) {
+      // No session could be started: the workspace's composer starts one.
+      composeInWorkspaceRef.current = opened.workspaceId;
+      navigate({ view: "workspace", id: opened.workspaceId }, options);
       return;
     }
-    resolveWorkspaceApi({ pr: { ...identity, title: pr.title } })
-      .then(({ workspaceId }) => {
-        refreshWorkspaces();
-        open(workspaceId);
-      })
+    // A workspace remembers the pane it last showed; a PR opens on its chat.
+    // The session can sit in another workspace than the PR's (the one that
+    // made it), so forget the pane of whichever holds it.
+    const session =
+      opened.session ??
+      sessionsRef.current.find((s) => s.id === opened.sessionId);
+    saveActiveViewTab(opened.workspaceId, null);
+    if (session) saveActiveViewTab(viewTabScope(session), null);
+    navigate({ view: "session", id: opened.sessionId }, options);
+  };
+  // Only an unresolvable PR falls through to the standalone route, which
+  // says there is no such PR.
+  const openPrSession = (pr: PrTarget, options?: { replace?: boolean }) => {
+    resolvePrSession(pr)
+      .then((opened) => showPrSession(opened, options))
       .catch(() => {
         if (pr.branch !== undefined)
           navigate(
@@ -327,10 +318,10 @@ export function useAppViewState({
     pendingReviewOpen,
     setPendingReviewOpen,
     reviewFocusPr,
-    setReviewFocusPr,
     takePendingReviewFocus,
-    focusReviewPr,
     openPrSession,
+    resolvePrSession,
+    showPrSession,
     suppressWsSeedRef,
     composeInWorkspaceRef,
     focusComposerOnOpen,

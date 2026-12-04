@@ -18,6 +18,7 @@ import {
   media,
   motion,
   radius,
+  sidebarScale,
   space,
 } from "../../ui/tokens.stylex";
 import { RepoTile, repoLabel } from "../RepoTile";
@@ -80,7 +81,7 @@ const styles = stylex.create({
     gap: { default: space.s6, [media.desktop]: space.s8 },
   },
   faint: { color: color.faint },
-  rows: { marginTop: space.s2 },
+  rows: { marginTop: sidebarScale.bandRowsTop },
   // The wash sits under the glyph through `isolation`, so the glyph needs
   // no lifting.
   newSession: {

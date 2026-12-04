@@ -28,6 +28,8 @@ import {
   updateSessionFile,
 } from "./session-cache";
 import { getOpenPrSummaries, getRecentPrs } from "./sessions";
+import { getPrsByRepo, trustedPrSessionId } from "./pr-cache";
+import { indexedWorkspaceMembers } from "./session-list-store";
 import { workspaceOwningWorktree } from "./session-repos";
 import { getRepo, listWorktrees } from "./worktree";
 import { prKey } from "../agents/github/constants";
@@ -204,6 +206,100 @@ export interface ResolvedWorkspace {
    * branch/prNumber is the first PR filed here, not the one just clicked.
    */
   pr?: { repo: string; number?: number; branch?: string };
+  /** The session the PR's trusted attribution footer names: the one that
+   *  opened it. Absent for a PR made outside Open Session. */
+  footerSessionId?: string;
+}
+
+/**
+ * The session a PR opens in, or null when its workspace has none to show and
+ * the caller starts one. A session is the unit of work, so a PR lands in the
+ * conversation that holds its work, in this order:
+ *
+ * 1. the session that opened the PR (its footer), while it is live;
+ * 2. the newest live session a person drove in the PR's workspace that
+ *    carries it, or any they drove there when the workspace is the PR's own
+ *    (a session started for the PR in a shared checkout records no branch);
+ * 3. the session that opened the PR, archived: it still holds the work, and
+ *    a new empty session beside it would hide that;
+ * 4. the latest live run on the PR (an automation's, or a review run).
+ */
+export function pickPrSession(input: {
+  sessions: UnifiedSession[];
+  workspace: Pick<Workspace, "id" | "repo" | "prNumber" | "branch">;
+  pr: { repo: string; number?: number; branch?: string };
+  footerSession?: UnifiedSession | null;
+}): string | null {
+  const { sessions, workspace, pr, footerSession } = input;
+  if (footerSession && !footerSession.archived) return footerSession.id;
+  const carries = (s: UnifiedSession) =>
+    !!pr.branch && sessionMatchesPr(s, pr.repo, pr.branch, pr.number);
+  const people = newestFirst(
+    sessions.filter((s) => s.workspaceId === workspace.id && personSession(s)),
+  );
+  const ownWorkspace =
+    getRepo(workspace.repo).id === pr.repo &&
+    ((pr.number !== undefined && workspace.prNumber === pr.number) ||
+      (!!pr.branch && workspace.branch === pr.branch));
+  const person = people.find(carries) ?? (ownWorkspace ? people[0] : undefined);
+  if (person) return person.id;
+  if (footerSession) return footerSession.id;
+  // A review or fix run checks the PR out on a branch of its own, so its id
+  // is what ties it to the PR.
+  const runPrefix =
+    pr.number !== undefined
+      ? `bks-ghpr-${prKey(pr.number, getRepo(pr.repo).ghRepo)}-`
+      : null;
+  const run = sessions
+    .filter(
+      (s) =>
+        !s.archived &&
+        !personSession(s) &&
+        (carries(s) || (!!runPrefix && s.id.startsWith(runPrefix))),
+    )
+    .sort((a, b) =>
+      (b.lastActivity || "").localeCompare(a.lastActivity || ""),
+    )[0];
+  return run?.id ?? null;
+}
+
+/**
+ * One open at a time per PR workspace: the second of two overlapping opens
+ * waits for the first, and lands in the session it started.
+ */
+export function serializedPrOpen<T>(
+  workspaceId: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  return serialized(`open:${workspaceId}`, fn);
+}
+
+/** `pickPrSession` for a resolved PR workspace, read from the live caches. */
+export async function resolvedPrSessionId(
+  resolved: ResolvedWorkspace,
+): Promise<string | null> {
+  if (!resolved.pr) return null;
+  const footerSession = resolved.footerSessionId
+    ? await lookupSession(resolved.footerSessionId)
+    : null;
+  // The workspace's own sessions come from the index, which a session
+  // started a moment ago is already in; the cached list trails by its TTL
+  // and would start a second one for the next click.
+  const members = await indexedWorkspaceMembers(resolved.workspace.id);
+  const memberIds = new Set(members.map((s) => s.id));
+  return pickPrSession({
+    sessions: [
+      ...members,
+      ...getCachedSessions().filter((s) => !memberIds.has(s.id)),
+    ],
+    workspace: resolved.workspace,
+    pr: resolved.pr,
+    // A review or fix run names the PR it works on, not one it opened.
+    footerSession:
+      footerSession && !footerSession.id.startsWith("bks-ghpr-")
+        ? footerSession
+        : null,
+  });
 }
 
 /**
@@ -293,10 +389,22 @@ export async function resolvePrWorkspace(input: {
       // never need it. The PR caches parse it from the body; a PR they have
       // not seen yet (a review run starting as the PR opens) asks GitHub.
       let lookedUp: Awaited<ReturnType<PrLookup>> | undefined;
-      const cachedFooterSession = () =>
-        number !== undefined || branch
-          ? getRecentPrs().find(match)?.sessionId
-          : undefined;
+      // Read from the PR cache's own index: every resolve asks this, and
+      // the recent-PR list is rebuilt and sorted on each call.
+      const cachedFooterSession = () => {
+        const byBranch = getPrsByRepo().get(repoId);
+        if (!byBranch) return undefined;
+        if (branch) {
+          const cached = byBranch.get(branch);
+          return cached && (number === undefined || cached.number === number)
+            ? trustedPrSessionId(cached)
+            : undefined;
+        }
+        if (number === undefined) return undefined;
+        for (const cached of byBranch.values())
+          if (cached.number === number) return trustedPrSessionId(cached);
+        return undefined;
+      };
       // A number the caches have never seen (an older PR, or one named in
       // prose) still needs its branch: without it the workspace has no Review
       // to show and opens on an empty composer. Ask GitHub; a PR it does not
@@ -322,6 +430,17 @@ export async function resolvePrWorkspace(input: {
         ...(number !== undefined ? { number } : {}),
         ...(branch ? { branch } : {}),
       };
+      // Every answer names the session that opened the PR when one is known,
+      // so the caller can open the PR in it.
+      const done = (workspace: Workspace, created: boolean) => {
+        const footerSessionId = cachedFooterSession() ?? lookedUp?.sessionId;
+        return {
+          workspace,
+          created,
+          pr,
+          ...(footerSessionId ? { footerSessionId } : {}),
+        };
+      };
 
       const key =
         number !== undefined
@@ -344,8 +463,7 @@ export async function resolvePrWorkspace(input: {
       const byKey = key ? await findWorkspaceByKey(key) : null;
       if (byKey && !hasPersonSession(byKey.id)) {
         const footer = await footerSessionWorkspace(cachedFooterSession());
-        if (footer && footer.id !== byKey.id)
-          return { workspace: footer, created: false, pr };
+        if (footer && footer.id !== byKey.id) return done(footer, false);
       }
       if (byKey) {
         const stamped =
@@ -357,7 +475,7 @@ export async function resolvePrWorkspace(input: {
           title,
         );
         adoptSiblingSessions(named.id, matches);
-        return { workspace: named, created: false, pr };
+        return done(named, false);
       }
 
       // 2. A session already carrying this PR that's filed under a workspace.
@@ -370,7 +488,7 @@ export async function resolvePrWorkspace(input: {
           if (!ws) continue;
           const stamped = (await stampWorkspaceIdentity(ws.id, stamp)) || ws;
           adoptSiblingSessions(stamped.id, matches);
-          return { workspace: stamped, created: false, pr };
+          return done(stamped, false);
         }
         // 3. A workspace owning the PR head branch's worktree.
         const wt = (await listWorktrees(repoId)).find(
@@ -381,7 +499,7 @@ export async function resolvePrWorkspace(input: {
           const stamped =
             (await stampWorkspaceIdentity(owner.id, stamp)) || owner;
           adoptSiblingSessions(stamped.id, matches);
-          return { workspace: stamped, created: false, pr };
+          return done(stamped, false);
         }
       }
 
@@ -397,7 +515,7 @@ export async function resolvePrWorkspace(input: {
       }
       footerSessionId ??= lookedUp?.sessionId;
       const footer = await footerSessionWorkspace(footerSessionId);
-      if (footer) return { workspace: footer, created: false, pr };
+      if (footer) return done(footer, false);
 
       // 5. Mint a session-less PR workspace (no worktreeDir — the first session
       // materializes it via the create_session fromPr path).
@@ -410,7 +528,7 @@ export async function resolvePrWorkspace(input: {
         ...(branch ? { branch } : {}),
       });
       adoptSiblingSessions(workspace.id, matches);
-      return { workspace, created: true, pr };
+      return done(workspace, true);
     },
   );
 }

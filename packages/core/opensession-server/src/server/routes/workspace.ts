@@ -87,6 +87,8 @@ import {
   resolveExternalWorkspace,
   resolvePlainWorkspace,
   resolvePrWorkspace,
+  resolvedPrSessionId,
+  serializedPrOpen,
   openPrWorkspaceMatcher,
 } from "../workspace-resolve";
 import { resolveModel } from "../models";
@@ -236,6 +238,325 @@ async function findNativeSessionForFileMentions(
   } catch {
     return undefined;
   }
+}
+
+/** What a new-session request may carry. */
+type NewSessionBody = {
+  user?: string;
+  mode?: "share" | "stack" | "ask";
+  /** Client-minted id lets the tab render before this request finishes. */
+  clientSessionId?: unknown;
+  /** Sandbox opt-in: true = config default provider, or an explicit
+   *  provider id (including "modal" / "lambda-microvm" — must be configured).
+   *  Recorded on the session file; the first prompt launches it. */
+  sandbox?: boolean | string;
+  /** Model the sibling's runs should use (picker id). Validated against
+   *  the sandbox capability matrix and stamped on the session; unset =
+   *  the default model, like every other create. */
+  model?: string;
+  /** Copy the source chat into this idle sibling. */
+  duplicate?: boolean;
+  /** Inclusive transcript boundary for Duplicate from here. */
+  messageId?: unknown;
+};
+
+/**
+ * Start an empty session beside `sourceId` (a session id, or `workspace:<id>`
+ * for a workspace that has none yet). Shared by the tab strip's + and by
+ * opening a PR whose workspace has no session to show.
+ */
+async function startSiblingSession(
+  ctx: RouteContext,
+  sourceId: string,
+  body: NewSessionBody,
+): Promise<Response> {
+  // `workspace:<id>` starts the first session of a workspace that has none
+  // yet (a PR workspace opened from a PR link): an empty share session on
+  // the workspace's branch, built from the workspace record itself.
+  const sourceWorkspaceId = sourceId.startsWith("workspace:")
+    ? sourceId.slice("workspace:".length)
+    : null;
+  const src = sourceWorkspaceId
+    ? workspaceSessionSource(await getWorkspace(sourceWorkspaceId))
+    : await findSessionAsync(sourceId);
+  if (!src)
+    return Response.json({ error: "Session not found" }, { status: 404 });
+  // share (default): reuse the workspace's worktree/branch (parallel sessions,
+  // one branch). stack: a new worktree branched off it (stacked PRs). ask:
+  // no worktree, read-only on main. Empty session — first prompt starts the run.
+  const worktreeMode = body.mode || "share";
+  if (sourceWorkspaceId && (worktreeMode !== "share" || body.duplicate))
+    return Response.json(
+      { error: "A workspace without sessions can only start a new one" },
+      { status: 400 },
+    );
+  // A share tab of a remote Sandbox session joins its machine; other
+  // workspaces that are not on this host refuse (shared-machine.ts).
+  const tabWorkspace = newTabWorkspace(
+    src,
+    worktreeMode,
+    hasRemoteWorkspace(src),
+  );
+  if (typeof tabWorkspace === "object")
+    return Response.json({ error: tabWorkspace.error }, { status: 400 });
+  const joinsSandbox = tabWorkspace === "join";
+  const requestedId = body.clientSessionId;
+  if (requestedId !== undefined && !isClientSessionId(requestedId))
+    return Response.json(
+      { error: "Invalid session create id" },
+      { status: 400 },
+    );
+  const bksId = requestedId || newSessionId();
+  const existing = await findSessionAsync(bksId);
+  if (existing)
+    return Response.json({
+      id: bksId,
+      session: await sessionDetail(existing),
+    });
+  if (
+    body.messageId !== undefined &&
+    (!body.duplicate || typeof body.messageId !== "string" || !body.messageId)
+  )
+    return Response.json(
+      { error: "Invalid duplicate message" },
+      { status: 400 },
+    );
+  const copiedEntries = body.duplicate
+    ? await readDuplicateSessionTranscript(src, body.messageId)
+    : [];
+  if (copiedEntries === null)
+    return Response.json({ error: "Message not found" }, { status: 400 });
+  let branch = src.branch || "";
+  let worktreeDir = src.worktreeDir || "";
+  let mode: "ask" | "code" | "scratch" = src.mode || "code";
+  let repoId = src.repo;
+  let stackedOn: StackedOn | undefined;
+  // Scratch siblings stay scratch: same repo-less scratch dir (shared
+  // downloads), no branch/repo — and the repoForPath probes below must
+  // not run on a scratch dir (they'd throw).
+  const srcScratch = src.mode === "scratch";
+  // A shared checkout (main or ask) recorded on the source isn't a real
+  // workspace worktree — legacy ask/review sessions point at the main
+  // checkout, and copying it hands the sibling whatever branch happens to
+  // be parked in that live tree (bks-019f97ec, 2026-07-25: a "+" session in a
+  // PR workspace landed on the main checkout's parked branch instead of
+  // the PR's). Treat it as bare so share siblings resolve through the
+  // workspace below. Shared-checkout repos (opensession) are exempt — their
+  // code sessions live on the main checkout by design.
+  if (
+    !srcScratch &&
+    !joinsSandbox &&
+    worktreeMode === "share" &&
+    (await isSharedCheckoutDir(worktreeDir)) &&
+    !(await repoForPath(worktreeDir)).sharedCheckout
+  ) {
+    branch = "";
+    worktreeDir = "";
+  }
+  if (srcScratch && worktreeMode !== "ask") {
+    branch = "";
+    mode = "scratch";
+    repoId = undefined;
+  } else if (worktreeMode === "ask") {
+    branch = "";
+    mode = "ask";
+    // An ask sibling of a repo-less source stays repo-less. Left bare it
+    // would resolve its cwd at prompt time through
+    // ensureAskCheckout(undefined), i.e. the DEFAULT repo's ask
+    // checkout — a session reading a repo nobody asked about. Derived
+    // from the path, so a legacy session that records no repo but does
+    // sit in a real checkout still gets a repo-scoped ask sibling.
+    repoId = await sessionRepoId(src);
+    worktreeDir = repoId
+      ? ""
+      : await ensureScratchDir(src.workspaceId || bksId);
+  } else if (worktreeMode === "stack" && src.branch && src.repo) {
+    const repo = getRepo(src.repo);
+    if (!repo.sharedCheckout) {
+      branch = `${src.branch}-stack-${bksId.slice(4, 10)}`;
+      worktreeDir = await createWorktree(branch, repo.id, {
+        base: src.branch,
+        gitEnv: githubMutationCredential(ctx)?.env,
+      });
+      mode = "code";
+      // Remember the layer underneath so this session's PR bases on it and
+      // the pair can be linked into a GitHub stack (see pr-stack.ts).
+      stackedOn = {
+        repo: repo.id,
+        branch: src.branch,
+        ...(src.source === "opensession" ? { sessionId: src.id } : {}),
+      };
+    }
+  } else if (
+    worktreeMode === "share" &&
+    !joinsSandbox &&
+    !worktreeDir &&
+    src.workspaceId
+  ) {
+    // Same workspace ⇒ same worktree: even when the source session has no
+    // worktree of its own (e.g. + from an ask tab), a share sibling
+    // joins the workspace's owned worktree instead of starting bare.
+    const ws = await getWorkspace(src.workspaceId);
+    if (ws?.worktreeDir && (await pathExists(ws.worktreeDir))) {
+      branch = ws.branch || "";
+      worktreeDir = ws.worktreeDir;
+      mode = "code";
+      repoId = (await repoForPath(ws.worktreeDir)).id;
+    } else if (ws?.branch && !getRepo(ws.repo).sharedCheckout) {
+      // A workspace minted session-less from a PR/ticket knows its branch
+      // but owns no worktree yet: materialize one on that existing
+      // branch so the sibling lands on the PR's code (mirrors
+      // create_session's fromPr path), and stamp it as the workspace's
+      // owned worktree for later siblings.
+      branch = ws.branch;
+      worktreeDir = await createWorktreeForExistingBranch(
+        ws.branch,
+        ws.repo,
+        githubMutationCredential(ctx)?.env,
+      );
+      mode = "code";
+      repoId = getRepo(ws.repo).id;
+      await updateWorkspace(ws.id, { worktreeDir });
+    }
+  }
+  // A workspace-less source gets healed here: adopt the workspace that
+  // already owns its worktree when there is one (a fresh workspace over
+  // an owned worktree is the "clicked + and got a whole new workspace"
+  // bug), else wrap the SOURCE in a fresh workspace and put the sibling
+  // in it too, so the pair actually links up in the tab strip and
+  // sidebar. Read-only sources (slack/linear files) can join an adopted
+  // workspace but can't be stamped themselves.
+  // The Desk is the exception to the healing: it is deliberately
+  // workspace-less for life (session-workspace.ts), so a sibling spun off
+  // from it gets its own workspace and the Desk stays out of the sidebar.
+  let workspaceId = src.workspaceId || null;
+  if (!workspaceId && !src.desk) {
+    const owned = await workspaceOwningWorktree(src.worktreeDir);
+    if (owned) {
+      workspaceId = owned.id;
+      if (src.source === "opensession")
+        touchNativeSession(src.id, { workspaceId: owned.id });
+    } else if (src.source === "opensession") {
+      const ws = await createWorkspace({
+        name: src.title || src.branch || "Workspace",
+        repo: src.repo,
+        createdBy: requestUser(ctx, body.user) || src.startedBy || "Anonymous",
+        ...(src.branch ? { branch: src.branch } : {}),
+        ...(src.worktreeDir ? { worktreeDir: src.worktreeDir } : {}),
+      });
+      touchNativeSession(src.id, { workspaceId: ws.id });
+      workspaceId = ws.id;
+    }
+  }
+  // Sandbox opt-in: boolean true = config default provider; a string
+  // must name a configured provider. A sibling session's first prompt
+  // launches the sandbox through the normal prompt path. The requested
+  // model (unset = the default) is checked against the capability matrix
+  // so an unsupported model × environment combo fails at create, matching
+  // the WS create paths.
+  const siblingModel = body.model
+    ? resolveModel(String(body.model))?.id
+    : undefined;
+  // A tab joining the source's machine runs on that provider, so the model
+  // is checked against it rather than against the person's default.
+  const sandboxResolved = resolveInteractiveSandbox(
+    joinsSandbox ? src.sandbox!.provider : body.sandbox,
+    requestUser(ctx, body.user),
+    repoId,
+    siblingModel,
+  );
+  if (!sandboxResolved.ok)
+    return Response.json({ error: sandboxResolved.error }, { status: 400 });
+  // A sibling on the project's GPU default gets its GPU too; one joining a
+  // machine keeps the GPU that machine was started with.
+  const siblingGpu = joinsSandbox
+    ? src.sandboxGpu
+    : defaultSandboxGpu(
+        body.sandbox,
+        undefined,
+        sandboxResolved.provider,
+        repoId,
+      );
+  // Both tabs name the machine's host before the new one exists, so a
+  // delete, archive, or idle sleep of either can see the other.
+  const sandboxHost = joinsSandbox ? sandboxHostSessionId(src) : undefined;
+  if (joinsSandbox && !src.sandboxHost)
+    await updateSessionFile(src.id, (current) => ({
+      ...current,
+      sandboxHost: current.sandboxHost || src.id,
+    }));
+  // A sibling in a ticket-linked session/workspace stays linked to the ticket
+  // (conversation tab + ticket→session mapping follow the workspace).
+  const siblingWorkspace = workspaceId ? await getWorkspace(workspaceId) : null;
+  const plainThreadId =
+    src.plainThreadId || siblingWorkspace?.plainThreadId || undefined;
+  // Feed-item linkage follows the workspace the same way (Video tab +
+  // sidebar feed-row → session join — the feeds design).
+  const siblingRefs =
+    src.externalRefs || siblingWorkspace?.externalRefs || undefined;
+  const data: NativeSessionFile = {
+    id: bksId,
+    ...(body.duplicate ? { duplicatedFromSessionId: src.id } : {}),
+    claudeSessionId: "",
+    branch,
+    worktreeDir,
+    ...(repoId ? { repo: repoId } : {}),
+    ...(stackedOn ? { stackedOn } : {}),
+    ...(workspaceId ? { workspaceId: workspaceId } : {}),
+    ...(plainThreadId ? { plainThreadId } : {}),
+    ...(siblingRefs?.length ? { externalRefs: siblingRefs } : {}),
+    // Siblings keep the source session's MCP scoping (least privilege —
+    // a sibling of a scoped session must not regain every server).
+    ...(src.mcpServers?.length ? { mcpServers: src.mcpServers } : {}),
+    createdBy: requestUser(ctx, body.user) || "Anonymous",
+    createdAt: new Date().toISOString(),
+    lastActivity: new Date().toISOString(),
+    title: body.duplicate ? src.title : "New session",
+    mode,
+    // Stamp the validated model so the sibling actually runs what the
+    // sandbox check vetted (validating one model and running another
+    // would make the create-gate meaningless).
+    ...(siblingModel ? { model: siblingModel } : {}),
+    ...(siblingGpu ? { sandboxGpu: siblingGpu } : {}),
+    ...(joinsSandbox
+      ? {
+          sandboxHost,
+          sandbox: {
+            provider: src.sandbox!.provider,
+            workspace: "volume" as const,
+            ...(src.sandbox!.sandboxId
+              ? { sandboxId: src.sandbox!.sandboxId }
+              : {}),
+            ...(src.sandbox!.lifecycle
+              ? { lifecycle: src.sandbox!.lifecycle }
+              : {}),
+          },
+        }
+      : sandboxResolved.provider
+        ? {
+            sandbox: {
+              provider: sandboxResolved.provider,
+              // Remote providers are always volume-style (no host mounts).
+              ...(isRemoteSandboxProvider(sandboxResolved.provider)
+                ? { workspace: "volume" as const }
+                : {}),
+            },
+          }
+        : {}),
+  };
+  await updateSessionFile(bksId, () => data);
+  if (body.duplicate)
+    await importLegacyTranscript(bksId, copiedEntries, "duplicate", null);
+  // Also return the full unified session so the client can drop it into
+  // its session list and render the new session instantly, instead of
+  // flashing a loading screen until the next sessions poll lands. The
+  // workspace's PRs ride along: the PR belongs to the workspace, so a new
+  // tab must not open without it.
+  const created = await findSessionAsync(bksId);
+  return Response.json({
+    id: bksId,
+    session: created ? await sessionDetail(created) : null,
+  });
 }
 
 export async function handleWorkspaceRoutes(
@@ -672,6 +993,9 @@ export async function handleWorkspaceRoutes(
       };
       name?: string;
       user?: string;
+      /** For a PR: also answer with the session to show, starting one when
+       *  the workspace has none. */
+      open?: boolean;
     };
     const createdBy = requestUser(ctx, body.user) || "Anonymous";
     if (body.externalRef?.kind && body.externalRef?.id) {
@@ -704,12 +1028,31 @@ export async function handleWorkspaceRoutes(
       });
       if (!resolved)
         return Response.json({ error: "PR not found" }, { status: 404 });
-      return Response.json({
+      const answer = {
         workspaceId: resolved.workspace.id,
         created: resolved.created,
         // Which PR was asked for, normalized — the workspace can carry
         // several, and the caller opens the review on this one.
         ...(resolved.pr ? { pr: resolved.pr } : {}),
+      };
+      if (!body.open) return Response.json(answer);
+      // Opening a PR means opening a session: the one that holds its work,
+      // or a new empty one in its workspace when there is none yet.
+      return serializedPrOpen(resolved.workspace.id, async () => {
+        const sessionId = await resolvedPrSessionId(resolved);
+        if (sessionId) return Response.json({ ...answer, sessionId });
+        const started = await startSiblingSession(
+          ctx,
+          `workspace:${resolved.workspace.id}`,
+          { user: body.user, mode: "share" },
+        ).catch(() => null);
+        // Without a session the caller still has the workspace to show.
+        if (!started?.ok) return Response.json(answer);
+        const { id, session } = (await started.json()) as {
+          id: string;
+          session: unknown;
+        };
+        return Response.json({ ...answer, sessionId: id, session });
       });
     }
     return Response.json(
@@ -851,317 +1194,12 @@ export async function handleWorkspaceRoutes(
   // excluded (shared by every backstage/ask session, so ownership is
   // meaningless there); see workspaceOwningWorktree.
   const newSessionMatch = path.match(/^\/api\/sessions\/(.+)\/new-session$/);
-  if (newSessionMatch && req.method === "POST") {
-    const sourceId = decodeURIComponent(newSessionMatch[1]);
-    // `workspace:<id>` starts the first session of a workspace that has none
-    // yet (a PR workspace opened from a PR link): an empty share session on
-    // the workspace's branch, built from the workspace record itself.
-    const sourceWorkspaceId = sourceId.startsWith("workspace:")
-      ? sourceId.slice("workspace:".length)
-      : null;
-    const src = sourceWorkspaceId
-      ? workspaceSessionSource(await getWorkspace(sourceWorkspaceId))
-      : await findSessionAsync(sourceId);
-    if (!src)
-      return Response.json({ error: "Session not found" }, { status: 404 });
-    const body = (await req.json().catch(() => ({}))) as {
-      user?: string;
-      mode?: "share" | "stack" | "ask";
-      /** Client-minted id lets the tab render before this request finishes. */
-      clientSessionId?: unknown;
-      /** Sandbox opt-in: true = config default provider, or an explicit
-       *  provider id (including "modal" / "lambda-microvm" — must be configured).
-       *  Recorded on the session file; the first prompt launches it. */
-      sandbox?: boolean | string;
-      /** Model the sibling's runs should use (picker id). Validated against
-       *  the sandbox capability matrix and stamped on the session; unset =
-       *  the default model, like every other create. */
-      model?: string;
-      /** Copy the source chat into this idle sibling. */
-      duplicate?: boolean;
-      /** Inclusive transcript boundary for Duplicate from here. */
-      messageId?: unknown;
-    };
-    // share (default): reuse the workspace's worktree/branch (parallel sessions,
-    // one branch). stack: a new worktree branched off it (stacked PRs). ask:
-    // no worktree, read-only on main. Empty session — first prompt starts the run.
-    const worktreeMode = body.mode || "share";
-    if (sourceWorkspaceId && (worktreeMode !== "share" || body.duplicate))
-      return Response.json(
-        { error: "A workspace without sessions can only start a new one" },
-        { status: 400 },
-      );
-    // A share tab of a remote Sandbox session joins its machine; other
-    // workspaces that are not on this host refuse (shared-machine.ts).
-    const tabWorkspace = newTabWorkspace(
-      src,
-      worktreeMode,
-      hasRemoteWorkspace(src),
+  if (newSessionMatch && req.method === "POST")
+    return startSiblingSession(
+      ctx,
+      decodeURIComponent(newSessionMatch[1]),
+      (await req.json().catch(() => ({}))) as NewSessionBody,
     );
-    if (typeof tabWorkspace === "object")
-      return Response.json({ error: tabWorkspace.error }, { status: 400 });
-    const joinsSandbox = tabWorkspace === "join";
-    const requestedId = body.clientSessionId;
-    if (requestedId !== undefined && !isClientSessionId(requestedId))
-      return Response.json(
-        { error: "Invalid session create id" },
-        { status: 400 },
-      );
-    const bksId = requestedId || newSessionId();
-    const existing = await findSessionAsync(bksId);
-    if (existing)
-      return Response.json({
-        id: bksId,
-        session: await sessionDetail(existing),
-      });
-    if (
-      body.messageId !== undefined &&
-      (!body.duplicate || typeof body.messageId !== "string" || !body.messageId)
-    )
-      return Response.json(
-        { error: "Invalid duplicate message" },
-        { status: 400 },
-      );
-    const copiedEntries = body.duplicate
-      ? await readDuplicateSessionTranscript(src, body.messageId)
-      : [];
-    if (copiedEntries === null)
-      return Response.json({ error: "Message not found" }, { status: 400 });
-    let branch = src.branch || "";
-    let worktreeDir = src.worktreeDir || "";
-    let mode: "ask" | "code" | "scratch" = src.mode || "code";
-    let repoId = src.repo;
-    let stackedOn: StackedOn | undefined;
-    // Scratch siblings stay scratch: same repo-less scratch dir (shared
-    // downloads), no branch/repo — and the repoForPath probes below must
-    // not run on a scratch dir (they'd throw).
-    const srcScratch = src.mode === "scratch";
-    // A shared checkout (main or ask) recorded on the source isn't a real
-    // workspace worktree — legacy ask/review sessions point at the main
-    // checkout, and copying it hands the sibling whatever branch happens to
-    // be parked in that live tree (bks-019f97ec, 2026-07-25: a "+" session in a
-    // PR workspace landed on the main checkout's parked branch instead of
-    // the PR's). Treat it as bare so share siblings resolve through the
-    // workspace below. Shared-checkout repos (opensession) are exempt — their
-    // code sessions live on the main checkout by design.
-    if (
-      !srcScratch &&
-      !joinsSandbox &&
-      worktreeMode === "share" &&
-      (await isSharedCheckoutDir(worktreeDir)) &&
-      !(await repoForPath(worktreeDir)).sharedCheckout
-    ) {
-      branch = "";
-      worktreeDir = "";
-    }
-    if (srcScratch && worktreeMode !== "ask") {
-      branch = "";
-      mode = "scratch";
-      repoId = undefined;
-    } else if (worktreeMode === "ask") {
-      branch = "";
-      mode = "ask";
-      // An ask sibling of a repo-less source stays repo-less. Left bare it
-      // would resolve its cwd at prompt time through
-      // ensureAskCheckout(undefined), i.e. the DEFAULT repo's ask
-      // checkout — a session reading a repo nobody asked about. Derived
-      // from the path, so a legacy session that records no repo but does
-      // sit in a real checkout still gets a repo-scoped ask sibling.
-      repoId = await sessionRepoId(src);
-      worktreeDir = repoId
-        ? ""
-        : await ensureScratchDir(src.workspaceId || bksId);
-    } else if (worktreeMode === "stack" && src.branch && src.repo) {
-      const repo = getRepo(src.repo);
-      if (!repo.sharedCheckout) {
-        branch = `${src.branch}-stack-${bksId.slice(4, 10)}`;
-        worktreeDir = await createWorktree(branch, repo.id, {
-          base: src.branch,
-          gitEnv: githubMutationCredential(ctx)?.env,
-        });
-        mode = "code";
-        // Remember the layer underneath so this session's PR bases on it and
-        // the pair can be linked into a GitHub stack (see pr-stack.ts).
-        stackedOn = {
-          repo: repo.id,
-          branch: src.branch,
-          ...(src.source === "opensession" ? { sessionId: src.id } : {}),
-        };
-      }
-    } else if (
-      worktreeMode === "share" &&
-      !joinsSandbox &&
-      !worktreeDir &&
-      src.workspaceId
-    ) {
-      // Same workspace ⇒ same worktree: even when the source session has no
-      // worktree of its own (e.g. + from an ask tab), a share sibling
-      // joins the workspace's owned worktree instead of starting bare.
-      const ws = await getWorkspace(src.workspaceId);
-      if (ws?.worktreeDir && (await pathExists(ws.worktreeDir))) {
-        branch = ws.branch || "";
-        worktreeDir = ws.worktreeDir;
-        mode = "code";
-        repoId = (await repoForPath(ws.worktreeDir)).id;
-      } else if (ws?.branch && !getRepo(ws.repo).sharedCheckout) {
-        // A workspace minted session-less from a PR/ticket knows its branch
-        // but owns no worktree yet: materialize one on that existing
-        // branch so the sibling lands on the PR's code (mirrors
-        // create_session's fromPr path), and stamp it as the workspace's
-        // owned worktree for later siblings.
-        branch = ws.branch;
-        worktreeDir = await createWorktreeForExistingBranch(
-          ws.branch,
-          ws.repo,
-          githubMutationCredential(ctx)?.env,
-        );
-        mode = "code";
-        repoId = getRepo(ws.repo).id;
-        await updateWorkspace(ws.id, { worktreeDir });
-      }
-    }
-    // A workspace-less source gets healed here: adopt the workspace that
-    // already owns its worktree when there is one (a fresh workspace over
-    // an owned worktree is the "clicked + and got a whole new workspace"
-    // bug), else wrap the SOURCE in a fresh workspace and put the sibling
-    // in it too, so the pair actually links up in the tab strip and
-    // sidebar. Read-only sources (slack/linear files) can join an adopted
-    // workspace but can't be stamped themselves.
-    // The Desk is the exception to the healing: it is deliberately
-    // workspace-less for life (session-workspace.ts), so a sibling spun off
-    // from it gets its own workspace and the Desk stays out of the sidebar.
-    let workspaceId = src.workspaceId || null;
-    if (!workspaceId && !src.desk) {
-      const owned = await workspaceOwningWorktree(src.worktreeDir);
-      if (owned) {
-        workspaceId = owned.id;
-        if (src.source === "opensession")
-          touchNativeSession(src.id, { workspaceId: owned.id });
-      } else if (src.source === "opensession") {
-        const ws = await createWorkspace({
-          name: src.title || src.branch || "Workspace",
-          repo: src.repo,
-          createdBy:
-            requestUser(ctx, body.user) || src.startedBy || "Anonymous",
-          ...(src.branch ? { branch: src.branch } : {}),
-          ...(src.worktreeDir ? { worktreeDir: src.worktreeDir } : {}),
-        });
-        touchNativeSession(src.id, { workspaceId: ws.id });
-        workspaceId = ws.id;
-      }
-    }
-    // Sandbox opt-in: boolean true = config default provider; a string
-    // must name a configured provider. A sibling session's first prompt
-    // launches the sandbox through the normal prompt path. The requested
-    // model (unset = the default) is checked against the capability matrix
-    // so an unsupported model × environment combo fails at create, matching
-    // the WS create paths.
-    const siblingModel = body.model
-      ? resolveModel(String(body.model))?.id
-      : undefined;
-    // A tab joining the source's machine runs on that provider, so the model
-    // is checked against it rather than against the person's default.
-    const sandboxResolved = resolveInteractiveSandbox(
-      joinsSandbox ? src.sandbox!.provider : body.sandbox,
-      requestUser(ctx, body.user),
-      repoId,
-      siblingModel,
-    );
-    if (!sandboxResolved.ok)
-      return Response.json({ error: sandboxResolved.error }, { status: 400 });
-    // A sibling on the project's GPU default gets its GPU too; one joining a
-    // machine keeps the GPU that machine was started with.
-    const siblingGpu = joinsSandbox
-      ? src.sandboxGpu
-      : defaultSandboxGpu(
-          body.sandbox,
-          undefined,
-          sandboxResolved.provider,
-          repoId,
-        );
-    // Both tabs name the machine's host before the new one exists, so a
-    // delete, archive, or idle sleep of either can see the other.
-    const sandboxHost = joinsSandbox ? sandboxHostSessionId(src) : undefined;
-    if (joinsSandbox && !src.sandboxHost)
-      await updateSessionFile(src.id, (current) => ({
-        ...current,
-        sandboxHost: current.sandboxHost || src.id,
-      }));
-    // A sibling in a ticket-linked session/workspace stays linked to the ticket
-    // (conversation tab + ticket→session mapping follow the workspace).
-    const siblingWorkspace = workspaceId
-      ? await getWorkspace(workspaceId)
-      : null;
-    const plainThreadId =
-      src.plainThreadId || siblingWorkspace?.plainThreadId || undefined;
-    // Feed-item linkage follows the workspace the same way (Video tab +
-    // sidebar feed-row → session join — the feeds design).
-    const siblingRefs =
-      src.externalRefs || siblingWorkspace?.externalRefs || undefined;
-    const data: NativeSessionFile = {
-      id: bksId,
-      ...(body.duplicate ? { duplicatedFromSessionId: src.id } : {}),
-      claudeSessionId: "",
-      branch,
-      worktreeDir,
-      ...(repoId ? { repo: repoId } : {}),
-      ...(stackedOn ? { stackedOn } : {}),
-      ...(workspaceId ? { workspaceId: workspaceId } : {}),
-      ...(plainThreadId ? { plainThreadId } : {}),
-      ...(siblingRefs?.length ? { externalRefs: siblingRefs } : {}),
-      // Siblings keep the source session's MCP scoping (least privilege —
-      // a sibling of a scoped session must not regain every server).
-      ...(src.mcpServers?.length ? { mcpServers: src.mcpServers } : {}),
-      createdBy: requestUser(ctx, body.user) || "Anonymous",
-      createdAt: new Date().toISOString(),
-      lastActivity: new Date().toISOString(),
-      title: body.duplicate ? src.title : "New session",
-      mode,
-      // Stamp the validated model so the sibling actually runs what the
-      // sandbox check vetted (validating one model and running another
-      // would make the create-gate meaningless).
-      ...(siblingModel ? { model: siblingModel } : {}),
-      ...(siblingGpu ? { sandboxGpu: siblingGpu } : {}),
-      ...(joinsSandbox
-        ? {
-            sandboxHost,
-            sandbox: {
-              provider: src.sandbox!.provider,
-              workspace: "volume" as const,
-              ...(src.sandbox!.sandboxId
-                ? { sandboxId: src.sandbox!.sandboxId }
-                : {}),
-              ...(src.sandbox!.lifecycle
-                ? { lifecycle: src.sandbox!.lifecycle }
-                : {}),
-            },
-          }
-        : sandboxResolved.provider
-          ? {
-              sandbox: {
-                provider: sandboxResolved.provider,
-                // Remote providers are always volume-style (no host mounts).
-                ...(isRemoteSandboxProvider(sandboxResolved.provider)
-                  ? { workspace: "volume" as const }
-                  : {}),
-              },
-            }
-          : {}),
-    };
-    await updateSessionFile(bksId, () => data);
-    if (body.duplicate)
-      await importLegacyTranscript(bksId, copiedEntries, "duplicate", null);
-    // Also return the full unified session so the client can drop it into
-    // its session list and render the new session instantly, instead of
-    // flashing a loading screen until the next sessions poll lands. The
-    // workspace's PRs ride along: the PR belongs to the workspace, so a new
-    // tab must not open without it.
-    const created = await findSessionAsync(bksId);
-    return Response.json({
-      id: bksId,
-      session: created ? await sessionDetail(created) : null,
-    });
-  }
 
   // Promote an ask session to code. Three shapes, because "ask" says nothing
   // about where the session is actually parked:

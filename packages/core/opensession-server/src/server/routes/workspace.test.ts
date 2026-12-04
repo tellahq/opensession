@@ -57,9 +57,10 @@ test("every new-session response carries the workspace PR projection", async () 
   const source = await Bun.file(
     new URL("./workspace.ts", import.meta.url),
   ).text();
+  // The route hands its body to startSiblingSession, which builds the answer.
   const route = source.slice(
-    source.indexOf("/new-session$/"),
-    source.indexOf("/promote$/"),
+    source.indexOf("async function startSiblingSession("),
+    source.indexOf("export async function handleWorkspaceRoutes("),
   );
   // The existing tab and the freshly created one.
   expect(route.match(/await sessionDetail\(/g)).toHaveLength(2);
