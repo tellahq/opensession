@@ -34,7 +34,7 @@ import {
 } from "../../lib/slack-conversations";
 import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconMessage } from "../icons";
 import { ChannelComposer } from "./ChannelComposer";
@@ -223,7 +223,13 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
   return (
     <Page title="Threads">
       {threads === null && !error ? (
-        <LoadingState />
+        <ListSkeleton
+          variant="bare"
+          placement="page"
+          lines={2}
+          rows={6}
+          label="Loading threads"
+        />
       ) : error && !threads?.length ? (
         <InlineAlert appearance="plain" onRetry={() => void load(true)}>
           {error}

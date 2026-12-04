@@ -33,7 +33,7 @@ import {
 import { Input, Textarea } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { ResponsiveDialog } from "../../ui/sheet";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { UnderlineTabs } from "../../ui/tabs";
 import { FileSearchResults } from "./FileSearchResults";
 import { toast } from "../../ui/toast";
@@ -207,7 +207,12 @@ export function ChannelDetailsDialog({
             {pinsError}
           </InlineAlert>
         ) : !pins ? (
-          <LoadingState />
+          <ListSkeleton
+            variant="bare"
+            lines={2}
+            rows={3}
+            label="Loading pins"
+          />
         ) : (
           <PinsList
             channelId={channelId}
@@ -227,7 +232,7 @@ export function ChannelDetailsDialog({
           {error}
         </InlineAlert>
       ) : !details ? (
-        <LoadingState />
+        <ListSkeleton variant="bare" rows={5} label="Loading channel details" />
       ) : tab === "members" ? (
         <MemberList details={details} />
       ) : (

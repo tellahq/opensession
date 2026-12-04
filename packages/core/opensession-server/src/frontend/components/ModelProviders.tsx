@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useRememberedHeight } from "../hooks/useRememberedHeight";
 import { toast } from "../ui/toast";
 import { Button } from "../ui/button";
-import { InlineAlert, LoadingState } from "../ui/state";
+import { InlineAlert, ListSkeleton } from "../ui/state";
 import {
   SettingCard,
   SettingRow,
@@ -314,7 +314,7 @@ export function ModelProvidersPanel() {
         }
       >
         {!providers ? (
-          <LoadingState placement="row">Loading providers…</LoadingState>
+          <ListSkeleton variant="rows" rows={3} label="Loading providers" />
         ) : (
           <>
             <GeminiKeyRow

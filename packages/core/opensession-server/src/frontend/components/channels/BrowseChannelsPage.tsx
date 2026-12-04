@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { channelState } from "../../lib/channel-page";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
 import {
@@ -26,7 +25,7 @@ import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { rankChannels } from "../../../shared/slack-browse";
 import { IconCheck, IconHash } from "../icons";
 import { CreateChannelDialog } from "./CreateChannelDialog";
@@ -112,7 +111,13 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
         onCreated={(id) => navigate({ view: "channels", id })}
       />
       {channels === null && !error ? (
-        <LoadingState xstyle={channelState.pad48} />
+        <ListSkeleton
+          variant="bare"
+          placement="page"
+          lines={2}
+          rows={6}
+          label="Loading channels"
+        />
       ) : error ? (
         <InlineAlert
           appearance="plain"

@@ -33,7 +33,7 @@ import { OptionSelect } from "../ui/select";
 import { Dot } from "../ui/status";
 import { TopBar, TopBarActions } from "../ui/top-bar";
 import { Page } from "../ui/page";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { SIDEBAR_RAIL } from "../lib/sidebar-classes";
 import { reportUrgencyLabel, reportUrgencyTone } from "../lib/report-urgency";
 import { shortTime, clockOptions } from "../lib/time";
@@ -164,10 +164,29 @@ export function Reports({
     share(link, { toast: true, title: selected.title });
   };
 
-  if (groups === null)
-    return (
-      <LoadingState xstyle={styles.fillState}>Loading reports…</LoadingState>
+  // Still on its way: the list column in the shape its rows will take,
+  // under the header the empty page wears too.
+  if (groups === null) {
+    const loadingPanes = (
+      <div {...stylex.props(styles.panes)}>
+        <aside {...stylex.props(rs.column)}>
+          <div {...stylex.props(rs.list)}>
+            <ListSkeleton
+              variant="bare"
+              lines={2}
+              rows={6}
+              label="Loading reports"
+            />
+          </div>
+        </aside>
+      </div>
     );
+    return (
+      <Page title="Reports" width="full" scroll={false}>
+        {loadingPanes}
+      </Page>
+    );
+  }
 
   // An empty page keeps the header the list column wears, so the page is
   // named in the same place with or without reports.
@@ -420,9 +439,6 @@ export function Reports({
 }
 
 const styles = stylex.create({
-  // A block state that fills the space it stands in, centred by its own
-  // placement.
-  fillState: { flex: 1, minHeight: 0 },
   emptyBody: {
     display: "flex",
     minHeight: 0,

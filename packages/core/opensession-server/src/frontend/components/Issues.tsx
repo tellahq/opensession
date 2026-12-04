@@ -38,7 +38,7 @@ import { Menu, MenuLabel } from "../ui/menu";
 import { Badge } from "../ui/badge";
 import { ListRow } from "../ui/list-row";
 import { ExpandingSearch } from "./ExpandingSearch";
-import { EmptyState, LoadingState } from "../ui/state";
+import { EmptyState, ListSkeleton } from "../ui/state";
 import { cn } from "../ui/cn";
 import { MarkdownBody } from "./MarkdownBody";
 import { useCurrentUser } from "./UserPicker";
@@ -227,7 +227,12 @@ export function Issues({ sessions, onOpenSession }: Props) {
               Check the GitHub App connection for this workspace.
             </EmptyState>
           ) : (
-            <LoadingState>Loading issues…</LoadingState>
+            <ListSkeleton
+              variant="bare"
+              placement="page"
+              rows={6}
+              label="Loading issues"
+            />
           )
         ) : groups.length === 0 ? (
           <EmptyState
