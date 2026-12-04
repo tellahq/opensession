@@ -26,11 +26,13 @@ async function setup() {
   dirs.push(base);
   const service = new DocsService({ base });
   const clients = new Map<string, FakeClient>();
+  /** The close code the server gave each connection it closed. */
+  const closes = new Map<string, number>();
   const collab = new DocsCollab(
     service,
     {
       send: (id, data) => clients.get(id)?.receive(data),
-      close: () => {},
+      close: (id, code) => closes.set(id, code),
     },
     join(base, "ystate"),
   );
@@ -38,7 +40,7 @@ async function setup() {
     await collab.shutdown();
     await service.close();
   });
-  return { base, service, collab, clients };
+  return { base, service, collab, clients, closes };
 }
 
 class FakeClient {
@@ -1121,8 +1123,21 @@ describe("docs service", () => {
     expect(await service.locate("team", "Plan.md", version!)).toBeNull();
   }, 30_000);
 
-  test("a pinned editor leaves when a push makes its page unclear; one by path stays", async () => {
-    const { service, collab, clients, base } = await setup();
+  /** Open Plan.md by path in a new connection; the text it gets. */
+  async function reopened(
+    collab: DocsCollab,
+    clients: Map<string, FakeClient>,
+  ): Promise<string> {
+    const c = new FakeClient(`c-${clients.size}`, collab);
+    clients.set(c.id, c);
+    await collab.open(c.id, "team", "Plan.md", { name: "Cy" });
+    c.hello();
+    await tick(20);
+    return c.text();
+  }
+
+  test("a push that makes a page unclear sends a pinned editor away and one by path to a new room", async () => {
+    const { service, collab, clients, closes, base } = await setup();
     const { version } = await service.createPage("team", {
       title: "Plan",
       markdown: "# Plan\n\nLaunch in March.\n",
@@ -1151,8 +1166,12 @@ describe("docs service", () => {
       t: "error",
       message: "This page was deleted, moved out of this space, or replaced.",
     });
-    // Bo opened the path, so he now edits what is there.
-    expect(b.text()).toContain("Run an April pilot");
+    // Bo opened the path: he reconnects and starts over on what is there.
+    expect(b.controls).not.toContainEqual(
+      expect.objectContaining({ t: "error" }),
+    );
+    expect(closes.get("b")).toBe(4409);
+    expect(await reopened(collab, clients)).toContain("Run an April pilot");
     // Ada's typing goes nowhere.
     const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
     (paragraph.get(0) as Y.XmlText).insert(0, "Ada was here. ");
@@ -1163,7 +1182,7 @@ describe("docs service", () => {
   }, 30_000);
 
   test("a pinned editor leaves when one push deletes its page and makes a new one there", async () => {
-    const { service, collab, clients, base } = await setup();
+    const { service, collab, clients, closes, base } = await setup();
     const { version } = await service.createPage("team", {
       title: "Plan",
       markdown: "# Plan\n\nLaunch in March.\n",
@@ -1206,8 +1225,12 @@ describe("docs service", () => {
       t: "error",
       message: "This page was deleted, moved out of this space, or replaced.",
     });
-    // Bo opened the path, so he now edits what is there.
-    expect(b.text()).toContain("Run an April pilot");
+    // Bo opened the path: he reconnects and starts over on what is there.
+    expect(b.controls).not.toContainEqual(
+      expect.objectContaining({ t: "error" }),
+    );
+    expect(closes.get("b")).toBe(4409);
+    expect(await reopened(collab, clients)).toContain("Run an April pilot");
   }, 30_000);
 
   /** Push two commits from outside: `Plan.md` deleted, then a new
@@ -1406,48 +1429,66 @@ describe("docs service", () => {
     expect(file).not.toContain("typing");
   }, 30_000);
 
-  test("a last save queued behind a push that replaced its page writes nothing", async () => {
-    const { service, collab, clients, base } = await setup();
-    const markdown = "# Plan\n\nLaunch in March.\n";
-    const { version } = await service.createPage("team", {
-      title: "Plan",
-      markdown,
-    });
-    const a = new FakeClient("a", collab);
-    clients.set("a", a);
-    await collab.open(
-      "a",
-      "team",
-      "Plan.md",
-      { name: "Ada" },
-      { path: "Plan.md", version: version! },
-    );
-    a.hello();
-    // From the same template: the new file has the old one's bytes.
-    await pushReplacement(base, markdown);
-    let release = () => {};
-    const held = new Promise<void>((resolve) => (release = resolve));
-    const gate = service["exclusive"]("team", () => held);
-    const queued = service["state"]("team").queue;
-    const sync = service.syncFromBare("team");
-    for (let i = 0; service["state"]("team").queue === queued; i++) {
-      if (i > 500) throw new Error("the sync never queued its merge");
-      await tick(10);
-    }
-    // The editor types and closes the tab: its last save queues behind
-    // the merge.
-    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
-    (paragraph.get(0) as Y.XmlText).insert(0, "Typed. ");
-    await tick(20);
-    collab.close("a");
-    await tick(20);
-    release();
-    await Promise.all([gate, sync]);
-    await collab.flush("team", []);
-    await tick(50);
-    const file = await readFile(join(base, "work", "team", "Plan.md"), "utf8");
-    expect(file).toBe(markdown);
-  }, 30_000);
+  for (const [when, leave] of [
+    ["closes its tab", "close"],
+    ["closes its tab and the room's grace runs out", "expire"],
+    ["stays beside an editor who opened the path", "stay"],
+  ] as const)
+    test(`an edit queued behind a push that replaced its page writes nothing when the pinned editor ${when}`, async () => {
+      const { service, collab, clients, base } = await setup();
+      const markdown = "# Plan\n\nLaunch in March.\n";
+      const { version } = await service.createPage("team", {
+        title: "Plan",
+        markdown,
+      });
+      const a = new FakeClient("a", collab);
+      clients.set("a", a);
+      await collab.open(
+        "a",
+        "team",
+        "Plan.md",
+        { name: "Ada" },
+        { path: "Plan.md", version: version! },
+      );
+      a.hello();
+      if (leave === "stay") {
+        const b = new FakeClient("b", collab);
+        clients.set("b", b);
+        await collab.open("b", "team", "Plan.md", { name: "Bo" });
+        b.hello();
+      }
+      // From the same template: the new file has the old one's bytes.
+      await pushReplacement(base, markdown);
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const gate = service["exclusive"]("team", () => held);
+      const queued = service["state"]("team").queue;
+      const sync = service.syncFromBare("team");
+      for (let i = 0; service["state"]("team").queue === queued; i++) {
+        if (i > 500) throw new Error("the sync never queued its merge");
+        await tick(10);
+      }
+      // The edit reaches the room; its save queues behind the merge.
+      const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+      (paragraph.get(0) as Y.XmlText).insert(0, "Typed. ");
+      await tick(20);
+      if (leave === "stay") void collab.flush("team", []);
+      else collab.close("a");
+      await tick(20);
+      // Thirty seconds later: the save still waits for the lock.
+      if (leave === "expire")
+        for (const room of collab["rooms"].values()) collab["dispose"](room);
+      await tick(20);
+      release();
+      await Promise.all([gate, sync]);
+      await collab.flush("team", []);
+      await tick(50);
+      const file = await readFile(
+        join(base, "work", "team", "Plan.md"),
+        "utf8",
+      );
+      expect(file).toBe(markdown);
+    }, 30_000);
 
   test("saves queued behind a push's merge follow it: moved pages save where they went, ended ones write nothing", async () => {
     const { service, collab, clients, base } = await setup();

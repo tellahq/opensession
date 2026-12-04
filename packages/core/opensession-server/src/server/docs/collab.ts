@@ -49,6 +49,9 @@ const PAGE_GONE =
 const RETRY = Symbol("docs-pin-retry");
 const SAVE_MAX_MS = 4_000;
 const ROOM_GRACE_MS = 30_000;
+/** Closes a connection the client should open again (its page was
+ *  replaced): only 4404 and 4410 make the client stay closed. */
+const COLLAB_REOPEN = 4409;
 /** Marks a transaction that came from the file, not from an editor. */
 const FROM_FILE = Symbol("docs-file");
 /** Marks a link rewrite after a move: an edit, saved like one. */
@@ -146,7 +149,7 @@ export class DocsCollab {
       handOff: (space, paths, write, commit) =>
         this.handOff(space, paths, write, commit),
       onRemove: (space, path) => this.remove(space, path),
-      onUnclear: (space, path) => this.retirePinned(space, path),
+      onUnclear: (space, path) => this.retire(space, path),
       fence: (space, paths) => this.fence(space, paths),
       reserve: (space, paths) => this.reserve(space, paths),
     };
@@ -509,10 +512,16 @@ export class DocsCollab {
   private dispose(room: Room) {
     // A fenced room winds down after its move (the fence's release).
     if (room.conns.size || room.fences) return;
-    if (this.rooms.get(room.key) === room) this.rooms.delete(room.key);
-    room.closed = true;
-    if (room.saveTimer) clearTimeout(room.saveTimer);
-    void room.saving.finally(() => room.doc.destroy());
+    // Its last save may still wait for the space's lock behind a merge
+    // that ends the page: the room stays where that merge can find it
+    // until the save is done.
+    void room.saving.finally(() => {
+      if (room.closed || room.conns.size || room.fences) return;
+      if (this.rooms.get(room.key) === room) this.rooms.delete(room.key);
+      room.closed = true;
+      if (room.saveTimer) clearTimeout(room.saveTimer);
+      room.doc.destroy();
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -914,23 +923,22 @@ export class DocsCollab {
   }
 
   /**
-   * A push left it unclear which file this page became: the editors who
-   * opened it as it was written leave with PAGE_GONE, so none of them edits
-   * a page that may be another. Those who opened the path stay. With
-   * nobody left the room goes without saving, so what the pinned editors
-   * typed for the old page is not written into a file that may be new.
+   * A push left it unclear which file this page became, or replaced it:
+   * the room was the old page, so it goes, and nothing it holds (edits it
+   * took, or a save still waiting for the space's lock) is written to a
+   * file that may be another page. Editors who opened it as it was
+   * written leave with PAGE_GONE. Those who opened the path reconnect,
+   * find a new room for what is there now, and start over in it.
    */
-  retirePinned(space: string, path: string) {
+  retire(space: string, path: string) {
     const room = this.rooms.get(roomKey(space, path));
     if (!room || room.closed) return;
-    const pinned = [...room.conns.values()].filter((conn) => conn.pin);
-    // A room everyone has left may still hold a last save for the old
-    // page: with nobody there to keep the path, it retires too.
-    if (!pinned.length && room.conns.size) return;
-    const message = control({ t: "error", message: PAGE_GONE });
-    for (const conn of pinned) {
-      this.transport.send(conn.id, message);
-      this.transport.close(conn.id, 4404, "not found");
+    const gone = control({ t: "error", message: PAGE_GONE });
+    for (const conn of [...room.conns.values()]) {
+      if (conn.pin) {
+        this.transport.send(conn.id, gone);
+        this.transport.close(conn.id, 4404, "not found");
+      } else this.transport.close(conn.id, COLLAB_REOPEN, "replaced");
       this.conns.delete(conn.id);
       room.conns.delete(conn.id);
       if (conn.clients.size)
@@ -940,7 +948,6 @@ export class DocsCollab {
           null,
         );
     }
-    if (room.conns.size) return;
     room.closed = true;
     room.gone = true;
     this.rooms.delete(room.key);
