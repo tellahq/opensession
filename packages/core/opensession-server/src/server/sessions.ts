@@ -460,6 +460,16 @@ export async function trailingUserTexts(session: {
   transcriptPath?: string | null;
   claudeSessionId?: string | null;
 }): Promise<string[]> {
+  return (await trailingUserEntries(session))
+    .map((e) => e.content.trim())
+    .filter(Boolean);
+}
+
+/** The user entries behind trailingUserTexts, attachments included. */
+export async function trailingUserEntries(session: {
+  id?: string;
+  transcriptPath?: string | null;
+}): Promise<TranscriptEntry[]> {
   try {
     const entries = await mergedSessionTranscriptAsync({
       id: session.id,
@@ -473,11 +483,7 @@ export async function trailingUserTexts(session: {
         break;
       }
     }
-    return entries
-      .slice(lastResponse + 1)
-      .filter((e) => e.type === "user")
-      .map((e) => e.content.trim())
-      .filter(Boolean);
+    return entries.slice(lastResponse + 1).filter((e) => e.type === "user");
   } catch {
     return [];
   }

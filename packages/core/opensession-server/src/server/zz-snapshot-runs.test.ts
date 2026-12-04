@@ -377,4 +377,92 @@ describe("transcript snapshots", () => {
     );
     h.snapshot("memory-scope-injection", { sessionId: sid, calls });
   });
+  // A Slack-started session whose opening run failed during workspace setup:
+  // the opening message (and where its attachment was saved) sits in the
+  // transcript, but no engine ever read it. The next turn starts a fresh
+  // engine, so it must carry that message and the file's path, or a
+  // "Continue" begins with no task and the video looks lost.
+  test("setup failure: the next turn carries the unanswered opening", async () => {
+    if (!h.ready) return;
+    const sid = "bks-snap-setup-failed";
+    h.writeSession(sid, {
+      mode: "scratch",
+      repo: "snapshot-repo",
+      workspaceId: "ws-snap-setup-failed",
+      slackOrigin: {
+        sessionKey: "C1-1.1",
+        channel: "C1",
+        threadTs: "1.1",
+        messageTs: "1.2",
+      },
+    });
+    const { mkdtemp, rm, writeFile } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = await mkdtemp(join(tmpdir(), "snap-setup-failed-"));
+    const video = join(dir, "abc-Recording.mp4");
+    await writeFile(video, "video");
+    const { storeAppendUserLineEarly, transcriptLineUser } =
+      await import("./transcript-persistence");
+    const { withUploadsNote } = await import("./uploads");
+    await storeAppendUserLineEarly(
+      sid,
+      transcriptLineUser(
+        withUploadsNote("Investigate the double-click bug", [
+          { name: "Recording.mp4", path: video },
+          { name: "notes.pdf", path: join(dir, "gone-notes.pdf") },
+        ]),
+        "opening-1",
+      ),
+      { required: true },
+    );
+    const calls: FakeCall[] = [];
+    try {
+      await h.prompt({
+        sessionId: sid,
+        content: "Continue where you left off and finish the task.",
+        user: "SnapshotOwner",
+        collect: calls,
+        turns: [
+          {
+            kind: "clean",
+            provider: "pi",
+            engineSessionId: "pi-setup-failed",
+            text: ["The recording shows the second click landing on the clip."],
+          },
+        ],
+      });
+      // The note reaches the engine once, ahead of the new message.
+      expect(calls).toHaveLength(1);
+      const prompt = calls[0]!.prompt;
+      expect(prompt).toContain("never reached an agent");
+      expect(prompt).toContain("Investigate the double-click bug");
+      // A video comes back from its media URL, so it is named by its file.
+      expect(prompt).toContain(`- abc-Recording.mp4: ${video}`);
+      expect(prompt).toContain("- notes.pdf: no longer on disk");
+      expect(prompt).toContain("slack_download_file");
+      expect(prompt.indexOf("never reached an agent")).toBeLessThan(
+        prompt.indexOf("Continue where you left off"),
+      );
+
+      // Once an engine has run, nothing is carried again.
+      await h.prompt({
+        sessionId: sid,
+        content: "and the second clip?",
+        user: "SnapshotOwner",
+        collect: calls,
+        turns: [
+          {
+            kind: "clean",
+            provider: "pi",
+            engineSessionId: "pi-setup-failed",
+            text: ["The second clip has the same cause."],
+          },
+        ],
+      });
+      expect(calls[1]!.prompt).not.toContain("never reached an agent");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
 });

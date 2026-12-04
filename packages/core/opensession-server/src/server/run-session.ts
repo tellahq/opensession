@@ -126,8 +126,10 @@ import {
   mergedSessionTranscript,
   mergedSessionTranscriptAsync,
   readEngineHandoffTranscriptAsync,
+  trailingUserEntries,
   trailingUserTexts,
 } from "./sessions";
+import { unansweredPromptsNote } from "./unanswered-prompts";
 import {
   getSandboxProvider,
   hasRemoteWorkspace,
@@ -3233,6 +3235,21 @@ async function runSessionPromptInner(
   // marks the engine change; the handoff itself is plumbing (see prompt-context).
   if (switchHandoff)
     prompt = `${wrapContext(switchHandoff, "handoff")}\n\n${prompt}`;
+  // A session whose engine never ran (its opening run failed during setup)
+  // still holds that opening message, attachments included. The fresh engine
+  // this turn starts has never seen it, so carry it over: without it a
+  // "Continue" after a setup failure starts with no task and no file paths.
+  if (!engineSessionId && !lastProvider) {
+    const unanswered = (await trailingUserEntries(session)).filter(
+      (entry) => entry.id !== durablePromptEntryId,
+    );
+    const note = unanswered.length
+      ? await unansweredPromptsNote(unanswered, {
+          slackThread: !!session.slackOrigin,
+        })
+      : "";
+    if (note) prompt = `${wrapContext(note, "handoff")}\n\n${prompt}`;
+  }
   // Bridge a Desk voice call into this text turn: the GPT Realtime turns are
   // mirrored into the visible transcript, but the text engine's own
   // conversation state never saw them — without this note the first text

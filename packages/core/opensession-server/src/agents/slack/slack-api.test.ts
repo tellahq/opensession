@@ -4,10 +4,12 @@ import { tmpdir } from "os";
 import { join } from "path";
 import {
   downloadSlackAttachments,
+  downloadSlackFiles,
   postSlackBlocks,
   postSlackFiles,
   slackFileRefs,
   slackFileShareTs,
+  slackThreadFiles,
   slackUploadPermalink,
   updateSlackBlocks,
 } from "./slack-api";
@@ -332,5 +334,91 @@ describe("Slack file uploads", () => {
       { id: "F1", title: "after.png" },
       { id: "F2", title: "demo.mp4" },
     ]);
+  });
+});
+
+describe("slackThreadFiles", () => {
+  test("collects every file in the thread across pages, once each", async () => {
+    const calls: string[] = [];
+    const file = (id: string) => ({
+      id,
+      name: `${id}.mp4`,
+      mimetype: "video/mp4",
+      url_private_download: `https://files.slack.test/${id}`,
+      size: 10,
+    });
+    globalThis.fetch = (async (input) => {
+      const url = new URL(String(input));
+      calls.push(url.searchParams.get("cursor") || "");
+      return Response.json(
+        url.searchParams.get("cursor")
+          ? { ok: true, messages: [{ files: [file("F2"), file("F1")] }] }
+          : {
+              ok: true,
+              messages: [{ files: [file("F1")] }, { text: "no files" }],
+              response_metadata: { next_cursor: "page2" },
+            },
+      );
+    }) as typeof fetch;
+    const files = await slackThreadFiles("C1", "1.2");
+    expect(files.map((f) => f.id)).toEqual(["F1", "F2"]);
+    expect(calls).toEqual(["", "page2"]);
+  });
+
+  test("throws Slack's error when the bot cannot read the thread", async () => {
+    globalThis.fetch = (async () =>
+      Response.json({
+        ok: false,
+        error: "not_in_channel",
+      })) as unknown as typeof fetch;
+    await expect(slackThreadFiles("C1", "1.2")).rejects.toThrow(
+      "not_in_channel",
+    );
+  });
+});
+
+describe("downloadSlackFiles", () => {
+  test("saves each file and skips one over the size cap unfetched", async () => {
+    const root = mkdtempSync(join(tmpdir(), "slack-downloads-"));
+    const fetched: string[] = [];
+    globalThis.fetch = (async (input) => {
+      fetched.push(String(input));
+      return new Response("video-bytes", {
+        headers: { "content-type": "video/quicktime" },
+      });
+    }) as typeof fetch;
+    try {
+      const results = await downloadSlackFiles(
+        [
+          {
+            id: "F1",
+            name: "Recording 14.38.mp4",
+            mimetype: "video/quicktime",
+            url: "https://files.slack.test/F1",
+            size: 11,
+          },
+          {
+            id: "F2",
+            name: "huge.mov",
+            mimetype: "video/quicktime",
+            url: "https://files.slack.test/F2",
+            size: 51 * 1024 * 1024,
+          },
+        ],
+        root,
+      );
+      expect(results[0]).toMatchObject({
+        path: join(root, "slack-F1", "Recording 14.38.mp4"),
+      });
+      expect(
+        readFileSync(join(root, "slack-F1", "Recording 14.38.mp4"), "utf8"),
+      ).toBe("video-bytes");
+      expect(results[1]).toMatchObject({
+        error: expect.stringContaining("50 MB"),
+      });
+      expect(fetched).toEqual(["https://files.slack.test/F1"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
