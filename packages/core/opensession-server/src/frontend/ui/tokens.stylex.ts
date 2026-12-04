@@ -604,7 +604,12 @@ export const geometry = stylex.defineConsts({
   /** A sidebar row's hover card, and the label column of its facts. */
   hoverCardWidth: "min(300px, calc(100vw - 24px))",
   hoverCardFactLabel: "72px",
+  /** A select or combobox: its options can run long, so it stops at a
+   *  fixed height and scrolls. */
   popupMaxHeight: "min(60dvh, 420px, var(--available-height))",
+  /** A menu's actions all show while the window has room: it takes the
+   *  space the positioner reports, and scrolls only once that runs out. */
+  menuMaxHeight: "min(85dvh, var(--available-height))",
   /** On a phone a row is a 44px finger target, so a menu gets most of the
    *  screen before it scrolls. */
   popupMaxHeightPhone: "min(80dvh, var(--available-height))",

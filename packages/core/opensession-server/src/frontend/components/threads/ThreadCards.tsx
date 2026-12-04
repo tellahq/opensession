@@ -15,10 +15,15 @@ import {
 import { focusStyles } from "../../ui/focus-styles";
 import {
   MessageActionButtons,
+  MessageMenuItems,
   MessageThreadSummary,
+  type MessageRef,
 } from "../comments/MessageActions";
+import { Button } from "../../ui/button";
+import { Menu } from "../../ui/menu";
+import { useMessageCommentsSession } from "../../lib/message-comments";
 import { ListRow } from "../../ui/list-row";
-import { IconRobot, IconTarget } from "../icons";
+import { IconDotsHorizontal, IconRobot, IconTarget } from "../icons";
 import { THREAD_DOT, threadStyles } from "./thread-classes";
 import { Dot } from "../../ui/status";
 import { useThreadActivity } from "./useThreadActivity";
@@ -26,40 +31,101 @@ import {
   color,
   corner,
   leading,
+  media,
+  motion,
   radius,
   space,
+  stroke,
   text,
   weight,
 } from "../../ui/tokens.stylex";
-import { threadMark } from "../../lib/viewer.stylex";
+import { threadCardMarker, threadMark } from "../../lib/viewer.stylex";
 
 const styles = stylex.create({
+  /** One panel for every thread the turn started. Its rows run edge to edge
+   *  inside it: the hover fills the card's width, clipped to its corners,
+   *  rather than a second rounded box inset in the first. */
   cards: {
     marginTop: space.s4,
     display: "flex",
     flexDirection: "column",
+    overflow: "hidden",
     borderRadius: radius.xl,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
-    padding: space.s4,
   },
-  card: { display: "flex", flexDirection: "column", gap: space.s4 },
-  cardLine: { display: "flex", alignItems: "center", gap: space.s2 },
+  card: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty: "background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  /** A hairline between threads, from the text column to the card's edge,
+   *  as in a grouped list. */
+  divided: {
+    "::before": {
+      content: "''",
+      position: "absolute",
+      top: 0,
+      right: 0,
+      left: threadMark.textInset,
+      height: stroke.hairline,
+      backgroundColor: color.divider,
+    },
+  },
+  cardLine: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    paddingRight: space.s12,
+  },
+  /** The row's reaction and comment buttons wait for its hover, like a
+   *  message's: four cards read as four threads, not four toolbars. Keyboard
+   *  focus and an open menu keep them up; touch screens always show them. */
   actions: {
     display: "flex",
     flexShrink: 0,
     alignItems: "center",
     gap: space.s2,
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    // ui-audit-keep: a thread row's actions show with the row's hover, as a message's do; touch always shows them.
+    opacity: {
+      default: 0,
+      [media.touch]: 1,
+      ":has(:focus-visible)": 1,
+      ":has([data-popup-open])": 1,
+      [stylex.when.ancestor(":hover", threadCardMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+    },
   },
-  /** The card's row: centred on its two lines, in the transcript's sans
-   *  even where the turn around it is set otherwise. */
+  /** The card's row: the whole width up to the actions, centred on its two
+   *  lines, in the transcript's sans even where the turn around it is set
+   *  otherwise. The card carries the hover, so the row has none of its own. */
   row: {
     alignItems: "center",
     gap: space.s12,
-    borderRadius: radius.lg,
-    paddingBlock: space.s6,
-    paddingLeft: space.s8,
+    borderRadius: 0,
+    paddingBlock: space.s8,
+    paddingLeft: space.s12,
+    paddingRight: space.s8,
+    backgroundColor: null,
     fontFamily: threadMark.sans,
+  },
+  /** Reactions and comments on the thread, under its title. */
+  summary: {
+    paddingLeft: threadMark.textInset,
+    paddingRight: space.s12,
+    paddingBottom: space.s8,
   },
   /** A robot (a target for a goal) on a round tile. */
   mark: {
@@ -137,15 +203,22 @@ function useCardSession(spawned: SpawnedThread) {
 export function ThreadCards({ threads }: { threads: SpawnedThread[] }) {
   return (
     <div {...stylex.props(styles.cards)}>
-      {threads.map((thread) => (
-        <ThreadCard key={thread.id} spawned={thread} />
+      {threads.map((thread, index) => (
+        <ThreadCard key={thread.id} spawned={thread} divided={index > 0} />
       ))}
     </div>
   );
 }
 
-function ThreadCard({ spawned }: { spawned: SpawnedThread }) {
+function ThreadCard({
+  spawned,
+  divided,
+}: {
+  spawned: SpawnedThread;
+  divided: boolean;
+}) {
   const thread = useCardSession(spawned);
+  const phone = useIsPhone();
   const fallbackTitle =
     spawned.prompt.split("\n")[0]?.trim().slice(0, 80) ||
     (spawned.goalId ? "Goal" : "Thread");
@@ -155,15 +228,51 @@ function ThreadCard({ spawned }: { spawned: SpawnedThread }) {
     text: `Thread: ${thread?.title || fallbackTitle}`,
   };
   return (
-    <div {...stylex.props(styles.card)}>
+    <div
+      {...stylex.props(
+        styles.card,
+        divided && styles.divided,
+        threadCardMarker,
+      )}
+    >
       <div {...stylex.props(styles.cardLine)}>
         <ThreadCardBody spawned={spawned} fallbackTitle={fallbackTitle} />
         <div {...stylex.props(styles.actions)}>
-          <MessageActionButtons message={message} />
+          {phone ? (
+            <ThreadCardMenu message={message} />
+          ) : (
+            <MessageActionButtons message={message} />
+          )}
         </div>
       </div>
-      <MessageThreadSummary message={message} />
+      <MessageThreadSummary
+        message={message}
+        className={stylex.props(styles.summary).className}
+      />
     </div>
+  );
+}
+
+/** A phone has no hover and no width to spare beside the title, so the
+ *  row's reactions and Comment share one quiet menu. */
+function ThreadCardMenu({ message }: { message: MessageRef }) {
+  if (!useMessageCommentsSession()) return null;
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        aria-label="More thread actions"
+        render={
+          <Button
+            variant="quiet"
+            size="sm"
+            icon={<IconDotsHorizontal size={20} />}
+          />
+        }
+      />
+      <Menu.Popup side="bottom" align="end" sideOffset={4}>
+        <MessageMenuItems message={message} />
+      </Menu.Popup>
+    </Menu.Root>
   );
 }
 

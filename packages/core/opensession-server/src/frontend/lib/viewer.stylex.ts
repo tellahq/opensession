@@ -139,11 +139,18 @@ export const floatingPillMarker = stylex.defineMarker();
 export const threadMark = stylex.defineConsts({
   /** The round tile an agent's robot sits on. */
   tile: "28px",
+  /** A card row's text column: its 12px inset, the tile, and the 12px gap,
+   *  where reactions and comments under the row line up. */
+  textInset: "52px",
   /** The state dot on the tile's corner, cut out of the card's panel fill. */
   dotCutout: "0 0 0 2px var(--bg-panel)",
   /** The transcript's sans, for a card set inside a turn styled otherwise. */
   sans: "var(--sans)",
 });
+
+/** A thread card's row under a turn: its reaction and comment buttons show
+ *  with the row's hover. */
+export const threadCardMarker = stylex.defineMarker();
 
 /** A link row in the threads panel (a PR): its outbound arrow shows with the
  *  row's hover or keyboard focus. */
