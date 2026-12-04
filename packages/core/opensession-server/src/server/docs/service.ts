@@ -1312,7 +1312,13 @@ export class DocsService {
     if (renames)
       state.moving = new Map([...renames].map(([from, to]) => [to, from]));
     try {
-      await this.commitNow(space, message, author);
+      // A commit made just before (`commitMove`) is offered with this
+      // one, or alone when this one has nothing to add.
+      if (
+        (await this.commitLocal(space, message, author)) ||
+        (await this.aheadOfBare(space))
+      )
+        await this.pushOrMerge(space);
     } catch (error) {
       // Either the commit or only its push failed; the batch commit picks
       // up both, and keeps trying until they go through.
@@ -2403,8 +2409,15 @@ export class DocsService {
             );
           reserve(space, [...renames.values()]);
           await this.renamePage(space, source, target);
-          // Rewrite links everywhere (and the moved pages' own relative links).
           const titleChanged = pageTitle(source) !== pageTitle(target);
+          await this.commitMove(
+            space,
+            titleChanged && dirname(source) === dirname(target)
+              ? `Rename ${pageTitle(source)} to ${pageTitle(target)}`
+              : `Move ${pageTitle(source)}`,
+            author,
+          );
+          // Rewrite links everywhere (and the moved pages' own relative links).
           const rewritten = await this.rewriteAll(
             space,
             [...index.keys()],
@@ -2422,9 +2435,7 @@ export class DocsService {
           state.index = null;
           await this.commitSettled(
             space,
-            titleChanged && dirname(source) === dirname(target)
-              ? `Rename ${pageTitle(source)} to ${pageTitle(target)}`
-              : `Move ${pageTitle(source)}`,
+            `Update links to ${pageTitle(target)}`,
             author,
             renames,
           );
@@ -2466,6 +2477,11 @@ export class DocsService {
             recursive: true,
           });
           await rename(this.abs(space, source), this.abs(space, unique));
+          await this.commitMove(
+            space,
+            `Move folder ${basename(source)}`,
+            author,
+          );
           const rewritten = await this.rewriteAll(
             space,
             [...index.keys()],
@@ -2482,7 +2498,7 @@ export class DocsService {
           this.state(space).index = null;
           await this.commitSettled(
             space,
-            `Move folder ${basename(source)}`,
+            `Update links to ${basename(unique)}`,
             author,
             renames,
           );
@@ -3032,6 +3048,17 @@ export class DocsService {
 
   /** Commit and push all changes in the checkout (inside `exclusive`). */
   private async commitNow(space: string, message: string, author?: DocsAuthor) {
+    if (await this.commitLocal(space, message, author))
+      await this.pushOrMerge(space);
+  }
+
+  /** Commit what the checkout holds without offering it to the shared
+   *  repository yet; false when nothing changed. */
+  private async commitLocal(
+    space: string,
+    message: string,
+    author?: DocsAuthor,
+  ): Promise<boolean> {
     const cwd = this.workDir(space);
     // Never finish a merge by committing what it left behind.
     await this.abortMerge(space);
@@ -3040,10 +3067,32 @@ export class DocsService {
       cwd,
       check: false,
     });
-    if (staged.code === 0) return;
+    if (staged.code === 0) return false;
     await git(["commit", "-q", "-m", message], { cwd, env: authorEnv(author) });
     await markOurs(cwd);
-    await this.pushOrMerge(space);
+    return true;
+  }
+
+  /**
+   * Commit a move that was just made on disk, before any link to the
+   * moved pages is rewritten: every file goes to its new path exactly as
+   * it was. A page is followed through history by what each commit did
+   * to it, and a page whose text the same commit changed (its own links,
+   * which may be all there is to it) would look deleted, and another
+   * made. The link rewrites follow in a commit of their own, and both
+   * are offered together (`commitSettled`).
+   */
+  private async commitMove(
+    space: string,
+    message: string,
+    author?: DocsAuthor,
+  ) {
+    try {
+      await this.commitLocal(space, message, author);
+    } catch (error) {
+      // The move then goes into the commit that follows, with the links.
+      console.warn(`[docs] move commit failed for ${space}:`, error);
+    }
   }
 
   private async pushOrMerge(space: string) {

@@ -2667,6 +2667,55 @@ describe("docs service", () => {
     );
   }, 30_000);
 
+  test("a page that is nothing but a link the move rewrites keeps its versions", async () => {
+    const { service, base } = await setup();
+    // Renaming the page rewrites its one line, the link to its subpage.
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "[Q1](Plan/Q1.md)\n",
+    });
+    await service.createPage("team", { parent: "Plan.md", title: "Q1" });
+    expect(await service.move("team", "Plan.md", "Roadmap.md")).toBe(
+      "Roadmap.md",
+    );
+    expect(await shared(base, "Roadmap.md")).toBe("[Q1](Roadmap/Q1.md)\n");
+    expect(await service.locate("team", "Plan.md", version!)).toBe(
+      "Roadmap.md",
+    );
+    const history = await service.history("team", "Roadmap.md");
+    expect(history.map((entry) => entry.sha)).toContain(version!);
+    expect(await service.version("team", "Roadmap.md", version!)).toBe(
+      "[Q1](Plan/Q1.md)\n",
+    );
+    // The move is a commit of its own, with every file as it was.
+    expect(await lastCommits(base, 2)).toEqual([
+      "Open Session: Update links to Roadmap",
+      "Open Session: Rename Plan to Roadmap",
+    ]);
+  }, 30_000);
+
+  test("a page that is nothing but a link a folder move rewrites keeps its versions", async () => {
+    const { service, base } = await setup();
+    await service.createFolder("team", "Notes");
+    const { version } = await service.createPage("team", {
+      folder: "Notes",
+      title: "Start",
+      markdown: "[Welcome](../Welcome.md)\n",
+    });
+    await service.createFolder("team", "Archive");
+    expect(await service.moveFolder("team", "Notes", "Archive/Notes")).toBe(
+      "Archive/Notes",
+    );
+    expect(await shared(base, "Archive/Notes/Start.md")).toBe(
+      "[Welcome](../../Welcome.md)\n",
+    );
+    expect(await service.locate("team", "Notes/Start.md", version!)).toBe(
+      "Archive/Notes/Start.md",
+    );
+    const history = await service.history("team", "Archive/Notes/Start.md");
+    expect(history.map((entry) => entry.sha)).toContain(version!);
+  }, 30_000);
+
   test("a page put back from the trash keeps its versions from before", async () => {
     const { service, base, current, first } = await planWithHistory();
     await service.remove("team", "Plan.md");
