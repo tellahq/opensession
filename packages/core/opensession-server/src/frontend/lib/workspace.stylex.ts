@@ -37,6 +37,10 @@ export const summaryCard = stylex.defineConsts({
   /** Two screenshot frames side by side in the strip: half the strip after
    *  its 8px gap and the 22px peek of the next pair. */
   pairFrame: "calc((100% - 30px) / 2)",
+  /** The expanded Assets grid's columns: as many as fit at 120px or more,
+   *  so the card holds two, the side panel two to four as it widens, and
+   *  never one so narrow a capture stops reading. */
+  gridColumns: "repeat(auto-fill, minmax(min(120px, 100%), 1fr))",
   /** The PR band's corner: the card's own, less 2px of its 8px gutter. */
   bandRadius: "calc(16px * var(--rf))",
   /** A row's hover inside the tinted band: its own ink at 6%, so the band
