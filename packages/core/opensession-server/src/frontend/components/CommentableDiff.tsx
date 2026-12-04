@@ -62,7 +62,6 @@ import { Button } from "../ui/button";
 import { Textarea } from "../ui/input";
 import { ListRow } from "../ui/list-row";
 import { Dot } from "../ui/status";
-import { Checkbox } from "../ui/checkbox";
 import { useResolvedTheme } from "./CodeHighlight";
 import { Spinner } from "../ui/spinner";
 import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
@@ -812,48 +811,50 @@ export function CommentableDiff({ patch, options }: Props) {
                 )}
               </span>
             )}
-            {viewedEnabled && isPhone && (
-              <Button
-                variant="ghost"
-                role="checkbox"
-                aria-checked={isViewed}
-                aria-label={`Reviewed ${base}`}
-                icon={
-                  isViewed ? (
-                    <IconCheckCircleFilled
-                      size={22}
-                      {...stylex.props(styles.green)}
+            {viewedEnabled &&
+              !isEditing && (
+                // One check-circle toggle, no label: a filled green check once
+                // reviewed, a faint ring otherwise. On a pointer the ring only
+                // shows while the row is hovered or the toggle has focus, so an
+                // unreviewed list stays quiet; touch has no hover, so it stays.
+                <span
+                  {...stylex.props(
+                    styles.viewedToggle,
+                    !isViewed && !isChanged && styles.revealOnHover,
+                  )}
+                >
+                  <Tooltip
+                    label={
+                      isViewed ? "Mark as not reviewed" : "Mark as reviewed"
+                    }
+                  >
+                    <Button
+                      variant="ghost"
+                      size={isPhone ? "md" : "sm"}
+                      role="checkbox"
+                      aria-checked={isViewed}
+                      aria-label={`Reviewed ${base}`}
+                      icon={
+                        isViewed ? (
+                          <IconCheckCircleFilled
+                            size={isPhone ? 22 : 20}
+                            {...stylex.props(styles.green)}
+                          />
+                        ) : (
+                          <IconCheckCircle
+                            size={isPhone ? 22 : 20}
+                            {...stylex.props(styles.faint)}
+                          />
+                        )
+                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleViewed(file);
+                      }}
                     />
-                  ) : (
-                    <IconCheckCircle
-                      size={22}
-                      {...stylex.props(styles.faint)}
-                    />
-                  )
-                }
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleViewed(file);
-                }}
-              />
-            )}
-            {viewedEnabled && !isPhone && !isEditing && (
-              <label
-                {...stylex.props(
-                  styles.viewed,
-                  isViewed ? styles.dim : styles.faint,
-                )}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Checkbox
-                  checked={isViewed}
-                  onCheckedChange={() => toggleViewed(file)}
-                />
-                <span {...stylex.props(isPhone && a11y.visuallyHidden)}>
-                  Reviewed
+                  </Tooltip>
                 </span>
-              </label>
-            )}
+              )}
             {viewedEnabled && isChanged && (
               <Tooltip label="You reviewed this file before later commits changed it">
                 <span
@@ -1772,19 +1773,20 @@ const styles = stylex.create({
     fontSize: text.meta,
     fontWeight: weight.regular,
   },
-  viewed: {
+  viewedToggle: {
     display: "inline-flex",
     flexShrink: 0,
-    cursor: "pointer",
-    alignItems: "center",
-    gap: space.s6,
-    paddingLeft: { default: space.s4, [media.phone]: 0 },
-    fontFamily: reviewFont.sans,
-    fontSize: text.label,
-    userSelect: "none",
-    width: { default: null, [media.phone]: controlHeight.touch },
-    height: { default: null, [media.phone]: controlHeight.touch },
-    justifyContent: { default: null, [media.phone]: "center" },
+  },
+  revealOnHover: {
+    opacity: {
+      default: null,
+      [media.hover]: 0,
+      ":focus-within": 1,
+      [stylex.when.ancestor(":hover", diffHeaderMarker)]: {
+        default: null,
+        [media.hover]: 1,
+      },
+    },
   },
   changedSince: {
     flexShrink: 0,
