@@ -1,4 +1,5 @@
 import { repoLabel } from "../lib/repo-label";
+import { AGENT_NAME } from "../lib/brand";
 import React, { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { PrDetails, WSClientMessage } from "../lib/types";
@@ -130,6 +131,7 @@ import {
   IconSparkle,
   IconChevronDown,
   IconWarningTriangle,
+  IconRobot,
 } from "./icons";
 
 /**
@@ -1067,6 +1069,48 @@ export function PrStatusBar({
       leading
     );
     if (status == null) return null;
+    // The agent's own review of the PR, its own chip after the action: the
+    // score, the findings, or that it is running. It reads like a check, so
+    // it opens Review rather than acting; the findings' Fix stays in Review.
+    const osReview = pr?.state === "OPEN" ? pr.osReview : undefined;
+    const reviewing = pr?.state === "OPEN" && !!pr.reviewActive;
+    const score = osReview?.stale ? undefined : osReview?.confidence;
+    const reviewChip = (reviewing || osReview) && (
+      <FloatingPillButton
+        kind="chip"
+        onClick={() => onOpenPrTab?.()}
+        title={`${AGENT_NAME} review`}
+      >
+        <IconRobot size={20} />
+        {reviewing ? (
+          <span>Reviewing</span>
+        ) : (
+          <>
+            {score ? (
+              <span
+                {...stylex.props(
+                  styles.nextNumber,
+                  score >= 4
+                    ? styles.green
+                    : score === 3
+                      ? styles.yellow
+                      : styles.red,
+                )}
+              >
+                {score}/5
+              </span>
+            ) : null}
+            <span>
+              {osReview?.stale
+                ? "New commits"
+                : osReview?.findings
+                  ? `${osReview.findings} finding${osReview.findings === 1 ? "" : "s"}`
+                  : "No findings"}
+            </span>
+          </>
+        )}
+      </FloatingPillButton>
+    );
     const action = prompted ? (
       <PrBarButton variant="default" working disabled>
         <TextShimmer>{prompted.label}</TextShimmer>
@@ -1080,6 +1124,7 @@ export function PrStatusBar({
       <FloatingActions value>
         {status}
         {action}
+        {reviewChip}
       </FloatingActions>
     );
   }
