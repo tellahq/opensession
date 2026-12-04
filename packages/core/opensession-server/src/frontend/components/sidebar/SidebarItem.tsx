@@ -27,6 +27,7 @@ import {
   stripPrTitlePrefix,
 } from "../../lib/sidebar-lanes";
 import { sessionWasAgentStarted } from "../../lib/sidebar-placement";
+import { useCloseCtxMenuOnPageMove } from "../../lib/sidebar-ctx";
 import { shouldEmphasizeUnread } from "../../lib/sidebar-unread-session";
 import {
   LONG_PRESS_MS,
@@ -209,16 +210,7 @@ export function SidebarItem({
   const [draft, setDraft] = useState("");
   // Desktop right-click menu (mobile long-press opens the action sheet).
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
-  useEffect(() => {
-    if (!ctxMenu) return;
-    const close = () => setCtxMenu(null);
-    window.addEventListener("click", close);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("click", close);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [ctxMenu]);
+  useCloseCtxMenuOnPageMove(!!ctxMenu, () => setCtxMenu(null));
 
   // Hover card: after a short dwell, the row's detail card — the same one
   // every other sidebar row raises. Held back while renaming (the input the
