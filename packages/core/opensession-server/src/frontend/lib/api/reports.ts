@@ -1,5 +1,6 @@
 import { BASE, request } from "./request";
 import type { ReportGroup, ReportMeta, AnalyticsSummary } from "../types";
+import type { WeeklyUsage } from "../../../shared/usage-weekly";
 
 export async function fetchReportGroups(): Promise<ReportGroup[]> {
   const result = await request<{ groups: ReportGroup[] }>("/reports", {
@@ -66,6 +67,12 @@ export function reportRawUrl(
 ): string {
   const base = `${BASE}/reports/${encodeURIComponent(automationId)}/${encodeURIComponent(reportId)}/raw`;
   return theme === "dark" ? `${base}?theme=dark` : base;
+}
+
+export async function fetchWeeklyUsage(): Promise<WeeklyUsage> {
+  return request<WeeklyUsage>("/analytics/weekly", {
+    label: "Failed to load weekly numbers",
+  });
 }
 
 export async function fetchAnalytics(

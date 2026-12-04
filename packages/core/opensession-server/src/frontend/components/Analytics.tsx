@@ -25,6 +25,7 @@ import type {
   AnalyticsSummary,
 } from "../lib/types";
 import { PinToSidebarButton } from "./PinToSidebarButton";
+import { AnalyticsViewSwitch, type AnalyticsTab } from "./AnalyticsWeekly";
 import { UserAvatar } from "./UserAvatar";
 import { Card } from "../ui/card";
 import { Button } from "../ui/button";
@@ -408,7 +409,7 @@ const STAT_TILE_LABELS = [
   "Automation runs",
 ] as const;
 
-export function Analytics() {
+export function Analytics({ onTab }: { onTab: (tab: AnalyticsTab) => void }) {
   const [from, setFrom] = useState(() => daysAgo(29));
   const [to, setTo] = useState(utcToday);
   const [data, setData] = useState<AnalyticsSummary | null>(null);
@@ -681,6 +682,7 @@ export function Analytics() {
         // The presets and the span are one control: they set one value
         // between them.
         <div {...stylex.props(styles.controls)}>
+          <AnalyticsViewSwitch tab="daily" onTab={onTab} />
           <DateRangeField
             label="Date range"
             from={from}
@@ -1494,7 +1496,13 @@ const styles = stylex.create({
     paddingInline: { default: space.s16, [pageMedia.md]: space.s24 },
   },
   columnFoot: { paddingBottom: space.s40 },
-  controls: { marginInlineStart: "auto" },
+  controls: {
+    marginInlineStart: { default: "auto", [media.phone]: space.s0 },
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: space.s8,
+  },
   // Its own stacking context: a chart's readout rides the sticky layer to
   // clear the cards around it, and must stay under the header and the Ask
   // bar, which sit outside the scroller.

@@ -187,3 +187,15 @@ test("the Assets strip has no captions and no list view", () => {
   expect(summarySource).not.toContain('aria-label="Open assets"');
   expect(summarySource).toContain("aria-label={entryName(entry)}");
 });
+
+test("the Assets strip expands into a grid that shows more at once", () => {
+  expect(summarySource).toContain("useSummaryAssetsLayout()");
+  expect(summarySource).toContain(
+    "assetsGrid ? wsSummary.grid : wsSummary.strip",
+  );
+  expect(summarySource).toContain(
+    'aria-label={assetsGrid ? "Show as row" : "Show as grid"}',
+  );
+  // Past the grid's cap, the full Assets tab holds the rest.
+  expect(summarySource).toContain("Show all {assetEntries.length}");
+});
