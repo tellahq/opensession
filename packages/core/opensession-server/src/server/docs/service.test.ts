@@ -1667,48 +1667,55 @@ describe("docs service", () => {
     );
   }, 30_000);
 
-  test("a page renamed and rewritten between two merges of a line is followed to where the second puts it", async () => {
-    const { service, collab, closes, base, a, version } =
-      await planWithUnsavedEdit(false);
-    await collab.flush("team", []);
-    await service.flushCommits("team");
-    await pushMerge(base, { side: [addNotes] });
-    const tip = await mergedTip(base);
-    // On the main line the page is renamed, then its text replaced: the
-    // two ends no longer look like one file to git. The clock they were
-    // committed by was years behind, so by date they come before the page
-    // was made, and its history has to be read in the commits' own order.
-    const rewritten = "# Roadmap\n\nEverything here is new.\n";
-    await pushSteps(
-      base,
-      [
-        (clone) => rename(join(clone, "Plan.md"), join(clone, "Roadmap.md")),
-        (clone) => writeFile(join(clone, "Roadmap.md"), rewritten),
-      ],
-      "2001-01-01T00:00:00Z",
-    );
-    await service.syncFromBare("team");
-    await tick(50);
-    expect(a.controls).toContainEqual({ t: "moved", path: "Roadmap.md" });
-    // The line, which still has Plan.md as it was, is merged again, and
-    // the merge itself moves the page back to Plan.md.
-    await pushMerge(base, {
-      fork: tip,
-      main: (clone) => writeFile(join(clone, "Later.md"), "# Later\n"),
-      side: [(clone) => writeFile(join(clone, "Ideas.md"), "# Ideas\n")],
-      resolve: (clone) =>
-        rename(join(clone, "Roadmap.md"), join(clone, "Plan.md")),
-    });
-    await service.syncFromBare("team");
-    await tick(50);
-    expect(closes.has("a")).toBe(false);
-    expect(a.controls).not.toContainEqual({ t: "removed" });
-    expect(a.controls.at(-1)).toEqual({ t: "moved", path: "Plan.md" });
-    expect(a.text()).toContain("Everything here is new.");
-    expect(await service.locate("team", "Plan.md", version)).toBe("Plan.md");
-    const history = await service.history("team", "Plan.md");
-    expect(history.map((entry) => entry.sha)).toContain(version);
-  }, 30_000);
+  for (const merged of [false, true])
+    test(`a page renamed and rewritten ${merged ? "on a line merged in" : "on the main line"} between two merges of another is followed to where the second puts it`, async () => {
+      const { service, collab, closes, base, a, version } =
+        await planWithUnsavedEdit(false);
+      await collab.flush("team", []);
+      await service.flushCommits("team");
+      await pushMerge(base, { side: [addNotes] });
+      const tip = await mergedTip(base);
+      // The page is renamed, then its text replaced: the two ends no longer
+      // look like one file to git.
+      const rewritten = "# Roadmap\n\nEverything here is new.\n";
+      const steps = [
+        (clone: string) =>
+          rename(join(clone, "Plan.md"), join(clone, "Roadmap.md")),
+        (clone: string) => writeFile(join(clone, "Roadmap.md"), rewritten),
+      ];
+      // Merged in from a line of their own, the two show on the main line
+      // as one page gone and another made.
+      if (merged)
+        await pushMerge(base, {
+          main: (clone) => writeFile(join(clone, "Mid.md"), "# Mid\n"),
+          side: steps,
+        });
+      // Pushed straight to it, they are dated years back here (a clock that
+      // was off): by date they come before the page was made, and its
+      // history has to be read in the commits' own order.
+      else await pushSteps(base, steps, "2001-01-01T00:00:00Z");
+      await service.syncFromBare("team");
+      await tick(50);
+      expect(a.controls).toContainEqual({ t: "moved", path: "Roadmap.md" });
+      // The line, which still has Plan.md as it was, is merged again, and
+      // the merge itself moves the page back to Plan.md.
+      await pushMerge(base, {
+        fork: tip,
+        main: (clone) => writeFile(join(clone, "Later.md"), "# Later\n"),
+        side: [(clone) => writeFile(join(clone, "Ideas.md"), "# Ideas\n")],
+        resolve: (clone) =>
+          rename(join(clone, "Roadmap.md"), join(clone, "Plan.md")),
+      });
+      await service.syncFromBare("team");
+      await tick(50);
+      expect(closes.has("a")).toBe(false);
+      expect(a.controls).not.toContainEqual({ t: "removed" });
+      expect(a.controls.at(-1)).toEqual({ t: "moved", path: "Plan.md" });
+      expect(a.text()).toContain("Everything here is new.");
+      expect(await service.locate("team", "Plan.md", version)).toBe("Plan.md");
+      const history = await service.history("team", "Plan.md");
+      expect(history.map((entry) => entry.sha)).toContain(version);
+    }, 30_000);
 
   test("a page made on a line that is merged twice is the same page after both", async () => {
     const { service, base } = await setup();

@@ -1945,23 +1945,53 @@ export class DocsService {
     let current = path;
     let touched = false;
     let made = false;
-    for (const { fields } of commits.toReversed()) {
+    for (const { hash, parents, fields } of commits.toReversed()) {
       let source: string | null = null;
+      let here = false;
+      const gone: string[] = [];
       for (let i = 0; i < fields.length;) {
         const status = fields[i++].trim().charAt(0);
         if (status === "R" || status === "C") {
           const before = fields[i++];
           if (fields[i++] !== current) continue;
           if (status === "R") source = before;
-          else made = true;
-        } else if (fields[i++] === current) {
-          touched = true;
-          if (status === "A" || status === "T") made = true;
+          else here = true;
+          continue;
+        }
+        const file = fields[i++];
+        if (status === "D" && isPagePath(file)) gone.push(file);
+        if (file !== current) continue;
+        touched = true;
+        if (status === "A" || status === "T") here = true;
+      }
+      if (here && parents.length > 1) {
+        // A page that a merged line renamed and then rewrote shows in the
+        // merge's diff as one page gone and another made. It is the same
+        // page when exactly one of those gone, followed through the
+        // merge, is this one.
+        const from: string[] = [];
+        for (const file of gone) {
+          const now = await this.followMerge(
+            space,
+            hash,
+            parents,
+            0,
+            file,
+            throughTrash,
+          );
+          if (now === current) from.push(file);
+        }
+        if (from.length === 1) {
+          source = from[0];
+          here = false;
         }
       }
       // New to this line here. From a merge it came in with another
       // line, and was not on this one before.
-      if (made) break;
+      if (here) {
+        made = true;
+        break;
+      }
       if (source === null) continue;
       current = source;
       names.push(source);
