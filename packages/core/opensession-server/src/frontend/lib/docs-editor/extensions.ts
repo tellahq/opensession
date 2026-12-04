@@ -35,6 +35,7 @@ import {
   type BlockActions,
   type DocBlock,
 } from "./blocks";
+import { SourceEdit } from "./source-edit";
 import { suggestionExtension, type SuggestionStore } from "./suggestion";
 
 export interface PageLinkItem {
@@ -273,6 +274,7 @@ export function docEditorExtensions(options: DocEditorOptions): AnyExtension[] {
     }),
     DocsLook,
     Track,
+    SourceEdit,
     Placeholder.configure({
       includeChildren: false,
       showOnlyCurrent: true,

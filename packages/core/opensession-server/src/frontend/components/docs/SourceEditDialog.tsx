@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "../../ui/button";
 import { Textarea } from "../../ui/input";
 import { Modal } from "../../ui/modal";
-import { font, space } from "../../ui/tokens.stylex";
+import { color, font, space, text, weight } from "../../ui/tokens.stylex";
 
 /**
  * Edit a block's source in a plain text field: a LaTeX equation, or Markdown
@@ -15,6 +15,7 @@ export function SourceEditDialog({
   description,
   initial,
   placeholder,
+  error,
   onSave,
   onClose,
 }: {
@@ -23,6 +24,9 @@ export function SourceEditDialog({
   description?: string;
   initial: string;
   placeholder?: string;
+  /** Why the last save was not written. The dialog stays open with it,
+   *  so the text can still be copied. */
+  error?: string;
   onSave: (value: string) => void;
   onClose: () => void;
 }) {
@@ -33,6 +37,7 @@ export function SourceEditDialog({
         <SourceForm
           initial={initial}
           placeholder={placeholder}
+          error={error}
           onSave={onSave}
           onClose={onClose}
         />
@@ -46,11 +51,13 @@ export function SourceEditDialog({
 function SourceForm({
   initial,
   placeholder,
+  error,
   onSave,
   onClose,
 }: {
   initial: string;
   placeholder?: string;
+  error?: string;
   onSave: (value: string) => void;
   onClose: () => void;
 }) {
@@ -78,6 +85,11 @@ function SourceForm({
         }}
         xstyle={styles.source}
       />
+      {error && (
+        <p role="alert" {...stylex.props(styles.error)}>
+          {error}
+        </p>
+      )}
       <Modal.Footer>
         <Button variant="ghost" onClick={onClose}>
           Cancel
@@ -93,4 +105,10 @@ function SourceForm({
 const styles = stylex.create({
   form: { display: "flex", flexDirection: "column", gap: space.s16 },
   source: { fontFamily: font.mono },
+  error: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.red,
+  },
 });

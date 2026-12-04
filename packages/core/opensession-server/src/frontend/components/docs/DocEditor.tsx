@@ -5,7 +5,6 @@ import * as stylex from "@stylexjs/stylex";
 import { useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import type { DocsTreeEntry } from "../../../shared/docs/types";
-import { parseMarkdown } from "../../../shared/docs/markdown";
 import { pageTitle, resolveLink } from "../../../shared/docs/paths";
 import {
   createDocsPage,
@@ -23,6 +22,11 @@ import {
   docEditorExtensions,
   type PageLinkItem,
 } from "../../lib/docs-editor/extensions";
+import {
+  cancelSource,
+  followSource,
+  saveSource,
+} from "../../lib/docs-editor/source-edit";
 import { createSuggestionStore } from "../../lib/docs-editor/suggestion";
 import { toast, dismissToast } from "../../ui/toast";
 import { IconFileText2, IconPlus } from "../icons";
@@ -43,9 +47,14 @@ import {
   weight,
 } from "../../ui/tokens.stylex";
 
-type SourceEdit =
-  | { kind: "math"; pos: number; initial: string }
-  | { kind: "raw"; pos: number; initial: string };
+/** The open source dialog. Its block is followed in the editor's state
+ *  (`followSource`): others may move, change or delete it meanwhile. */
+interface SourceEdit {
+  kind: "math" | "raw";
+  initial: string;
+  /** A save found the block changed or gone: nothing was written. */
+  lost?: boolean;
+}
 
 function pickFiles(accept: string, onPick: (files: File[]) => void) {
   const input = document.createElement("input");
@@ -173,11 +182,10 @@ export function DocEditor({
         (node.type.name !== "blockMath" && node.type.name !== "inlineMath")
       )
         return;
-      setSourceEdit({
-        kind: "math",
-        pos,
-        initial: String(node.attrs.latex ?? ""),
-      });
+      const followed = followSource(editor.state, pos);
+      if (!followed) return;
+      editor.view.dispatch(followed);
+      setSourceEdit({ kind: "math", initial: String(node.attrs.latex ?? "") });
     },
   };
 
@@ -303,43 +311,24 @@ export function DocEditor({
       return pending;
     },
     editMath: (pos) => editor && actions.editMath(editor, pos),
-    editRaw: (pos, source) =>
-      setSourceEdit({ kind: "raw", pos, initial: source }),
+    editRaw: (pos, source) => {
+      const followed = editor && followSource(editor.state, pos);
+      if (!followed) return;
+      editor.view.dispatch(followed);
+      setSourceEdit({ kind: "raw", initial: source });
+    },
   };
 
-  const saveSource = (value: string) => {
-    const edit = sourceEdit;
-    setSourceEdit(null);
-    if (!edit || !editor) return;
-    const node = editor.state.doc.nodeAt(edit.pos);
-    if (!node) return;
-    const tr = editor.state.tr;
-    if (edit.kind === "math") {
-      if (!value.trim()) tr.delete(edit.pos, edit.pos + node.nodeSize);
-      else
-        tr.setNodeMarkup(edit.pos, undefined, {
-          ...node.attrs,
-          latex: value.trim(),
-        });
-    } else {
-      // Markdown the editor understands now becomes real blocks.
-      const parsed = parseMarkdown(value).doc.content ?? [];
-      const blocks = parsed.filter(
-        (block) => block.type !== "paragraph" || (block.content ?? []).length,
-      );
-      if (!value.trim()) tr.delete(edit.pos, edit.pos + node.nodeSize);
-      else if (
-        blocks.length &&
-        blocks.every((block) => block.type !== "rawBlock")
-      ) {
-        const content = blocks.map((block) =>
-          editor.schema.nodeFromJSON(block),
-        );
-        tr.replaceWith(edit.pos, edit.pos + node.nodeSize, content);
-      } else
-        tr.setNodeMarkup(edit.pos, undefined, { ...node.attrs, source: value });
+  const saveEdit = (value: string) => {
+    if (!sourceEdit || !editor) return;
+    const saved = saveSource(editor.state, sourceEdit.kind, value);
+    if (!saved) {
+      // The dialog stays open, so what was typed can still be copied.
+      setSourceEdit({ ...sourceEdit, lost: true });
+      return;
     }
-    editor.view.dispatch(tr);
+    setSourceEdit(null);
+    editor.view.dispatch(saved);
     editor.commands.focus();
   };
 
@@ -419,19 +408,14 @@ export function DocEditor({
         }
         initial={sourceEdit?.initial ?? ""}
         placeholder={sourceEdit?.kind === "math" ? "e = mc^2" : undefined}
-        onSave={saveSource}
+        error={
+          sourceEdit?.lost
+            ? "This block was changed or removed while you were editing, so it was not saved."
+            : undefined
+        }
+        onSave={saveEdit}
         onClose={() => {
-          // A new equation left empty goes away again.
-          if (sourceEdit?.kind === "math" && !sourceEdit.initial && editor) {
-            const node = editor.state.doc.nodeAt(sourceEdit.pos);
-            if (node && !node.attrs.latex)
-              editor.view.dispatch(
-                editor.state.tr.delete(
-                  sourceEdit.pos,
-                  sourceEdit.pos + node.nodeSize,
-                ),
-              );
-          }
+          if (editor) editor.view.dispatch(cancelSource(editor.state));
           setSourceEdit(null);
         }}
       />
