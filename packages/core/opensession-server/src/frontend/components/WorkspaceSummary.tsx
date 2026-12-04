@@ -1363,11 +1363,14 @@ export function WorkspaceSummaryBody({
                     variant="quiet"
                     size="sm"
                     xstyle={styles.assetsToggle}
+                    // A step under the heading's other glyphs: the corner
+                    // arrows reach the whole grid, so at 20 they read louder
+                    // than the "+" beside Review.
                     icon={
                       assetsGrid ? (
-                        <IconCollapse size={20} />
+                        <IconCollapse dense size={16} />
                       ) : (
-                        <IconExpand size={20} />
+                        <IconExpand dense size={16} />
                       )
                     }
                     aria-label={assetsGrid ? "Show as row" : "Show as grid"}
