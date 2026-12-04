@@ -1555,12 +1555,22 @@ export class DocsService {
         // over.
         const where =
           read.readAt !== undefined
-            ? await this.follow(space, path, read.readAt, "HEAD")
+            ? await this.follow(
+                space,
+                path,
+                read.readAt,
+                "HEAD",
+                // A restore names the page by its history, which runs on
+                // through the trash and back.
+                read.restore !== undefined,
+              )
             : current === null
               ? null
               : path;
         if (current === null || where !== path) {
-          if (where === null || where === path) throw gone();
+          // In the trash (a restore follows it there) is gone as well.
+          if (where === null || where === path || !isEditablePagePath(where))
+            throw gone();
           if (!(await this.exists(space, where))) throw gone();
           throw new DocsError(
             `The page you read moved to ${where}. Read it there and write to that path.`,
@@ -1754,7 +1764,7 @@ export class DocsService {
       // page as it was where they parted, if it was there then.
       const parted = commits[0].parents[0];
       const origin = parted
-        ? await this.back(space, path, start, parted)
+        ? await this.back(space, path, start, parted, throughTrash)
         : undefined;
       if (origin === null) return null;
       current = origin;
@@ -1791,6 +1801,7 @@ export class DocsService {
           parents,
           holder,
           held,
+          throughTrash,
         );
         if (merged === null) return null;
         current = merged;
@@ -1904,6 +1915,8 @@ export class DocsService {
     path: string,
     commit: string,
     base: string,
+    /** As for `follow`. */
+    throughTrash = false,
   ): Promise<string | null | undefined> {
     const commits = await this.line(space, base, commit);
     if (!commits.length) return path;
@@ -1937,7 +1950,8 @@ export class DocsService {
     // the way is not the page that is at `path` now. A rename a merge
     // carried is only git's guess from its net diff; the merged line is
     // followed commit by commit here.
-    return (await this.follow(space, current, base, commit)) === path
+    return (await this.follow(space, current, base, commit, throughTrash)) ===
+      path
       ? current
       : undefined;
   }
@@ -2001,6 +2015,8 @@ export class DocsService {
     parents: readonly string[],
     from: number,
     path: string,
+    /** As for `follow`: the lines merged are followed the same way. */
+    throughTrash = false,
   ): Promise<string | null> {
     const cwd = this.workDir(space);
     const anchor = parents[from];
@@ -2017,12 +2033,12 @@ export class DocsService {
       let there: string | undefined;
       for (const [nth, base] of met.stdout.trim().split("\n").entries()) {
         if (!base) continue;
-        const origin = await this.back(space, path, anchor, base);
+        const origin = await this.back(space, path, anchor, base, throughTrash);
         if (origin === null) return null;
         const across =
           origin === undefined
             ? undefined
-            : await this.follow(space, origin, base, parent);
+            : await this.follow(space, origin, base, parent, throughTrash);
         if (across === null) return null;
         if (nth > 0 && across !== there) return null;
         there = across;

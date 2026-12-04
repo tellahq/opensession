@@ -2483,6 +2483,24 @@ describe("docs service", () => {
     expect(await shared(base, "Plan.md")).toBe("First.\n");
   }, 30_000);
 
+  test("a page put back from the trash keeps its versions across a merge of older work", async () => {
+    const { service, base, current, first } = await planWithHistory();
+    await service.remove("team", "Plan.md");
+    await service.restoreFromTrash("team", "Plan.md");
+    // A line that parted before the page went to the trash, and only
+    // adds a page of its own, is merged in.
+    await pushMerge(base, {
+      fork: current,
+      side: [(clone) => writeFile(join(clone, "Notes.md"), "# Notes\n")],
+    });
+    await service.syncFromBare("team");
+    const history = await service.history("team", "Plan.md");
+    expect(history.map((entry) => entry.sha)).toContain(first);
+    expect(await service.version("team", "Plan.md", first)).toBe("First.\n");
+    await service.restoreVersion("team", "Plan.md", first, history[0].sha);
+    expect(await shared(base, "Plan.md")).toBe("First.\n");
+  }, 30_000);
+
   test("a page made where another went to the trash has none of its versions", async () => {
     const { service, first } = await planWithHistory();
     await service.remove("team", "Plan.md");
