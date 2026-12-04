@@ -38,6 +38,7 @@ import { dirname } from "node:path";
 import { discoverMcpOauth, OauthDiscoveryError } from "./mcp-oauth-discovery";
 import { configuredIngress, configuredServer, productName } from "./config";
 import { statePath } from "./paths";
+import { writeFileAtomicAsync } from "./shared/atomic-write";
 import { resolveTeammate } from "./shared/user-mappings";
 import {
   cachedJsonFileCopy,
@@ -64,6 +65,11 @@ interface Grant {
   updatedAt: string;
   /** Team member (or GitHub login fallback) who completed the flow. */
   connectedBy?: string;
+  /** The registration that issued these tokens, recorded at sign-in and on
+   *  each successful refresh. The server's registration can be replaced
+   *  (a sign-in started against a new provider) while older grants stay,
+   *  so policy that depends on the provider checks this, not the entry. */
+  issuer?: { serverUrl: string; tokenEndpoint: string };
 }
 
 interface ServerAuth {
@@ -652,14 +658,13 @@ export async function completeMcpOauthFlow(
     code_verifier: flow.verifier,
   });
   if (auth.resource) body.set("resource", auth.resource);
-  const res = (await (
-    await fetch(auth.endpoints.token, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-      signal: AbortSignal.timeout(15_000),
-    })
-  ).json()) as {
+  const response = await fetch(auth.endpoints.token, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+    signal: AbortSignal.timeout(15_000),
+  });
+  const res = (await response.json()) as {
     access_token?: string;
     refresh_token?: string;
     expires_in?: number;
@@ -680,6 +685,7 @@ export async function completeMcpOauthFlow(
     },
     updatedAt: new Date().toISOString(),
     ...(completedBy ? { connectedBy: completedBy } : {}),
+    issuer: issuerOf(auth, response),
   };
   await updateStore((fresh) => {
     const entry = fresh[flow.name];
@@ -729,13 +735,30 @@ const REFRESH_BACKOFF_MS = 60_000;
 /** Relay response header naming the personal grant a request carried. */
 export const MCP_RELAY_GRANT_HEADER = "x-opensession-grant-user";
 
+/** Resends of a refresh that got no definite answer, right after it, for a
+ *  server whose mcp-config.json entry sets `oauthRefreshGrace` ({ tokenEndpoint,
+ *  seconds }): the
+ *  window in which its provider answers a replayed refresh token with the
+ *  same rotated tokens, and after which it refuses one with invalid_grant
+ *  rather than revoking anything (WorkOS AuthKit documents both, with 30 s).
+ *  A reply lost to a timeout or a proxy error is then recovered. Other
+ *  providers may treat a replay as theft and revoke the grant, so they never
+ *  get the same refresh token twice. */
+const IN_DOUBT_RESENDS = 2;
+const IN_DOUBT_RESEND_PAUSE_MS = 500;
+/** A refresh's timeout. Shorter where resends follow, so they still land
+ *  inside the provider's grace period. */
+const REFRESH_TIMEOUT_MS = 15_000;
+const RESENT_REFRESH_TIMEOUT_MS = 8_000;
+
 /**
  * What a grant's lock file records between attempts. `inDoubt` is the hash
  * of a refresh token whose request went out without a definite answer
  * (timeout, dropped connection, crash): the provider may have rotated it and
- * lost the reply, and presenting it again would revoke the grant. It is
- * written before the request and cleared once one comes back, so a crash
- * mid-request leaves it set too.
+ * lost the reply. It is written before the request and cleared once one
+ * comes back, so a crash mid-request leaves it set too. Such a token is
+ * presented again only to a provider with a declared replay grace period
+ * (see IN_DOUBT_RESENDS), once the access token has expired.
  */
 interface RefreshRecord {
   failedAt?: number;
@@ -809,16 +832,27 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
       const ref = grantRef(auth, slot);
       if (!auth || !ref || !needsRefresh(ref.grant)) return;
       const spent = ref.grant.tokens.refreshToken!;
-      if (record.inDoubt === tokenHash(spent)) {
-        // Never replayed: reconnecting stores a new refresh token.
+      const inDoubt = record.inDoubt === tokenHash(spent);
+      const graceMs = await refreshGraceMs(name, auth, ref.grant);
+      // A token in doubt is presented again only to a provider that declares
+      // replays safe, and only once the access token it would replace is
+      // spent. Elsewhere the grant waits for a reconnect, which the UI shows.
+      if (inDoubt && !(graceMs && isExpired(ref.grant))) return;
+      const failedAt = Math.max(record.failedAt ?? 0, await readBackoff(path));
+      if (Date.now() - failedAt < REFRESH_BACKOFF_MS) return;
+      if (inDoubt)
         console.error(
-          `[mcp-oauth] refresh skipped for ${name}/${slotLabel(slot)}: an earlier attempt with this refresh token got no answer; reconnect to restore it`,
+          `[mcp-oauth] retrying refresh for ${name}/${slotLabel(slot)}: an earlier attempt with this refresh token got no answer and the access token has expired`,
         );
-        return;
-      }
-      if (record.failedAt && Date.now() - record.failedAt < REFRESH_BACKOFF_MS)
-        return;
-      if (lock) {
+      // A token already in doubt has its guard in the file under this lock.
+      // Rewriting it truncates the file first, so a crash mid-write could
+      // leave the spent token stored with no guard at all. A process that
+      // died after writing the guard may not have synced it, so sync the
+      // file (and its directory entry) as it is before sending again.
+      if (lock && inDoubt) {
+        await syncStoreDir();
+        await lock.sync();
+      } else if (lock) {
         // Sync the directory before replacing the guard. The store read above
         // may be a rename a crashed process never synced: overwriting an
         // earlier token's guard first could let a machine crash restore that
@@ -827,22 +861,36 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
         await syncStoreDir();
         await writeRefreshRecord(lock, { inDoubt: tokenHash(spent) });
       }
-      let outcome: RefreshOutcome;
-      try {
-        outcome = await requestRefresh(name, auth, ref);
-      } catch (e) {
-        const code = (e as { code?: unknown }).code;
-        outcome =
-          typeof code === "string" && NOT_SENT_ERRORS.has(code)
-            ? { kind: "rejected" }
-            : { kind: "unknown" };
-        console.error(
-          `[mcp-oauth] refresh request failed for ${name}/${slotLabel(slot)}:`,
-          e instanceof Error ? e.message : e,
-        );
+      const timeoutMs = graceMs
+        ? RESENT_REFRESH_TIMEOUT_MS
+        : REFRESH_TIMEOUT_MS;
+      const sentAt = Date.now();
+      // A redirect is never followed while replays are allowed: the endpoint
+      // it points to never declared them safe.
+      const send = () =>
+        attemptRefresh(name, slot, auth, ref, timeoutMs, graceMs > 0);
+      let outcome = await send();
+      // Once one attempt went unanswered, a later failure that never reached
+      // the provider says nothing about whether the token was rotated.
+      // A late retry of a token already in doubt starts out doubted too.
+      let doubted = inDoubt || outcome.kind === "unknown";
+      for (
+        let resend = 0;
+        outcome.kind === "unknown" &&
+        resend < IN_DOUBT_RESENDS &&
+        Date.now() + IN_DOUBT_RESEND_PAUSE_MS < sentAt + graceMs;
+        resend++
+      ) {
+        await Bun.sleep(IN_DOUBT_RESEND_PAUSE_MS);
+        outcome = await send();
+        doubted ||= outcome.kind === "unknown";
       }
-      if (lock && outcome.kind === "rejected")
+      if (lock && outcome.kind === "rejected" && !doubted)
         await writeRefreshRecord(lock, { failedAt: Date.now() });
+      // The guard written before the request stays untouched: rewriting it
+      // to add a timestamp could leave it empty after a crash mid-write.
+      if (lock && outcome.kind !== "ok" && doubted)
+        await writeFileAtomicAsync(backoffPath(path), String(Date.now()));
       if (outcome.kind !== "ok") return;
       const next = outcome.grant;
       const saved = await updateStore((fresh) => {
@@ -875,6 +923,86 @@ function refreshGrant(name: string, slot: GrantSlot): Promise<void> {
   return run;
 }
 
+/** When a grant's last refresh went unanswered, kept beside its lock file
+ *  rather than in it, so recording it never touches the replay guard. */
+function backoffPath(lockPath: string): string {
+  return `${lockPath}.backoff`;
+}
+
+async function readBackoff(lockPath: string): Promise<number> {
+  const at = Number(
+    await readFile(backoffPath(lockPath), "utf8").catch(() => ""),
+  );
+  return Number.isFinite(at) ? at : 0;
+}
+
+/** The declared grace period, only while the configured server, the
+ *  registration a refresh would post to, and the one that issued this grant
+ *  are all the same: a config or registration that now points the name
+ *  elsewhere says nothing about the provider holding this grant. A grant
+ *  with no recorded issuer (from before it was recorded) gets none until
+ *  its next successful refresh records one. */
+async function refreshGraceMs(
+  name: string,
+  auth: ServerAuth,
+  grant: Grant,
+): Promise<number> {
+  const { readMcpConfig } = await import("./connections");
+  const cfg = readMcpConfig().mcpServers[name] as
+    | {
+        url?: string;
+        oauthUrl?: string;
+        oauthRefreshGrace?: { tokenEndpoint?: unknown; seconds?: unknown };
+      }
+    | undefined;
+  const declared = cfg?.oauthRefreshGrace;
+  const seconds = declared?.seconds;
+  // The setting names the token endpoint it was declared for, so it never
+  // carries over to a provider the operator did not mean, even one that
+  // took over the same MCP URL or registration.
+  const sameProvider =
+    typeof declared?.tokenEndpoint === "string" &&
+    declared.tokenEndpoint === auth.endpoints.token &&
+    grant.issuer?.tokenEndpoint === declared.tokenEndpoint &&
+    grant.issuer.serverUrl === auth.serverUrl &&
+    (cfg?.url || cfg?.oauthUrl) === auth.serverUrl;
+  return sameProvider && typeof seconds === "number" && seconds > 0
+    ? seconds * 1000
+    : 0;
+}
+
+async function attemptRefresh(
+  name: string,
+  slot: GrantSlot,
+  auth: ServerAuth,
+  ref: GrantRef,
+  timeoutMs: number,
+  noRedirect: boolean,
+): Promise<RefreshOutcome> {
+  try {
+    return await requestRefresh(name, auth, ref, timeoutMs, noRedirect);
+  } catch (e) {
+    const code = (e as { code?: unknown }).code;
+    console.error(
+      `[mcp-oauth] refresh request failed for ${name}/${slotLabel(slot)}:`,
+      e instanceof Error ? e.message : e,
+    );
+    return typeof code === "string" && NOT_SENT_ERRORS.has(code)
+      ? { kind: "rejected" }
+      : { kind: "unknown" };
+  }
+}
+
+/** The endpoint that issued a token response: the one it came from after
+ *  any redirect, so a grace period declared for the registered endpoint
+ *  never covers tokens a redirect target issued. */
+function issuerOf(auth: ServerAuth, response: Response): Grant["issuer"] {
+  return {
+    serverUrl: auth.serverUrl,
+    tokenEndpoint: response.url || auth.endpoints.token,
+  };
+}
+
 /** RFC 6749 section 5.2 token endpoint error codes. */
 const OAUTH_TOKEN_ERRORS = new Set([
   "invalid_request",
@@ -896,6 +1024,8 @@ async function requestRefresh(
   name: string,
   auth: ServerAuth,
   ref: GrantRef,
+  timeoutMs: number,
+  noRedirect: boolean,
 ): Promise<RefreshOutcome> {
   const { grant } = ref;
   const body = new URLSearchParams({
@@ -908,8 +1038,17 @@ async function requestRefresh(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(timeoutMs),
+    ...(noRedirect ? { redirect: "manual" as const } : {}),
   });
+  if (noRedirect && response.status >= 300 && response.status < 400) {
+    // The declared endpoint answered with a redirect, so it did not use the
+    // refresh token, and the target never declared replays safe.
+    console.error(
+      `[mcp-oauth] refresh not sent for ${name}/${slotLabel(ref)}: the token endpoint redirected (HTTP ${response.status})`,
+    );
+    return { kind: "rejected" };
+  }
   const res = (await response.json().catch(() => ({}))) as {
     access_token?: string;
     refresh_token?: string;
@@ -938,8 +1077,10 @@ async function requestRefresh(
       OAUTH_TOKEN_ERRORS.has(res.error);
     return refused ? { kind: "rejected" } : { kind: "unknown" };
   }
+  // The endpoint that just honoured this refresh token issued the grant.
   const next: Grant = {
     ...grant,
+    issuer: issuerOf(auth, response),
     tokens: {
       accessToken: res.access_token,
       refreshToken: res.refresh_token || grant.tokens.refreshToken,
@@ -1083,22 +1224,46 @@ export async function mcpRelayGrant(
   return undefined;
 }
 
-/** Connection status for the UI: who's connected on each grant. */
-export function mcpOauthStatus(name: string): {
-  shared?: { connectedBy?: string; updatedAt: string };
+/** How long a refreshable grant may sit expired before the UI asks for a
+ *  reconnect. The ticker renews tokens before they expire and retries a
+ *  failed refresh within minutes, so one expired this long has failed every
+ *  attempt since. */
+const RECONNECT_AFTER_MS = 5 * 60_000;
+
+function needsReconnect(grant: Grant): boolean {
+  const { expiresAt, refreshToken } = grant.tokens;
+  return (
+    !!expiresAt &&
+    expiresAt < Date.now() - (refreshToken ? RECONNECT_AFTER_MS : 0)
+  );
+}
+
+/** Connection status for the UI: who's connected on each grant, whether the
+ *  workspace grant still works, and whether `viewer`'s own grant does
+ *  (nobody else's: whose sign-in broke is that person's business). */
+export function mcpOauthStatus(
+  name: string,
+  viewer?: string,
+): {
+  shared?: { connectedBy?: string; updatedAt: string; expired?: true };
   users: string[];
+  expired?: true;
 } {
   const auth = readStore()[name];
+  const slot = userSlot(viewer);
+  const own = slot ? grantRef(auth, slot) : undefined;
   return {
     ...(auth?.shared
       ? {
           shared: {
             connectedBy: auth.shared.connectedBy,
             updatedAt: auth.shared.updatedAt,
+            ...(needsReconnect(auth.shared) ? { expired: true as const } : {}),
           },
         }
       : {}),
     users: Object.keys(auth?.users || {}),
+    ...(own && needsReconnect(own.grant) ? { expired: true as const } : {}),
   };
 }
 

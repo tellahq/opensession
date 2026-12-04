@@ -325,7 +325,10 @@ export async function handleConnectionsRoutes(
     } = await import("../mcp-oauth");
     const servers = Object.entries(readMcpConfig().mcpServers).map(
       ([name, cfg]: [string, any]) => {
-        const status = mcpOauthStatus(name);
+        const status = mcpOauthStatus(
+          name,
+          ctx.authUser?.login || ctx.authUser?.name || undefined,
+        );
         // An existing grant is proof of capability, and a stronger one than
         // the probe: without this a momentary network failure would drop a
         // tool somebody is signed in to out of their own list.
@@ -377,7 +380,10 @@ export async function handleConnectionsRoutes(
       supportsManualToken,
     } = await import("../mcp-oauth");
     const name = decodeURIComponent(mcpOauthMatch[1]);
-    const status = mcpOauthStatus(name);
+    const status = mcpOauthStatus(
+      name,
+      ctx.authUser?.login || ctx.authUser?.name || undefined,
+    );
     const cfg = (await import("../connections")).readMcpConfig().mcpServers[
       name
     ] as { url?: string; oauthUrl?: string } | undefined;

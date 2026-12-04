@@ -109,9 +109,12 @@ export interface ToolAccountDto {
    *  personal sign-in is still unknown. Not the same as false. */
   capable: boolean | null;
   /** The workspace-wide grant, when one exists. */
-  shared?: { connectedBy?: string };
+  shared?: { connectedBy?: string; expired?: true };
   /** Team members who have connected their own account. */
   users: string[];
+  /** Your own sign-in stopped working: its token expired and could not be
+   *  renewed, so only reconnecting restores it. */
+  expired?: true;
 }
 
 /**
