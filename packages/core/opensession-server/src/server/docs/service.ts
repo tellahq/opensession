@@ -1030,14 +1030,15 @@ export class DocsService {
   }
 
   /** Whether `file` in commit `rev` is the page now at `path`: followed
-   *  forward commit by commit, it is still that page there. */
+   *  forward commit by commit, through the trash and back if it went
+   *  there, it is still that page. */
   private async isVersionOf(
     space: string,
     path: string,
     file: string,
     rev: string,
   ): Promise<boolean> {
-    return (await this.follow(space, file, rev, "HEAD")) === path;
+    return (await this.follow(space, file, rev, "HEAD", true)) === path;
   }
 
   /** The text of the page at `path` as it was in commit `rev`. */
@@ -1730,6 +1731,10 @@ export class DocsService {
     path: string,
     from: string,
     to: string,
+    /** Keep following a page moved to the trash, for when it was put
+     *  back: its versions from before are still its own. Editors and
+     *  writers are not taken along (a trashed page has ended for them). */
+    throughTrash = false,
   ): Promise<string | null> {
     const cwd = this.workDir(space);
     const start = (
@@ -1766,7 +1771,13 @@ export class DocsService {
           // The page comes in with the parent that has `from` behind it.
           for (const [index, parent] of parents.entries()) {
             if (!(await this.reaches(space, start, parent))) continue;
-            const there = await this.follow(space, path, start, parent);
+            const there = await this.follow(
+              space,
+              path,
+              start,
+              parent,
+              throughTrash,
+            );
             if (there === null) return null;
             holder = index;
             held = there;
@@ -1813,7 +1824,12 @@ export class DocsService {
       // Renamed to something that is not a page Docs edits (Plan.md to
       // Plan.txt, or into .trash or another hidden folder): the page
       // ended there, as if deleted.
-      if (renamed && !isEditablePagePath(renamed)) return null;
+      if (
+        renamed &&
+        !isEditablePagePath(renamed) &&
+        !(throughTrash && renamed.startsWith(`${TRASH_DIR}/`))
+      )
+        return null;
       if (renamed) current = renamed;
       else if (deleted) return null;
       // The page's path changed while another page appeared beside it.

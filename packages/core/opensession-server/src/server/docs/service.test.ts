@@ -2469,6 +2469,38 @@ describe("docs service", () => {
     );
   }, 30_000);
 
+  test("a page put back from the trash keeps its versions from before", async () => {
+    const { service, base, current, first } = await planWithHistory();
+    await service.remove("team", "Plan.md");
+    await service.restoreFromTrash("team", "Plan.md");
+    const history = await service.history("team", "Plan.md");
+    // Made, edited, trashed, put back.
+    expect(history).toHaveLength(4);
+    expect(history.map((entry) => entry.sha)).toContain(first);
+    expect(await service.version("team", "Plan.md", first)).toBe("First.\n");
+    expect(await service.version("team", "Plan.md", current)).toBe("Second.\n");
+    await service.restoreVersion("team", "Plan.md", first, history[0].sha);
+    expect(await shared(base, "Plan.md")).toBe("First.\n");
+  }, 30_000);
+
+  test("a page made where another went to the trash has none of its versions", async () => {
+    const { service, first } = await planWithHistory();
+    await service.remove("team", "Plan.md");
+    await service.createPage("team", { title: "Plan", markdown: "New.\n" });
+    const history = await service.history("team", "Plan.md");
+    expect(history.map((entry) => entry.message)).toEqual(["Create Plan"]);
+    await expect(service.version("team", "Plan.md", first)).rejects.toThrow(
+      "Version not found.",
+    );
+    // The trashed page comes back beside it, with its own versions.
+    const back = await service.restoreFromTrash("team", "Plan.md");
+    expect(back).not.toBe("Plan.md");
+    expect(await service.version("team", back, first)).toBe("First.\n");
+    expect(
+      (await service.history("team", "Plan.md")).map((entry) => entry.message),
+    ).toEqual(["Create Plan"]);
+  }, 30_000);
+
   test("a long history is a page's own from end to end", async () => {
     const { service } = await setup();
     await service.createPage("team", { title: "Plan", markdown: "0\n" });
