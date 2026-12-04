@@ -41,6 +41,10 @@ export const summaryCard = stylex.defineConsts({
    *  so the card holds two, the side panel two to four as it widens, and
    *  never one so narrow a capture stops reading. */
   gridColumns: "repeat(auto-fill, minmax(min(120px, 100%), 1fr))",
+  /** The grid's own height before it scrolls: about four rows of two, so
+   *  the Browser and the diff under it stay a short scroll away however
+   *  many assets there are. */
+  gridMaxHeight: "min(440px, 50vh)",
   /** The PR band's corner: the card's own, less 2px of its 8px gutter. */
   bandRadius: "calc(16px * var(--rf))",
   /** A row's hover inside the tinted band: its own ink at 6%, so the band

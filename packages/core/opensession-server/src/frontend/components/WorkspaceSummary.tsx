@@ -235,6 +235,10 @@ interface Props {
   /** Leave out the uncommitted-files row, where the diff under the summary
    *  already lists those files (the side panel's Changes page). */
   hideUncommitted?: boolean;
+  /** Offer the Assets grid. Only a column that stands beside the
+   *  conversation (the side panel, the phone's Workspace page) has the room
+   *  for it; the floating card over the chat keeps the one-row strip. */
+  assetsGridAllowed?: boolean;
   /** Media already visible in the live transcript, before the overview catches up. */
   liveMedia?: WorkspaceMediaItem[];
   /**
@@ -537,6 +541,7 @@ export function WorkspaceSummaryBody({
   refreshTick,
   close,
   embedded = false,
+  assetsGridAllowed = embedded,
   hideCollaborators = false,
   hideUncommitted = false,
   reviewMode = false,
@@ -765,7 +770,7 @@ export function WorkspaceSummaryBody({
     assets,
     media,
   );
-  const assetsGrid = assetsLayout === "grid";
+  const assetsGrid = assetsGridAllowed && assetsLayout === "grid";
   const shown = assetEntries.slice(
     0,
     assetsGrid ? SUMMARY_ASSETS_GRID_SHOWN : ASSET_FRAMES_SHOWN,
@@ -1357,7 +1362,7 @@ export function WorkspaceSummaryBody({
               {/* One row that scrolls, or every asset at once in a grid that
                   fills the column. Only worth offering past the two frames
                   the strip already shows whole. */}
-              {assetEntries.length > 2 && (
+              {assetsGridAllowed && assetEntries.length > 2 && (
                 <Tooltip label={assetsGrid ? "Show as row" : "Show as grid"}>
                   <Button
                     variant="quiet"

@@ -292,6 +292,7 @@ export function SessionViewerSidePanel({
                   prReviewRequested={summary.prReviewRequested}
                   running={summary.running}
                   hideUncommitted
+                  assetsGridAllowed
                   workspacePreparing={summary.workspacePreparing}
                   send={summaryRuntime.send}
                   refreshTick={summaryRuntime.refreshTick}
