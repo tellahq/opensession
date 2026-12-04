@@ -1948,29 +1948,37 @@ export class DocsService {
     for (const { hash, parents, fields } of commits.toReversed()) {
       let source: string | null = null;
       let here = false;
-      const gone: string[] = [];
+      // The pages the line had before this commit that it changed.
+      const changed = new Set<string>();
       for (let i = 0; i < fields.length;) {
         const status = fields[i++].trim().charAt(0);
         if (status === "R" || status === "C") {
           const before = fields[i++];
-          if (fields[i++] !== current) continue;
+          if (fields[i++] !== current) {
+            if (isPagePath(before)) changed.add(before);
+            continue;
+          }
           if (status === "R") source = before;
           else here = true;
           continue;
         }
         const file = fields[i++];
-        if (status === "D" && isPagePath(file)) gone.push(file);
-        if (file !== current) continue;
+        if (file !== current) {
+          if ((status === "D" || status === "M") && isPagePath(file))
+            changed.add(file);
+          continue;
+        }
         touched = true;
         if (status === "A" || status === "T") here = true;
       }
       if (here && parents.length > 1) {
         // A page that a merged line renamed and then rewrote shows in the
-        // merge's diff as one page gone and another made. It is the same
-        // page when exactly one of those gone, followed through the
-        // merge, is this one.
+        // merge's diff as one page gone and another made; with a new page
+        // put at its old path, as that path changed and another made. It
+        // is the same page when exactly one of the pages the merge
+        // changed, followed through the merge, is this one.
         const from: string[] = [];
-        for (const file of gone) {
+        for (const file of changed) {
           const now = await this.followMerge(
             space,
             hash,

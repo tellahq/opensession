@@ -1717,6 +1717,57 @@ describe("docs service", () => {
       expect(history.map((entry) => entry.sha)).toContain(version);
     }, 30_000);
 
+  test("a page is followed past a merged line that gave its old path to another page", async () => {
+    const { service, collab, closes, base, a, version } =
+      await planWithUnsavedEdit(false);
+    await collab.flush("team", []);
+    await service.flushCommits("team");
+    await pushMerge(base, { side: [addNotes] });
+    const tip = await mergedTip(base);
+    // A line renames the page, rewrites it, and makes another page at its
+    // old path. Merged in, that shows on the main line as Plan.md changed
+    // and Roadmap.md made.
+    const rewritten = "# Roadmap\n\nEverything here is new.\n";
+    const other = "# Plan\n\nA different plan altogether.\n";
+    await pushMerge(base, {
+      main: (clone) => writeFile(join(clone, "Mid.md"), "# Mid\n"),
+      side: [
+        (clone) => rename(join(clone, "Plan.md"), join(clone, "Roadmap.md")),
+        (clone) => writeFile(join(clone, "Roadmap.md"), rewritten),
+        (clone) => writeFile(join(clone, "Plan.md"), other),
+      ],
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(a.controls).toContainEqual({ t: "moved", path: "Roadmap.md" });
+    // The first line, which has the page as it was, renames it to
+    // Strategy.md and is merged again; the merge keeps the rewritten page
+    // there, and the other page at Plan.md.
+    await pushMerge(base, {
+      fork: tip,
+      main: (clone) => writeFile(join(clone, "Later.md"), "# Later\n"),
+      side: [
+        (clone) => writeFile(join(clone, "Ideas.md"), "# Ideas\n"),
+        (clone) => rename(join(clone, "Plan.md"), join(clone, "Strategy.md")),
+      ],
+      resolve: async (clone) => {
+        await rename(join(clone, "Roadmap.md"), join(clone, "Strategy.md"));
+        await writeFile(join(clone, "Plan.md"), other);
+      },
+    });
+    await service.syncFromBare("team");
+    await tick(50);
+    expect(closes.has("a")).toBe(false);
+    expect(a.controls).not.toContainEqual({ t: "removed" });
+    expect(a.controls.at(-1)).toEqual({ t: "moved", path: "Strategy.md" });
+    expect(a.text()).toContain("Everything here is new.");
+    expect(await service.locate("team", "Plan.md", version)).toBe(
+      "Strategy.md",
+    );
+    const history = await service.history("team", "Strategy.md");
+    expect(history.map((entry) => entry.sha)).toContain(version);
+  }, 30_000);
+
   test("a page made on a line that is merged twice is the same page after both", async () => {
     const { service, base } = await setup();
     await service.createPage("team", { title: "Plan", markdown: "# Plan\n" });
