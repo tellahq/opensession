@@ -77,6 +77,7 @@ export function SessionPreviewSurface({
             frameTitle={LINK_FRAME.title}
             keepAliveKey={browserKey}
             commentSessionId={commentSessionId}
+            inPanel={inPanel}
             allow={LINK_FRAME.allow}
             sandbox={LINK_FRAME.sandbox}
           />
@@ -90,6 +91,7 @@ export function SessionPreviewSurface({
           shareLink={surface.shareLink}
           keepAliveKey={browserKey}
           commentSessionId={commentSessionId}
+          inPanel={inPanel}
         />
       );
   }
@@ -102,9 +104,11 @@ function SessionStagingPane({
   shareLink,
   keepAliveKey,
   commentSessionId,
+  inPanel,
 }: SessionStagingPaneProps & {
   keepAliveKey?: string;
   commentSessionId?: string;
+  inPanel?: boolean;
 }) {
   if (deployment?.embeddable) {
     // This deploy opts into being framed by this app (its CSP frame-ancestors
@@ -122,6 +126,7 @@ function SessionStagingPane({
           name={PREVIEW_FRAME.name}
           keepAliveKey={keepAliveKey}
           commentSessionId={commentSessionId}
+          inPanel={inPanel}
           frameTitle={PREVIEW_FRAME.title}
           allow={PREVIEW_FRAME.allow}
           leading={

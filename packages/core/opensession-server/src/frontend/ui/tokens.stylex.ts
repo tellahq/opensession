@@ -1129,6 +1129,10 @@ export const sidebarScale = stylex.defineConsts({
     "calc(var(--sidebar-icon-left, 16px) - var(--sidebar-nav-x, 6px))",
   /** The list's top hairline of air, so a first row's pill clears the edge. */
   listTop: "1px",
+  /** The air between a project heading and the block of lanes and rows
+   *  under it. A lane pinned under that heading keeps it, so the lane pins
+   *  where it rests and does not slide up as the list starts to scroll. */
+  bandRowsTop: "2px",
   /** Headings: the rounded box, a phone heading's taller tap padding, and a
    *  lane caption's tighter gap and phone padding. */
   headerRadius: "calc(10px * var(--rf))",
