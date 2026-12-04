@@ -27,8 +27,6 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   inbox: "sessions",
   tasks: "sessions",
   catchup: "sessions",
-  needsyou: "sessions",
-  board: "sessions",
   plain: "support",
   support: "support",
   supporttinder: "support",

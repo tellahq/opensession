@@ -42,7 +42,6 @@ export type ShortcutId =
   | "history-back"
   | "history-forward"
   | "notifications"
-  | "desk"
   | "sidebar-toggle"
   | "sidebar-next"
   | "sidebar-prev"
@@ -109,13 +108,6 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
     description: "Open your notifications",
     group: "Navigation",
     defaults: ["mod+shift+u"],
-  },
-  {
-    id: "desk",
-    title: "Needs you",
-    description: "Open what needs you",
-    group: "Navigation",
-    defaults: ["mod+j"],
   },
   {
     id: "history-back",

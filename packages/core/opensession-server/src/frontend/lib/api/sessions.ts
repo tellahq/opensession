@@ -1,5 +1,4 @@
 import type { SessionSpeed } from "@tellahq/opensession-protocol/session";
-import type { PlanItem } from "@tellahq/opensession-protocol/todo-plan";
 import { ApiError, BASE, request } from "./request";
 import type { TranscriptEntry, UnifiedSession } from "../types";
 import { resolveAnonymousUserPath } from "../auth-ready";
@@ -196,28 +195,6 @@ export async function fetchTranscript(
       tail ? `?tail=${tail}` : ""
     }`,
     { label: "Failed to fetch transcript" },
-  );
-}
-
-/** A session read as a thread (server session-thread.ts): the ask that
- *  started it, how many messages sit between, and the latest turn. */
-export interface SessionThread {
-  first: TranscriptEntry | null;
-  hidden: number;
-  entries: TranscriptEntry[];
-  /** The plan the agent last wrote in the latest turn. */
-  plan?: PlanItem[];
-  /** Media the agent showed in its messages during the latest turn. */
-  shown?: { images: string[]; videos: string[] };
-}
-
-export async function fetchSessionThread(
-  sessionId: string,
-  { all = false, signal }: { all?: boolean; signal?: AbortSignal } = {},
-): Promise<SessionThread> {
-  return request<SessionThread>(
-    `/sessions/${encodeURIComponent(sessionId)}/thread${all ? "?all=1" : ""}`,
-    { signal, label: "Couldn't load the conversation" },
   );
 }
 

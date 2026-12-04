@@ -13,7 +13,6 @@ interface UseAppGlobalHotkeysOptions {
   toggleSidebarCollapsed: () => void;
   showToast: (message: string) => void;
   setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  openNeedsYou: () => void;
 }
 
 export function useAppGlobalHotkeys({
@@ -24,7 +23,6 @@ export function useAppGlobalHotkeys({
   toggleSidebarCollapsed,
   showToast,
   setShortcutsOpen,
-  openNeedsYou,
 }: UseAppGlobalHotkeysOptions) {
   // The link ⌘⇧C copies: the open session/workspace, or the open PR preview.
   // Assigned during render (below, once currentSession is known); null when
@@ -48,7 +46,6 @@ export function useAppGlobalHotkeys({
   const hotkeyClosePalette = useEffectEvent(() => closePalette());
   const hotkeyToggleSidebar = useEffectEvent(() => toggleSidebarCollapsed());
   const hotkeyToast = useEffectEvent((message: string) => showToast(message));
-  const hotkeyOpenDesk = useEffectEvent(() => openNeedsYou());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (matchesShortcut(e, "command-menu")) {
@@ -61,13 +58,6 @@ export function useAppGlobalHotkeys({
         // it opens over whatever is on screen and closes the same way.
         e.preventDefault();
         setShortcutsOpen((o) => !o);
-        return;
-      }
-      if (matchesShortcut(e, "desk")) {
-        // The Desk is the first row of the sessions list; this opens it
-        // from anywhere, the way the row does.
-        e.preventDefault();
-        hotkeyOpenDesk();
         return;
       }
       if (matchesShortcut(e, "sidebar-toggle")) {
