@@ -37,11 +37,11 @@ import {
   IconArrowUpRight,
   IconArrowUpToLine,
   IconCheckCircle,
-  IconCheckCircleFilled,
   IconChevronRight,
   IconCopy,
   IconDotsHorizontal,
   IconEye,
+  IconEyeFilled,
   IconFile,
   IconLink,
   IconPencil,
@@ -813,9 +813,9 @@ export function CommentableDiff({ patch, options }: Props) {
             )}
             {viewedEnabled &&
               !isEditing && (
-                // One check-circle toggle, no label: a filled green check once
-                // reviewed, a faint ring otherwise. On a pointer the ring only
-                // shows while the row is hovered or the toggle has focus, so an
+                // One eye toggle, no label, the glyph of the viewed count:
+                // filled green once reviewed, a faint outline otherwise. On a
+                // pointer the outline only shows while the row is hovered or the toggle has focus, so an
                 // unreviewed list stays quiet; touch has no hover, so it stays.
                 <span
                   {...stylex.props(
@@ -836,12 +836,12 @@ export function CommentableDiff({ patch, options }: Props) {
                       aria-label={`Reviewed ${base}`}
                       icon={
                         isViewed ? (
-                          <IconCheckCircleFilled
+                          <IconEyeFilled
                             size={isPhone ? 22 : 20}
                             {...stylex.props(styles.green)}
                           />
                         ) : (
-                          <IconCheckCircle
+                          <IconEye
                             size={isPhone ? 22 : 20}
                             {...stylex.props(styles.faint)}
                           />
