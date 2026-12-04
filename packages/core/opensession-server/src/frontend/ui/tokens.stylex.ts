@@ -357,6 +357,8 @@ export const opacity = stylex.defineConsts({
   spinnerTrack: "0.25",
   /** SpinnerHalo's arc, a little see-through over the glyph's ink. */
   spinnerHalo: "0.9",
+  /** A teammate's face in a pile while they are not here. */
+  away: "0.4",
 });
 
 export const motion = stylex.defineConsts({

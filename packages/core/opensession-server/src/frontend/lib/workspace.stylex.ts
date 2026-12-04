@@ -11,8 +11,6 @@ import * as stylex from "@stylexjs/stylex";
 export const workspaceColor = stylex.defineConsts({
   /** The well a diff sits in (`--code-well`, base-theme.css). */
   codeWell: "var(--code-well)",
-  /** The page colour as a veil over an away face (WorkspacePeoplePile). */
-  page60: "color-mix(in oklab, var(--bg) 60%, transparent)",
   /** The phone asset viewer's full-screen stage: black in both themes, as
    *  media is shown. */
   mediaStage: "#000",

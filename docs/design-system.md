@@ -433,6 +433,13 @@ and keep the newest wording when a later ruling replaces an older one.
   `material.*` falls back to the flat look. A new glossy effect reads a
   `--glass-*` variable that Calm can unset, never `data-material` alone.
   (2026-12-02)
+- A face pile you can click in the header is a ghost `Button` with the
+  faces as its glyph: the same squircle wash as the icon buttons beside it,
+  never a pill around them. One face sits in exactly their square; several
+  widen it to the pile. The faces are cut out of one another
+  (`facepileCutStyle`, `lib/presence.ts`) rather than ringed in a surface
+  colour, which shows as a dark outline on a hover wash or window material.
+  (2026-12-04)
 
 ### Transcript messages
 
