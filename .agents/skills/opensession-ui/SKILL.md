@@ -59,7 +59,7 @@ Styling is StyleX: a `stylex.create` in the component, every value from `ui/toke
 ### Type scale (`text.*`, auto-promotes on phone — never a raw font size)
 | Token | Desktop / Phone | Use |
 |---|---|---|
-| `text.meta` | 11 / 13 | Timestamps, counts, badges |
+| `text.meta` | 12 / 13 | Timestamps, counts, badges |
 | `text.label` | 13 / 14 | Control labels, helper copy |
 | `text.itemTitle` | 14 / 15 | Scannable row titles |
 | `text.body` | 15 / 17 | Reading prose |

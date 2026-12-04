@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { IconChevronLeft } from "../../../../core/opensession-server/src/frontend/components/icons";
 import { AnnouncementArticle } from "../../AnnouncementArticle";
+import { BackHomeLink } from "./BackHomeLink";
 import "./announcement.css";
 
 const title = "Introducing Open Session";
@@ -40,10 +40,7 @@ export default function AnnouncementPage() {
         >
           <img src="/icon.png" alt="" />
         </a>
-        <a className="announcement-home" href="/">
-          <IconChevronLeft size={20} aria-hidden="true" />
-          Back to home
-        </a>
+        <BackHomeLink />
       </nav>
       <AnnouncementArticle showDemo />
     </main>

@@ -5,6 +5,7 @@ import {
   matchScore,
   matchWorkspaces,
   groupByCategory,
+  sessionByline,
   orderGroupsByScore,
   sessionSearchIndex,
   sortByMatch,
@@ -247,6 +248,21 @@ describe("sortByMatch", () => {
       "a",
       "b",
     ]);
+  });
+});
+
+describe("sessionByline", () => {
+  const base = { id: "a", title: "Health monitor 15:00", startedBy: "Kent" };
+  test("names the person when no automation ran it", () => {
+    expect(sessionByline(session(base))).toBe("Kent");
+  });
+  test("names the automation, unless the title already does", () => {
+    expect(
+      sessionByline(session({ ...base, automation: "Nightly sweep" })),
+    ).toBe("Nightly sweep");
+    expect(
+      sessionByline(session({ ...base, automation: "Health Monitor" })),
+    ).toBeUndefined();
   });
 });
 

@@ -60,6 +60,9 @@ const DOC_QUOTE_LAST = ":is(.markdown-doc blockquote > *):last-child";
 // The automated-review preview (WorkspaceInfo) opens on its own h3 title.
 const REVIEW = ":is(.review-preview-markdown *)";
 const REVIEW_FIRST = ":is(.review-preview-markdown > *):first-child";
+// A message in a compact thread (SessionThread's `markdown-thread` body):
+// headings mark structure at the message's own size, not a document's ramp.
+const THREAD = ":is(.markdown-thread *)";
 // A reasoning body (MessageBubble) keeps a provider's `**title**` at body weight.
 const REASONING = ":is(.msg-reasoning-body *)";
 const IN_LI = ":is(li > *)";
@@ -181,7 +184,11 @@ export const proseStyles = stylex.create({
     fontWeight: weight.strong,
     letterSpacing: tracking.title,
     color: color.fg,
-    fontSize: { default: text.sectionTitle, [DOC]: text.pageTitle },
+    fontSize: {
+      default: text.sectionTitle,
+      [DOC]: text.pageTitle,
+      [THREAD]: text.itemTitle,
+    },
     textWrap: { default: null, [DOC]: "balance" },
   },
   h2: {
@@ -201,7 +208,11 @@ export const proseStyles = stylex.create({
     fontWeight: weight.strong,
     letterSpacing: { default: tracking.tight, [DOC]: tracking.title },
     color: color.fg,
-    fontSize: { default: text.dialogTitle, [DOC]: text.sectionTitle },
+    fontSize: {
+      default: text.dialogTitle,
+      [DOC]: text.sectionTitle,
+      [THREAD]: text.itemTitle,
+    },
     textWrap: { default: null, [DOC]: "balance" },
   },
   h3: {
@@ -227,6 +238,7 @@ export const proseStyles = stylex.create({
       default: text.body,
       [DOC]: text.dialogTitle,
       [REVIEW_FIRST]: text.sectionTitle,
+      [THREAD]: text.itemTitle,
     },
     textWrap: { default: null, [DOC]: "balance", [REVIEW_FIRST]: "balance" },
   },
@@ -243,7 +255,7 @@ export const proseStyles = stylex.create({
     fontWeight: weight.strong,
     letterSpacing: tracking.tight,
     color: { default: color.fg, [DOC]: color.dim },
-    fontSize: text.body,
+    fontSize: { default: text.body, [THREAD]: text.itemTitle },
     textWrap: { default: null, [DOC]: "balance" },
   },
   list: {

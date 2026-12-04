@@ -1340,7 +1340,7 @@ export function SessionViewer({
   // Folders on someone's own computer (null when none, so the phone
   // composer still rests as a pill).
   const foldersFlap = useLocalFoldersFlap(session.id);
-  const buildsFlap = useBuildsFlap(session.id, connected);
+  const buildsFlap = useBuildsFlap(session, connected);
   const scriptsFlap = useScriptRunsFlap(session.id);
   // Workers this workspace's chats started that are still going: they keep
   // the workspace busy after its own turn ends, so they stay in view here.

@@ -1,8 +1,34 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import { IconInbox } from "../components/icons";
+import { POPUP_HOOK } from "../ui/popup-classes";
 import { isClaimed, pinnedLane } from "./sidebar-lanes";
 import type { CtxEntry, LaneChoice } from "./sidebar-types";
 import type { UnifiedSession } from "./types";
+
+/**
+ * Close an open right-click menu on any click on the page or any scroll
+ * under it: the menu sits at the pointer, so once the rows move it points at
+ * nothing. A scroll inside a menu (a long list scrolling to its last row) is
+ * the person using it, not leaving it, so it is ignored.
+ */
+export function useCloseCtxMenuOnPageMove(open: boolean, close: () => void) {
+  const onClose = useEffectEvent(close);
+  useEffect(() => {
+    if (!open) return;
+    const onClick = () => onClose();
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(`.${POPUP_HOOK}`))
+        return;
+      onClose();
+    };
+    window.addEventListener("click", onClick);
+    window.addEventListener("scroll", onScroll, true);
+    return () => {
+      window.removeEventListener("click", onClick);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [open]);
+}
 
 // Right-click wiring for the feed-shaped rows (Support tickets, feed items).
 // They render as Base UI popover triggers rather than as workspace rows, so
@@ -11,16 +37,7 @@ import type { UnifiedSession } from "./types";
 // have no long-press sheet to conflict with.
 export function useRowCtxMenu(onOpen?: () => void) {
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
-  useEffect(() => {
-    if (!ctxMenu) return;
-    const close = () => setCtxMenu(null);
-    window.addEventListener("click", close);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("click", close);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [ctxMenu]);
+  useCloseCtxMenuOnPageMove(!!ctxMenu, () => setCtxMenu(null));
   return {
     ctxMenu,
     close: () => setCtxMenu(null),

@@ -36,7 +36,7 @@ export const GH_CHECKS_CLI_PATH = join(
 export const MONITORING_GUIDANCE =
   "When asked to keep monitoring something and give regular updates, never poll inside one turn: " +
   "text written mid-turn is folded away and notifies no one. Call `schedule_prompt` with `every_minutes` " +
-  "and `for_minutes`, give the first update as your final answer, and end your turn; each check after that " +
+  "and `for_minutes` (plus a short `title`, the loop's name on screen), give the first update as your final answer, and end your turn; each check after that " +
   "ends with its update. Cancel id `loop` once the goal is met, something needs the person, or they say stop.";
 
 /**

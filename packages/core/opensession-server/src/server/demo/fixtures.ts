@@ -776,6 +776,7 @@ export function demoSessions(opts: {
   {
     const t0 = now - 16 * min;
     const loop = {
+      title: "Import queue",
       prompt:
         "Check the import queue depth with `bun scripts/queue-depth.ts`. Report the count and the trend since the last check. Once it is under 1,000, say so and stop the loop.",
       intervalMinutes: 5,

@@ -63,12 +63,14 @@ import {
   media,
   motion,
   radius,
+  sidebarScale,
   space,
   stroke,
   text,
   weight,
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
+import { sidebarToolScale } from "../../lib/sidebar.stylex";
 import { useConfirm } from "../../ui/confirm";
 import { ListRow } from "../../ui/list-row";
 import { ContextMenu, MENU_ICON, Menu, MenuLabel } from "../../ui/menu";
@@ -83,6 +85,7 @@ import {
   IconChevronsUpDown,
   IconEye,
   IconEyeOff,
+  IconFilter,
   IconFolderPlus,
   IconHash,
   IconLink,
@@ -289,14 +292,20 @@ function PageRows({
             <SidebarToolRowBody
               icon={page.icon}
               label={page.label}
+              // New mentions call for you, as a channel's do; how many
+              // conversations are unread or drafted is only a tally.
               count={
+                page.id === "activity" && activeId !== "activity"
+                  ? unseen
+                  : undefined
+              }
+              countLabel={`${unseen} new ${unseen === 1 ? "mention" : "mentions"}`}
+              tally={
                 page.id === "drafts"
                   ? drafts
-                  : page.id === "activity" && activeId !== "activity"
-                    ? unseen
-                    : page.id === "unreads"
-                      ? unreads
-                      : undefined
+                  : page.id === "unreads"
+                    ? unreads
+                    : undefined
               }
               active={active}
             />
@@ -932,10 +941,18 @@ export function ConversationList({
         mentions={activity.items ?? []}
         unreads={unreads}
       />
-      <div {...stylex.props(styles.jump)}>
+      {/* Jump to is a row of the list, not a slab between its parts: at
+          rest it reads like the rows around it, and the well only shows
+          under the pointer and while you type. */}
+      <label {...stylex.props(styles.jump)}>
+        <span {...stylex.props(styles.jumpGlyph)}>
+          <IconFilter size={22} />
+        </span>
         <Input
           value={jump}
-          size={touch ? "md" : "sm"}
+          size="sm"
+          appearance="bare"
+          xstyle={styles.jumpInput}
           aria-label="Jump to"
           placeholder="Jump to…"
           onChange={(event) => {
@@ -969,9 +986,9 @@ export function ConversationList({
             }
           }}
         />
-      </div>
+      </label>
       {jump.trim() ? (
-        <div {...stylex.props(styles.rows)}>
+        <div {...stylex.props(styles.rows, styles.jumpResults)}>
           {matches.length ? (
             shown.map((conversation, index) => (
               <ConversationRow
@@ -1119,10 +1136,16 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
   },
   channelGlyph: { flexShrink: 0, color: color.faint },
+  // The first row starts as far under the title as a session list's does,
+  // and Jump to follows the rows at their own pitch.
+  // 2px between rows, as in the session list, so a hover pill never
+  // touches the open row's plate; Jump to follows at the same step.
   pages: {
     display: "flex",
     flexDirection: "column",
-    paddingBottom: space.s12,
+    gap: space.s2,
+    paddingTop: space.s4,
+    paddingBottom: space.s2,
   },
   /**
    * The rows wear the sidebar's tool-row look (`sidebarToolRow`, still
@@ -1176,8 +1199,13 @@ const styles = stylex.create({
   statusEmoji: { width: space.s16, height: space.s16 },
   spacer: { flex: "1 1 0%" },
   end: { marginLeft: "auto" },
+  // Groups part at the session list's group gap (14px, 8px compact); the
+  // phone list, with its taller rows, keeps a wider step.
   group: {
-    marginTop: { default: space.s12, ":first-child": space.s4 },
+    marginTop: {
+      default: space.s16,
+      [media.desktop]: sidebarScale.groupGapVar,
+    },
     borderRadius: radius.md,
   },
   /** A conversation dragged over a group that takes it. */
@@ -1230,12 +1258,48 @@ const styles = stylex.create({
   },
   groupChevronClosed: { rotate: "-90deg" },
   danger: { color: color.red },
-  // Slack's rows touch: no air between them, the pill is the row.
-  rows: { display: "flex", flexDirection: "column" },
+  // The session list's 2px between rows: pills stand apart.
+  rows: { display: "flex", flexDirection: "column", gap: space.s2 },
   /** Jump to: the field's text on the rows' rail. */
+  /** Jump to: a tool row's box (rail, gap, pad, corner) holding a bare
+   *  field, so its words sit on the labels' edge. */
   jump: {
-    paddingInline: `calc(${channelScale.railPad} - ${space.s8})`,
-    paddingBottom: space.s8,
+    display: "flex",
+    alignItems: "center",
+    gap: sidebarScale.railGap,
+    paddingInline: sidebarScale.railPadVar,
+    paddingBlock: { default: sidebarToolScale.padVar, [media.phone]: space.s0 },
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    cursor: "text",
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":focus-within": color.hover,
+    },
+    transitionProperty: "background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  /** The matches start a step under the field's well. */
+  jumpResults: { paddingTop: space.s4 },
+  jumpGlyph: { display: "inline-flex", flexShrink: 0, color: color.faint },
+  // The rail's height on desktop, so the row keeps the rows' pitch; a
+  // phone keeps the field's touch height.
+  jumpInput: {
+    minWidth: 0,
+    height: {
+      default: controlHeight.touch,
+      [media.desktop]: sidebarScale.rail,
+    },
+    minHeight: {
+      default: controlHeight.touch,
+      [media.desktop]: sidebarScale.rail,
+    },
+    flex: "1 1 0%",
+    // The rows' size; a phone keeps the no-zoom input size.
+    fontSize: { default: text.inputPhone, [media.desktop]: text.itemTitle },
+    fontWeight: weight.medium,
   },
   sectionHint: {
     margin: 0,

@@ -6,8 +6,8 @@ import { parseRoute, type Route } from "./app-route";
  * that route lands on Review. Whoever merges reads an agent's PR through its
  * session (the report, the proof, the Merge button), so a notification click
  * notes the request here, and the `/pr` redirect takes it once and opens the
- * session that made the PR. A PR nobody made in Open Session has no session,
- * so it still lands on Review.
+ * session that made the PR. A PR nobody made in Open Session opens its
+ * workspace's session instead, a new one when it has none.
  */
 
 let pending: string | null = null;

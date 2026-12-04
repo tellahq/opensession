@@ -37,6 +37,7 @@ import {
   sidebarHeader,
 } from "../lib/sidebar-classes";
 import { createSidebarCollapseController } from "../lib/sidebar-collapse-controller";
+import { useCloseCtxMenuOnPageMove } from "../lib/sidebar-ctx";
 import {
   getSidebarDensity,
   onSidebarDensityChanged,
@@ -501,16 +502,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       ? editingWorkspaceId === row.workspace.id
       : !!row.sessions[0] && editingSessionId === row.sessions[0].id;
   }
-  useEffect(() => {
-    if (!workspaceMenu) return;
-    const close = () => setWorkspaceMenu(null);
-    window.addEventListener("click", close);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("click", close);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [workspaceMenu]);
+  useCloseCtxMenuOnPageMove(!!workspaceMenu, () => setWorkspaceMenu(null));
 
   // Right-click menu on the sidebar itself — a band heading, the gap between
   // rows, the empty space under the list — listing every tool and source so a
@@ -1731,6 +1723,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                 }}
                 onStartSessionRename={startSessionRename}
                 onToast={onToast}
+                confirm={confirm}
                 onOpenReview={navigation.openSessionReview}
                 onHide={(row, hidden) =>
                   hidden ? clearHides([row.key]) : hideRow(row)

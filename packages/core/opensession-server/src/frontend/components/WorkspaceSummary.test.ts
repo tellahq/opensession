@@ -179,3 +179,11 @@ test("pull request page navigation stays in the review toolbar", () => {
   expect(summarySource).not.toContain('aria-label="Pull request pages"');
   expect(summarySource).not.toContain("onReviewPageChange");
 });
+
+test("the Assets strip has no captions and no list view", () => {
+  expect(summarySource).not.toContain("AssetViewToggle");
+  expect(summarySource).not.toContain("useAssetViewMode");
+  expect(summarySource).not.toContain("frameCaption");
+  expect(summarySource).not.toContain('aria-label="Open assets"');
+  expect(summarySource).toContain("aria-label={entryName(entry)}");
+});

@@ -91,7 +91,7 @@ growing with the number of screens.
 | Control height | 26 / 32 / 36, touch 44                                                             | `controlHeight.sm/md/lg/touch`. Nothing in between; every Button is 44 at phone width. |
 | Spacing        | 0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48                                  | `space.s<px>`. A 2px step to 16, then 4, then 8. No odd values.                        |
 | Radius         | 2, 4, 7, 12 (control), 14, 16 (popup), 18, 22, pill                                | Nothing past 22. Each `calc(<n>px * var(--rf))`, so squircle browsers get 1.35x.       |
-| Type           | meta 11, label 13, item title 14, body 15, dialog 17, section 19, page 24, stat 28 | Roles, not sizes. Each promotes one rung on phone.                                     |
+| Type           | meta 12, label 13, item title 14, body 15, dialog 17, section 19, page 24, stat 28 | Roles, not sizes. Each promotes one rung on phone.                                     |
 | Weight         | regular 400, medium 500, title (500 dark / 600 light)                              | Semibold and bold are for prose, not chrome.                                           |
 | Opacity        | disabled 0.4, muted glyph 0.6, glyph on a tone 0.8                                 | Named by meaning.                                                                      |
 | Focus          | 2px accent-ink ring, 2px offset                                                    | One treatment for every control.                                                       |
@@ -139,7 +139,7 @@ property, like the side panel plate) keep working unchanged.
      the phone Settings sheet the sheet's bar names it and `PageTitle`
      renders nothing, like `SettingsHeader`.
    - A count on an icon control is `<CountBadge>` (`ui/badge.tsx`): 16px,
-     18px on a phone, 11px semibold, a 2px cutout ring. `tone="warning"`
+     18px on a phone, 12px semibold, a 2px cutout ring. `tone="warning"`
      sits on yellow with `--on-yellow` ink (white in light, dark in dark).
    - Something new behind a piece of navigation chrome (the bell, a minibar
      place) is a red dot on the glyph's top-right corner: `Dot tone="red"`
@@ -202,8 +202,13 @@ property, like the side panel plate) keep working unchanged.
    - A dialog's width is `Modal.Content`'s `width`, one closed scale: `sm` 24rem, `md` 28rem (the default), `lg`
      32rem, `xl` 36rem, `2xl` 42rem, `3xl` 48rem, `media` for a picture or
      a stream, `full` for a whole-screen phone palette. There is no width
-     class. A count in a row's text (a conversation's unread) is
-     `<CountBadge inline label=…>`; a figure you open inside a meta line
+     class. A count in a row's text that wants you (new mentions, a
+     conversation's unread) is `<CountBadge inline label=…>`, including a
+     sidebar tool row's (`SidebarToolRowBody count`): one 20px circle with 13px digits for
+     one digit or two (only a capped `99+` widens), digits cap-centred; a
+     plain tally (how
+     many unread, how many drafts, Needs you) is a faint meta numeral
+     (`SidebarToolRowBody tally`); a figure you open inside a meta line
      (the phone session bar's cost) is Button `size="inline"`.
    - A session tab is 200px wide at most (`--container-tab`), and the new
      layout's session tabs are exactly that. What a collapsed sidebar leaves
@@ -258,6 +263,12 @@ and keep the newest wording when a later ruling replaces an older one.
 - The header row draws its hairline only once content scrolls under it.
 - A page names itself once: on a phone the large title while it is on
   screen, the bar above once it scrolls away (`hooks/useLargeTitle.ts`).
+- On a phone the large title is one size at one height on every page, with
+  or without an action beside it: `PageLargeHead` (`ui/page-header.tsx`)
+  draws it for `Page`, and a list that heads a place without being a `Page`
+  (the Support queue) draws the same one. A swipe deck heads itself as
+  Catch up does: a `Page` whose count is what is left, with no Back of its
+  own under the app bar's. Guard: `hand-large-title`. (2026-12-03)
 - Everything Library lists is a page of the app, never the Settings window:
   a Settings section Library lists is in `LIBRARY_PAGE_SECTIONS`, renders
   under `SettingsAsPage`, and its `SettingsHeader` becomes the page's header
@@ -296,9 +307,18 @@ and keep the newest wording when a later ruling replaces an older one.
   `text.itemTitle` (a pull request's repo and number, a
   meeting's channel), then who was there (`MeetingFaces`, shared with
   Meetings) and when. No tiles repeating the sidebar. (2026-12-02)
+- An item opened in a pane beside its list (a meeting note) names itself:
+  its title heads the pane on the page title's line with Close at the end,
+  never a generic bar ("Meeting notes") over a second title. Who took part
+  is a picture pile and one line of names, not a wrapping list of chips;
+  its one action is a quiet button. (2026-12-03)
 - On a phone the app bar's Back steps from an open item to its list
   (`useAppRoute` goBack); the page draws no back button of its own.
   (2026-12-02)
+- A list page's top bar and the list under it share one axis; the scroller
+  reserves its gutter on both edges.
+- Open: no ui-audit signal yet for a top-level page that draws its own
+  header row instead of `Page`.
 
 ### Empty
 
@@ -306,6 +326,10 @@ and keep the newest wording when a later ruling replaces an older one.
 - A state that is the whole page or pane is `placement="page"`: the page's
   glyph on two fanned sheets, a quiet grey title, a faint line under it,
   resting just above the middle (`geometry.emptyPageTop`). (2026-12-01)
+- A page empty state whose subject has a shape of its own picks it with
+  `art` (`sheets` by default, `chart`, `conversation`). A new picture is a
+  new `EmptyArtKind` in `ui/state.tsx`, not art drawn at the call site.
+  (2026-12-01)
 - Small is often better. A list, a card or a popover keeps the small block;
   the page picture is for a state that fills the page. When the big one
   would be louder than the content it stands in for, use the small one.
@@ -335,6 +359,10 @@ and keep the newest wording when a later ruling replaces an older one.
   globe while its deploy is pending, the Portal play button while a Portal
   starts. A spinner beside or around the play glyph did not read. A
   building preview keeps its `SpinnerHalo`. (2026-12-02)
+- Status of work running beside a session (builds, workers, script runs)
+  sits on a composer flap (`ui/composer-flap`), one line per run that
+  unfolds its output, not a card in the transcript. Its words are plain
+  (Done, Failed, Took too long), not exit codes or limits. (2026-12-01)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 
@@ -349,8 +377,9 @@ and keep the newest wording when a later ruling replaces an older one.
 - Gaps around the workspace panel are one width on every side.
 - Round glyph buttons stay round: a glass disc, a close bubble, a FAB is a
   true circle, never the squircle a rectangle gets. (2026-12-01)
-- Pictures in the transcript and cards take the surface's corner, not a
-  frame of their own.
+- Pictures in the transcript (images, videos, embeds, compare stills)
+  take `--radius-media`, the control corner, and the half-pixel inward
+  `--media-edge` outline, never a grey border frame. (2026-12-01)
 
 ### Sidebar and chrome
 
@@ -405,8 +434,14 @@ and keep the newest wording when a later ruling replaces an older one.
 - Owner: `Modal`, `ResponsiveDialog`, `Popover`, `Menu`, `floatingPill`.
 - A popover's filters (Unread, All, Done) are floating pills, like the
   rest of the app's view switches over content. (2026-12-01)
-- A popover's rows follow the menu's look: avatars where a person is the
-  subject, actions in the header.
+- A popover's rows follow the menu's look, with avatars where a person is
+  the subject. Actions over its whole list (Mark all as read, Mark all as
+  done) are plain buttons in a footer, not items in a menu. (2026-12-01)
+- Menu, select and combobox rows use the item title size (14px), the same
+  as the sidebar rows they open over, not the label size. (2026-12-01)
+- A bar floating over content (a message's hover bar, the composer inside
+  the panel) takes the popup's paper, blur and ring, so a tinted theme
+  tints it; never the flat panel grey with a hard border. (2026-12-02)
 - A dialog's close is the round grey glass bubble.
 - A palette (the command menu, the new-session card) takes the sheet's
   rounder corner and draws no hairline seams: the field and its filters sit
@@ -418,6 +453,16 @@ and keep the newest wording when a later ruling replaces an older one.
   `GlyphTile` in their own tone (Settings sections reuse the nav's),
   statuses are coloured words, and the lit row is a soft accent wash. Not
   detectable in source; check `/` with the command menu open. (2026-12-03)
+
+### Fields
+
+- Owner: `Input`, `Textarea`, `Select` (`ui/`).
+- A field is a filled well in the translucent hover ink, deepening under
+  the pointer and while typing. No visible outline and no accent edge on
+  focus; the border stays as a transparent hairline so no field changes
+  size. (2026-12-01)
+- Guard: `accent-focus-edge` (budget 0) counts an accent border, ring or
+  outline on focus.
 
 ### Charts
 

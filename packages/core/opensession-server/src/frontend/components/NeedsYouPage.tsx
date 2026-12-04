@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { channelPage, channelState } from "../lib/channel-page";
-import { channelScale } from "../lib/channels.stylex";
+import { needsYouScale } from "../lib/pages.stylex";
 import { stepUnread } from "../lib/channel-unreads-model";
 import {
   answerHumanAsk,
@@ -32,9 +32,9 @@ import { Page } from "../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { StatusDot } from "../ui/status";
 import { toast } from "../ui/toast";
-import { color, controlHeight, space, text, weight } from "../ui/tokens.stylex";
+import { color, leading, space, text, weight } from "../ui/tokens.stylex";
 import { IconInbox, IconViewGrid } from "./icons";
-import { shortModelLabel } from "./ModelEffortSelect";
+import { friendlyModelSlug, shortModelLabel } from "./ModelEffortSelect";
 import { RepoTile } from "./RepoTile";
 import { SessionReplyComposer } from "./SessionReplyComposer";
 import { SessionThread } from "./SessionThread";
@@ -123,7 +123,12 @@ export function NeedsYouPage({
 
   /** The agent by its model's name, as the composer shows it. */
   function agentName(model: string | undefined): string {
-    return model ? shortModelLabel(model, models) : "Agent";
+    if (!model) return "Agent";
+    // A transcript names its model by the engine's bare id
+    // ("claude-opus-5-5"), which the catalog may not list.
+    return models.some((m) => m.id === model)
+      ? shortModelLabel(model, models)
+      : friendlyModelSlug(model.split("/").pop() ?? model);
   }
 
   /** Off the list: read, answered or replied to. */
@@ -250,7 +255,7 @@ export function NeedsYouPage({
                     ]}
                   >
                     {item.repo ? (
-                      <RepoTile name={item.repo} size={20} />
+                      <RepoTile name={item.repo} size={32} />
                     ) : (
                       <span {...stylex.props(styles.dot)}>
                         <StatusDot state={question ? "waiting" : "idle"} />
@@ -261,6 +266,7 @@ export function NeedsYouPage({
                         {...stylex.props(
                           channelPage.groupTitle,
                           channelPage.truncate,
+                          styles.title,
                         )}
                       >
                         {item.title}
@@ -269,6 +275,7 @@ export function NeedsYouPage({
                         {...stylex.props(
                           channelPage.groupMeta,
                           channelPage.truncate,
+                          styles.meta,
                         )}
                       >
                         {meta}
@@ -284,7 +291,7 @@ export function NeedsYouPage({
                     Mark as read
                   </Button>
                 </div>
-                <div {...stylex.props(channelPage.card)}>
+                <div {...stylex.props(channelPage.card, styles.card)}>
                   {!slice ? (
                     <LoadingState xstyle={channelState.pad24} />
                   ) : "error" in slice ? (
@@ -396,8 +403,18 @@ const styles = stylex.create({
   // one at a time.
   groups: { gap: space.s40 },
   headRow: { display: "flex", alignItems: "center", gap: space.s8 },
-  head: { minWidth: 0 },
-  dot: { display: "grid", placeItems: "center", width: controlHeight.xs },
+  // The session's tile stands in the faces' column and its title on the
+  // messages' text edge, so the heading reads as the card's own.
+  head: {
+    minWidth: 0,
+    paddingInlineStart: needsYouScale.faceEdge,
+    gap: space.s8,
+  },
+  dot: { display: "grid", placeItems: "center", width: needsYouScale.face },
+  // Three sizes on the page: the title, the messages, and what is about
+  // them (who, where, when, what was done).
+  title: { fontSize: text.body },
+  meta: { fontSize: text.label },
   names: { display: "flex", minWidth: 0, flexDirection: "column" },
   spacer: { flex: "1 1 0%" },
   // The question and the PR sit under the messages' text: past the card
@@ -407,7 +424,7 @@ const styles = stylex.create({
     flexDirection: "column",
     alignItems: "flex-start",
     gap: space.s8,
-    paddingInlineStart: channelScale.messageText,
+    paddingInlineStart: needsYouScale.messageText,
     paddingInlineEnd: space.s20,
     paddingTop: space.s4,
     paddingBottom: space.s8,
@@ -415,8 +432,10 @@ const styles = stylex.create({
   question: { display: "flex", flexDirection: "column", gap: space.s8 },
   questionText: {
     margin: space.s0,
-    fontSize: text.body,
-    fontWeight: weight.medium,
+    fontSize: text.itemTitle,
+    // The messages' own line, so the question reads as their last line.
+    lineHeight: leading.normal,
+    fontWeight: weight.strong,
     color: color.fg,
   },
   actions: { display: "flex", flexWrap: "wrap", gap: space.s6 },
@@ -424,18 +443,19 @@ const styles = stylex.create({
     display: "inline-flex",
     alignItems: "center",
     gap: space.s6,
-    fontSize: text.meta,
+    fontSize: text.label,
     color: color.dim,
   },
   good: { color: color.green },
   bad: { color: color.red },
   faint: { color: color.faint },
   merged: { color: color.purple },
-  // The box's edges line up with the faces above it, and it keeps the same
-  // distance from the card's bottom as from its sides.
+  card: { borderRadius: needsYouScale.cardRadius },
+  // The box sits the same small distance from the card's sides and bottom
+  // (with the card's own 4px padding), concentric with its corners.
   reply: {
-    paddingInline: space.s20,
+    paddingInline: space.s4,
     paddingTop: space.s8,
-    paddingBottom: space.s20,
+    paddingBottom: space.s4,
   },
 });
