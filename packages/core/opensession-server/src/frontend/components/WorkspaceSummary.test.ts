@@ -199,3 +199,15 @@ test("the Assets strip expands into a grid that shows more at once", () => {
   // Past the grid's cap, the full Assets tab holds the rest.
   expect(summarySource).toContain("Show all {assetEntries.length}");
 });
+
+test("only the side panel and the phone page offer the Assets grid", () => {
+  expect(summarySource).toContain("assetsGridAllowed = embedded,");
+  expect(summarySource).toContain(
+    'assetsGridAllowed && assetsLayout === "grid"',
+  );
+  const sidePanel = readFileSync(
+    new URL("./session-viewer/SessionViewerSidePanel.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(sidePanel).toContain("assetsGridAllowed");
+});

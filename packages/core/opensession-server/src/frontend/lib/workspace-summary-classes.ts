@@ -416,7 +416,7 @@ export const wsSummary = stylex.create({
   /**
    * The strip, expanded: the same frames wrapping into rows that fill the
    * column, so a session with many assets shows them at once instead of two
-   * at a time. It keeps the strip's rail and padding, so switching between
+   * at a time. Side panel and phone only (`assetsGridAllowed`). It keeps the strip's rail and padding, so switching between
    * the two only changes where the frames go.
    */
   grid: {
@@ -424,6 +424,12 @@ export const wsSummary = stylex.create({
     display: "grid",
     flexShrink: 0,
     gridTemplateColumns: summaryCard.gridColumns,
+    // A capped window onto the assets that scrolls on its own, so a session
+    // with a hundred captures does not push everything under it off screen.
+    maxHeight: summaryCard.gridMaxHeight,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    scrollbarWidth: "thin",
     gap: space.s8,
     paddingInline: space.s8,
     paddingTop: space.s8,
