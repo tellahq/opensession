@@ -469,7 +469,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
           variant="bare"
           rows={6}
           label="Loading feed"
-          className={PR_LIST}
+          placement="page"
           rowClassName={stylex.props(styles.skeletonRow).className}
         />
       ) : recentPrs.length === 0 && commits.length === 0 ? (
@@ -491,7 +491,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
               variant="bare"
               rows={6}
               label="Loading feed"
-              className={PR_LIST}
+              placement="page"
               rowClassName={stylex.props(styles.skeletonRow).className}
             />
           ) : dayGroups.length === 0 ? (

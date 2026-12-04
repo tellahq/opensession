@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { fetchSubagent, type SubagentTranscript } from "../lib/api";
 import { friendlyModelSlug, routedModelParts } from "./ModelEffortSelect";
 import { TranscriptBlocks } from "./TranscriptBlocks";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, TranscriptSkeleton } from "../ui/state";
 import { PANEL_BODY } from "../lib/session-panel-classes";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -232,7 +232,7 @@ export function SubagentPane({
         onScroll={onScroll}
       >
         {loading ? (
-          <LoadingState>Loading sub-agent…</LoadingState>
+          <TranscriptSkeleton label="Loading sub-agent" />
         ) : error ? (
           <InlineAlert className={stylex.props(styles.error).className}>
             {error}

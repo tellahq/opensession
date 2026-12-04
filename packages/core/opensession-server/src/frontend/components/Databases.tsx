@@ -47,7 +47,7 @@ import { OptionSelect } from "../ui/select";
 import { UnderlineTabs } from "../ui/tabs";
 import { TopBar, TopBarActions } from "../ui/top-bar";
 import { Page } from "../ui/page";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { Input, Textarea } from "../ui/input";
 import { ResponsiveDialog } from "../ui/sheet";
 import { useConfirm } from "../ui/confirm";
@@ -314,10 +314,29 @@ export function Databases({
     });
   };
 
-  if (databases === null)
-    return (
-      <LoadingState xstyle={styles.fillState}>Loading databases…</LoadingState>
+  // Still on its way: the list column in the shape its rows will take,
+  // under the header the empty page wears too.
+  if (databases === null) {
+    const loadingPanes = (
+      <div {...stylex.props(styles.panes)}>
+        <aside {...stylex.props(rs.column)}>
+          <div {...stylex.props(rs.list)}>
+            <ListSkeleton
+              variant="bare"
+              lines={2}
+              rows={6}
+              label="Loading databases"
+            />
+          </div>
+        </aside>
+      </div>
     );
+    return (
+      <Page title="Databases" width="full" scroll={false}>
+        {loadingPanes}
+      </Page>
+    );
+  }
 
   const formDialog = (
     <ResponsiveDialog
@@ -635,9 +654,7 @@ export function Databases({
                     {rowsError}
                   </InlineAlert>
                 ) : page === null ? (
-                  <LoadingState xstyle={styles.fillState}>
-                    Loading rows…
-                  </LoadingState>
+                  <ListSkeleton variant="rows" rows={8} label="Loading rows" />
                 ) : page.rows.length === 0 ? (
                   <EmptyState title="No rows" xstyle={styles.fillPane}>
                     This table is empty.
@@ -783,9 +800,6 @@ export function Databases({
 }
 
 const styles = stylex.create({
-  // A block state that fills the space it stands in, centred by its own
-  // placement.
-  fillState: { flex: 1, minHeight: 0 },
   fillPane: { flex: 1, paddingInline: space.s32 },
   emptyBody: {
     display: "flex",

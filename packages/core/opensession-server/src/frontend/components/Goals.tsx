@@ -51,7 +51,7 @@ import {
   SettingsHeader,
   SettingsPanel,
 } from "../ui/settings";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { Dot, type DotTone, WorkingPill } from "../ui/status";
 import { ListRow } from "../ui/list-row";
 import { Badge, type BadgeProps } from "../ui/badge";
@@ -261,7 +261,9 @@ export function Goals({
           )}
 
           {loading ? (
-            <LoadingState>Loading…</LoadingState>
+            <SettingCard>
+              <ListSkeleton variant="rows" rows={3} label="Loading goals" />
+            </SettingCard>
           ) : goals.length === 0 && !showForm ? (
             <EmptyState
               placement="page"

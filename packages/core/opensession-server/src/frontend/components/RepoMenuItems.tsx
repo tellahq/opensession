@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { AttachedRepo, RepoInfo } from "../lib/api";
 import { Menu } from "../ui/menu";
 import { Button } from "../ui/button";
-import { InlineAlert, LoadingState } from "../ui/state";
+import { InlineAlert, ListSkeleton } from "../ui/state";
 import { SELECTABLE } from "../ui/dialog-styles";
 import { sx } from "../ui/sx";
 import { IconCheck, IconPlus, IconX } from "./icons";
@@ -47,12 +47,6 @@ const styles = stylex.create({
     paddingBlock: space.s6,
   },
   // Longhands, so they outrank the loading row's own padding.
-  loading: {
-    paddingLeft: space.s10,
-    paddingRight: space.s10,
-    paddingTop: space.s8,
-    paddingBottom: space.s8,
-  },
   empty: {
     paddingInline: space.s10,
     paddingBlock: space.s6,
@@ -123,9 +117,7 @@ export function RepoMenuItems({
       )}
       {!repos.length ? (
         reposLoadError ? null : (
-          <LoadingState placement="row" xstyle={styles.loading}>
-            Loading…
-          </LoadingState>
+          <ListSkeleton variant="bare" rows={3} label="Loading repos" />
         )
       ) : (
         <>
