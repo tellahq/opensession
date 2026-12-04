@@ -3,7 +3,13 @@
  * with node views, menus, placeholders, co-editing and file handling on top.
  */
 
-import { Extension, Node, type AnyExtension, type Editor } from "@tiptap/core";
+import {
+  Extension,
+  Node,
+  type AnyExtension,
+  type Editor,
+  type Range,
+} from "@tiptap/core";
 import type { LinkRequests } from "./link-requests";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
@@ -35,6 +41,8 @@ import {
   type BlockActions,
   type DocBlock,
 } from "./blocks";
+import { toast } from "../../ui/toast";
+import { pinText } from "./pins";
 import { SourceEdit } from "./source-edit";
 import { suggestionExtension, type SuggestionStore } from "./suggestion";
 
@@ -333,15 +341,15 @@ export function docEditorExtensions(options: DocEditorOptions): AnyExtension[] {
       store: options.pageLinks,
       items: (query) => options.findPages(query),
       run: (editor, range, item) => {
-        const insert = (target: string) =>
+        const insert = (typed: Range, target: string) =>
           editor
             .chain()
             .focus()
             .deleteRange({
-              from: range.from,
+              from: typed.from,
               to: Math.min(
                 editor.state.doc.content.size,
-                range.to + (closingBrackets(editor, range.to) ? 2 : 0),
+                typed.to + (closingBrackets(editor, typed.to) ? 2 : 0),
               ),
             })
             .insertContent([
@@ -350,12 +358,22 @@ export function docEditorExtensions(options: DocEditorOptions): AnyExtension[] {
             ])
             .run();
         if (item.kind === "create") {
+          // The page takes a moment to make, and others keep editing:
+          // the link replaces what was typed where that is by then, and
+          // nothing if it is no longer there as typed.
+          const typed = pinText(editor.state, range);
           void options.createLinkedPage(item.title).then((created) => {
-            if (created) insert(created.target);
+            if (!created || editor.isDestroyed) return;
+            const now = typed(editor.state);
+            if (now) insert(now, created.target);
+            else
+              toast(
+                "Page created. Its link was not added because the text changed.",
+              );
           });
           return;
         }
-        insert(item.target);
+        insert(range, item.target);
       },
     }),
   ];

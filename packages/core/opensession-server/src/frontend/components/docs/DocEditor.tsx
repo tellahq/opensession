@@ -22,6 +22,7 @@ import {
   docEditorExtensions,
   type PageLinkItem,
 } from "../../lib/docs-editor/extensions";
+import { pinPosition } from "../../lib/docs-editor/pins";
 import {
   cancelSource,
   followSource,
@@ -117,6 +118,8 @@ export function DocEditor({
   const pagePath = () => provider.path;
 
   const uploadFiles = (editor: Editor, files: File[], pos?: number) => {
+    // Where the files were dropped, wherever that is once they are up.
+    const dropped = pos === undefined ? null : pinPosition(editor.state, pos);
     for (const file of files) {
       const id = toast(`Uploading ${file.name || "image"}`, { ongoing: true });
       void uploadDocsFile(space, pagePath(), file)
@@ -138,8 +141,10 @@ export function DocEditor({
                   },
                 ],
               };
+          if (editor.isDestroyed) return;
           const chain = editor.chain().focus();
-          if (pos !== undefined) chain.insertContentAt(pos, node).run();
+          const at = dropped?.(editor.state) ?? null;
+          if (at !== null) chain.insertContentAt(at, node).run();
           else chain.insertContent(node).run();
         })
         .catch((error: Error) => {
