@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import * as decoding from "lib0/decoding";
@@ -87,6 +95,13 @@ class FakeClient {
 
 const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Wait for something that finishes on its own time (a save behind the
+ *  space's lock, a room winding down), however slow the machine is. */
+async function until(done: () => boolean | Promise<boolean>, ms = 15_000) {
+  const end = Date.now() + ms;
+  while (!(await done()) && Date.now() < end) await tick(20);
+}
+
 describe("docs service", () => {
   test("an editable page is Markdown at a path that stays as it is", () => {
     for (const path of ["Plan.md", "Plans/Q1.MD"])
@@ -101,6 +116,25 @@ describe("docs service", () => {
     ])
       expect(isEditablePagePath(path)).toBe(false);
   });
+
+  test("a flush with nothing new waits for the commit already under way", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One.\n" });
+    await service.savePage("team", () => "Plan.md", "Two.\n", []);
+    const first = service.flushCommits("team");
+    // Nothing is pending for this one: the first took it and is committing.
+    await service.flushCommits("team");
+    const log = await git([
+      "--git-dir",
+      join(base, "repos", "team.git"),
+      "log",
+      "-1",
+      "--format=%s",
+      "main",
+    ]);
+    expect(log.stdout).toContain("Edit Plan");
+    await first;
+  }, 30_000);
 
   test("a room's save writes Markdown pages only", async () => {
     const { service, base } = await setup();
@@ -1345,6 +1379,122 @@ describe("docs service", () => {
       expect(collab["rooms"].size).toBe(0);
     }, 30_000);
 
+  test("a push that deletes a page Docs just edited ends the page, and no retry brings it back", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nLaunch in March.\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    await tick(20);
+    await pushSteps(base, [
+      async (clone) => {
+        await git(["rm", "-q", "Plan.md"], { cwd: clone });
+        await writeFile(
+          join(clone, "Welcome.md"),
+          "# Welcome\n\nChanged outside.\n",
+        );
+      },
+    ]);
+    // An edit to the page is committed here before Docs hears of the push:
+    // git cannot merge an edit with a deletion on its own.
+    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(0, "Typed. ");
+    await collab.flush("team", []);
+    // The commit, then what a retry of it would do.
+    await service.flushCommits("team").catch(() => {});
+    await service.flushCommits("team").catch(() => {});
+    await service.syncFromBare("team").catch(() => {});
+    await tick(50);
+    const work = join(base, "work", "team");
+    const merging = await git(["rev-parse", "-q", "--verify", "MERGE_HEAD"], {
+      cwd: work,
+      check: false,
+    });
+    expect(merging.code).not.toBe(0);
+    expect(await lstat(join(work, "Plan.md")).catch(() => null)).toBeNull();
+    expect(await readFile(join(work, "Welcome.md"), "utf8")).toContain(
+      "Changed outside.",
+    );
+    const shared = await git([
+      "--git-dir",
+      join(base, "repos", "team.git"),
+      "ls-tree",
+      "--name-only",
+      "main",
+    ]);
+    expect(shared.stdout).not.toContain("Plan.md");
+    expect(a.controls).toContainEqual({ t: "removed" });
+  }, 30_000);
+
+  test("a link pushed into a space is never followed, and leaves the space", async () => {
+    const { service, base } = await setup();
+    await service.tree("team");
+    // A file outside the space, as another person's Private page is.
+    const secret = join(base, "secret.md");
+    await writeFile(secret, "# Secret\n\nSalary bands 42.\n");
+    await mkdir(join(base, "outside"));
+    await writeFile(join(base, "outside", "Pay.md"), "Salary bands 42.\n");
+    await pushSteps(base, [
+      async (clone) => {
+        await symlink(secret, join(clone, "Leak.md"));
+        await symlink(join(base, "outside"), join(clone, "Out"));
+      },
+    ]);
+    await service.syncFromBare("team");
+    const work = join(base, "work", "team");
+    expect(await lstat(join(work, "Leak.md")).catch(() => null)).toBeNull();
+    expect(await lstat(join(work, "Out")).catch(() => null)).toBeNull();
+    for (const path of ["Leak.md", "Out/Pay.md"]) {
+      expect(await service.readSource("team", path)).toBeNull();
+      expect(await service.readFile("team", path)).toBeNull();
+      await expect(service.read("team", path)).rejects.toThrow();
+    }
+    expect(
+      JSON.stringify(await service.search(["team"], "Salary")),
+    ).not.toContain("Salary");
+    const shared = await git([
+      "--git-dir",
+      join(base, "repos", "team.git"),
+      "ls-tree",
+      "--name-only",
+      "main",
+    ]);
+    expect(shared.stdout).not.toContain("Leak.md");
+    expect(shared.stdout).not.toContain("Out");
+  }, 30_000);
+
+  test("a link already in a checkout is not read or written through, and goes on the next start", async () => {
+    const { service, base } = await setup();
+    await service.tree("team");
+    const secret = join(base, "secret.md");
+    await writeFile(secret, "# Secret\n\nSalary bands 42.\n");
+    const work = join(base, "work", "team");
+    // As a checkout made before links were kept out could hold one.
+    await symlink(secret, join(work, "Old.md"));
+    await git(["add", "Old.md"], { cwd: work });
+    await git(["commit", "-qm", "Link"], { cwd: work });
+    expect(await service.readSource("team", "Old.md")).toBeNull();
+    expect(await service.readFile("team", "Old.md")).toBeNull();
+    await expect(service.read("team", "Old.md")).rejects.toThrow();
+    await expect(
+      service.savePage("team", () => "Old.md", "Overwritten.\n", []),
+    ).rejects.toThrow();
+    await expect(
+      service.writePage("team", "Old.md", "Overwritten.\n"),
+    ).rejects.toThrow();
+    expect(await readFile(secret, "utf8")).toContain("Salary bands 42.");
+    await service.close();
+    const restarted = new DocsService({ base });
+    await restarted.tree("team");
+    expect(await lstat(join(work, "Old.md")).catch(() => null)).toBeNull();
+    expect(await readFile(secret, "utf8")).toContain("Salary bands 42.");
+    await restarted.close();
+  }, 30_000);
+
   test("a page renamed away and back keeps its pinned editor and its edits", async () => {
     const { service, collab, clients, base } = await setup();
     const { version } = await service.createPage("team", {
@@ -1585,9 +1735,12 @@ describe("docs service", () => {
     (paragraph.get(0) as Y.XmlText).insert(0, "Typed. ");
     await tick(20);
     // Bo goes offline long enough for the room to close; its state stays.
+    // His edit is saved and in the shared repository before the push.
     collab.close("b");
+    await collab.flush("team", []);
+    await service.flushCommits("team");
     expireRooms(collab);
-    await tick(100);
+    await until(() => collab["rooms"].size === 0);
     expect(collab["rooms"].size).toBe(0);
     await pushReplacement(base, markdown);
     await service.syncFromBare("team");
@@ -1710,9 +1863,9 @@ describe("docs service", () => {
     collab.close("b");
     release();
     await gate;
-    await tick(200);
-    const file = await readFile(join(base, "work", "team", "Plan.md"), "utf8");
-    expect(file).toContain("Second. First. Launch in March.");
+    const read = () => readFile(join(base, "work", "team", "Plan.md"), "utf8");
+    await until(async () => (await read()).includes("Second. "));
+    expect(await read()).toContain("Second. First. Launch in March.");
   }, 30_000);
 
   test("saves queued behind a push's merge follow it: moved pages save where they went, ended ones write nothing", async () => {

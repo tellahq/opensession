@@ -18,9 +18,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
   cp,
+  lstat,
   mkdir,
-  readdir,
   readFile,
+  readdir,
   rename,
   rm,
   stat,
@@ -100,6 +101,8 @@ interface SpaceState {
   firstPendingAt: number;
   /** Commits that failed in a row; backs off the next try. */
   commitFailures: number;
+  /** The commit of pending saves under way, if any (`flushCommits`). */
+  flushing: Promise<void> | null;
   lastSync: number;
 }
 
@@ -301,6 +304,7 @@ export class DocsService {
         commitTimer: null,
         firstPendingAt: 0,
         commitFailures: 0,
+        flushing: null,
         lastSync: 0,
       };
       this.spaces.set(space, state);
@@ -342,6 +346,7 @@ export class DocsService {
         recursive: true,
         force: true,
       });
+      await this.settleCheckout(space);
       await this.commitLeftovers(space);
       return;
     }
@@ -358,8 +363,10 @@ export class DocsService {
         cwd: work,
       });
       if (remoteHead.stdout.trim()) {
+        await git(["config", "core.symlinks", "false"], { cwd: work });
         await git(["fetch", "-q", "origin", "main"], { cwd: work });
         await git(["reset", "-q", "--hard", "origin/main"], { cwd: work });
+        await this.settleCheckout(space);
         await git(["branch", "-q", "--set-upstream-to=origin/main"], {
           cwd: work,
         }).catch(() => {});
@@ -375,6 +382,7 @@ export class DocsService {
       await writeFile(file, content);
     }
     await writeFile(join(work, ".gitignore"), ".obsidian/workspace*.json\n");
+    await git(["config", "core.symlinks", "false"], { cwd: work });
     await git(["add", "-A"], { cwd: work });
     await git(["commit", "-q", "-m", "Create space"], {
       cwd: work,
@@ -382,6 +390,73 @@ export class DocsService {
     });
     await markOurs(work);
     await git(["push", "-q", "-u", "origin", "main"], { cwd: work });
+  }
+
+  /**
+   * Make an existing checkout safe to read and commit from: git writes a
+   * link in the repository as a plain file from now on, a merge the process
+   * stopped in the middle of is undone (committing its leftovers would
+   * finish it with whatever git left), and links already there go.
+   */
+  private async settleCheckout(space: string): Promise<void> {
+    const cwd = this.workDir(space);
+    await git(["config", "core.symlinks", "false"], { cwd });
+    await this.abortMerge(space);
+    if (await this.dropLinks(space))
+      await git(["push", "-q", "origin", "HEAD:main"], { cwd, check: false });
+  }
+
+  /** Undo a merge left unfinished in the checkout, if there is one. */
+  private async abortMerge(space: string): Promise<void> {
+    const cwd = this.workDir(space);
+    const merging = await git(["rev-parse", "-q", "--verify", "MERGE_HEAD"], {
+      cwd,
+      check: false,
+    });
+    if (merging.code !== 0) return;
+    await git(["merge", "--abort"], { cwd, check: false });
+  }
+
+  /**
+   * Take symbolic links out of the space, in a commit of its own: git can
+   * hold them, and one could name a file outside the space (another
+   * person's Private page). Docs keeps pages, folders and files only. True
+   * when it removed any.
+   */
+  private async dropLinks(space: string): Promise<boolean> {
+    const cwd = this.workDir(space);
+    const { stdout } = await git(["ls-files", "-s", "-z"], { cwd });
+    const links = stdout
+      .split("\0")
+      .filter((entry) => entry.startsWith("120000 "))
+      .map((entry) => entry.slice(entry.indexOf("\t") + 1));
+    if (!links.length) return false;
+    await git(["rm", "-q", "-f", "--", ...links], { cwd });
+    await git(
+      ["commit", "-q", "-m", "Remove links, which Docs does not keep"],
+      {
+        cwd,
+        env: authorEnv(),
+      },
+    );
+    await markOurs(cwd);
+    return true;
+  }
+
+  /**
+   * The checkout's file for `path`, refused when it, or a folder on the
+   * way to it, is a symbolic link: reading or writing through one could
+   * leave the space.
+   */
+  private async plain(space: string, path: string): Promise<string> {
+    let at = this.workDir(space);
+    for (const part of path.split("/")) {
+      at = join(at, part);
+      const info = await lstat(at).catch(() => null);
+      if (!info) break;
+      if (info.isSymbolicLink()) throw new DocsError("Not found.", 404);
+    }
+    return this.abs(space, path);
   }
 
   /** Saves that were written but not yet committed when the process
@@ -406,10 +481,10 @@ export class DocsService {
     space: string,
     path: string,
   ): Promise<IndexedPage | null> {
-    const file = this.abs(space, path);
     let source: string;
     let mtime: number;
     try {
+      const file = await this.plain(space, path);
       const [text, info] = await Promise.all([
         readFile(file, "utf8"),
         stat(file),
@@ -622,7 +697,7 @@ export class DocsService {
     let markdown: string;
     let updatedAt: number;
     try {
-      const file = this.abs(space, clean);
+      const file = await this.plain(space, clean);
       [markdown, updatedAt] = await Promise.all([
         readFile(file, "utf8"),
         stat(file).then((s) => Math.round(s.mtimeMs)),
@@ -643,9 +718,9 @@ export class DocsService {
   /** The current file, or null when it does not exist. */
   async readSource(space: string, path: string): Promise<string | null> {
     await this.ensureSpace(space);
-    return readFile(this.abs(space, normalizeDocPath(path)), "utf8").catch(
-      () => null,
-    );
+    return this.plain(space, normalizeDocPath(path))
+      .then((file) => readFile(file, "utf8"))
+      .catch(() => null);
   }
 
   async readFile(
@@ -654,13 +729,17 @@ export class DocsService {
   ): Promise<{ bytes: Uint8Array; path: string } | null> {
     await this.ensureSpace(space);
     let clean = normalizeDocPath(path);
-    let bytes = await readFile(this.abs(space, clean)).catch(() => null);
+    const bytesOf = (file: string) =>
+      this.plain(space, file)
+        .then((plain) => readFile(plain))
+        .catch(() => null);
+    let bytes = await bytesOf(clean);
     if (!bytes && !clean.includes("/")) {
       // `![[name.png]]` names a file anywhere in the vault.
       const found = await this.findFileByName(space, clean);
       if (found) {
         clean = found;
-        bytes = await readFile(this.abs(space, clean)).catch(() => null);
+        bytes = await bytesOf(clean);
       }
     }
     return bytes ? { bytes: new Uint8Array(bytes), path: clean } : null;
@@ -1113,6 +1192,7 @@ export class DocsService {
       if (at === null) return null;
       const clean = normalizeDocPath(at);
       if (!isPagePath(clean)) throw new DocsError("Not a page.");
+      await this.plain(space, clean);
       // A room saves the page it opened; once that moved or went to the
       // trash, writing would bring the old path back.
       if (!(await this.exists(space, clean)))
@@ -1151,9 +1231,13 @@ export class DocsService {
     if (base !== undefined) await this.hooks.flushOpen?.(space, clean);
     let written = markdown;
     const version = await this.exclusive(space, async () => {
-      const current = await readFile(this.abs(space, clean), "utf8").catch(
-        () => null,
-      );
+      const current = await readFile(
+        await this.plain(space, clean),
+        "utf8",
+      ).catch((error: unknown) => {
+        if (error instanceof DocsError) throw error;
+        return null;
+      });
       if (base !== undefined) {
         if (current !== null && current !== base) {
           const merged = merge3(base, current, markdown);
@@ -1961,12 +2045,26 @@ export class DocsService {
       clearTimeout(state.commitTimer);
       state.commitTimer = null;
     }
-    if (!state.firstPendingAt) return;
+    if (!state.firstPendingAt) {
+      // Another caller's flush may have taken the pending saves and still
+      // be committing them: they are in history only once it is done.
+      await state.flushing;
+      return;
+    }
     const authors = [...state.pendingAuthors.values()];
     state.pendingAuthors.clear();
     state.firstPendingAt = 0;
+    const commit = this.commitPending(space, authors);
+    const settled = commit.then(
+      () => {},
+      () => {},
+    );
+    state.flushing = settled;
+    void settled.then(() => {
+      if (state.flushing === settled) state.flushing = null;
+    });
     try {
-      await this.commitPending(space, authors);
+      await commit;
     } catch (error) {
       this.retryCommit(space, authors);
       throw error;
@@ -2022,6 +2120,8 @@ export class DocsService {
   /** Commit and push all changes in the checkout (inside `exclusive`). */
   private async commitNow(space: string, message: string, author?: DocsAuthor) {
     const cwd = this.workDir(space);
+    // Never finish a merge by committing what it left behind.
+    await this.abortMerge(space);
     await git(["add", "-A"], { cwd });
     const staged = await git(["diff", "--cached", "--quiet"], {
       cwd,
@@ -2061,9 +2161,9 @@ export class DocsService {
     for (const { path, before, replaced } of changes) {
       if (!isPagePath(path)) continue;
       if (replaced) this.hooks.onUnclear?.(space, path);
-      const text = await readFile(this.abs(space, path), "utf8").catch(
-        () => null,
-      );
+      const text = await this.plain(space, path)
+        .then((file) => readFile(file, "utf8"))
+        .catch(() => null);
       if (text !== null)
         this.hooks.onExternalWrite?.(space, path, text, before);
       else this.hooks.onRemove?.(space, path);
@@ -2088,10 +2188,15 @@ export class DocsService {
       },
     );
     if (isAncestor.code === 0) return [];
-    await git(["merge", "-q", "--no-edit", "-X", "ours", "origin/main"], {
-      cwd,
-      env: authorEnv(),
-    });
+    try {
+      await git(["merge", "-q", "--no-edit", "-X", "ours", "origin/main"], {
+        cwd,
+        env: authorEnv(),
+      });
+    } catch (error) {
+      if (!(await this.concludeMerge(space))) throw error;
+    }
+    await this.dropLinks(space);
     const { stdout } = await git(
       ["diff", "--name-status", "-M", "-C", "-z", before, "HEAD"],
       { cwd },
@@ -2176,6 +2281,51 @@ export class DocsService {
         return { ...file, before: old.code === 0 ? old.stdout : null };
       }),
     );
+  }
+
+  /**
+   * Finish a merge git stopped on. `-X ours` settles lines both sides
+   * changed, not a page one side deleted while the other edited it, or two
+   * files at one path. A deletion wins, whoever made it: the page ended,
+   * and the edits to it stay in history. Anything else keeps this
+   * checkout's file. False when there was no merge to finish, or it could
+   * not be finished: the checkout is then as it was before the merge,
+   * never left for a later commit to complete.
+   */
+  private async concludeMerge(space: string): Promise<boolean> {
+    const cwd = this.workDir(space);
+    const merging = await git(["rev-parse", "-q", "--verify", "MERGE_HEAD"], {
+      cwd,
+      check: false,
+    });
+    if (merging.code !== 0) return false;
+    try {
+      const { stdout } = await git(["ls-files", "-u", "-z"], { cwd });
+      // Each unmerged path lists the sides that have it: 1 the common
+      // ancestor, 2 this checkout, 3 the pushed commits.
+      const sides = new Map<string, Set<string>>();
+      for (const entry of stdout.split("\0").filter(Boolean)) {
+        const tab = entry.indexOf("\t");
+        const stage = entry.slice(0, tab).split(" ").at(-1) ?? "";
+        const path = entry.slice(tab + 1);
+        sides.set(path, (sides.get(path) ?? new Set()).add(stage));
+      }
+      for (const [path, has] of sides) {
+        const deleted = has.has("1") && !(has.has("2") && has.has("3"));
+        if (deleted) await git(["rm", "-q", "-f", "--", path], { cwd });
+        else {
+          if (has.has("2"))
+            await git(["checkout", "--ours", "--", path], { cwd });
+          await git(["add", "--", path], { cwd });
+        }
+      }
+      await git(["commit", "-q", "--no-edit"], { cwd, env: authorEnv() });
+      return true;
+    } catch (error) {
+      console.warn(`[docs] could not finish a merge for ${space}:`, error);
+      await git(["merge", "--abort"], { cwd, check: false });
+      return false;
+    }
   }
 
   /** Pick up commits pushed straight to the bare repository. */
