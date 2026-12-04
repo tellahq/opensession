@@ -378,13 +378,12 @@ and keep the newest wording when a later ruling replaces an older one.
 - A split pane lets the window's own background show through its gap; no
   pane paints a separate white or grey floor. (2026-12-01)
 - Gaps around the workspace panel are one width on every side.
-- Round stays round: a glass disc, a close bubble, a FAB is a true
-  circle, and a pill (a composer resting as one line, the plate around a
-  pill button) is a true capsule at every width, never the squircle a
-  rectangle gets. A plate takes the shape of the hover its button paints.
-  (2026-12-03)
-- Open: no ui-audit signal yet for a style that sets `radius.capsule`
-  together with `corner.squircle`.
+- Round glyph buttons stay round: a glass disc, a close bubble, a FAB is a
+  true circle, never the squircle a rectangle gets. (2026-12-01)
+- A plate takes the shape of the hover its button paints: the plate
+  around a round-hover pill button (the next unread pill) and a composer
+  resting as one line set `cornerShape: "round"` at every width. Other
+  pills keep `radius.capsule`'s squircle. (2026-12-03)
 - Pictures in the transcript (images, videos, embeds, compare stills)
   take `--radius-media`, the control corner, and the half-pixel inward
   `--media-edge` outline, never a grey border frame. (2026-12-01)
