@@ -764,10 +764,14 @@ function RunImages({
   images: string[];
   sessionId?: string;
 }) {
-  if (images.length === 0) return null;
+  // A thumbnail whose file is gone drops out of the strip: the message that
+  // showed it still says so in place (lib/missing-still.ts).
+  const [gone, setGone] = useState<readonly string[]>([]);
+  const shown = images.filter((raw) => !gone.includes(raw));
+  if (shown.length === 0) return null;
   return (
     <div {...stylex.props(runImages.strip)} data-run-images="">
-      {images.map((raw) => {
+      {shown.map((raw) => {
         const src = resolveEntryImageSrc(raw, sessionId);
         return (
           // md-image-link and md-image are what open the lightbox
@@ -795,6 +799,7 @@ function RunImages({
               src={src}
               alt=""
               loading="lazy"
+              onError={() => setGone((prev) => [...prev, raw])}
             />
           </a>
         );

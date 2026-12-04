@@ -33,7 +33,7 @@ import {
   expandIconMarkup,
 } from "../components/icons";
 import * as stylex from "@stylexjs/stylex";
-import { classString } from "../ui/sx";
+import { classString, type Styles } from "../ui/sx";
 import {
   color,
   corner,
@@ -50,6 +50,11 @@ import { compareMarker, richBlock } from "./blocks.stylex";
 import { mediaStyles } from "./markdown-classes";
 import type { FenceUpgrader } from "./fence-upgraders";
 import { applyMediaSize, mediaSizeFromSrc } from "./media-size";
+import {
+  MISSING_STILL_ATTR,
+  showMissingStill,
+  stillFailed,
+} from "./missing-still";
 import { isTouchPrimary } from "./platform";
 import * as UserPrefs from "./user-pref";
 
@@ -506,7 +511,12 @@ const styles = stylex.create({
   // focus is inside it.
   modes: {
     gridArea: "modes",
-    display: "inline-flex",
+    // With a still missing there is nothing to swipe or blend.
+    display: {
+      default: "inline-flex",
+      [stylex.when.ancestor(":is([data-missing-still])", compareMarker)]:
+        "none",
+    },
     justifySelf: "end",
     gap: space.s2,
     marginTop: space.s6,
@@ -571,6 +581,10 @@ const styles = stylex.create({
     fontSize: richBlock.text11,
     fontWeight: weight.medium,
   },
+  // A still that will not load leaves its tile in the still's grid cell;
+  // the figure is held in 2-up meanwhile (`syncMissing`).
+  missingBefore: { gridArea: "before", justifySelf: "start" },
+  missingAfter: { gridArea: "after", justifySelf: "start" },
   blendBefore: { color: color.red },
   blendAfter: { color: color.green },
   blendRange: {
@@ -647,12 +661,45 @@ function compareModePref(): UserPrefs.UserPref<CompareMode> {
 }
 
 function applyMode(figure: HTMLElement, preferred: CompareMode): void {
-  const mode = effectiveCompareMode(preferred, isTouchPrimary);
+  // A comparison missing a still shows what it has side by side: a divider
+  // or a blend over a blank half compares nothing.
+  const mode = figure.hasAttribute(MISSING_ATTR)
+    ? "two-up"
+    : effectiveCompareMode(preferred, isTouchPrimary);
   figure.dataset.mode = mode;
   for (const button of Array.from(
     figure.querySelectorAll<HTMLElement>(".md-compare-mode"),
   ))
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+}
+
+/** On a figure while one of its stills will not load. */
+const MISSING_ATTR = "data-missing-still";
+
+function syncMissing(figure: HTMLElement): void {
+  figure.toggleAttribute(
+    MISSING_ATTR,
+    figure.querySelector(`img[${MISSING_STILL_ATTR}]`) !== null,
+  );
+  applyMode(figure, compareModePref().get());
+}
+
+/** Watch a still for a failed load and stand the missing tile in for it. */
+function watchStill(
+  figure: HTMLElement,
+  img: HTMLImageElement,
+  area: Styles,
+): void {
+  const missing = () => {
+    showMissingStill(img, {
+      hide: img,
+      className: classString(area),
+      onRecovered: () => syncMissing(figure),
+    });
+    syncMissing(figure);
+  };
+  img.addEventListener("error", missing);
+  if (stillFailed(img)) missing();
 }
 
 const DEFAULT_POSITION = 50;
@@ -840,6 +887,8 @@ function buildCompare(spec: CompareSpec): HTMLElement {
     figure.removeAttribute("data-focus-visible"),
   );
   applyMode(figure, compareModePref().get());
+  watchStill(figure, before, styles.missingBefore);
+  watchStill(figure, after, styles.missingAfter);
   return figure;
 }
 

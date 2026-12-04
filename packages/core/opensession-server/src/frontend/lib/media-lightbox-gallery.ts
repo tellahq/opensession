@@ -1,5 +1,6 @@
 import { COMPARE_AFTER_CLASS, COMPARE_CLASS } from "./compare-block";
 import { diagramDataUrl, readDiagramSvg } from "./diagram-media";
+import { MISSING_STILL_ATTR } from "./missing-still";
 import {
   commentSessionIdFor,
   openLightbox,
@@ -30,6 +31,8 @@ export const LIGHTBOX_PREVIEW_LABEL: Record<LightboxItem["kind"], string> = {
 /** One node as an item, or null when it cannot be shown. */
 function galleryItem(node: Element): LightboxItem | null {
   if (node instanceof HTMLImageElement) {
+    // A picture that will not load has nothing to show (missing-still.ts).
+    if (node.hasAttribute(MISSING_STILL_ATTR)) return null;
     // A slider's stills say which side they are with the same red and
     // green pill a walkthrough uses, not their alt text as a caption.
     if (node.parentElement?.classList.contains(COMPARE_CLASS)) {

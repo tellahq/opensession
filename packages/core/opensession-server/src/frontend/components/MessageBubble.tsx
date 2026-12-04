@@ -1269,8 +1269,13 @@ export function EntryImages({
    *  still opens each one whole. */
   above?: boolean;
 }) {
-  if (!images || images.length === 0) return null;
-  const tiles = above && images.length > 1;
+  // A picture whose file is gone drops out of the row rather than showing
+  // the browser's broken glyph (the message itself says so in place,
+  // lib/missing-still.ts).
+  const [gone, setGone] = useState<readonly string[]>([]);
+  const shown = images?.filter((raw) => !gone.includes(raw)) ?? [];
+  if (shown.length === 0) return null;
+  const tiles = above && shown.length > 1;
   return (
     <div
       {...stylex.props(
@@ -1280,7 +1285,7 @@ export function EntryImages({
         right && styles.mediaEnd,
       )}
     >
-      {images.map((raw, i) => {
+      {shown.map((raw) => {
         const src = resolveEntryImageSrc(raw, sessionId);
         // A still the server measured holds its box before it loads
         // (lib/media-size.ts, `.md-sized` in base-markdown.css). Pictures a
@@ -1288,7 +1293,7 @@ export function EntryImages({
         const size = above ? null : mediaSizeFromSrc(raw);
         return (
           <a
-            key={i}
+            key={raw}
             href={src}
             target="_blank"
             rel="noopener noreferrer"
@@ -1316,6 +1321,7 @@ export function EntryImages({
               src={src}
               alt=""
               loading="lazy"
+              onError={() => setGone((prev) => [...prev, raw])}
             />
           </a>
         );

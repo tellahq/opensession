@@ -146,6 +146,11 @@ export const richBlock = stylex.defineConsts({
   hairlinePad: "1px",
   blendMax: "360px",
   blendRangeMin: "80px",
+  /** The tile a picture that will not load becomes (lib/missing-still.ts). */
+  missingStillMin: "88px",
+  missingStillMax: "360px",
+  /** Grows the 20px Try again to a 44px finger target. */
+  missingStillHit: "-12px",
 });
 
 /**
