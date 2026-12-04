@@ -336,7 +336,7 @@ describe("a Team page and a failed push", () => {
     );
   }, 30_000);
 
-  test("an agent's write whose push merges a session's change keeps the next edit whole", async () => {
+  test("an agent's write made over a session's change not taken yet keeps the next edit whole", async () => {
     const live = await page("# Live\n\nOne\n\nApril\n");
     const { a } = await join2(live);
     const clone = join(live.base, "clone");
@@ -352,8 +352,8 @@ describe("a Team page and a failed push", () => {
       },
     });
     await git(["push", "-q", "origin", "main"], { cwd: clone });
-    // The agent edits the first line; its push is rejected and merges the
-    // session's change to the last one.
+    // The agent edits the first line of the page as it read it, before
+    // Docs has taken the session's change to the last one.
     const read = "# Live\n\nOne\n\nApril\n";
     // What reaches the open page, in order.
     const reached: string[] = [];
@@ -370,12 +370,12 @@ describe("a Team page and a failed push", () => {
       undefined,
       read,
     );
-    // The agent's write reaches the page before the merge made on top of
-    // it, so the page's copy of the file ends as the merged file on disk;
-    // the other way round its next save would merge against the agent's
-    // write without the session's change.
+    // The session's change is taken first, and the agent's write is made
+    // on top of it. The page hears of both in that order, so its copy of
+    // the file ends as the file on disk; its next save would otherwise
+    // merge against a file without one of them.
     expect(reached).toEqual([
-      "# Live\n\nOne edited\n\nApril\n",
+      "# Live\n\nOne\n\nMay\n",
       "# Live\n\nOne edited\n\nMay\n",
     ]);
     await tick(50);

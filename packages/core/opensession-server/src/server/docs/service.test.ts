@@ -2032,6 +2032,112 @@ describe("docs service", () => {
     );
   }, 30_000);
 
+  /** What the shared repository holds at `path` on main. */
+  const shared = async (base: string, path: string) =>
+    (
+      await git([
+        "--git-dir",
+        join(base, "repos", "team.git"),
+        "show",
+        `main:${path}`,
+      ])
+    ).stdout;
+
+  test("a write from a read is checked against a push Docs has not taken yet", async () => {
+    const { service, base } = await setup();
+    const template = "# Plan\n\nGoals.\n";
+    await service.createPage("team", { title: "Plan", markdown: template });
+    const read = await service.read("team", "Plan.md", true);
+    // Pushed, not synced: the page is deleted, and another made from the
+    // same text. Across the push nothing changed, so a merge would apply
+    // the write to the other page.
+    await pushSteps(base, [
+      (clone) => rm(join(clone, "Plan.md")),
+      (clone) => writeFile(join(clone, "Plan.md"), template),
+    ]);
+    const write = service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan\n\nGoals, by agent.\n",
+      undefined,
+      undefined,
+      undefined,
+      read.version,
+    );
+    await expect(write).rejects.toThrow("moved, deleted or replaced");
+    expect(await readFile(join(base, "work", "team", "Plan.md"), "utf8")).toBe(
+      template,
+    );
+    expect(await shared(base, "Plan.md")).toBe(template);
+  }, 30_000);
+
+  test("a write from a read is taken back when a push replaces the page before it is published", async () => {
+    const { service, base } = await setup();
+    const template = "# Plan\n\nGoals.\n";
+    await service.createPage("team", { title: "Plan", markdown: template });
+    const read = await service.read("team", "Plan.md", true);
+    // The push lands after the write was checked and before it is pushed.
+    const commitLocal = service["commitLocal"].bind(service);
+    let pushed = false;
+    service["commitLocal"] = async (space, message, author) => {
+      if (!pushed) {
+        pushed = true;
+        await pushSteps(base, [
+          (clone) => rm(join(clone, "Plan.md")),
+          (clone) => writeFile(join(clone, "Plan.md"), template),
+        ]);
+      }
+      return commitLocal(space, message, author);
+    };
+    const write = service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan\n\nGoals, by agent.\n",
+      undefined,
+      undefined,
+      undefined,
+      read.version,
+    );
+    await expect(write).rejects.toThrow("moved, deleted or replaced");
+    expect(pushed).toBe(true);
+    expect(await readFile(join(base, "work", "team", "Plan.md"), "utf8")).toBe(
+      template,
+    );
+    expect(await shared(base, "Plan.md")).toBe(template);
+  }, 30_000);
+
+  test("a write from a read goes through when a push that leaves the page alone gets in first", async () => {
+    const { service, base } = await setup();
+    await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nGoals.\n",
+    });
+    const read = await service.read("team", "Plan.md", true);
+    const commitLocal = service["commitLocal"].bind(service);
+    let pushed = false;
+    service["commitLocal"] = async (space, message, author) => {
+      if (!pushed) {
+        pushed = true;
+        await pushSteps(base, [
+          (clone) => writeFile(join(clone, "Other.md"), "# Other\n"),
+        ]);
+      }
+      return commitLocal(space, message, author);
+    };
+    const page = await service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan\n\nGoals, by agent.\n",
+      undefined,
+      undefined,
+      undefined,
+      read.version,
+    );
+    expect(page.markdown).toBe("# Plan\n\nGoals, by agent.\n");
+    expect(await shared(base, "Plan.md")).toBe("# Plan\n\nGoals, by agent.\n");
+    expect(await shared(base, "Other.md")).toBe("# Other\n");
+  }, 30_000);
+
   test("a write from a read still merges with edits made since, and one with no read makes the page", async () => {
     const { service } = await setup();
     await service.createPage("team", {

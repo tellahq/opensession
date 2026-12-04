@@ -728,20 +728,23 @@ export class DocsService {
       }
     };
     let version: string | undefined;
-    let loaded: [string, number];
-    if (pinned) {
-      // A move still waiting for its commit is not in history yet.
+    let loaded = pinned ? null : await load();
+    // The commit named must hold the page just as it is returned, so the
+    // page is read with nothing of it waiting to be committed. A save can
+    // slip in between the commit and the read; then it goes round again.
+    for (let tries = 0; loaded === null; tries++) {
       await this.flushCommits(space);
       [loaded, version] = await this.exclusive(space, async () => {
         const file = await load();
         const head = await this.head(space);
-        // Only a commit that has the page names it.
-        return [
-          file,
-          (await this.fileAt(space, head, clean)) ? head : undefined,
-        ];
+        const waiting = await git(["status", "--porcelain", "--", clean], {
+          cwd: this.workDir(space),
+        });
+        const held = !waiting.stdout && (await this.fileAt(space, head, clean));
+        if (!held && tries < 3) return [null, undefined];
+        return [file, held ? head : undefined];
       });
-    } else loaded = await load();
+    }
     const [markdown, updatedAt] = loaded;
     return {
       space,
@@ -1272,16 +1275,33 @@ export class DocsService {
      *  in, not overwritten; a write that changes the same lines fails. */
     base?: string,
     /** The commit the writer read it in (`read` with `pinned`). The write
-     *  fails when the page it read is no longer the one at `path`. */
+     *  fails when the page it read is no longer the one at `path`; with
+     *  no `base`, the page's text in that commit is the base. */
     readAt?: string,
   ): Promise<DocsPage> {
     await this.flushCommits(space);
     const clean = normalizeDocPath(path);
     if (!isPagePath(clean)) throw new DocsError("Not a page.");
     await this.ensureSpace(space);
-    if (base !== undefined) await this.hooks.flushOpen?.(space, clean);
+    // A writer that read the page first: its write is checked against
+    // what happened to the page since.
+    const afterRead = base !== undefined || readAt !== undefined;
+    if (afterRead) await this.hooks.flushOpen?.(space, clean);
     let written = markdown;
+    const gone = () =>
+      new DocsError(
+        "The page you read was moved, deleted or replaced. Read the path again before writing to it.",
+        409,
+      );
     const version = await this.exclusive(space, async () => {
+      if (afterRead) {
+        // The check below is against everything pushed so far, not only
+        // what this checkout has taken: a push not merged yet may have
+        // deleted the page and put another at its path, and merging this
+        // write with it afterwards would land the write on that page.
+        await this.commitChanges(space, []);
+        await this.takeRemote(space);
+      }
       const current = await readFile(
         await this.plain(space, clean),
         "utf8",
@@ -1289,7 +1309,7 @@ export class DocsService {
         if (error instanceof DocsError) throw error;
         return null;
       });
-      if (base !== undefined) {
+      if (afterRead) {
         // The writer read a page here. If it moved or was deleted since,
         // writing would make a new page at its old path; if another page
         // took the path, it would be written over.
@@ -1299,17 +1319,22 @@ export class DocsService {
             : current === null
               ? null
               : clean;
-        if (current === null || where !== clean)
+        if (current === null || where !== clean) {
+          if (where === null || where === clean) throw gone();
+          if (!(await this.exists(space, where))) throw gone();
           throw new DocsError(
-            where !== null &&
-              where !== clean &&
-              (await this.exists(space, where))
-              ? `The page you read moved to ${where}. Read it there and write to that path.`
-              : "The page you read was moved, deleted or replaced. Read the path again before writing to it.",
+            `The page you read moved to ${where}. Read it there and write to that path.`,
             409,
           );
-        if (current !== base) {
-          const merged = merge3(base, current, markdown);
+        }
+        const from =
+          base ??
+          (readAt === undefined
+            ? undefined
+            : await this.textAt(space, readAt, clean));
+        if (from === undefined || from === null) throw gone();
+        if (current !== from) {
+          const merged = merge3(from, current, markdown);
           if (merged.conflicts)
             throw new DocsError(
               "The page changed where you edited it since you read it. Read it again and reapply your change.",
@@ -1332,15 +1357,55 @@ export class DocsService {
       // An open page takes the write before the commit can merge someone
       // else's push on top of it: it then hears of that merge against this
       // file, and its copy of the file ends as the one on disk.
+      const held = await this.head(space);
       this.hooks.onExternalWrite?.(space, clean, written, current);
-      await this.commitNow(
-        space,
-        message ?? `Update ${pageTitle(clean)}`,
-        author,
-      );
+      const title = message ?? `Update ${pageTitle(clean)}`;
+      if (readAt === undefined || current === null) {
+        await this.commitNow(space, title, author);
+        return this.head(space);
+      }
+      // Publish onto a tip where the page is still the one read. A push
+      // that got in since the check above is looked at before this write
+      // is merged with it, not after.
+      const cwd = this.workDir(space);
+      if (!(await this.commitLocal(space, title, author))) return held;
+      const push = await git(["push", "-q", "origin", "HEAD:main"], {
+        cwd,
+        check: false,
+      });
+      if (push.code === 0) return this.head(space);
+      await git(["fetch", "-q", "origin", "main"], { cwd });
+      if ((await this.follow(space, clean, held, "origin/main")) !== clean) {
+        // Take the write back, in a commit of its own, then merge.
+        await this.writeAtomic(this.abs(space, clean), current);
+        await this.reindex(space, clean);
+        this.hooks.onExternalWrite?.(space, clean, current, written);
+        await this.commitNow(
+          space,
+          `Take back a write to ${pageTitle(clean)}`,
+          author,
+        );
+        throw gone();
+      }
+      await this.merged(space, await this.mergeRemote(space));
+      await git(["push", "-q", "origin", "HEAD:main"], { cwd });
       return this.head(space);
     });
     return { ...(await this.read(space, clean)), version };
+  }
+
+  /** The text of the regular file `commit` holds at `path`, if any. */
+  private async textAt(
+    space: string,
+    commit: string,
+    path: string,
+  ): Promise<string | null> {
+    if (!(await this.fileAt(space, commit, path))) return null;
+    const shown = await git(["show", `${commit}:${path}`], {
+      cwd: this.workDir(space),
+      check: false,
+    });
+    return shown.code === 0 ? shown.stdout : null;
   }
 
   /** The checkout's current commit (inside `exclusive`). */
@@ -2425,29 +2490,33 @@ export class DocsService {
   }
 
   private async commitPending(space: string, authors: DocsAuthor[]) {
-    await this.exclusive(space, async () => {
-      const files = await this.changedFiles(space);
-      if (!files.length) {
-        // An earlier commit whose push failed.
-        if (await this.aheadOfBare(space)) await this.pushOrMerge(space);
-        return;
-      }
-      const titles = [...new Set(files.filter(isPagePath).map(pageTitle))];
-      const message = titles.length
-        ? `Edit ${titles.slice(0, 3).join(", ")}${titles.length > 3 ? ` and ${titles.length - 3} more` : ""}`
-        : "Add files";
-      const coAuthors = authors
-        .slice(1)
-        .map(
-          (a) =>
-            `Co-authored-by: ${a.name} <${a.email || "docs@opensession.local"}>`,
-        );
-      await this.commitNow(
-        space,
-        coAuthors.length ? `${message}\n\n${coAuthors.join("\n")}` : message,
-        authors[0],
+    await this.exclusive(space, () => this.commitChanges(space, authors));
+  }
+
+  /** Commit and push whatever the checkout holds that is not committed
+   *  yet: saves waiting for their commit (inside `exclusive`). */
+  private async commitChanges(space: string, authors: DocsAuthor[]) {
+    const files = await this.changedFiles(space);
+    if (!files.length) {
+      // An earlier commit whose push failed.
+      if (await this.aheadOfBare(space)) await this.pushOrMerge(space);
+      return;
+    }
+    const titles = [...new Set(files.filter(isPagePath).map(pageTitle))];
+    const message = titles.length
+      ? `Edit ${titles.slice(0, 3).join(", ")}${titles.length > 3 ? ` and ${titles.length - 3} more` : ""}`
+      : "Add files";
+    const coAuthors = authors
+      .slice(1)
+      .map(
+        (a) =>
+          `Co-authored-by: ${a.name} <${a.email || "docs@opensession.local"}>`,
       );
-    });
+    await this.commitNow(
+      space,
+      coAuthors.length ? `${message}\n\n${coAuthors.join("\n")}` : message,
+      authors[0],
+    );
   }
 
   /** True when the checkout has commits the shared repository lacks. */
@@ -2471,6 +2540,17 @@ export class DocsService {
 
   /** Commit and push all changes in the checkout (inside `exclusive`). */
   private async commitNow(space: string, message: string, author?: DocsAuthor) {
+    if (await this.commitLocal(space, message, author))
+      await this.pushOrMerge(space);
+  }
+
+  /** Commit all changes in the checkout, without pushing; false when
+   *  there was nothing to commit (inside `exclusive`). */
+  private async commitLocal(
+    space: string,
+    message: string,
+    author?: DocsAuthor,
+  ): Promise<boolean> {
     const cwd = this.workDir(space);
     // Never finish a merge by committing what it left behind.
     await this.abortMerge(space);
@@ -2479,10 +2559,10 @@ export class DocsService {
       cwd,
       check: false,
     });
-    if (staged.code === 0) return;
+    if (staged.code === 0) return false;
     await git(["commit", "-q", "-m", message], { cwd, env: authorEnv(author) });
     await markOurs(cwd);
-    await this.pushOrMerge(space);
+    return true;
   }
 
   private async pushOrMerge(space: string) {
@@ -2712,25 +2792,29 @@ export class DocsService {
     });
     if (bareHead.stdout.trim() === workHead.stdout.trim()) return [];
     await this.flushCommits(space);
-    const changed = await this.exclusive(space, async () => {
-      const files = await this.mergeRemote(space);
-      // Open pages follow the merge before the lock goes, as for a push
-      // that merged (`pushOrMerge`): a save queued behind it then finds
-      // its page where it is now, or finds it ended.
-      await this.merged(space, files);
-      // Push what the bare repository lacks: a merge, or a commit whose
-      // push failed earlier (a briefly locked ref), which would otherwise
-      // stay local until the next edit.
-      if (files.length || (await this.aheadOfBare(space)))
-        await git(["push", "-q", "origin", "HEAD:main"], {
-          cwd: this.workDir(space),
-          check: false,
-        });
-      return files;
-    });
+    const changed = await this.exclusive(space, () => this.takeRemote(space));
     return changed.flatMap((file) =>
       file.from && file.status === "R" ? [file.from, file.path] : [file.path],
     );
+  }
+
+  /** Merge in what the shared repository has, tell open pages, and push
+   *  what it lacks (inside `exclusive`). */
+  private async takeRemote(space: string): Promise<MergedFile[]> {
+    const files = await this.mergeRemote(space);
+    // Open pages follow the merge before the lock goes, as for a push
+    // that merged (`pushOrMerge`): a save queued behind it then finds
+    // its page where it is now, or finds it ended.
+    await this.merged(space, files);
+    // Push what the bare repository lacks: a merge, or a commit whose
+    // push failed earlier (a briefly locked ref), which would otherwise
+    // stay local until the next edit.
+    if (files.length || (await this.aheadOfBare(space)))
+      await git(["push", "-q", "origin", "HEAD:main"], {
+        cwd: this.workDir(space),
+        check: false,
+      });
+    return files;
   }
 
   async close(): Promise<void> {

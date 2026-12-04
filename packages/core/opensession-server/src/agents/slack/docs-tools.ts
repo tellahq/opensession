@@ -56,6 +56,52 @@ export function docsPagePath(path: string): string {
   return canonical;
 }
 
+/** What an agent last read of a page: the commit that held it, or its
+ *  text when no commit did yet. */
+interface PageRead {
+  version?: string;
+  markdown?: string;
+}
+
+const READ_SESSIONS = 500;
+const READ_PAGES = 200;
+
+/**
+ * What each session's agent last read of each page, so its write merges
+ * with what people typed since and never lands on another page. Kept per
+ * session here, not in the server object: a run that reaches these tools
+ * through the runner gets a new server for every call. The least recently
+ * used session, and page, go first.
+ */
+const sessionReads = new Map<string, Map<string, PageRead>>();
+
+function readsOf(sessionId: string): Map<string, PageRead> {
+  const reads = sessionReads.get(sessionId) ?? new Map<string, PageRead>();
+  sessionReads.delete(sessionId);
+  sessionReads.set(sessionId, reads);
+  for (const oldest of sessionReads.keys()) {
+    if (sessionReads.size <= READ_SESSIONS) break;
+    sessionReads.delete(oldest);
+  }
+  return reads;
+}
+
+function remember(
+  reads: Map<string, PageRead>,
+  key: string,
+  page: { markdown: string; version?: string },
+) {
+  reads.delete(key);
+  reads.set(
+    key,
+    page.version ? { version: page.version } : { markdown: page.markdown },
+  );
+  for (const oldest of reads.keys()) {
+    if (reads.size <= READ_PAGES) break;
+    reads.delete(oldest);
+  }
+}
+
 export function createDocsMcpServer(ctx: DocsToolContext) {
   const spaces = [TEAM_SPACE];
   const author: DocsAuthor = { name: ctx.user || "Agent" };
@@ -72,10 +118,9 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
     return id;
   };
 
-  // What this run last read of each page, so a write merges with what
-  // people typed since instead of overwriting it, and the commit it read
-  // it in, so a write never lands on a page that later took the path.
-  const lastRead = new Map<string, { markdown: string; version?: string }>();
+  // A server made outside a session keeps its reads to itself.
+  const own = new Map<string, PageRead>();
+  const lastRead = () => (ctx.sessionId ? readsOf(ctx.sessionId) : own);
   const readKey = (space: string, path: string) => `${space}:${path}`;
 
   const tools = [
@@ -154,7 +199,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
             docsPagePath(args.path),
             true,
           );
-          lastRead.set(readKey(space, page.path), page);
+          remember(lastRead(), readKey(space, page.path), page);
           return text(
             `${space}:${page.path} (${pageLink(space, page.path)})\n\n${page.markdown}`,
           );
@@ -190,7 +235,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
         try {
           const space = pickSpace(args.space);
           const path = docsPagePath(args.path);
-          const read = lastRead.get(readKey(space, path));
+          const read = lastRead().get(readKey(space, path));
           const page = await docs.call(
             "writePage",
             space,
@@ -203,7 +248,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
           );
           // The next write merges against what this run has now seen, so
           // when people's edits were merged in, show the page as saved.
-          lastRead.set(readKey(space, page.path), page);
+          remember(lastRead(), readKey(space, page.path), page);
           // The app shows the page under the turn from this line
           // (docsPagesFromResult), so it stays first.
           const saved = docsPageResultLine(
@@ -253,6 +298,9 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
             },
             author,
           );
+          // The agent knows this page as it made it: a later write is
+          // checked and merged against that, as after a read.
+          remember(lastRead(), readKey(space, page.path), page);
           return text(
             docsPageResultLine("Created", space, page.path, page.version),
           );
