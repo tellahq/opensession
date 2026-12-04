@@ -464,6 +464,10 @@ and keep the newest wording when a later ruling replaces an older one.
   done) are plain buttons in a footer, not items in a menu. (2026-12-01)
 - Menu, select and combobox rows use the item title size (14px), the same
   as the sidebar rows they open over, not the label size. (2026-12-01)
+- A menu shows every action while the window has room: it grows to the
+  space beside its anchor (`geometry.menuMaxHeight`) and scrolls only once
+  that runs out. Only a select or combobox, whose options can run long,
+  stops at the fixed `geometry.popupMaxHeight`. (2026-12-04)
 - A bar floating over content (a message's hover bar, the composer inside
   the panel) takes the popup's paper, blur and ring, so a tinted theme
   tints it; never the flat panel grey with a hard border. (2026-12-02)
