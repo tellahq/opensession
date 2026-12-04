@@ -1,7 +1,7 @@
 import type { PrTone } from "../../lib/pr-refs";
 import * as stylex from "@stylexjs/stylex";
 import { PR_STATE_INK } from "../../lib/pr-tone-classes";
-import { opacity, space } from "../../ui/tokens.stylex";
+import { opacity } from "../../ui/tokens.stylex";
 import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
 import { IconSidebarRight } from "../icons";
@@ -61,8 +61,17 @@ export function PrSurfaceButton({
         aria-label={`Pull requests ${named}: ${label}. Toggle side panel`}
         onClick={onToggle}
       >
-        {head}
-        {extra && <span {...stylex.props(styles.more)}>{extra}</span>}
+        {/* A plain string keeps the Button's cap-height label trim. With
+            `+N` the two are flex items, so the Button's own gap is their
+            spacing and `+N` needs no margin of its own. */}
+        {extra ? (
+          <>
+            {head}
+            <span {...stylex.props(styles.more)}>{extra}</span>
+          </>
+        ) : (
+          head
+        )}
       </Button>
     </Tooltip>
   );
@@ -72,7 +81,6 @@ const styles = stylex.create({
   glyph: { display: "flex" },
   // The other PRs read as part of the number, one step back.
   more: {
-    marginLeft: space.s4,
     fontVariantNumeric: "tabular-nums",
     opacity: opacity.quiet,
   },
