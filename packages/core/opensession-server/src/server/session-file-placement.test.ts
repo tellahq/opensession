@@ -9,19 +9,42 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { guestRemoteArg, guestScript } from "./sandbox/adapters/tart";
 import {
   copyIntoSandbox,
   placeFilesForSession,
+  sandboxWriteChars,
 } from "./session-file-placement";
+
+/** macOS's argument budget, less room for the environment beside it. */
+const MAC_ARG_BUDGET = 256 * 1024 - 32 * 1024;
+
+/** The single shell argument Tart's driver sends for one writeFile: the
+ *  content base64-encoded into a script, the script base64-encoded again. */
+function tartWriteArg(path: string, content: string): string {
+  const encoded = Buffer.from(content, "utf-8").toString("base64");
+  return guestRemoteArg(
+    guestScript(
+      `mkdir -p '${dirname(path)}' && printf %s ${encoded} | base64 -d > '${path}'`,
+    ),
+  );
+}
 
 /** A Sandbox stand-in whose "machine" is a local directory: writeFile and a
  *  real `sh` run there, so the transfer script itself is exercised. */
-function localSandbox() {
+function localSandbox(opts: { tart?: boolean } = {}) {
+  const largestArg = { bytes: 0 };
   return {
+    largestArg,
     async writeFile(path: string, content: string) {
-      // Tart's limit, the smallest any provider has.
-      if (Buffer.byteLength(content) > 512 * 1024)
-        throw new Error("exceeds the command channel limit");
+      if (opts.tart) {
+        // Tart's own guard, then the argument its transport really sends.
+        if (Buffer.byteLength(content) > 512 * 1024)
+          throw new Error("exceeds the command channel limit");
+        const arg = Buffer.byteLength(tartWriteArg(path, content));
+        largestArg.bytes = Math.max(largestArg.bytes, arg);
+        if (arg > MAC_ARG_BUDGET) throw new Error("argument list too long");
+      }
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, content);
     },
@@ -38,19 +61,39 @@ function localSandbox() {
 }
 
 describe("copyIntoSandbox", () => {
-  test("moves a recording across in provider-safe parts, leaving only the file", async () => {
+  test("moves a recording into a Tart Mac within its command argument budget", async () => {
     const dir = await mkdtemp(join(tmpdir(), "placement-"));
     try {
       const source = join(dir, "clip.mov");
-      // A screen-recording-sized file, every byte value present: about 160
-      // parts, each within Tart's write limit.
+      // A screen-recording-sized file, every byte value present.
       const bytes = Buffer.alloc(30 * 1024 * 1024);
       for (let i = 0; i < bytes.length; i++) bytes[i] = i % 256;
       await writeFile(source, bytes);
       const target = join(dir, "sandbox", "slack-F1", "clip.mov");
-      await copyIntoSandbox(localSandbox(), source, target);
+      const sandbox = localSandbox({ tart: true });
+      await copyIntoSandbox(sandbox, source, target, sandboxWriteChars("tart"));
       expect((await readFile(target)).equals(bytes)).toBe(true);
       expect(await readdir(dirname(target))).toEqual(["clip.mov"]);
+      expect(sandbox.largestArg.bytes).toBeGreaterThan(0);
+      expect(sandbox.largestArg.bytes).toBeLessThanOrEqual(MAC_ARG_BUDGET);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("the other providers' part size would not fit Tart's transport", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "placement-"));
+    try {
+      const source = join(dir, "clip.mov");
+      await writeFile(source, Buffer.alloc(2 * 1024 * 1024, 7));
+      await expect(
+        copyIntoSandbox(
+          localSandbox({ tart: true }),
+          source,
+          join(dir, "sandbox", "clip.mov"),
+          sandboxWriteChars("daytona"),
+        ),
+      ).rejects.toThrow();
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

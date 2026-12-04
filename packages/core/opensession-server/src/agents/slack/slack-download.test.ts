@@ -181,6 +181,22 @@ describe("resolveSlackDownload", () => {
     ]);
   });
 
+  test("a bare file id still tries the person's lookup when the bot cannot read the thread", async () => {
+    const api = fakeApi({ "C1/1.1": new Error("not_in_channel") });
+    const plan = await resolveSlackDownload(
+      { file_id: "F7" },
+      own,
+      allowed,
+      api,
+    );
+    expect(ids(plan)).toEqual(["F7"]);
+    expect(plan.files[0]!.token).toBe("xoxp-person");
+    // Without a grant, the thread's own error is the answer.
+    await expect(
+      resolveSlackDownload({ file_id: "F7" }, own, denied, api),
+    ).rejects.toThrow("not_in_channel");
+  });
+
   test("when no thread can be read, the error is the answer", async () => {
     const api = fakeApi({ "C1/1.1": new Error("not_in_channel") });
     await expect(resolveSlackDownload({}, own, denied, api)).rejects.toThrow(

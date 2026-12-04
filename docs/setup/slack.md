@@ -158,7 +158,8 @@ with `thread_ts`, picks other files. It uses the bot token and the same 50 MiB
 cap. The session's own Slack threads are read with the bot token. Another
 thread, or a file outside them, is read and downloaded with the person's own
 Slack connection (Settings → Connections), so it reaches only what they can
-see in Slack; without one it is refused. A Sandbox session gets a copy in its
+see in Slack; without one, and on any turn a person did not send (a loop or
+scheduled check-back), it is refused. A Sandbox session gets a copy in its
 own scratch dir; a Runner workspace is reported as unreachable rather than
 given a host path. If part of the search fails (a thread that cannot be read,
 a page that fails part-way, a thread longer than the first 1,000 messages),

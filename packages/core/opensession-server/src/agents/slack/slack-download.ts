@@ -130,8 +130,11 @@ export async function resolveSlackDownload(
       );
     }
   }
-  // Nothing could be read at all: that is the answer, not an empty thread.
-  if (!read && firstError) throw firstError;
+  // Nothing could be read at all: that is the answer for a thread request.
+  // A bare file id still has the person's own lookup below (the bot may have
+  // left a channel the person is still in).
+  const bareId = !!fileId && !named;
+  if (!read && firstError && !bareId) throw firstError;
 
   if (!fileId) return { files, incomplete };
   const match = files.filter((planned) => planned.file.id === fileId);
@@ -139,6 +142,7 @@ export async function resolveSlackDownload(
   if (named && !incomplete.length)
     throw new Error(`File ${fileId} is not attached in that thread.`);
   const token = await personalToken();
+  if (!token && !read && firstError) throw firstError;
   if (!token)
     throw new Error(
       incomplete.length

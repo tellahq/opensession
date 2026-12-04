@@ -18,10 +18,20 @@ import { sandboxSessionScratchDir } from "./session-scratch";
 
 export type Placement = { path: string } | { error: string };
 
-/** Base64 text per provider write. Tart's writeFile refuses more than
- *  512 KiB (its guest command channel), the smallest provider limit, so every
- *  part stays at half of that. */
-export const SANDBOX_WRITE_CHARS = 256 * 1024;
+/**
+ * Base64 text per provider write. Tart sends a write as one shell argument to
+ * the macOS guest: its driver base64-encodes the content into a script, and
+ * guestRemoteArg base64-encodes that script again, so C characters become
+ * about 16C/9 in an argument that must fit macOS's 256 KiB budget with the
+ * environment beside it. 96 KiB parts make arguments of about 171 KiB. Other
+ * providers stream writes through their own API and take larger parts.
+ */
+export const TART_WRITE_CHARS = 96 * 1024;
+export const SANDBOX_WRITE_CHARS = 1024 * 1024;
+
+export function sandboxWriteChars(provider?: string): number {
+  return provider === "tart" ? TART_WRITE_CHARS : SANDBOX_WRITE_CHARS;
+}
 
 /**
  * Copy one host file into a Sandbox at `target`. The provider writes text, so
@@ -32,14 +42,15 @@ export async function copyIntoSandbox(
   sandbox: Pick<Sandbox, "exec" | "writeFile">,
   hostPath: string,
   target: string,
+  partChars = SANDBOX_WRITE_CHARS,
 ): Promise<void> {
   if (!sandbox.writeFile) throw new Error("this Sandbox has no file transfer");
   const bytes = await readFile(hostPath);
   const encoded = bytes.toString("base64");
   const parts: string[] = [];
-  for (let at = 0, i = 0; at < encoded.length; at += SANDBOX_WRITE_CHARS, i++) {
+  for (let at = 0, i = 0; at < encoded.length; at += partChars, i++) {
     const part = `${target}.part-${i}`;
-    await sandbox.writeFile(part, encoded.slice(at, at + SANDBOX_WRITE_CHARS));
+    await sandbox.writeFile(part, encoded.slice(at, at + partChars));
     parts.push(part);
   }
   // macOS guests' base64 decodes with -D, Linux with -d.
@@ -100,7 +111,12 @@ export async function placeFilesForSession(
     // with one name stay apart.
     const target = `${root}/${sanitizeAttachmentName(basename(dirname(file.path)))}/${sanitizeAttachmentName(basename(file.path))}`;
     try {
-      await copyIntoSandbox(sandbox, file.path, target);
+      await copyIntoSandbox(
+        sandbox,
+        file.path,
+        target,
+        sandboxWriteChars(session.sandbox?.provider),
+      );
       placed.push({ path: target });
     } catch (error) {
       placed.push({
