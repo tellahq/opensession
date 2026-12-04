@@ -164,13 +164,14 @@ const MAX_THREAD_PAGES = 5;
 
 /**
  * Every file attached anywhere in a thread (parent and replies), in message
- * order, read with the bot token: only what the bot itself can see. Throws
- * with Slack's error when the bot cannot read the thread.
+ * order, read with the bot token: only what the bot itself can see. Reads at
+ * most MAX_THREAD_PAGES pages; `truncated` says Slack had more. Throws with
+ * Slack's error when the bot cannot read the thread.
  */
 export async function slackThreadFiles(
   channel: string,
   threadTs: string,
-): Promise<SlackFileRef[]> {
+): Promise<{ files: SlackFileRef[]; truncated: boolean }> {
   const files: SlackFileRef[] = [];
   const seen = new Set<string>();
   let cursor: string | undefined;
@@ -192,9 +193,9 @@ export async function slackThreadFiles(
           files.push(ref);
         }
     cursor = data.response_metadata?.next_cursor || undefined;
-    if (!cursor) break;
+    if (!cursor) return { files, truncated: false };
   }
-  return files;
+  return { files, truncated: true };
 }
 
 /** One file by id through files.info (bot token, needs files:read). */

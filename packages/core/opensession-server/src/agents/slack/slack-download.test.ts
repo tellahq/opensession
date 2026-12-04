@@ -2,12 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { createMcpRuntime } from "../../server/mcp-runtime";
 import { createPiMcpBridge } from "../../server/pi-mcp-bridge";
 import type { SlackFileRef } from "./slack-api";
+import { createSlackComposeMcpServer } from "./slack-compose-tools";
 import {
+  downloadForSession,
   resolveSlackDownload,
   slackDownloadDir,
   slackDownloadReport,
-  createSlackComposeMcpServer,
-} from "./slack-compose-tools";
+  type SlackDownloadApi,
+} from "./slack-download";
 
 const ref = (id: string): SlackFileRef => ({
   id,
@@ -17,113 +19,215 @@ const ref = (id: string): SlackFileRef => ({
   size: 30 * 1024 * 1024,
 });
 
-function fakeApi(threads: Record<string, SlackFileRef[] | Error>) {
+const own = [{ channel: "C1", threadTs: "1.1" }];
+const allowed = () => true;
+const denied = () => false;
+
+function fakeApi(
+  threads: Record<
+    string,
+    SlackFileRef[] | Error | { truncated: SlackFileRef[] }
+  >,
+): SlackDownloadApi & { looked: string[] } {
   const looked: string[] = [];
   return {
     looked,
-    api: {
-      threadFiles: async (channel: string, threadTs: string) => {
-        const found = threads[`${channel}/${threadTs}`];
-        if (found instanceof Error) throw found;
-        return found ?? [];
-      },
-      fileById: async (fileId: string) => {
-        looked.push(fileId);
-        return ref(fileId);
-      },
+    threadFiles: async (channel, threadTs) => {
+      const found = threads[`${channel}/${threadTs}`];
+      if (found instanceof Error) throw found;
+      if (found && "truncated" in found)
+        return { files: found.truncated, truncated: true };
+      return { files: found ?? [], truncated: false };
+    },
+    fileById: async (fileId) => {
+      looked.push(fileId);
+      return ref(fileId);
     },
   };
 }
 
 describe("resolveSlackDownload", () => {
   test("no arguments fetches every file in the session's Slack thread", async () => {
-    const { api } = fakeApi({ "C1/1.1": [ref("F1"), ref("F2")] });
-    const files = await resolveSlackDownload(
-      {},
-      [{ channel: "C1", threadTs: "1.1" }],
-      api,
-    );
-    expect(files.map((f) => f.id)).toEqual(["F1", "F2"]);
+    const api = fakeApi({ "C1/1.1": [ref("F1"), ref("F2")] });
+    const plan = await resolveSlackDownload({}, own, denied, api);
+    expect(plan.files.map((f) => f.id)).toEqual(["F1", "F2"]);
+    expect(plan.incomplete).toEqual([]);
   });
 
-  test("a file id narrows to that file, found in the session's threads", async () => {
-    const { api, looked } = fakeApi({ "C1/1.1": [ref("F1"), ref("F2")] });
-    const files = await resolveSlackDownload(
+  test("a file id in the session's threads needs no wider access", async () => {
+    const api = fakeApi({ "C1/1.1": [ref("F1"), ref("F2")] });
+    const plan = await resolveSlackDownload(
       { file_id: "F2" },
-      [{ channel: "C1", threadTs: "1.1" }],
+      own,
+      denied,
       api,
     );
-    expect(files.map((f) => f.id)).toEqual(["F2"]);
-    expect(looked).toEqual([]);
+    expect(plan.files.map((f) => f.id)).toEqual(["F2"]);
+    expect(api.looked).toEqual([]);
   });
 
-  test("a file id outside the session's threads falls back to files.info", async () => {
-    const { api, looked } = fakeApi({ "C1/1.1": [ref("F1")] });
-    const files = await resolveSlackDownload(
-      { file_id: "F9" },
-      [{ channel: "C1", threadTs: "1.1" }],
+  test("naming the session's own thread needs no wider access", async () => {
+    const api = fakeApi({ "C1/1.1": [ref("F1")] });
+    const plan = await resolveSlackDownload(
+      { channel: "C1", thread_ts: "1.1" },
+      own,
+      denied,
       api,
     );
-    expect(files.map((f) => f.id)).toEqual(["F9"]);
-    expect(looked).toEqual(["F9"]);
+    expect(plan.files.map((f) => f.id)).toEqual(["F1"]);
   });
 
-  test("a named thread is read instead of the session's own", async () => {
-    const { api } = fakeApi({ "C2/2.2": [ref("F5")] });
-    const files = await resolveSlackDownload(
-      { channel: "C2", thread_ts: "2.2" },
-      [],
-      api,
-    );
-    expect(files.map((f) => f.id)).toEqual(["F5"]);
-  });
-
-  test("a file id missing from a named thread is an error, not a lookup", async () => {
-    const { api, looked } = fakeApi({ "C2/2.2": [ref("F5")] });
+  test("another thread or file is refused without access to the Slack server", async () => {
+    const api = fakeApi({ "C1/1.1": [ref("F1")], "C9/9.9": [ref("F9")] });
     await expect(
       resolveSlackDownload(
-        { file_id: "F9", channel: "C2", thread_ts: "2.2" },
+        { channel: "C9", thread_ts: "9.9" },
+        own,
+        denied,
+        api,
+      ),
+    ).rejects.toThrow("Only this session's own Slack threads");
+    await expect(
+      resolveSlackDownload({ file_id: "F9" }, own, denied, api),
+    ).rejects.toThrow("Only this session's own Slack threads");
+    expect(api.looked).toEqual([]);
+  });
+
+  test("with access, another thread is read and an unknown id is looked up", async () => {
+    const api = fakeApi({ "C1/1.1": [ref("F1")], "C9/9.9": [ref("F9")] });
+    const thread = await resolveSlackDownload(
+      { channel: "C9", thread_ts: "9.9" },
+      own,
+      allowed,
+      api,
+    );
+    expect(thread.files.map((f) => f.id)).toEqual(["F9"]);
+    const byId = await resolveSlackDownload(
+      { file_id: "F7" },
+      own,
+      allowed,
+      api,
+    );
+    expect(byId.files.map((f) => f.id)).toEqual(["F7"]);
+    expect(api.looked).toEqual(["F7"]);
+  });
+
+  test("a file id missing from a fully read named thread is an error", async () => {
+    const api = fakeApi({ "C9/9.9": [ref("F5")] });
+    await expect(
+      resolveSlackDownload(
+        { file_id: "F9", channel: "C9", thread_ts: "9.9" },
         [],
+        allowed,
         api,
       ),
     ).rejects.toThrow("not attached in that thread");
-    expect(looked).toEqual([]);
+    expect(api.looked).toEqual([]);
+  });
+
+  test("a truncated listing is not proof a file is absent", async () => {
+    const api = fakeApi({ "C1/1.1": { truncated: [ref("F1")] } });
+    await expect(
+      resolveSlackDownload({ file_id: "F9" }, own, denied, api),
+    ).rejects.toThrow("search was incomplete");
+    const plan = await resolveSlackDownload(
+      { file_id: "F9", channel: "C1", thread_ts: "1.1" },
+      own,
+      allowed,
+      api,
+    );
+    expect(plan.files.map((f) => f.id)).toEqual(["F9"]);
+  });
+
+  test("an unreadable thread beside a readable one is reported, not dropped", async () => {
+    const api = fakeApi({
+      "C1/1.1": new Error("not_in_channel"),
+      "C2/2.2": [ref("F2")],
+    });
+    const plan = await resolveSlackDownload(
+      {},
+      [...own, { channel: "C2", threadTs: "2.2" }],
+      denied,
+      api,
+    );
+    expect(plan.files.map((f) => f.id)).toEqual(["F2"]);
+    expect(plan.incomplete).toEqual([
+      "thread C1/1.1 could not be read (not_in_channel)",
+    ]);
+  });
+
+  test("when no thread can be read, the error is the answer", async () => {
+    const api = fakeApi({ "C1/1.1": new Error("not_in_channel") });
+    await expect(resolveSlackDownload({}, own, denied, api)).rejects.toThrow(
+      "not_in_channel",
+    );
   });
 
   test("needs a thread or a file outside a Slack session", async () => {
-    const { api } = fakeApi({});
-    await expect(resolveSlackDownload({}, [], api)).rejects.toThrow(
+    const api = fakeApi({});
+    await expect(resolveSlackDownload({}, [], denied, api)).rejects.toThrow(
       "did not start from a Slack thread",
     );
     await expect(
-      resolveSlackDownload({ channel: "C1" }, [], api),
+      resolveSlackDownload({ channel: "C1" }, [], denied, api),
     ).rejects.toThrow("together");
-  });
-
-  test("an unreadable session thread surfaces its error when nothing else has files", async () => {
-    const { api } = fakeApi({ "C1/1.1": new Error("not_in_channel") });
-    await expect(
-      resolveSlackDownload({}, [{ channel: "C1", threadTs: "1.1" }], api),
-    ).rejects.toThrow("not_in_channel");
   });
 });
 
 describe("slackDownloadReport", () => {
-  test("lists saved paths and skipped files", () => {
-    const report = slackDownloadReport([
-      { file: ref("F1"), path: "/uploads/s/slack/slack-F1/F1.mp4" },
-      { file: ref("F2"), error: "download failed (HTTP 403)" },
-    ]);
+  test("lists saved paths, skipped files and gaps in the search", () => {
+    const report = slackDownloadReport(
+      [
+        { file: ref("F1"), path: "/scratch/slack/slack-F1/F1.mp4" },
+        { file: ref("F2"), error: "download failed (HTTP 403)" },
+      ],
+      ["thread C1/1.1 could not be read (not_in_channel)"],
+    );
     expect(report).toContain("Downloaded 1 of 2 Slack file(s)");
     expect(report).toContain(
-      "- F1.mp4 (video/quicktime, 30.0 MB, F1): /uploads/s/slack/slack-F1/F1.mp4",
+      "- F1.mp4 (video/quicktime, 30.0 MB, F1): /scratch/slack/slack-F1/F1.mp4",
     );
     expect(report).toContain("F2): not downloaded, download failed (HTTP 403)");
+    expect(report).toContain("The search was incomplete");
+    expect(report).toContain("- thread C1/1.1 could not be read");
   });
 
-  test("says so when a thread has no files", () => {
-    expect(slackDownloadReport([])).toBe(
-      "No files are attached in that thread.",
+  test("says so when nothing was found", () => {
+    expect(slackDownloadReport([])).toBe("No files were found.");
+  });
+});
+
+describe("downloadForSession", () => {
+  test("reports the path where the agent works, not the host's", async () => {
+    const report = await downloadForSession(
+      "bks-1",
+      {},
+      {
+        sessionThreads: own,
+        mayLookUp: denied,
+        api: fakeApi({ "C1/1.1": [ref("F1"), ref("F2")] }),
+        uploadsDir: "/uploads",
+        download: async (files, dir) =>
+          files.map((file) => ({
+            file,
+            path: `${dir}/slack-${file.id}/${file.name}`,
+          })),
+        place: async (_sessionId, files) =>
+          files.map((file) =>
+            file.path.includes("F1")
+              ? { path: `/sandbox/scratch/slack/slack-F1/${file.name}` }
+              : {
+                  error:
+                    "this session works on a Runner, which downloads cannot be copied to yet",
+                },
+          ),
+      },
+    );
+    expect(report).toContain("Downloaded 1 of 2");
+    expect(report).toContain(": /sandbox/scratch/slack/slack-F1/F1.mp4");
+    expect(report).not.toContain("/uploads/");
+    expect(report).toContain(
+      "F2): not downloaded, this session works on a Runner",
     );
   });
 });

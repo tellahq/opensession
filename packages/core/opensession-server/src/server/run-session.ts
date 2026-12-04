@@ -85,7 +85,10 @@ import {
   noticeText,
 } from "@tellahq/opensession-protocol/notices";
 import { loopExpired, loopTickNote } from "./session-loop";
-import { RESTART_QUEUE_NOTICE_MESSAGE } from "@tellahq/opensession-protocol/session";
+import {
+  MAX_PROMPT_IMAGES,
+  RESTART_QUEUE_NOTICE_MESSAGE,
+} from "@tellahq/opensession-protocol/session";
 import { dropSandboxPreviewRoutes } from "./preview";
 import { activeSandboxFor, restoreSandboxPortals } from "./session-sandbox";
 import { checkpointSessionWorkspace } from "./sandbox/checkpoint";
@@ -129,7 +132,7 @@ import {
   trailingUserEntries,
   trailingUserTexts,
 } from "./sessions";
-import { unansweredPromptsNote } from "./unanswered-prompts";
+import { recoverUnansweredPrompts } from "./unanswered-prompts";
 import {
   getSandboxProvider,
   hasRemoteWorkspace,
@@ -3239,16 +3242,23 @@ async function runSessionPromptInner(
   // still holds that opening message, attachments included. The fresh engine
   // this turn starts has never seen it, so carry it over: without it a
   // "Continue" after a setup failure starts with no task and no file paths.
+  // Attachments recovered below, shipped to a remote host like the turn's own.
+  let recoveredAttachments: StagedAttachment[] = [];
   if (!engineSessionId && !lastProvider) {
     const unanswered = (await trailingUserEntries(session)).filter(
       (entry) => entry.id !== durablePromptEntryId,
     );
-    const note = unanswered.length
-      ? await unansweredPromptsNote(unanswered, {
-          slackThread: !!session.slackOrigin,
-        })
-      : "";
-    if (note) prompt = `${wrapContext(note, "handoff")}\n\n${prompt}`;
+    if (unanswered.length) {
+      const recovered = await recoverUnansweredPrompts(unanswered, {
+        slackThread: !!session.slackOrigin,
+        maxImages: MAX_PROMPT_IMAGES - (images?.length ?? 0),
+      });
+      if (recovered.note)
+        prompt = `${wrapContext(recovered.note, "handoff")}\n\n${prompt}`;
+      recoveredAttachments = recovered.attachments;
+      if (recovered.images.length)
+        images = [...(images ?? []), ...recovered.images];
+    }
   }
   // Bridge a Desk voice call into this text turn: the GPT Realtime turns are
   // mirrored into the visible transcript, but the text engine's own
@@ -3623,7 +3633,7 @@ async function runSessionPromptInner(
         shouldCancel: () => isAgentSessionCancelled(session.id, startToken),
         engineSessionId: engineSessionId || undefined,
         images,
-        attachments,
+        attachments: [...attachments, ...recoveredAttachments],
         mcpServers: mcpServers ?? "all",
         user,
         reposNote: isAutomationSession
@@ -3646,7 +3656,7 @@ async function runSessionPromptInner(
           humanPrompter: runInputs.humanPrompter,
           steeredBy: runInputs.steeredBy,
           images,
-          attachments,
+          attachments: [...attachments, ...recoveredAttachments],
           mcpServers: mcpServers ?? "all",
           deniedTools,
           isAutomationSession,

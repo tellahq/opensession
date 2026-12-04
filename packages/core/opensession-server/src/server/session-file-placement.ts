@@ -1,0 +1,110 @@
+/**
+ * Put files a server-side tool fetched (Slack downloads) where the session's
+ * agent can open them. A session whose checkout is on this machine reads the
+ * Open Session host's paths directly. A Sandbox session gets a copy in its
+ * own scratch dir, written through the provider's file API. A Runner
+ * workspace has no file channel from here, so it gets a clear "cannot",
+ * never a host path it would fail to open.
+ */
+
+import { readFile } from "node:fs/promises";
+import { basename, dirname } from "node:path";
+import { sanitizeAttachmentName } from "./prompt-attachments";
+import type { Sandbox } from "./sandbox";
+import { hasRemoteWorkspace } from "./sandbox/workspace-exec";
+import { findSession } from "./session-cache";
+import { activeSandboxFor } from "./session-sandbox";
+import { sandboxSessionScratchDir } from "./session-scratch";
+
+export type Placement = { path: string } | { error: string };
+
+/** Base64 text per provider write: well under every provider's stdin cap. */
+const CHUNK_CHARS = 4 * 1024 * 1024;
+
+/**
+ * Copy one host file into a Sandbox at `target`. The provider writes text, so
+ * the bytes travel as base64 parts, are joined and decoded there, and the
+ * result's size is checked before the path is reported.
+ */
+export async function copyIntoSandbox(
+  sandbox: Pick<Sandbox, "exec" | "writeFile">,
+  hostPath: string,
+  target: string,
+): Promise<void> {
+  if (!sandbox.writeFile) throw new Error("this Sandbox has no file transfer");
+  const bytes = await readFile(hostPath);
+  const encoded = bytes.toString("base64");
+  const parts: string[] = [];
+  for (let at = 0, i = 0; at < encoded.length; at += CHUNK_CHARS, i++) {
+    const part = `${target}.part-${i}`;
+    await sandbox.writeFile(part, encoded.slice(at, at + CHUNK_CHARS));
+    parts.push(part);
+  }
+  // macOS guests' base64 decodes with -D, Linux with -d.
+  const script =
+    'set -e; out="$1"; size="$2"; shift 2; cat "$@" > "$out.b64"; ' +
+    '(base64 -d < "$out.b64" 2>/dev/null || base64 -D < "$out.b64") > "$out"; ' +
+    'rm -f "$@" "$out.b64"; test "$(wc -c < "$out" | tr -d " ")" = "$size"';
+  const result = await sandbox.exec([
+    "sh",
+    "-c",
+    script,
+    "sh",
+    target,
+    String(bytes.length),
+    ...parts,
+  ]);
+  if (result.exitCode !== 0)
+    throw new Error(
+      `copy into the Sandbox failed${result.stderr ? `: ${result.stderr.trim().slice(0, 200)}` : ""}`,
+    );
+}
+
+export async function placeFilesForSession(
+  sessionId: string,
+  files: Array<{ name: string; path: string }>,
+  deps: {
+    session?: Parameters<typeof hasRemoteWorkspace>[0] & {
+      id: string;
+      sandbox?: { provider?: string };
+    };
+    sandbox?: () => Promise<Pick<Sandbox, "exec" | "writeFile"> | null>;
+  } = {},
+): Promise<Placement[]> {
+  const session = deps.session ?? findSession(sessionId);
+  if (!session || !hasRemoteWorkspace(session))
+    return files.map((file) => ({ path: file.path }));
+  if (session.runner)
+    return files.map(() => ({
+      error:
+        "this session works on a Runner, which downloads cannot be copied to yet",
+    }));
+  let sandbox: Pick<Sandbox, "exec" | "writeFile"> | null = null;
+  try {
+    sandbox = deps.sandbox
+      ? await deps.sandbox()
+      : await activeSandboxFor(findSession(sessionId)!, { wake: true });
+  } catch (error) {
+    console.warn(`[slack-download] ${sessionId}: Sandbox unavailable:`, error);
+  }
+  if (!sandbox)
+    return files.map(() => ({
+      error: "this session's Sandbox is not reachable",
+    }));
+  const root = `${sandboxSessionScratchDir(session.id, session.sandbox?.provider)}/slack`;
+  const placed: Placement[] = [];
+  for (const file of files) {
+    // Keep the host layout's per-file folder (slack-<file id>), so two files
+    // with one name stay apart.
+    const target = `${root}/${sanitizeAttachmentName(basename(dirname(file.path)))}/${sanitizeAttachmentName(basename(file.path))}`;
+    try {
+      await copyIntoSandbox(sandbox, file.path, target);
+      placed.push({ path: target });
+    } catch (error) {
+      placed.push({
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return placed;
+}

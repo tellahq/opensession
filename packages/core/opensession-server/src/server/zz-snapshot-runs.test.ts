@@ -413,6 +413,8 @@ describe("transcript snapshots", () => {
           { name: "notes.pdf", path: join(dir, "gone-notes.pdf") },
         ]),
         "opening-1",
+        undefined,
+        [{ mediaType: "image/png", data: "iVBORw0KGgo=" }],
       ),
       { required: true },
     );
@@ -441,6 +443,10 @@ describe("transcript snapshots", () => {
       expect(prompt).toContain(`- abc-Recording.mp4: ${video}`);
       expect(prompt).toContain("- notes.pdf: no longer on disk");
       expect(prompt).toContain("slack_download_file");
+      // The inline screenshot rides the turn's image input, not just its text.
+      expect(calls[0]!.opts.images).toEqual([
+        { mediaType: "image/png", data: "iVBORw0KGgo=" },
+      ]);
       expect(prompt.indexOf("never reached an agent")).toBeLessThan(
         prompt.indexOf("Continue where you left off"),
       );

@@ -153,17 +153,22 @@ way a web composer upload does.
 
 Agents can fetch Slack attachments themselves with `slack_download_file` on the
 `opensession-slack` server. With no arguments it downloads every file in the
-thread the session started from into the session's uploads folder and returns
-the paths; `file_id`, or `channel` with `thread_ts`, picks other files. It uses
-the bot token, so it only reaches files the bot can see, and applies the same
-50 MiB cap. Downloading attachments, here and on intake, needs the bot's
-`files:read` scope, which the generated manifest does not list yet: add it to
-the Slack app.
+thread the session started from and returns the paths; `file_id`, or `channel`
+with `thread_ts`, picks other files. It uses the bot token and the same 50 MiB
+cap. The session's own Slack threads are always readable; another thread or a
+file outside them is only for a person the direct Slack MCP server's
+`allowedUsers` admits. A Sandbox session gets a copy in its own scratch dir; a
+Runner workspace is reported as unreachable rather than given a host path. If
+part of the search fails (a thread the bot cannot read, a thread longer than
+the first 1,000 messages), the result says so. Downloading attachments, here
+and on intake, needs the bot's `files:read` scope, which the generated
+manifest does not list yet: add it to the Slack app.
 
 When a session's opening run fails during setup, its next run starts a fresh
 engine that never read the opening message. That run receives the message
-again, with the paths of its saved attachments, and is told to use
-`slack_download_file` for any that are gone.
+again: its text, its saved attachments as the turn's attachments (copied to a
+Sandbox or Runner like any other), and its inline images as the turn's images.
+It is told to use `slack_download_file` for any file that is gone.
 
 ## Who can drive it
 

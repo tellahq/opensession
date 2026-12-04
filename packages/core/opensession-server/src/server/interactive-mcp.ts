@@ -22,6 +22,7 @@ import {
   sessionCreationOwner,
   waitContinuationOwner,
 } from "./session-actors";
+import { directSlackAllowedFor } from "./runner-shared";
 import { canManage, personRole } from "./roles";
 import { isDevInstance } from "./dev-mode";
 import { createRunnersMcpServer } from "./runners-mcp";
@@ -553,7 +554,13 @@ function interactiveServerRecord(
             }),
           // Human-gated Slack composition: the tool only opens an editable
           // composer. Posting still requires the signed-in person to press Send.
-          "opensession-slack": () => createSlackComposeMcpServer({ sessionId }),
+          // Slack downloads: the session's own threads always; anything
+          // else only for a person the direct Slack server admits.
+          "opensession-slack": () =>
+            createSlackComposeMcpServer({
+              sessionId,
+              mayLookUpSlack: () => directSlackAllowedFor(humanPrompter(user)),
+            }),
           // Supervised script runs that outlive the turn and the server
           // (script-runs.ts). Interactive only, like Portals: a run outlives
           // the call, and automation text must not leave one behind.

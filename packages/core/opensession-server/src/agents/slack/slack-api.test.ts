@@ -360,9 +360,25 @@ describe("slackThreadFiles", () => {
             },
       );
     }) as typeof fetch;
-    const files = await slackThreadFiles("C1", "1.2");
+    const { files, truncated } = await slackThreadFiles("C1", "1.2");
     expect(files.map((f) => f.id)).toEqual(["F1", "F2"]);
+    expect(truncated).toBe(false);
     expect(calls).toEqual(["", "page2"]);
+  });
+
+  test("says when the thread is longer than it reads", async () => {
+    let pages = 0;
+    globalThis.fetch = (async () => {
+      pages++;
+      return Response.json({
+        ok: true,
+        messages: [],
+        response_metadata: { next_cursor: `page${pages + 1}` },
+      });
+    }) as unknown as typeof fetch;
+    const { truncated } = await slackThreadFiles("C1", "1.2");
+    expect(truncated).toBe(true);
+    expect(pages).toBe(5);
   });
 
   test("throws Slack's error when the bot cannot read the thread", async () => {
