@@ -2138,6 +2138,80 @@ describe("docs service", () => {
     expect(await shared(base, "Other.md")).toBe("# Other\n");
   }, 30_000);
 
+  test("a write from a read merges only the push it checked, and is taken back when the next one replaces the page", async () => {
+    const { service, base } = await setup();
+    const template = "# Plan\n\nGoals.\n";
+    await service.createPage("team", { title: "Plan", markdown: template });
+    const read = await service.read("team", "Plan.md", true);
+    // One push beats the write and leaves the page alone.
+    const commitLocal = service["commitLocal"].bind(service);
+    let first = false;
+    service["commitLocal"] = async (space, message, author) => {
+      if (!first) {
+        first = true;
+        await pushSteps(base, [
+          (clone) => writeFile(join(clone, "Other.md"), "# Other\n"),
+        ]);
+      }
+      return commitLocal(space, message, author);
+    };
+    // A second lands once that one was checked, before it is merged: it
+    // deletes the page and makes another from the same text.
+    const mergeRemote = service["mergeRemote"].bind(service);
+    let second = false;
+    service["mergeRemote"] = async (space, tip) => {
+      if (first && !second) {
+        second = true;
+        await pushSteps(base, [
+          (clone) => rm(join(clone, "Plan.md")),
+          (clone) => writeFile(join(clone, "Plan.md"), template),
+        ]);
+      }
+      return mergeRemote(space, tip);
+    };
+    const write = service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan\n\nGoals, by agent.\n",
+      undefined,
+      undefined,
+      undefined,
+      read.version,
+    );
+    await expect(write).rejects.toThrow("moved, deleted or replaced");
+    expect(second).toBe(true);
+    expect(await shared(base, "Plan.md")).toBe(template);
+    expect(await shared(base, "Other.md")).toBe("# Other\n");
+    expect(await readFile(join(base, "work", "team", "Plan.md"), "utf8")).toBe(
+      template,
+    );
+  }, 30_000);
+
+  test("a write is answered with the text of the commit it names, whatever is typed meanwhile", async () => {
+    const { service, base, a } = await planWithUnsavedEdit(false);
+    const text = async (version: string, path: string) =>
+      (
+        await git(["show", `${version}:${path}`], {
+          cwd: join(base, "work", "team"),
+        })
+      ).stdout;
+    // The editor has typed "Soon. " and not saved. Answering with a read
+    // made after the write would save that and return it, under a commit
+    // that does not have it.
+    const page = await service.writePage(
+      "team",
+      "Plan.md",
+      "# Plan\n\nLaunch in March.\n\nBudget next.\n",
+    );
+    expect(page.markdown).toBe(await text(page.version!, "Plan.md"));
+    expect(a.text()).toContain("Budget next.");
+    const made = await service.createPage("team", {
+      title: "Brief",
+      markdown: "First.\n",
+    });
+    expect(made.markdown).toBe(await text(made.version!, made.path));
+  }, 30_000);
+
   test("a write from a read still merges with edits made since, and one with no read makes the page", async () => {
     const { service } = await setup();
     await service.createPage("team", {
