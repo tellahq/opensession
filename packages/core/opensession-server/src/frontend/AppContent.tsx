@@ -1295,7 +1295,9 @@ export function AppContent({
       <div className={`app ${stylex.props(styles.app).className ?? ""}`}>
         {!forceFirstMile && onboarding.state === "loading" ? (
           <div {...stylex.props(styles.boot)}>
-            <LoadingState>Preparing Open Session…</LoadingState>
+            {/* The launch logo already says this while it is up; the label
+                would only show through behind it. */}
+            {!splashUp && <LoadingState>Preparing Open Session…</LoadingState>}
           </div>
         ) : !forceFirstMile && onboarding.state === "failed" ? (
           <div {...stylex.props(styles.boot, styles.bootFailed)}>
