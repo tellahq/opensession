@@ -1,4 +1,5 @@
 import { request } from "./request";
+import { notePreviewProtection } from "../preview-unlock";
 import type {
   UnifiedSession,
   OsReview,
@@ -402,10 +403,12 @@ export async function fetchPr(
   options: { signal?: AbortSignal } = {},
 ): Promise<PrDetails | null> {
   const qs = prTargetQs(repo, branch);
-  return request(`/sessions/${encodeURIComponent(sessionId)}/pr${qs}`, {
-    label: "Failed to fetch PR",
-    signal: options.signal,
-  });
+  const details = await request<PrDetails | null>(
+    `/sessions/${encodeURIComponent(sessionId)}/pr${qs}`,
+    { label: "Failed to fetch PR", signal: options.signal },
+  );
+  notePreviewProtection(details?.staging);
+  return details;
 }
 
 /** Local git state (ahead/behind, dirty tree) for the status header. */

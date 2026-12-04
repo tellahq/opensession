@@ -1026,6 +1026,9 @@ export interface PrDetails {
     status: string;
     embeddable?: boolean;
     live?: boolean;
+    /** Behind Vercel Deployment Protection: unlocked (preview-unlock.ts)
+     *  before it is framed. */
+    unlock?: boolean;
     /** Route to open when the session has no recorded preview path. */
     defaultPath?: string;
     /** The PR is merged and deployed: this is the production site, which
