@@ -14,7 +14,7 @@
  * in and their teammates' out. So the socket keeps the sign-in session it
  * was opened under, and before a frame goes either way that session is
  * looked up again, as a new request's would be; the socket closes once it
- * no longer stands.
+ * no longer stands, and when sign-in itself is turned on or off.
  */
 
 import { randomUUID } from "node:crypto";
@@ -41,8 +41,8 @@ interface DocsCollabData {
     path: string;
     user: DocsAuthor;
     pin?: DocsPagePin;
-    /** The sign-in session it was opened under; absent when no sign-in
-     *  was required. */
+    /** The sign-in session it was opened under; absent when it was opened
+     *  while no sign-in was required. */
     session?: string;
     /** The last thing queued on this socket; see `inTurn`. */
     lane?: Promise<void>;
@@ -90,7 +90,8 @@ export function handleDocsCollabUpgrade(
   // the space (its .gitignore, an attachment) is not a document.
   if (!isPagePath(path) || (pin && !isPagePath(pin.path)))
     return new Response("Not a page.", { status: 400 });
-  const session = authUser ? webAuthToken(req) : null;
+  // Kept only when sign-in is what let the request in.
+  const session = authUser && webAuthRequired() ? webAuthToken(req) : null;
   const upgraded = server.upgrade(req, {
     data: {
       docsCollab: {
@@ -116,12 +117,17 @@ type CollabWs = {
 
 /**
  * Close a socket whose person may no longer use it, and give up its place
- * in the page's room; true when it was closed. While sign-in is required,
- * a socket stands only as long as a new request with its session would:
- * the session not signed out or expired, its person still on the team
- * under the sign-in they opened it with, and not asked to connect GitHub
- * again. A socket opened when nobody had to sign in has no session, and
- * closes once sign-in is turned on.
+ * in the page's room; true when it was closed.
+ *
+ * A socket stands only while a new request from the same browser would be
+ * let into the same space as the same person. Under sign-in that is as
+ * long as its session does: not signed out or expired, its person still
+ * on the team under the sign-in they opened it with, and not asked to
+ * connect GitHub again. And it is only for as long as sign-in stays as it
+ * was when the socket opened. Turned on, a socket opened by a visitor has
+ * no session. Turned off, nobody is the person a session named any more:
+ * a new request would get the space everyone shares, not their Private
+ * one, so a socket still open on it closes too.
  */
 async function closeRevoked(
   ws: CollabWs,
@@ -129,12 +135,11 @@ async function closeRevoked(
 ): Promise<boolean> {
   if (collab.revoked) return true;
   let reason: string | null = null;
-  if (webAuthRequired()) {
-    const identity = collab.session
-      ? await resolveWebSession(collab.session)
-      : null;
-    if (!collab.session) reason = "Sign-in required";
-    else if (!identity) reason = "Sign-in ended";
+  if (webAuthRequired() !== Boolean(collab.session)) {
+    reason = collab.session ? "Sign-in turned off" : "Sign-in required";
+  } else if (collab.session) {
+    const identity = await resolveWebSession(collab.session);
+    if (!identity) reason = "Sign-in ended";
     else if (!identity.automation && githubReconnectRequired(identity.login))
       reason = "GitHub reconnect required";
   }

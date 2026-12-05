@@ -378,17 +378,74 @@ describe("Sign-in turned on while a page is open", () => {
       await until(() => refused.closed);
       expect(refused.opened).toBe(false);
 
-      // Turned off again, a visitor opens the page and edits it as before.
+      // Turned off again, visitors open the page and edit it as before.
       await team(dir, ["ada"], { signIn: false });
-      const back = connect("", "team", "Welcome.md");
-      await until(() => text(back).includes("Hiring freeze"));
+      const [back, other] = ["", ""].map((login) =>
+        connect(login, "team", "Welcome.md"),
+      );
+      await until(() =>
+        [back, other].every((s) => text(s).includes("Hiring freeze")),
+      );
       expect(text(back)).toContain("Hiring freeze in May.");
       type(back, "Typed once it was off.");
-      await until(() => text(ada).includes("once it was off"));
-      expect(text(ada)).toContain("Typed once it was off.");
+      await until(() => text(other).includes("once it was off"));
+      expect(text(other)).toContain("Typed once it was off.");
       expect(back.closed).toBe(false);
-      expect(ada.closed).toBe(false);
-      for (const socket of [ada, back]) socket.socket.close();
+      expect(other.closed).toBe(false);
+      for (const socket of [ada, back, other]) socket.socket.close();
+    });
+  }, 30_000);
+});
+
+describe("Sign-in turned off while a page is open", () => {
+  test("cuts off whoever opened it signed in, a Private page included, both ways", async () => {
+    await withConfig(async (dir) => {
+      await team(dir, ["ada"]);
+      const created = await as("ada", "pages", {
+        method: "POST",
+        body: JSON.stringify({
+          space: "user-ada",
+          title: "Budget",
+          markdown: "Private numbers.\n",
+        }),
+      });
+      expect(created.status).toBe(200);
+      // Ada has her Private page open in two tabs, signed in.
+      const [tab, second] = [0, 1].map(() =>
+        connect("ada", "user-ada", "Budget.md"),
+      );
+      await until(() =>
+        [tab, second].every((s) => text(s).includes("Private numbers")),
+      );
+      type(tab, "Typed while signed in.");
+      await until(() => text(second).includes("while signed in"));
+      expect(text(second)).toContain("Typed while signed in.");
+
+      // Sign-in is turned off in Settings, with no restart. Nobody is Ada
+      // to the server any more, and her session can end without it
+      // noticing. What a tab then types never reaches the page.
+      await team(dir, ["ada"], { signIn: false });
+      await signOut("ada");
+      type(tab, "Typed after the switch.");
+      await until(() => tab.closed);
+      expect(tab.code).toBe(4001);
+      await Bun.sleep(300);
+      expect(text(second)).not.toContain("after the switch");
+
+      // Whoever the server now lets into that space, the other tab gets
+      // nothing of what they type, and closes.
+      SESSIONS.delete("ada");
+      const now = connect("ada", "user-ada", "Budget.md");
+      await until(() => text(now).includes("while signed in"));
+      expect(text(now)).not.toContain("after the switch");
+      type(now, "Typed by whoever came next.");
+      await until(() => second.closed);
+      expect(second.code).toBe(4001);
+      expect(text(second)).not.toContain("came next");
+      expect(now.closed).toBe(false);
+      const page = await as("ada", "page?space=user-ada&path=Budget.md");
+      expect(await page.text()).not.toContain("after the switch");
+      now.socket.close();
     });
   }, 30_000);
 });
