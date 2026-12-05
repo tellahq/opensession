@@ -144,8 +144,11 @@ describe("docs service", () => {
     const before = await readFile(ignore, "utf8");
     await expect(
       service.savePage("team", () => ".gitignore", "# nothing\n", []),
-    ).rejects.toThrow("Not a page.");
+    ).rejects.toThrow("Path is not allowed.");
     expect(await readFile(ignore, "utf8")).toBe(before);
+    await expect(
+      service.savePage("team", () => "notes.txt", "# nothing\n", []),
+    ).rejects.toThrow("Not a page.");
   }, 30_000);
 
   test("a new team space starts with a welcome page in git", async () => {
@@ -263,9 +266,19 @@ describe("docs service", () => {
 
   test("unsafe names are refused and a page lands beside, not on, a folder", async () => {
     const { service, base } = await setup();
-    for (const path of ["...md", "a/...md", ".git.md", ".trash.md", "x/.git"])
+    for (const path of [
+      "...md",
+      "a/...md",
+      ".git.md",
+      ".trash.md",
+      "x/.git",
+      // Hidden, as anything that starts with a dot is.
+      "a/..b.md",
+      "x/.keep",
+      ".archive/Plan.md",
+    ])
       expect(() => normalizeDocPath(path)).toThrow("Path is not allowed.");
-    for (const path of ["Notes.md", "a/..b.md", "x/.keep"])
+    for (const path of ["Notes.md", "a/b..md", "x/keep", "v1.2/Plan.md"])
       expect(normalizeDocPath(path)).toBe(path);
     await expect(service.deleteForever("team", "...md")).rejects.toThrow();
     await expect(service.deleteForever("team", "Gone.md")).rejects.toThrow(
@@ -1460,7 +1473,46 @@ describe("docs service", () => {
     await git(["commit", "-qm", "Local"], { cwd: work });
   }
 
-  for (const target of ["Plan.txt", ".trash/Plan.md", ".obsidian/Plan.md"])
+  test("a path through a hidden folder or file is not one Docs opens", async () => {
+    const { service, collab, clients, closes, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One\n" });
+    // As a push from outside could leave one in the checkout.
+    const work = join(base, "work", "team");
+    await mkdir(join(work, ".archive"), { recursive: true });
+    await writeFile(join(work, ".archive", "Old.md"), "Hidden.\n");
+    await writeFile(join(work, ".draft.md"), "Hidden.\n");
+    for (const path of [".archive/Old.md", ".draft.md", "Plan/.notes/Q1.md"]) {
+      await expect(service.read("team", path)).rejects.toThrow("not allowed");
+      await expect(service.readFile("team", path)).rejects.toThrow(
+        "not allowed",
+      );
+      await expect(
+        service.writePage("team", path, "Overwritten.\n"),
+      ).rejects.toThrow("not allowed");
+      await expect(service.move("team", "Plan.md", path)).rejects.toThrow(
+        "not allowed",
+      );
+      const a = new FakeClient(path, collab);
+      clients.set(path, a);
+      await collab.open(path, "team", path, { name: "Ada" });
+      expect(closes.get(path)).toBe(4404);
+    }
+    expect(collab["rooms"].size).toBe(0);
+    expect(await readFile(join(work, ".archive", "Old.md"), "utf8")).toBe(
+      "Hidden.\n",
+    );
+    expect((await service.tree("team")).map((e) => e.path)).toContain(
+      "Plan.md",
+    );
+  }, 30_000);
+
+  for (const target of [
+    "Plan.txt",
+    ".trash/Plan.md",
+    ".obsidian/Plan.md",
+    ".archive/Plan.md",
+    "Notes/.Plan.md",
+  ])
     test(`a page a push renames to ${target} ends for its editors`, async () => {
       const { service, collab, clients, closes, base } = await setup();
       const { version } = await service.createPage("team", {

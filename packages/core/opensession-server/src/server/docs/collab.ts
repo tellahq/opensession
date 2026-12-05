@@ -20,6 +20,7 @@ import * as encoding from "lib0/encoding";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
+import { isEditablePagePath } from "../../shared/docs/paths";
 import {
   COLLAB_AWARENESS,
   COLLAB_CONTROL,
@@ -407,6 +408,13 @@ export class DocsCollab {
     // A page being moved or deleted opens once that finishes: at its old
     // path if the move failed, or not at all if it went. A pinned page is
     // found again after every wait (see `pinned`).
+    // Only a page Docs lists is opened: nothing hidden, or in a hidden
+    // folder, whatever is on disk there.
+    if (!isEditablePagePath(requested)) {
+      this.transport.send(connId, control({ t: "error", message: PAGE_GONE }));
+      this.transport.close(connId, 4404, "not found");
+      return;
+    }
     let path = requested;
     const early: Uint8Array[] = [];
     this.waiting.set(connId, early);

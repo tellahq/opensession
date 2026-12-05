@@ -20,12 +20,16 @@ export class DocsPathError extends Error {
 }
 
 /**
- * A name a path component may not have, as itself or as the folder a page
- * derives from it (`pageFolder` strips `.md`, so `...md` names `..`).
+ * A name a path component may not have: anything that starts with a dot.
+ * Such a file or folder is hidden. The tree never lists it (nor does
+ * Obsidian), so nothing in a space is reached through one: not a page to
+ * open or save, not a place to move one to. That takes in git's and
+ * Obsidian's own folders and the trash (`HIDDEN_DIRS`), and a page whose
+ * folder would be one of them or leave the space (`pageFolder` strips
+ * `.md`, so `...md` names `..`).
  */
 function unsafeName(part: string): boolean {
-  const stem = part.replace(/\.md$/i, "").toLowerCase();
-  return stem === "" || stem === "." || stem === ".." || HIDDEN_DIRS.has(stem);
+  return part.startsWith(".");
 }
 
 /** Normalize a relative path, refusing anything that leaves the space. */
@@ -50,7 +54,8 @@ export function isPagePath(path: string): boolean {
 }
 
 /** A page Docs can open and save: Markdown, at a path `normalizeDocPath`
- *  keeps as it is, so never in the trash or a hidden folder. */
+ *  keeps as it is, so never in the trash, in any other hidden folder, or
+ *  hidden itself. */
 export function isEditablePagePath(path: string): boolean {
   if (!isPagePath(path)) return false;
   try {
