@@ -13,6 +13,7 @@ import {
   COLLAB_CONTROL,
   COLLAB_REVOKED,
   COLLAB_SYNC,
+  type CollabControl,
 } from "../../shared/docs/types";
 import { DocsCollabProvider } from "./docs-collab";
 
@@ -21,6 +22,11 @@ const original = {
   location: globalThis.location,
   WebSocket: globalThis.WebSocket,
 };
+
+/** What the server lets a connection in as: Ada's sign-in session, or a
+ *  visitor while no sign-in is required. */
+const ADA = "session-of-ada";
+const VISITOR = "no-sign-in";
 
 /** Every socket the provider opened, oldest first. */
 const sockets: ServerSide[] = [];
@@ -67,14 +73,25 @@ class ServerSide {
     });
   }
 
-  /** Accept the connection and greet it, as the room does. */
-  accept(epoch: string) {
+  private control(message: CollabControl) {
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, COLLAB_CONTROL);
+    encoding.writeVarString(encoder, JSON.stringify(message));
+    this.deliver(encoder);
+  }
+
+  /** Take the connection, before the gateway or the room said anything. */
+  open() {
     this.readyState = ServerSide.OPEN;
     this.onopen?.();
-    const hello = encoding.createEncoder();
-    encoding.writeVarUint(hello, COLLAB_CONTROL);
-    encoding.writeVarString(hello, JSON.stringify({ t: "hello", epoch }));
-    this.deliver(hello);
+  }
+
+  /** Accept the connection: say what let it in, as the gateway does, then
+   *  greet it and sync, as the room does. */
+  accept(epoch: string, as = ADA) {
+    if (this.readyState !== ServerSide.OPEN) this.open();
+    this.control({ t: "admitted", as });
+    this.control({ t: "hello", epoch });
     // And ask for whatever the browser has that the room does not.
     const ask = encoding.createEncoder();
     encoding.writeVarUint(ask, COLLAB_SYNC);
@@ -142,6 +159,39 @@ describe("A co-editing connection that ended", () => {
     await Bun.sleep(600);
     expect(sockets).toHaveLength(1);
     expect(first.text).toBe("");
+  });
+
+  test("offers nothing typed while it was down to a server that lets it back in as someone else", async () => {
+    // Ada's connection drops, she types on, and before it is back sign-in
+    // is turned off: the same page, the same room, but a visitor now.
+    for (const as of [VISITOR, "session-of-bo"]) {
+      const { provider } = typedThenCutOff(1006);
+      let revoked = 0;
+      provider.on("revoked", () => revoked++);
+      await Bun.sleep(600);
+      expect(sockets).toHaveLength(2);
+      sockets[1].accept("epoch-1", as);
+      expect(sockets[1].sent).toHaveLength(0);
+      expect(sockets[1].text).toBe("");
+      expect(revoked).toBe(1);
+      expect(provider.closed).toBe(true);
+      // And it stays away.
+      await Bun.sleep(600);
+      for (const listener of online) listener();
+      expect(sockets).toHaveLength(2);
+    }
+  });
+
+  test("sends nothing on a connection before the server said what let it in", () => {
+    sockets.length = 0;
+    const provider = new DocsCollabProvider("team", "Welcome.md");
+    sockets[0].open();
+    provider.doc.getText("page").insert(0, "Typed early.");
+    expect(sockets[0].sent).toHaveLength(0);
+    // Once it has, the sync carries what was typed in the meantime.
+    sockets[0].accept("epoch-1");
+    expect(sockets[0].text).toBe("Typed early.");
+    provider.destroy();
   });
 
   test("says so, once, when the server revokes it", () => {

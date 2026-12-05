@@ -29,7 +29,7 @@ export interface DocsPageSnapshot {
   gone: string | null;
 }
 
-/** Shown when the server ended the connection: see COLLAB_REVOKED. */
+/** Shown when the connection ended for good (the provider's `revoked`). */
 export const REVOKED =
   "Your sign-in changed while this page was open. Reload to open it again.";
 

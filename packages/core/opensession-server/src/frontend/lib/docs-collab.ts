@@ -16,6 +16,14 @@
  * last, but this document still holds it, and a reconnect, as whoever the
  * browser is by then, would offer it again as that person's own. So the
  * provider ends, reports `revoked`, and its document is never sent again.
+ *
+ * The same holds when nothing told it so. A connection that merely dropped
+ * may come back after its person signed out, someone else signed in, or
+ * sign-in was turned on or off, and what was typed while it was down is
+ * still here. The server says what let each connection in (`admitted`)
+ * before anything else; the provider sends nothing on a connection until
+ * it has seen that and the room's greeting, and if a reconnect was let in
+ * as anything other than the first connection was, it ends as revoked.
  */
 
 import * as decoding from "lib0/decoding";
@@ -38,7 +46,9 @@ export type CollabStatus = "connecting" | "synced" | "offline";
 
 export interface CollabEvents {
   status: (status: CollabStatus) => void;
-  /** The server ended the connection for good: see COLLAB_REVOKED. */
+  /** The connection ended for good, and its document with it: the server
+   *  closed it with COLLAB_REVOKED, or let a reconnect in as someone
+   *  else. */
   revoked: () => void;
   saved: (at: number) => void;
   moved: (path: string) => void;
@@ -57,6 +67,7 @@ type Listener = (...args: any[]) => void;
 type UpdateOrigin = Y.Transaction["origin"];
 
 const collabControl = z.discriminatedUnion("t", [
+  z.object({ t: z.literal("admitted"), as: z.string() }),
   z.object({ t: z.literal("hello"), epoch: z.string() }),
   z.object({ t: z.literal("moved"), path: z.string() }),
   z.object({ t: z.literal("removed") }),
@@ -73,6 +84,12 @@ export class DocsCollabProvider {
   /** Local edits not yet acknowledged as saved by the server. */
   unsaved = false;
   private socket: WebSocket | null = null;
+  /** What the server let this document's first connection in as. */
+  private admittedAs: string | null = null;
+  /** The connection the server said that of, and the one the room has
+   *  greeted: nothing is sent on any other. */
+  private admitted: WebSocket | null = null;
+  private greeted: WebSocket | null = null;
   private epoch: string | null = null;
   private attempts = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -164,10 +181,7 @@ export class DocsCollabProvider {
         "connection",
       );
       if (event.code === COLLAB_REVOKED) {
-        // Never again with this document: see the note at the top.
-        this.setStatus("offline");
-        this.destroy();
-        this.emit("revoked");
+        this.revoke();
         return;
       }
       if (event.code === 4410 || event.code === 4404 || this.destroyed) {
@@ -180,8 +194,19 @@ export class DocsCollabProvider {
     };
   }
 
+  /** Never again with this document: see the note at the top. */
+  private revoke() {
+    this.setStatus("offline");
+    this.destroy();
+    this.emit("revoked");
+  }
+
   private send(data: Uint8Array) {
     if (this.socket?.readyState !== WebSocket.OPEN) return;
+    // Not before the server said what let this connection in and the room
+    // greeted it. The sync that follows the greeting carries whatever was
+    // typed in the meantime.
+    if (this.greeted !== this.socket) return;
     // SAFETY: lib0 encoders allocate plain ArrayBuffers, never shared ones.
     this.socket.send(data as Uint8Array<ArrayBuffer>);
   }
@@ -224,7 +249,18 @@ export class DocsCollabProvider {
 
   private control(message: CollabControl) {
     switch (message.t) {
+      case "admitted": {
+        if (this.admittedAs !== null && this.admittedAs !== message.as) {
+          this.revoke();
+          return;
+        }
+        this.admittedAs = message.as;
+        this.admitted = this.socket;
+        return;
+      }
       case "hello": {
+        // A room speaks only after the gateway said what let us in.
+        if (this.admitted !== this.socket) return;
         if (this.epoch && this.epoch !== message.epoch) {
           // Another incarnation of the page: start over instead of merging.
           this.destroy();
@@ -232,6 +268,7 @@ export class DocsCollabProvider {
           return;
         }
         this.epoch = message.epoch;
+        this.greeted = this.socket;
         // Ask for the server's state, offer ours, and say who we are.
         const encoder = encoding.createEncoder();
         encoding.writeVarUint(encoder, COLLAB_SYNC);

@@ -88,6 +88,12 @@ export const COLLAB_CONTROL = 3;
 export const COLLAB_REVOKED = 4001;
 
 export type CollabControl =
+  /** The first frame on every socket, from the gateway: what let this
+   *  connection in, as a value that says nothing else. It is the same for
+   *  one sign-in session, and the same for every visitor while no sign-in
+   *  is required. A browser reconnecting with a document it already has
+   *  sends none of it unless this is what the document was let in as. */
+  | { t: "admitted"; as: string }
   | { t: "hello"; epoch: string }
   | { t: "moved"; path: string }
   | { t: "removed" }

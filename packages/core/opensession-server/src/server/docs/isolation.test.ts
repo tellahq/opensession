@@ -26,7 +26,11 @@ import {
   webAuthRequired,
   webSessionWrites,
 } from "../web-auth";
-import { COLLAB_SYNC } from "../../shared/docs/types";
+import {
+  COLLAB_CONTROL,
+  COLLAB_SYNC,
+  type CollabControl,
+} from "../../shared/docs/types";
 import {
   DOCS_COLLAB_PATH,
   docsCollabClose,
@@ -141,6 +145,8 @@ interface Socket {
   closed: boolean;
   /** The code the server closed it with. */
   code?: number;
+  /** The control frames it received, in order. */
+  controls: CollabControl[];
   doc: Y.Doc;
   frames: number;
   socket: WebSocket;
@@ -162,6 +168,7 @@ function connect(login: string, space: string, path: string): Socket {
     closed: false,
     doc: new Y.Doc(),
     frames: 0,
+    controls: [],
     socket,
   };
   socket.addEventListener("open", () => {
@@ -175,7 +182,10 @@ function connect(login: string, space: string, path: string): Socket {
     if (!(event.data instanceof ArrayBuffer)) return;
     state.frames++;
     const decoder = decoding.createDecoder(new Uint8Array(event.data));
-    if (decoding.readVarUint(decoder) !== COLLAB_SYNC) return;
+    const kind = decoding.readVarUint(decoder);
+    if (kind === COLLAB_CONTROL)
+      state.controls.push(JSON.parse(decoding.readVarString(decoder)));
+    if (kind !== COLLAB_SYNC) return;
     syncProtocol.readSyncMessage(
       decoder,
       encoding.createEncoder(),
@@ -489,6 +499,43 @@ describe("Sign-in turned off while a page is open", () => {
       // And the other way: let in as a visitor, then sign-in is turned on.
       await team(EVERYONE);
       expect(upgrade(null)).toEqual({ status: 401, upgraded: false });
+    });
+  }, 30_000);
+});
+
+describe("What a socket was let in as", () => {
+  /** Open the page and read the first thing the server says. */
+  async function admitted(login: string): Promise<string> {
+    const socket = connect(login, "team", "Welcome.md");
+    await until(() => socket.controls.length >= 2 || socket.closed);
+    socket.socket.close();
+    const [first, second] = socket.controls;
+    // Before the room's greeting, so before a browser sends anything.
+    expect(second?.t).toBe("hello");
+    return first?.t === "admitted" ? first.as : "";
+  }
+
+  test("is said first: one value per sign-in session, one for all visitors", async () => {
+    await thenRestored(async () => {
+      const ada = await admitted("ada");
+      expect(ada).not.toBe("");
+      expect(await admitted("ada")).toBe(ada);
+      const bo = await admitted("bo");
+      expect(bo).not.toBe(ada);
+      // It says nothing of the session itself.
+      expect(ada).not.toContain(SESSIONS.get("ada") ?? "");
+      // Signed out and in again, Ada is let in under a new session.
+      await signOut("ada");
+      await team(EVERYONE);
+      const again = await admitted("ada");
+      expect([ada, bo]).not.toContain(again);
+      // With sign-in off, everyone is a visitor, whatever cookie they
+      // still hold, and no session ever looked like one.
+      await team(EVERYONE, { signIn: false });
+      const visitor = await admitted("");
+      expect(visitor).not.toBe("");
+      expect(await admitted("ada")).toBe(visitor);
+      expect([ada, bo, again]).not.toContain(visitor);
     });
   }, 30_000);
 });

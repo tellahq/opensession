@@ -17,7 +17,8 @@
  * no longer stands, and when sign-in itself is turned on or off.
  */
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import * as encoding from "lib0/encoding";
 import { getConfigAsync } from "../config";
 import { githubReconnectRequired } from "../github-auth";
 import { docsViewer } from "../routes/docs";
@@ -30,7 +31,9 @@ import {
 } from "../web-auth";
 import { isPagePath, normalizeDocPath } from "../../shared/docs/paths";
 import {
+  COLLAB_CONTROL,
   COLLAB_REVOKED,
+  type CollabControl,
   type DocsAuthor,
   type DocsPagePin,
 } from "../../shared/docs/types";
@@ -162,6 +165,29 @@ async function closeRevoked(
 }
 
 /**
+ * What let a socket in, as a value its browser can compare and learn
+ * nothing from: one per sign-in session, and one shared by every visitor
+ * while no sign-in is required. A browser that reconnects holding edits
+ * made while it was cut off offers them only when this is unchanged, so
+ * what one person typed is never saved as someone else's, or as nobody's,
+ * after a sign-out, another sign-in or a change of sign-in in between.
+ * It is derived, not stored, so it survives a restart of the server.
+ */
+function admittedAs(session: string | undefined): string {
+  return createHash("sha256")
+    .update(`docs-collab-admission:${session ?? ""}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+function control(message: CollabControl): Uint8Array {
+  const encoder = encoding.createEncoder();
+  encoding.writeVarUint(encoder, COLLAB_CONTROL);
+  encoding.writeVarString(encoder, JSON.stringify(message));
+  return encoding.toUint8Array(encoder);
+}
+
+/**
  * Do one thing on a socket after everything queued on it before, so frames
  * keep their order and a close never overtakes the frame sent ahead of it.
  *
@@ -192,6 +218,8 @@ export function docsCollabOpen(ws: CollabWs): boolean {
     collab,
     async () => {
       if (await closeRevoked(ws, collab)) return;
+      // Before anything from the room: what the socket was let in as.
+      ws.send(control({ t: "admitted", as: admittedAs(collab.session) }));
       docs.collabOpen(
         collab.connId,
         // What the room sends is checked on its way out as well.
