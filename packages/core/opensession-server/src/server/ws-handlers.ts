@@ -101,6 +101,11 @@ import {
   sandboxPortalRelayOpen,
 } from "./sandbox-portal-relay";
 import { vmDisplayClose, vmDisplayMessage, vmDisplayOpen } from "./vm-display";
+import {
+  docsCollabClose,
+  docsCollabMessage,
+  docsCollabOpen,
+} from "./docs/collab-ws";
 import { type Sandbox } from "./sandbox";
 import {
   findSessionAsync,
@@ -655,6 +660,8 @@ export const websocketHandlers: WebSocketHandler<WSClientData> = {
     if (sandboxAgentOpen(ws)) return;
     // A Mac VM display viewer is a byte stream, not a UI client (vm-display.ts).
     if (vmDisplayOpen(ws)) return;
+    // A Docs co-editing socket relays to the docs worker (docs/collab-ws.ts).
+    if (docsCollabOpen(ws)) return;
     allClients.add(ws);
     // Hello frame: hands the client this process's bootId so a reconnect
     // can tell a real restart (bootId changed → "restarted" toast) from a
@@ -691,6 +698,7 @@ export const websocketHandlers: WebSocketHandler<WSClientData> = {
     if (sandboxPortalRelayMessage(ws, message as any)) return;
     if (sandboxAgentMessage(ws, message)) return;
     if (vmDisplayMessage(ws, message as any)) return;
+    if (docsCollabMessage(ws, message as any)) return;
     let msg: any;
     try {
       msg = JSON.parse(String(message));
@@ -2083,6 +2091,7 @@ export const websocketHandlers: WebSocketHandler<WSClientData> = {
     if (sandboxPortalRelayClose(ws)) return;
     if (sandboxAgentClose(ws)) return;
     if (vmDisplayClose(ws)) return;
+    if (docsCollabClose(ws)) return;
     ws.data.watchRequest = (ws.data.watchRequest ?? 0) + 1;
     allClients.delete(ws);
     localFolderWsClose(ws);

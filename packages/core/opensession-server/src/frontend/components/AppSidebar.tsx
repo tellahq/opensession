@@ -436,6 +436,11 @@ export function AppSidebar({
           // the session's top bar.
           headerActionsEl={mobileDetail ? null : headerActionsEl}
           catchUpActive={route.view === "catchup"}
+          docsRoute={
+            route.view === "docs"
+              ? { space: route.space, path: route.path }
+              : null
+          }
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
           place={desktop ? places.current : undefined}

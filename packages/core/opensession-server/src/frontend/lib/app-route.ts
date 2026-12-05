@@ -1,3 +1,8 @@
+import {
+  docsLinkTail,
+  docsPathFromLink,
+} from "@tellahq/opensession-protocol/docs-page";
+import type { DocsPagePin } from "../../shared/docs/types";
 import { BASE_PATH, stripBasePath } from "./base";
 import {
   LIBRARY_PAGE_SECTIONS,
@@ -29,6 +34,16 @@ export type Route =
   | { view: "plain"; threadId?: string }
   | { view: "reports"; automationId?: string; reportId?: string }
   | { view: "databases"; databaseId?: string; table?: string }
+  /** Docs: the home page, or one page (`path` is its file, with `.md`). */
+  | {
+      view: "docs";
+      space?: string;
+      path?: string;
+      /** The page as it was written, when opened from a card: Docs opens
+       *  that page even if another took its path. Not in the URL, so it
+       *  belongs to this navigation alone and never to a visit by path. */
+      pin?: DocsPagePin;
+    }
   /** Analytics over a date range, or per week and per person. */
   | { view: "analytics"; tab?: "weekly" }
   | { view: "chartmogul" }
@@ -251,6 +266,15 @@ export function parseRoute(pathname: string): Route {
       route.searchTab = search[2];
     return route;
   }
+
+  const docs = path.match(/^\/docs(?:\/([^/]+)(?:\/(.+))?)?\/?$/);
+  if (docs) {
+    const route: Extract<Route, { view: "docs" }> = { view: "docs" };
+    if (docs[1]) route.space = decodeURIComponent(docs[1]);
+    if (docs[1] && docs[2]) route.path = docsPathFromLink(docs[2]);
+    return route;
+  }
+
   const channels = path.match(/^\/channels(?:\/([^/]+)(?:\/([^/]+))?)?$/);
   if (channels) {
     const route: Extract<Route, { view: "channels" }> = { view: "channels" };
@@ -370,6 +394,12 @@ export function routePath(route: Route): string {
       return route.databaseId
         ? `${BASE_PATH}/databases/${encodeURIComponent(route.databaseId)}${route.table ? `/${encodeURIComponent(route.table)}` : ""}`
         : `${BASE_PATH}/databases`;
+    case "docs":
+      return route.space
+        ? `${BASE_PATH}/docs/${encodeURIComponent(route.space)}${
+            route.path ? `/${docsLinkTail(route.path)}` : ""
+          }`
+        : `${BASE_PATH}/docs`;
     case "analytics":
       return `${BASE_PATH}/analytics${route.tab === "weekly" ? "/weekly" : ""}`;
     case "chartmogul":

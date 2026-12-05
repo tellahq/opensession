@@ -30,10 +30,10 @@ enum SidebarTools {
     /// both clients. Keep it in step with DEFAULT_VISIBLE_TOOLS in
     /// packages/core/opensession-server/src/frontend/lib/sidebar-tools.ts.
     static let allIds = [
-        feed, prs, "issues", tasks, plain, catchUp, "supporttinder", reports,
-        "analytics", "chartmogul", "meetings", "roadmap", "mcpanalytics",
+        feed, prs, "docs", "issues", tasks, plain, catchUp, "supporttinder",
+        reports, "analytics", "chartmogul", "meetings", "roadmap", "mcpanalytics",
     ]
-    static let defaultVisible = [feed, prs, plain, catchUp]
+    static let defaultVisible = [feed, prs, "docs", plain, catchUp]
     static var defaultHidden: [String] { allIds.filter { !defaultVisible.contains($0) } }
     static var defaultHiddenJSON: String { encode(defaultHidden) }
 

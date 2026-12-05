@@ -114,6 +114,18 @@ const styles = stylex.create({
   },
 });
 
+/** A callout's parts as classes, for one drawn as React (the Docs editor's
+ *  node view, components/docs/nodes/CalloutView.tsx). */
+export function calloutClasses(kind: CalloutKind) {
+  return {
+    root: CALLOUT_CLASS[kind],
+    icon: classString(styles.icon),
+    glyph: classString(styles.glyph),
+    body: classString(styles.body),
+    title: classString(styles.title),
+  };
+}
+
 const CALLOUT_CLASS: Record<CalloutKind, string> = {
   note: classString(styles.callout, styles.note),
   tip: classString(styles.callout, styles.tip),
