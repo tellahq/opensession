@@ -6,13 +6,15 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
+import { getConfigAsync } from "../config";
+import { loadGithubAuthStore } from "../github-auth";
 import { handleDocsRoutes } from "../routes/docs";
 import { COLLAB_SYNC } from "../../shared/docs/types";
 import {
@@ -29,6 +31,7 @@ const PEOPLE = new Map<
 >([
   ["ada", { login: "ada", name: "Ada" }],
   ["bo", { login: "bo", name: "Bo" }],
+  ["cy", { login: "cy", name: "Cy" }],
   // The machine identity local tooling signs in with: a login, no person.
   [
     "opensession-automation",
@@ -90,6 +93,8 @@ function as(login: string, path: string, init: RequestInit = {}) {
 interface Socket {
   opened: boolean;
   closed: boolean;
+  /** The code the server closed it with. */
+  code?: number;
   doc: Y.Doc;
   frames: number;
   socket: WebSocket;
@@ -132,10 +137,23 @@ function connect(login: string, space: string, path: string): Socket {
       null,
     );
   });
-  socket.addEventListener("close", () => {
+  socket.addEventListener("close", (event) => {
     state.closed = true;
+    state.code = event.code;
   });
   return state;
+}
+
+/** Type a line at the top of the page and send it, as the editor would. */
+function type(from: Socket, line: string) {
+  const before = Y.encodeStateVector(from.doc);
+  const paragraph = new Y.XmlElement("paragraph");
+  paragraph.insert(0, [new Y.XmlText(line)]);
+  from.doc.getXmlFragment("default").insert(0, [paragraph]);
+  const encoder = encoding.createEncoder();
+  encoding.writeVarUint(encoder, COLLAB_SYNC);
+  syncProtocol.writeUpdate(encoder, Y.encodeStateAsUpdate(from.doc, before));
+  from.socket.send(encoding.toUint8Array(encoder));
 }
 
 const text = (socket: Socket) =>
@@ -157,6 +175,86 @@ describe("Co-editing", () => {
       const socket = connect("ada", "team", path);
       await until(() => socket.closed);
       expect(socket.opened).toBe(false);
+    }
+  }, 30_000);
+});
+
+describe("Someone taken off the team", () => {
+  /** Require sign-in, with these people on the team. */
+  async function team(dir: string, logins: string[]) {
+    const path = join(dir, "config.json");
+    await writeFile(
+      path,
+      JSON.stringify({
+        identity: {
+          team: logins.map((login) => ({
+            name: PEOPLE.get(login)?.name,
+            github: login,
+          })),
+        },
+        integrations: {
+          github: { userPrAuth: true, oauthClientId: "test-client-id" },
+        },
+      }),
+    );
+    process.env.OPENSESSION_CONFIG = path;
+    await getConfigAsync();
+  }
+
+  test("is cut off from a page they have open, both ways", async () => {
+    const saved = {
+      config: process.env.OPENSESSION_CONFIG,
+      store: process.env.OPENSESSION_GITHUB_AUTH_STORE,
+    };
+    const dir = await mkdtemp(join(tmpdir(), "docs-roster-"));
+    try {
+      process.env.OPENSESSION_GITHUB_AUTH_STORE = join(dir, "github-auth.json");
+      await loadGithubAuthStore();
+      await team(dir, ["ada", "bo", "cy"]);
+      const [ada, bo, cy] = ["ada", "bo", "cy"].map((login) =>
+        connect(login, "team", "Welcome.md"),
+      );
+      await until(() => [ada, bo, cy].every((s) => s.frames > 0));
+      // While all three are on the team, what one types reaches the rest.
+      type(ada, "Launch in March.");
+      await until(
+        () => text(bo).includes("March") && text(cy).includes("March"),
+      );
+      expect(text(bo)).toContain("Launch in March.");
+      expect(text(cy)).toContain("Launch in March.");
+
+      // Bo is removed. Nothing more reaches his open page, and its socket
+      // closes the moment the room has something for it.
+      await team(dir, ["ada", "cy"]);
+      type(ada, "Budget is 42.");
+      await until(() => bo.closed && text(cy).includes("Budget"));
+      expect(text(cy)).toContain("Budget is 42.");
+      expect(bo.closed).toBe(true);
+      expect(bo.code).toBe(4001);
+      expect(text(bo)).not.toContain("Budget");
+
+      // Cy is removed. What she then types goes to nobody.
+      await team(dir, ["ada"]);
+      type(cy, "Written after leaving.");
+      await until(() => cy.closed);
+      expect(cy.code).toBe(4001);
+      await Bun.sleep(300);
+      expect(text(ada)).not.toContain("after leaving");
+      expect(ada.closed).toBe(false);
+      const page = await as("ada", "page?space=team&path=Welcome.md");
+      expect(await page.text()).not.toContain("after leaving");
+      ada.socket.close();
+    } finally {
+      for (const [key, value] of [
+        ["OPENSESSION_CONFIG", saved.config],
+        ["OPENSESSION_GITHUB_AUTH_STORE", saved.store],
+      ] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await getConfigAsync();
+      await loadGithubAuthStore();
+      await rm(dir, { recursive: true, force: true });
     }
   }, 30_000);
 });

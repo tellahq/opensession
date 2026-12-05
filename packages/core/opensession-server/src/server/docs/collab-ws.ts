@@ -7,11 +7,23 @@
  * A browser opens a WebSocket from any site without CORS, and a deployment
  * without sign-in has no cookie to gate it, so a cross-site upgrade is
  * refused here as well as by the gateway's guard.
+ *
+ * Sign-in is checked again for as long as the socket lives. Someone taken
+ * off the team with a page open is refused every new request, and this
+ * socket would otherwise go on carrying their edits in and their
+ * teammates' out: before a frame goes either way, the person it was
+ * opened for is looked up again, as the app's own socket does on every
+ * message, and the socket closes if they may no longer use it.
  */
 
 import { randomUUID } from "node:crypto";
+import { githubReconnectRequired } from "../github-auth";
 import { docsViewer } from "../routes/docs";
-import { crossSiteViolation } from "../web-auth";
+import {
+  crossSiteViolation,
+  refreshWebIdentity,
+  type WebIdentity,
+} from "../web-auth";
 import { isPagePath, normalizeDocPath } from "../../shared/docs/paths";
 import type { DocsAuthor, DocsPagePin } from "../../shared/docs/types";
 import { docs } from "./client";
@@ -25,6 +37,8 @@ interface DocsCollabData {
     path: string;
     user: DocsAuthor;
     pin?: DocsPagePin;
+    /** Who signed in to open it; absent where no sign-in is required. */
+    identity?: WebIdentity;
   };
 }
 
@@ -37,10 +51,7 @@ export function handleDocsCollabUpgrade(
   req: Request,
   url: URL,
   server: { upgrade(req: Request, opts?: { data?: unknown }): boolean },
-  authUser:
-    | { login: string; name: string; automation?: boolean }
-    | null
-    | undefined,
+  authUser: WebIdentity | null | undefined,
 ): Response | undefined {
   const violation = crossSiteViolation(req);
   if (violation)
@@ -78,6 +89,7 @@ export function handleDocsCollabUpgrade(
         path,
         user: viewer.author,
         pin,
+        ...(authUser ? { identity: authUser } : {}),
       },
     } satisfies DocsCollabData,
   });
@@ -92,12 +104,46 @@ type CollabWs = {
   close(code?: number, reason?: string): unknown;
 };
 
+/**
+ * Close a socket whose person may no longer use it, and give up its place
+ * in the page's room; true when it was closed. The check is the one the
+ * app's socket makes (ws-handlers.ts): still on the team, under the sign-in
+ * they opened it with, and not asked to connect GitHub again. It reads the
+ * configuration in memory, which a removal made in the app replaces at
+ * once.
+ */
+function closeRevoked(
+  ws: CollabWs,
+  collab: DocsCollabData["docsCollab"],
+): boolean {
+  if (!collab.identity) return false;
+  const identity = refreshWebIdentity(collab.identity);
+  const reason = !identity
+    ? "Roster membership changed"
+    : !identity.automation && githubReconnectRequired(identity.login)
+      ? "GitHub reconnect required"
+      : null;
+  if (!reason) return false;
+  docs.collabClose(collab.connId);
+  try {
+    ws.close(4001, reason);
+  } catch {}
+  return true;
+}
+
 export function docsCollabOpen(ws: CollabWs): boolean {
   const collab = collabOf(ws);
   if (!collab) return false;
+  if (closeRevoked(ws, collab)) return true;
   docs.collabOpen(
     collab.connId,
-    ws,
+    // What the room sends is checked on its way out as well.
+    {
+      send: (data) => {
+        if (!closeRevoked(ws, collab)) ws.send(data);
+      },
+      close: (code, reason) => ws.close(code, reason),
+    },
     collab.space,
     collab.path,
     collab.user,
@@ -112,6 +158,7 @@ export function docsCollabMessage(
 ): boolean {
   const collab = collabOf(ws);
   if (!collab) return false;
+  if (closeRevoked(ws, collab)) return true;
   if (typeof message !== "string")
     docs.collabMessage(collab.connId, new Uint8Array(message));
   return true;
