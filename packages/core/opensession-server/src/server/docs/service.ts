@@ -1312,13 +1312,7 @@ export class DocsService {
     if (renames)
       state.moving = new Map([...renames].map(([from, to]) => [to, from]));
     try {
-      // A commit made just before (`commitMove`) is offered with this
-      // one, or alone when this one has nothing to add.
-      if (
-        (await this.commitLocal(space, message, author)) ||
-        (await this.aheadOfBare(space))
-      )
-        await this.pushOrMerge(space);
+      await this.commitNow(space, message, author);
     } catch (error) {
       // Either the commit or only its push failed; the batch commit picks
       // up both, and keeps trying until they go through.
@@ -3048,7 +3042,12 @@ export class DocsService {
 
   /** Commit and push all changes in the checkout (inside `exclusive`). */
   private async commitNow(space: string, message: string, author?: DocsAuthor) {
-    if (await this.commitLocal(space, message, author))
+    // A commit made just before and not offered yet (`commitMove`) goes
+    // with this one, or alone when this one has nothing to add.
+    if (
+      (await this.commitLocal(space, message, author)) ||
+      (await this.aheadOfBare(space))
+    )
       await this.pushOrMerge(space);
   }
 
@@ -3081,6 +3080,10 @@ export class DocsService {
    * which may be all there is to it) would look deleted, and another
    * made. The link rewrites follow in a commit of their own, and both
    * are offered together (`commitSettled`).
+   *
+   * The commit cannot wait for a retry, which would find the links
+   * already rewritten. When git's index is held by another process it is
+   * made beside the index instead (`commitAside`).
    */
   private async commitMove(
     space: string,
@@ -3089,9 +3092,54 @@ export class DocsService {
   ) {
     try {
       await this.commitLocal(space, message, author);
+      return;
+    } catch (error) {
+      console.warn(`[docs] move commit failed for ${space}:`, error);
+    }
+    try {
+      await this.commitAside(space, message, author);
     } catch (error) {
       // The move then goes into the commit that follows, with the links.
-      console.warn(`[docs] move commit failed for ${space}:`, error);
+      console.warn(`[docs] move not committed apart for ${space}:`, error);
+    }
+  }
+
+  /**
+   * Commit what the checkout holds without using git's index: the tree is
+   * built in an index of its own and the branch is moved to the new
+   * commit. The checkout's index is left as it was, behind the branch,
+   * until the next commit stages everything again.
+   */
+  private async commitAside(
+    space: string,
+    message: string,
+    author?: DocsAuthor,
+  ): Promise<void> {
+    const cwd = this.workDir(space);
+    const dir = join(this.opts.base, "staging", space);
+    await mkdir(dir, { recursive: true });
+    const index = join(dir, `${randomUUID()}.index`);
+    const env = { ...authorEnv(author), GIT_INDEX_FILE: index };
+    try {
+      const head = await this.head(space);
+      await git(["read-tree", head], { cwd, env });
+      await git(["add", "-A"], { cwd, env });
+      const tree = (await git(["write-tree"], { cwd, env })).stdout.trim();
+      const before = (
+        await git(["rev-parse", `${head}^{tree}`], { cwd })
+      ).stdout.trim();
+      if (tree === before) return;
+      const commit = (
+        await git(["commit-tree", tree, "-p", head, "-m", message], {
+          cwd,
+          env,
+        })
+      ).stdout.trim();
+      // Only from the commit it was built on.
+      await git(["update-ref", "HEAD", commit, head], { cwd });
+      await markOurs(cwd, commit);
+    } finally {
+      await rm(index, { force: true });
     }
   }
 

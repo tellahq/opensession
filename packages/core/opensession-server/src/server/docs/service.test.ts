@@ -870,6 +870,42 @@ describe("docs service", () => {
     expect(files).not.toContain("Plan.md");
   }, 30_000);
 
+  for (const folder of [false, true])
+    test(`a ${folder ? "folder move" : "rename"} made while git is busy is still recorded apart from the links it rewrites`, async () => {
+      const { service, base } = await setup();
+      // The page is nothing but a link that the move rewrites.
+      if (folder) await service.createFolder("team", "Notes");
+      const { version } = await service.createPage(
+        "team",
+        folder
+          ? {
+              folder: "Notes",
+              title: "Plan",
+              markdown: "[Welcome](../Welcome.md)\n",
+            }
+          : { title: "Plan", markdown: "[Q1](Plan/Q1.md)\n" },
+      );
+      if (folder) await service.createFolder("team", "Archive");
+      else await service.createPage("team", { parent: "Plan.md", title: "Q1" });
+      const from = folder ? "Notes/Plan.md" : "Plan.md";
+      const to = folder ? "Archive/Notes/Plan.md" : "Roadmap.md";
+      // Another git process holds the checkout's index.
+      const lock = join(base, "work", "team", ".git", "index.lock");
+      await writeFile(lock, "");
+      if (folder) await service.moveFolder("team", "Notes", "Archive/Notes");
+      else await service.move("team", from, to);
+      await expect(service.flushCommits("team")).rejects.toThrow();
+      await rm(lock);
+      await service.flushCommits("team");
+      expect(await shared(base, to)).toBe(
+        folder ? "[Welcome](../../Welcome.md)\n" : "[Q1](Roadmap/Q1.md)\n",
+      );
+      // The page is still the one made before the move.
+      expect(await service.locate("team", from, version!)).toBe(to);
+      const history = await service.history("team", to);
+      expect(history.map((entry) => entry.sha)).toContain(version!);
+    }, 30_000);
+
   test("a rename whose push fails still moves its open page", async () => {
     const { service, collab, clients, base } = await setup();
     await service.createPage("team", { title: "Plan", markdown: "One\n" });
