@@ -906,6 +906,50 @@ describe("docs service", () => {
       expect(history.map((entry) => entry.sha)).toContain(version!);
     }, 30_000);
 
+  for (const folder of [false, true])
+    test(`a ${folder ? "folder move" : "rename"} that cannot be recorded on its own does not happen`, async () => {
+      const { service, collab, clients, base } = await setup();
+      if (folder) await service.createFolder("team", "Notes");
+      const text = folder ? "[Welcome](../Welcome.md)\n" : "[Q1](Plan/Q1.md)\n";
+      const { version } = await service.createPage("team", {
+        ...(folder ? { folder: "Notes" } : {}),
+        title: "Plan",
+        markdown: text,
+      });
+      if (folder) await service.createFolder("team", "Archive");
+      else await service.createPage("team", { parent: "Plan.md", title: "Q1" });
+      const from = folder ? "Notes/Plan.md" : "Plan.md";
+      const to = folder ? "Archive/Notes/Plan.md" : "Roadmap.md";
+      const a = new FakeClient("a", collab);
+      clients.set("a", a);
+      await collab.open("a", "team", from, { name: "Ada" });
+      a.hello();
+      const move = () =>
+        folder
+          ? service.moveFolder("team", "Notes", "Archive/Notes")
+          : service.move("team", from, to);
+      // Another git process holds the checkout's branch: no commit can be
+      // made, with git's index or beside it.
+      const lock = join(base, "work", "team", ".git", "refs", "heads");
+      await writeFile(join(lock, "main.lock"), "");
+      await expect(move()).rejects.toThrow("Try again in a moment.");
+      await tick(50);
+      // Nothing moved, no link was rewritten, and no editor was told.
+      const work = join(base, "work", "team");
+      expect(await readFile(join(work, from), "utf8")).toBe(text);
+      expect((await service.tree("team")).map((e) => e.path)).not.toContain(to);
+      expect(a.controls).not.toContainEqual(
+        expect.objectContaining({ t: "moved" }),
+      );
+      // Once git is free the move goes through, as one page throughout.
+      await rm(join(lock, "main.lock"));
+      await move();
+      await service.flushCommits("team");
+      expect(await service.locate("team", from, version!)).toBe(to);
+      const history = await service.history("team", to);
+      expect(history.map((entry) => entry.sha)).toContain(version!);
+    }, 30_000);
+
   test("a rename whose push fails still moves its open page", async () => {
     const { service, collab, clients, base } = await setup();
     await service.createPage("team", { title: "Plan", markdown: "One\n" });

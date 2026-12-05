@@ -2410,6 +2410,7 @@ export class DocsService {
               ? `Rename ${pageTitle(source)} to ${pageTitle(target)}`
               : `Move ${pageTitle(source)}`,
             author,
+            () => this.renamePage(space, target, source),
           );
           // Rewrite links everywhere (and the moved pages' own relative links).
           const rewritten = await this.rewriteAll(
@@ -2475,6 +2476,7 @@ export class DocsService {
             space,
             `Move folder ${basename(source)}`,
             author,
+            () => rename(this.abs(space, unique), this.abs(space, source)),
           );
           const rewritten = await this.rewriteAll(
             space,
@@ -3083,12 +3085,15 @@ export class DocsService {
    *
    * The commit cannot wait for a retry, which would find the links
    * already rewritten. When git's index is held by another process it is
-   * made beside the index instead (`commitAside`).
+   * made beside the index instead (`commitAside`); when it cannot be made
+   * at all, the move is taken back (`undo`) and fails, before any link is
+   * rewritten or editor told, for the mover to try again.
    */
   private async commitMove(
     space: string,
     message: string,
-    author?: DocsAuthor,
+    author: DocsAuthor | undefined,
+    undo: () => Promise<void>,
   ) {
     try {
       await this.commitLocal(space, message, author);
@@ -3099,8 +3104,12 @@ export class DocsService {
     try {
       await this.commitAside(space, message, author);
     } catch (error) {
-      // The move then goes into the commit that follows, with the links.
-      console.warn(`[docs] move not committed apart for ${space}:`, error);
+      console.warn(`[docs] move not committed for ${space}:`, error);
+      await undo();
+      throw new DocsError(
+        "The move could not be saved just now. Try again in a moment.",
+        503,
+      );
     }
   }
 
