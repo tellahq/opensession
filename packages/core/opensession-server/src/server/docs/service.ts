@@ -559,11 +559,19 @@ export class DocsService {
     const status = await git(["status", "--porcelain"], { cwd: work });
     if (!status.stdout.trim()) return;
     await git(["add", "-A"], { cwd: work });
-    await git(["commit", "-q", "-m", "Save changes from before a restart"], {
+    // Only the index may have been behind (a move committed beside it):
+    // then there is nothing to commit, just a commit to offer.
+    const staged = await git(["diff", "--cached", "--quiet"], {
       cwd: work,
-      env: authorEnv(),
+      check: false,
     });
-    await markOurs(work);
+    if (staged.code !== 0) {
+      await git(["commit", "-q", "-m", "Save changes from before a restart"], {
+        cwd: work,
+        env: authorEnv(),
+      });
+      await markOurs(work);
+    }
     await git(["push", "-q", "origin", "main"], { cwd: work, check: false });
   }
 
@@ -3095,14 +3103,21 @@ export class DocsService {
     author: DocsAuthor | undefined,
     undo: () => Promise<void>,
   ) {
+    const cwd = this.workDir(space);
+    // Put git's index back on the branch, where it can be: a try that got
+    // as far as staging the move must not leave it staged once the move
+    // is taken back, and a commit made beside the index leaves it behind.
+    const unstage = () => git(["reset", "-q"], { cwd, check: false });
     try {
       await this.commitLocal(space, message, author);
       return;
     } catch (error) {
       console.warn(`[docs] move commit failed for ${space}:`, error);
+      await unstage();
     }
     try {
       await this.commitAside(space, message, author);
+      await unstage();
     } catch (error) {
       console.warn(`[docs] move not committed for ${space}:`, error);
       await undo();

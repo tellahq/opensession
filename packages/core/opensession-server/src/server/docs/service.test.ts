@@ -941,14 +941,48 @@ describe("docs service", () => {
       expect(a.controls).not.toContainEqual(
         expect.objectContaining({ t: "moved" }),
       );
-      // Once git is free the move goes through, as one page throughout.
+      // Git has nothing left over from the try: a push that edits the
+      // page is taken as it would have been.
+      const status = await git(["status", "--porcelain"], { cwd: work });
+      expect(status.stdout).toBe("");
       await rm(join(lock, "main.lock"));
+      await pushFromOutside(base, (clone) =>
+        writeFile(join(clone, from), `${text}\nBudget next.\n`),
+      );
+      await service.syncFromBare("team");
+      await tick(50);
+      expect(a.text()).toContain("Budget next.");
+      // Once git is free the move goes through, as one page throughout.
       await move();
       await service.flushCommits("team");
       expect(await service.locate("team", from, version!)).toBe(to);
       const history = await service.history("team", to);
       expect(history.map((entry) => entry.sha)).toContain(version!);
     }, 30_000);
+
+  test("a rename made beside a held index does not stop the space from opening after a restart", async () => {
+    const { service, base } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "One\n",
+    });
+    const lock = join(base, "work", "team", ".git", "index.lock");
+    await writeFile(lock, "");
+    await service.move("team", "Plan.md", "Roadmap.md");
+    await service.close();
+    await rm(lock);
+    // The index still has the page at its old path, behind the branch:
+    // there is something to stage and, once staged, nothing to commit.
+    const restarted = new DocsService({ base });
+    const tree = (await restarted.tree("team")).map((e) => e.path);
+    expect(tree).toContain("Roadmap.md");
+    expect(tree).not.toContain("Plan.md");
+    expect(await restarted.locate("team", "Plan.md", version!)).toBe(
+      "Roadmap.md",
+    );
+    expect(await shared(base, "Roadmap.md")).toBe("One\n");
+    await restarted.close();
+  }, 30_000);
 
   test("a rename whose push fails still moves its open page", async () => {
     const { service, collab, clients, base } = await setup();
