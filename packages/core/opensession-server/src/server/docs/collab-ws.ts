@@ -17,11 +17,13 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { getConfigAsync } from "../config";
 import { githubReconnectRequired } from "../github-auth";
 import { docsViewer } from "../routes/docs";
 import {
   crossSiteViolation,
   refreshWebIdentity,
+  webAuthRequired,
   type WebIdentity,
 } from "../web-auth";
 import { isPagePath, normalizeDocPath } from "../../shared/docs/paths";
@@ -37,8 +39,12 @@ interface DocsCollabData {
     path: string;
     user: DocsAuthor;
     pin?: DocsPagePin;
-    /** Who signed in to open it; absent where no sign-in is required. */
+    /** Who signed in to open it; absent when no sign-in was required. */
     identity?: WebIdentity;
+    /** The last thing queued on this socket; see `inTurn`. */
+    lane?: Promise<void>;
+    /** Closed here because its person may no longer use it. */
+    revoked?: boolean;
   };
 }
 
@@ -108,27 +114,57 @@ type CollabWs = {
  * Close a socket whose person may no longer use it, and give up its place
  * in the page's room; true when it was closed. The check is the one the
  * app's socket makes (ws-handlers.ts): still on the team, under the sign-in
- * they opened it with, and not asked to connect GitHub again. It reads the
- * configuration in memory, which a removal made in the app replaces at
- * once.
+ * they opened it with, and not asked to connect GitHub again; and for a
+ * socket opened with no sign-in, that none is required still.
  */
 function closeRevoked(
   ws: CollabWs,
   collab: DocsCollabData["docsCollab"],
 ): boolean {
-  if (!collab.identity) return false;
-  const identity = refreshWebIdentity(collab.identity);
-  const reason = !identity
-    ? "Roster membership changed"
-    : !identity.automation && githubReconnectRequired(identity.login)
-      ? "GitHub reconnect required"
-      : null;
+  if (collab.revoked) return true;
+  let reason: string | null = null;
+  if (!collab.identity) {
+    // Opened when nobody had to sign in. Sign-in can be turned on in
+    // Settings while the page is open, and a visitor is then refused
+    // here as on any new request.
+    if (webAuthRequired()) reason = "Sign-in required";
+  } else {
+    const identity = refreshWebIdentity(collab.identity);
+    if (!identity) reason = "Roster membership changed";
+    else if (!identity.automation && githubReconnectRequired(identity.login))
+      reason = "GitHub reconnect required";
+  }
   if (!reason) return false;
+  collab.revoked = true;
   docs.collabClose(collab.connId);
   try {
     ws.close(4001, reason);
   } catch {}
   return true;
+}
+
+/**
+ * Do one thing on a socket after everything queued on it before, so frames
+ * keep their order and a close never overtakes the frame sent ahead of it.
+ *
+ * A frame also waits for the configuration to be read again from the
+ * moment it arrived (`fresh`), as each message on the app's socket does:
+ * the copy in memory can be a moment behind a roster edited on disk, and
+ * that moment is one frame to or from someone already removed. Frames that
+ * arrive together share a single read.
+ */
+function inTurn(
+  collab: DocsCollabData["docsCollab"],
+  step: () => void,
+  fresh: boolean,
+) {
+  const config = fresh ? getConfigAsync().catch(() => undefined) : undefined;
+  collab.lane = (collab.lane ?? Promise.resolve()).then(async () => {
+    await config;
+    try {
+      step();
+    } catch {}
+  });
 }
 
 export function docsCollabOpen(ws: CollabWs): boolean {
@@ -139,10 +175,16 @@ export function docsCollabOpen(ws: CollabWs): boolean {
     collab.connId,
     // What the room sends is checked on its way out as well.
     {
-      send: (data) => {
-        if (!closeRevoked(ws, collab)) ws.send(data);
-      },
-      close: (code, reason) => ws.close(code, reason),
+      send: (data) =>
+        inTurn(
+          collab,
+          () => {
+            if (!closeRevoked(ws, collab)) ws.send(data);
+          },
+          true,
+        ),
+      close: (code, reason) =>
+        inTurn(collab, () => ws.close(code, reason), false),
     },
     collab.space,
     collab.path,
@@ -158,15 +200,22 @@ export function docsCollabMessage(
 ): boolean {
   const collab = collabOf(ws);
   if (!collab) return false;
-  if (closeRevoked(ws, collab)) return true;
-  if (typeof message !== "string")
-    docs.collabMessage(collab.connId, new Uint8Array(message));
+  // Copied now: the frame is passed on after this handler has returned.
+  const data = typeof message === "string" ? null : new Uint8Array(message);
+  inTurn(
+    collab,
+    () => {
+      if (closeRevoked(ws, collab) || !data) return;
+      docs.collabMessage(collab.connId, data);
+    },
+    true,
+  );
   return true;
 }
 
 export function docsCollabClose(ws: CollabWs): boolean {
   const collab = collabOf(ws);
   if (!collab) return false;
-  docs.collabClose(collab.connId);
+  inTurn(collab, () => docs.collabClose(collab.connId), false);
   return true;
 }

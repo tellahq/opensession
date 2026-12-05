@@ -179,37 +179,61 @@ describe("Co-editing", () => {
   }, 30_000);
 });
 
-describe("Someone taken off the team", () => {
-  /** Require sign-in, with these people on the team. */
-  async function team(dir: string, logins: string[]) {
-    const path = join(dir, "config.json");
-    await writeFile(
-      path,
-      JSON.stringify({
-        identity: {
-          team: logins.map((login) => ({
-            name: PEOPLE.get(login)?.name,
-            github: login,
-          })),
-        },
-        integrations: {
-          github: { userPrAuth: true, oauthClientId: "test-client-id" },
-        },
-      }),
-    );
-    process.env.OPENSESSION_CONFIG = path;
-    await getConfigAsync();
-  }
+/** Put these people on the team, with sign-in required or not. `byHand`
+ *  edits the file as an admin would on the server, and tells nobody. */
+async function team(
+  dir: string,
+  logins: string[],
+  { signIn = true, byHand = false } = {},
+) {
+  const path = join(dir, "config.json");
+  await writeFile(
+    path,
+    JSON.stringify({
+      identity: {
+        team: logins.map((login) => ({
+          name: PEOPLE.get(login)?.name,
+          github: login,
+        })),
+      },
+      integrations: signIn
+        ? { github: { userPrAuth: true, oauthClientId: "test-client-id" } }
+        : {},
+    }),
+  );
+  process.env.OPENSESSION_CONFIG = path;
+  if (!byHand) await getConfigAsync();
+}
 
+/** Run with a configuration of the test's own, and put back the one the
+ *  other tests run under (no sign-in). */
+async function withConfig(run: (dir: string) => Promise<void>) {
+  const saved = {
+    config: process.env.OPENSESSION_CONFIG,
+    store: process.env.OPENSESSION_GITHUB_AUTH_STORE,
+  };
+  const dir = await mkdtemp(join(tmpdir(), "docs-roster-"));
+  try {
+    process.env.OPENSESSION_GITHUB_AUTH_STORE = join(dir, "github-auth.json");
+    await loadGithubAuthStore();
+    await run(dir);
+  } finally {
+    for (const [key, value] of [
+      ["OPENSESSION_CONFIG", saved.config],
+      ["OPENSESSION_GITHUB_AUTH_STORE", saved.store],
+    ] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await getConfigAsync();
+    await loadGithubAuthStore();
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+describe("Someone taken off the team", () => {
   test("is cut off from a page they have open, both ways", async () => {
-    const saved = {
-      config: process.env.OPENSESSION_CONFIG,
-      store: process.env.OPENSESSION_GITHUB_AUTH_STORE,
-    };
-    const dir = await mkdtemp(join(tmpdir(), "docs-roster-"));
-    try {
-      process.env.OPENSESSION_GITHUB_AUTH_STORE = join(dir, "github-auth.json");
-      await loadGithubAuthStore();
+    await withConfig(async (dir) => {
       await team(dir, ["ada", "bo", "cy"]);
       const [ada, bo, cy] = ["ada", "bo", "cy"].map((login) =>
         connect(login, "team", "Welcome.md"),
@@ -233,8 +257,9 @@ describe("Someone taken off the team", () => {
       expect(bo.code).toBe(4001);
       expect(text(bo)).not.toContain("Budget");
 
-      // Cy is removed. What she then types goes to nobody.
-      await team(dir, ["ada"]);
+      // Cy is removed in the file itself, which nothing has read again
+      // yet. What she then types still goes to nobody.
+      await team(dir, ["ada"], { byHand: true });
       type(cy, "Written after leaving.");
       await until(() => cy.closed);
       expect(cy.code).toBe(4001);
@@ -244,18 +269,56 @@ describe("Someone taken off the team", () => {
       const page = await as("ada", "page?space=team&path=Welcome.md");
       expect(await page.text()).not.toContain("after leaving");
       ada.socket.close();
-    } finally {
-      for (const [key, value] of [
-        ["OPENSESSION_CONFIG", saved.config],
-        ["OPENSESSION_GITHUB_AUTH_STORE", saved.store],
-      ] as const) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
-      }
-      await getConfigAsync();
-      await loadGithubAuthStore();
-      await rm(dir, { recursive: true, force: true });
-    }
+    });
+  }, 30_000);
+});
+
+describe("Sign-in turned on while a page is open", () => {
+  test("cuts off whoever opened it without signing in, both ways, until it is off again", async () => {
+    await withConfig(async (dir) => {
+      // No sign-in yet: two visitors nobody knows have the page open.
+      await team(dir, ["ada"], { signIn: false });
+      const [first, second] = ["", ""].map((login) =>
+        connect(login, "team", "Welcome.md"),
+      );
+      await until(() => first.frames > 0 && second.frames > 0);
+      type(first, "Typed before sign-in.");
+      await until(() => text(second).includes("before sign-in"));
+      expect(text(second)).toContain("Typed before sign-in.");
+
+      // Sign-in is turned on in Settings, with no restart. Ada signs in.
+      await team(dir, ["ada"]);
+      const ada = connect("ada", "team", "Welcome.md");
+      await until(() => text(ada).includes("before sign-in"));
+      // What she types does not reach a visitor, whose socket closes.
+      type(ada, "Hiring freeze in May.");
+      await until(() => first.closed);
+      expect(first.code).toBe(4001);
+      expect(text(first)).not.toContain("Hiring freeze");
+      // And what the other visitor types goes to nobody.
+      type(second, "Typed without signing in.");
+      await until(() => second.closed);
+      expect(second.code).toBe(4001);
+      await Bun.sleep(300);
+      expect(text(ada)).not.toContain("without signing in");
+      expect(ada.closed).toBe(false);
+      // Nor can a visitor open the page now.
+      const refused = connect("", "team", "Welcome.md");
+      await until(() => refused.closed);
+      expect(refused.opened).toBe(false);
+
+      // Turned off again, a visitor opens the page and edits it as before.
+      await team(dir, ["ada"], { signIn: false });
+      const back = connect("", "team", "Welcome.md");
+      await until(() => text(back).includes("Hiring freeze"));
+      expect(text(back)).toContain("Hiring freeze in May.");
+      type(back, "Typed once it was off.");
+      await until(() => text(ada).includes("once it was off"));
+      expect(text(ada)).toContain("Typed once it was off.");
+      expect(back.closed).toBe(false);
+      expect(ada.closed).toBe(false);
+      for (const socket of [ada, back]) socket.socket.close();
+    });
   }, 30_000);
 });
 
