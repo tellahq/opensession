@@ -29,7 +29,11 @@ import {
   type WebIdentity,
 } from "../web-auth";
 import { isPagePath, normalizeDocPath } from "../../shared/docs/paths";
-import type { DocsAuthor, DocsPagePin } from "../../shared/docs/types";
+import {
+  COLLAB_REVOKED,
+  type DocsAuthor,
+  type DocsPagePin,
+} from "../../shared/docs/types";
 import { docs } from "./client";
 
 export const DOCS_COLLAB_PATH = "/api/docs/collab";
@@ -41,8 +45,8 @@ interface DocsCollabData {
     path: string;
     user: DocsAuthor;
     pin?: DocsPagePin;
-    /** The sign-in session it was opened under; absent when it was opened
-     *  while no sign-in was required. */
+    /** The sign-in session that let its person in; absent when it was
+     *  opened while no sign-in was required. */
     session?: string;
     /** The last thing queued on this socket; see `inTurn`. */
     lane?: Promise<void>;
@@ -67,7 +71,14 @@ export function handleDocsCollabUpgrade(
     return new Response(`Cross-site request rejected (${violation})`, {
       status: 403,
     });
-  const viewer = docsViewer({ authUser });
+  // The gateway decided who is asking a moment ago. Sign-in may have been
+  // turned on or off since: someone it let in under a session is nobody
+  // once sign-in is off, and a visitor it let in needs one once it is on.
+  // The socket keeps the session that let its person in, and is refused
+  // here when that is no longer how anyone gets in.
+  const session = authUser ? webAuthToken(req) : null;
+  const viewer =
+    Boolean(session) === webAuthRequired() ? docsViewer({ authUser }) : null;
   if (!viewer) return new Response("Sign in to use Docs.", { status: 401 });
   const space = url.searchParams.get("space") ?? "";
   if (!viewer.spaces.includes(space))
@@ -90,8 +101,6 @@ export function handleDocsCollabUpgrade(
   // the space (its .gitignore, an attachment) is not a document.
   if (!isPagePath(path) || (pin && !isPagePath(pin.path)))
     return new Response("Not a page.", { status: 400 });
-  // Kept only when sign-in is what let the request in.
-  const session = authUser && webAuthRequired() ? webAuthToken(req) : null;
   const upgraded = server.upgrade(req, {
     data: {
       docsCollab: {
@@ -147,7 +156,7 @@ async function closeRevoked(
   collab.revoked = true;
   docs.collabClose(collab.connId);
   try {
-    ws.close(4001, reason);
+    ws.close(COLLAB_REVOKED, reason);
   } catch {}
   return true;
 }

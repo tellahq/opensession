@@ -9,6 +9,13 @@
  * with, the room was recreated from the file, and merging would duplicate
  * the page, so the provider reports `reset` and the editor starts over with
  * a fresh document.
+ *
+ * It does not reconnect once the server closed it because its person may
+ * no longer use it (`COLLAB_REVOKED`): they signed out, were taken off the
+ * team, or sign-in was turned on or off. The server refused what was typed
+ * last, but this document still holds it, and a reconnect, as whoever the
+ * browser is by then, would offer it again as that person's own. So the
+ * provider ends, reports `revoked`, and its document is never sent again.
  */
 
 import * as decoding from "lib0/decoding";
@@ -20,6 +27,7 @@ import { z } from "zod";
 import {
   COLLAB_AWARENESS,
   COLLAB_CONTROL,
+  COLLAB_REVOKED,
   COLLAB_SYNC,
   type CollabControl,
   type DocsPagePin,
@@ -30,6 +38,8 @@ export type CollabStatus = "connecting" | "synced" | "offline";
 
 export interface CollabEvents {
   status: (status: CollabStatus) => void;
+  /** The server ended the connection for good: see COLLAB_REVOKED. */
+  revoked: () => void;
   saved: (at: number) => void;
   moved: (path: string) => void;
   removed: () => void;
@@ -153,6 +163,13 @@ export class DocsCollabProvider {
         ),
         "connection",
       );
+      if (event.code === COLLAB_REVOKED) {
+        // Never again with this document: see the note at the top.
+        this.setStatus("offline");
+        this.destroy();
+        this.emit("revoked");
+        return;
+      }
       if (event.code === 4410 || event.code === 4404 || this.destroyed) {
         this.setStatus("offline");
         return;

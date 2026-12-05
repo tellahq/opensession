@@ -29,6 +29,10 @@ export interface DocsPageSnapshot {
   gone: string | null;
 }
 
+/** Shown when the server ended the connection: see COLLAB_REVOKED. */
+export const REVOKED =
+  "Your sign-in changed while this page was open. Reload to open it again.";
+
 const IDLE: DocsPageSnapshot = {
   provider: null,
   generation: 0,
@@ -159,6 +163,9 @@ export class DocsPageSession {
         this.update({ gone: "This page was moved to the trash." }),
       ),
       provider.on("error", (message) => this.update({ gone: message })),
+      // Ended for good, with whatever it had not saved. The page opens
+      // again, with a new document, the next time it is opened.
+      provider.on("revoked", () => this.update({ gone: REVOKED })),
       provider.on("reset", () => {
         // The server's copy restarted: a new connection and a new editor.
         this.detach?.();

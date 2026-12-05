@@ -1,8 +1,9 @@
 /**
  * End to end: a Private page stays with its owner through the real entry
  * points, the HTTP routes and the co-editing WebSocket, served by a real
- * server and the Docs worker. Two people are signed in; the test server
- * stands in for the sign-in gate by naming the person in a header.
+ * server and the Docs worker. Sign-in is required and the team is signed
+ * in, each with a real session; the test server stands in for the gateway
+ * by resolving the session cookie exactly as it does.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -19,7 +20,9 @@ import { handleDocsRoutes } from "../routes/docs";
 import {
   createWebSession,
   destroyWebSession,
+  ensureAutomationWebSession,
   resolveWebAuth,
+  resolveWebSession,
   webAuthRequired,
   webSessionWrites,
 } from "../web-auth";
@@ -32,38 +35,56 @@ import {
   handleDocsCollabUpgrade,
 } from "./collab-ws";
 
-const PEOPLE = new Map<
-  string,
-  { login: string; name: string; automation?: boolean }
->([
-  ["ada", { login: "ada", name: "Ada" }],
-  ["bo", { login: "bo", name: "Bo" }],
-  ["cy", { login: "cy", name: "Cy" }],
-  // The machine identity local tooling signs in with: a login, no person.
-  [
-    "opensession-automation",
-    { login: "opensession-automation", name: "Automation", automation: true },
-  ],
+const NAMES = new Map([
+  ["ada", "Ada"],
+  ["bo", "Bo"],
+  ["cy", "Cy"],
 ]);
+const EVERYONE = [...NAMES.keys()];
+/** The machine identity local tooling signs in with: a login, no person. */
+const MACHINE = "opensession-automation";
 const SECRET = "Salary bands 42";
 
 let base = "";
 let server: ReturnType<typeof Bun.serve>;
 let origin = "";
-const previousDir = process.env.OPENSESSION_DOCS_DIR;
+/** Where this file keeps its configuration and its sign-in sessions. */
+let home = "";
+const ENV = [
+  "OPENSESSION_DOCS_DIR",
+  "OPENSESSION_CONFIG",
+  "OPENSESSION_GITHUB_AUTH_STORE",
+  "OPENSESSION_WEB_SESSIONS_STORE",
+] as const;
+const previous = ENV.map((key) => [key, process.env[key]] as const);
+
+/** The sign-in session of each person who has signed in, by login. */
+const SESSIONS = new Map<string, string>();
+
+/** web-auth keeps its sessions on globalThis; start and end with none. */
+function forgetSessions() {
+  SESSIONS.clear();
+  Reflect.deleteProperty(globalThis, "__webAuthSessions");
+}
 
 beforeAll(async () => {
   base = await mkdtemp(join(tmpdir(), "docs-isolation-"));
+  home = await mkdtemp(join(tmpdir(), "docs-isolation-home-"));
   process.env.OPENSESSION_DOCS_DIR = base;
+  process.env.OPENSESSION_GITHUB_AUTH_STORE = join(home, "github-auth.json");
+  process.env.OPENSESSION_WEB_SESSIONS_STORE = join(home, "sessions.json");
+  forgetSessions();
+  await loadGithubAuthStore();
+  await team(EVERYONE);
+  const machine = await ensureAutomationWebSession();
+  if (machine) SESSIONS.set(MACHINE, machine.token);
   server = Bun.serve({
     port: 0,
     async fetch(req, srv) {
       const url = new URL(req.url);
-      // As the gateway does: a sign-in session when sign-in is required,
-      // and otherwise whoever the test says is asking.
-      const authUser = webAuthRequired()
-        ? await resolveWebAuth(req)
-        : PEOPLE.get(req.headers.get("x-test-login") ?? "");
+      // As the gateway does: whoever the session names when sign-in is
+      // required, and nobody when it is not.
+      const authUser = webAuthRequired() ? await resolveWebAuth(req) : null;
       if (url.pathname === DOCS_COLLAB_PATH)
         return handleDocsCollabUpgrade(req, url, srv, authUser);
       return handleDocsRoutes({
@@ -85,22 +106,23 @@ beforeAll(async () => {
 
 afterAll(async () => {
   server.stop(true);
-  if (previousDir === undefined) delete process.env.OPENSESSION_DOCS_DIR;
-  else process.env.OPENSESSION_DOCS_DIR = previousDir;
+  await webSessionWrites();
+  forgetSessions();
+  for (const [key, value] of previous) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  await getConfigAsync();
+  await loadGithubAuthStore();
   await rm(base, { recursive: true, force: true });
+  await rm(home, { recursive: true, force: true });
 });
 
-/** The sign-in session of each person who has signed in, by login. */
-const SESSIONS = new Map<string, string>();
-
-/** What a person's browser sends: who the test says they are, and their
- *  sign-in session once they have one. */
-function sent(login: string) {
+/** What a person's browser sends: the cookie of their sign-in session,
+ *  once they have one. A visitor ("") sends nothing. */
+function sent(login: string): Record<string, string> {
   const session = SESSIONS.get(login);
-  return {
-    "x-test-login": login,
-    ...(session ? { cookie: `opensession_auth=${session}` } : {}),
-  };
+  return session ? { cookie: `opensession_auth=${session}` } : {};
 }
 
 function as(login: string, path: string, init: RequestInit = {}) {
@@ -204,20 +226,16 @@ describe("Co-editing", () => {
 });
 
 /** Put these people on the team, with sign-in required or not; when it
- *  is, each of them signs in. `byHand` edits the file as an admin would
- *  on the server, and tells nobody. */
-async function team(
-  dir: string,
-  logins: string[],
-  { signIn = true, byHand = false } = {},
-) {
-  const path = join(dir, "config.json");
+ *  is, each of them signs in unless they still are. `byHand` edits the
+ *  file as an admin would on the server, and tells nobody. */
+async function team(logins: string[], { signIn = true, byHand = false } = {}) {
+  const path = join(home, "config.json");
   await writeFile(
     path,
     JSON.stringify({
       identity: {
         team: logins.map((login) => ({
-          name: PEOPLE.get(login)?.name,
+          name: NAMES.get(login),
           github: login,
         })),
       },
@@ -231,46 +249,21 @@ async function team(
   await getConfigAsync();
   if (!signIn) return;
   for (const login of logins) {
-    if (SESSIONS.has(login)) continue;
+    const held = SESSIONS.get(login);
+    if (held && (await resolveWebSession(held))) continue;
     const session = await createWebSession(login);
     if (session) SESSIONS.set(login, session.token);
   }
 }
 
-/** Run with a configuration of the test's own, and put back the one the
- *  other tests run under (no sign-in). */
-async function withConfig(run: (dir: string) => Promise<void>) {
-  const saved = {
-    config: process.env.OPENSESSION_CONFIG,
-    store: process.env.OPENSESSION_GITHUB_AUTH_STORE,
-    sessions: process.env.OPENSESSION_WEB_SESSIONS_STORE,
-  };
-  const dir = await mkdtemp(join(tmpdir(), "docs-roster-"));
-  // web-auth keeps its sessions on globalThis; start and end with none.
-  const forgetSessions = () => {
-    SESSIONS.clear();
-    Reflect.deleteProperty(globalThis, "__webAuthSessions");
-  };
+/** Run a test that changes who is on the team or whether sign-in is
+ *  required, then put back what the other tests run under: everyone on
+ *  the team and signed in. */
+async function thenRestored(run: () => Promise<void>) {
   try {
-    process.env.OPENSESSION_GITHUB_AUTH_STORE = join(dir, "github-auth.json");
-    process.env.OPENSESSION_WEB_SESSIONS_STORE = join(dir, "sessions.json");
-    forgetSessions();
-    await loadGithubAuthStore();
-    await run(dir);
+    await run();
   } finally {
-    await webSessionWrites();
-    forgetSessions();
-    for (const [key, value] of [
-      ["OPENSESSION_CONFIG", saved.config],
-      ["OPENSESSION_GITHUB_AUTH_STORE", saved.store],
-      ["OPENSESSION_WEB_SESSIONS_STORE", saved.sessions],
-    ] as const) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-    await getConfigAsync();
-    await loadGithubAuthStore();
-    await rm(dir, { recursive: true, force: true });
+    await team(EVERYONE);
   }
 }
 
@@ -285,9 +278,9 @@ describe("Someone with a page open", () => {
       "taken off the team",
       {
         // Removed in Settings.
-        first: (dir: string) => team(dir, ["ada", "cy"]),
+        first: () => team(["ada", "cy"]),
         // Removed in the file itself, which nothing has read again yet.
-        second: (dir: string) => team(dir, ["ada"], { byHand: true }),
+        second: () => team(["ada"], { byHand: true }),
       },
     ],
     [
@@ -297,8 +290,8 @@ describe("Someone with a page open", () => {
     ],
   ] as const) {
     test(`${how} is cut off from it, both ways`, async () => {
-      await withConfig(async (dir) => {
-        await team(dir, ["ada", "bo", "cy"]);
+      await thenRestored(async () => {
+        await team(["ada", "bo", "cy"]);
         const [ada, bo, cy] = ["ada", "bo", "cy"].map((login) =>
           connect(login, "team", "Welcome.md"),
         );
@@ -314,7 +307,7 @@ describe("Someone with a page open", () => {
 
         // Bo goes. Nothing more reaches his open page, and its socket
         // closes the moment the room has something for it.
-        await leave.first(dir);
+        await leave.first();
         const kept = `Kept from the one ${how}.`;
         type(ada, kept);
         await until(() => bo.closed && text(cy).includes(kept));
@@ -328,7 +321,7 @@ describe("Someone with a page open", () => {
         expect(again.opened).toBe(false);
 
         // Cy goes. What she then types goes to nobody.
-        await leave.second(dir);
+        await leave.second();
         const late = `Typed by someone ${how}.`;
         type(cy, late);
         await until(() => cy.closed);
@@ -346,9 +339,9 @@ describe("Someone with a page open", () => {
 
 describe("Sign-in turned on while a page is open", () => {
   test("cuts off whoever opened it without signing in, both ways, until it is off again", async () => {
-    await withConfig(async (dir) => {
+    await thenRestored(async () => {
       // No sign-in yet: two visitors nobody knows have the page open.
-      await team(dir, ["ada"], { signIn: false });
+      await team(["ada"], { signIn: false });
       const [first, second] = ["", ""].map((login) =>
         connect(login, "team", "Welcome.md"),
       );
@@ -358,7 +351,7 @@ describe("Sign-in turned on while a page is open", () => {
       expect(text(second)).toContain("Typed before sign-in.");
 
       // Sign-in is turned on in Settings, with no restart. Ada signs in.
-      await team(dir, ["ada"]);
+      await team(["ada"]);
       const ada = connect("ada", "team", "Welcome.md");
       await until(() => text(ada).includes("before sign-in"));
       // What she types does not reach a visitor, whose socket closes.
@@ -379,7 +372,7 @@ describe("Sign-in turned on while a page is open", () => {
       expect(refused.opened).toBe(false);
 
       // Turned off again, visitors open the page and edit it as before.
-      await team(dir, ["ada"], { signIn: false });
+      await team(["ada"], { signIn: false });
       const [back, other] = ["", ""].map((login) =>
         connect(login, "team", "Welcome.md"),
       );
@@ -399,8 +392,7 @@ describe("Sign-in turned on while a page is open", () => {
 
 describe("Sign-in turned off while a page is open", () => {
   test("cuts off whoever opened it signed in, a Private page included, both ways", async () => {
-    await withConfig(async (dir) => {
-      await team(dir, ["ada"]);
+    await thenRestored(async () => {
       const created = await as("ada", "pages", {
         method: "POST",
         body: JSON.stringify({
@@ -410,12 +402,15 @@ describe("Sign-in turned off while a page is open", () => {
         }),
       });
       expect(created.status).toBe(200);
-      // Ada has her Private page open in two tabs, signed in.
+      // Ada has her Private page open in two tabs, and a Team page.
       const [tab, second] = [0, 1].map(() =>
         connect("ada", "user-ada", "Budget.md"),
       );
-      await until(() =>
-        [tab, second].every((s) => text(s).includes("Private numbers")),
+      const shared = connect("ada", "team", "Welcome.md");
+      await until(
+        () =>
+          [tab, second].every((s) => text(s).includes("Private numbers")) &&
+          shared.frames > 0,
       );
       type(tab, "Typed while signed in.");
       await until(() => text(second).includes("while signed in"));
@@ -423,8 +418,8 @@ describe("Sign-in turned off while a page is open", () => {
 
       // Sign-in is turned off in Settings, with no restart. Nobody is Ada
       // to the server any more, and her session can end without it
-      // noticing. What a tab then types never reaches the page.
-      await team(dir, ["ada"], { signIn: false });
+      // noticing. What a tab then types never reaches her Private page.
+      await team(["ada"], { signIn: false });
       await signOut("ada");
       type(tab, "Typed after the switch.");
       await until(() => tab.closed);
@@ -432,27 +427,76 @@ describe("Sign-in turned off while a page is open", () => {
       await Bun.sleep(300);
       expect(text(second)).not.toContain("after the switch");
 
-      // Whoever the server now lets into that space, the other tab gets
-      // nothing of what they type, and closes.
-      SESSIONS.delete("ada");
-      const now = connect("ada", "user-ada", "Budget.md");
-      await until(() => text(now).includes("while signed in"));
-      expect(text(now)).not.toContain("after the switch");
-      type(now, "Typed by whoever came next.");
-      await until(() => second.closed);
-      expect(second.code).toBe(4001);
-      expect(text(second)).not.toContain("came next");
-      expect(now.closed).toBe(false);
+      // Her Team tab gets nothing of what a visitor now types, and closes.
+      const [visitor, other] = ["", ""].map((login) =>
+        connect(login, "team", "Welcome.md"),
+      );
+      await until(() => visitor.frames > 0 && other.frames > 0);
+      type(visitor, "Typed by a visitor after the switch.");
+      await until(() => shared.closed && text(other).includes("by a visitor"));
+      expect(shared.code).toBe(4001);
+      expect(text(shared)).not.toContain("by a visitor");
+      expect(text(other)).toContain("Typed by a visitor after the switch.");
+
+      // Nobody opens her Private page now, whatever cookie they still hold.
+      const again = connect("ada", "user-ada", "Budget.md");
+      await until(() => again.closed);
+      expect(again.opened).toBe(false);
+      for (const socket of [visitor, other]) socket.socket.close();
+
+      // Signed in again once it is back on, she finds the page as it was.
+      await team(["ada"]);
       const page = await as("ada", "page?space=user-ada&path=Budget.md");
-      expect(await page.text()).not.toContain("after the switch");
-      now.socket.close();
+      const body = await page.text();
+      expect(body).toContain("Typed while signed in.");
+      expect(body).not.toContain("after the switch");
+      second.socket.close();
+    });
+  }, 30_000);
+
+  test("refuses an upgrade let in a moment before the switch", async () => {
+    await thenRestored(async () => {
+      // The gateway resolved Ada's session, then sign-in was turned off
+      // before the upgrade: she is nobody now, and must not get a socket
+      // on her Private page that nothing would ever check again.
+      const url = new URL(
+        `${origin}${DOCS_COLLAB_PATH}?space=user-ada&path=Budget.md`,
+      );
+      const upgrade = (authUser: { login: string; name: string } | null) => {
+        let upgraded = false;
+        const response = handleDocsCollabUpgrade(
+          new Request(url, { headers: sent("ada") }),
+          url,
+          {
+            upgrade: () => {
+              upgraded = true;
+              return true;
+            },
+          },
+          authUser,
+        );
+        return { status: response?.status, upgraded };
+      };
+      expect(upgrade({ login: "ada", name: "Ada" })).toEqual({
+        status: undefined,
+        upgraded: true,
+      });
+      await team(EVERYONE, { signIn: false });
+      expect(upgrade({ login: "ada", name: "Ada" })).toEqual({
+        status: 401,
+        upgraded: false,
+      });
+      // And the other way: let in as a visitor, then sign-in is turned on.
+      await team(EVERYONE);
+      expect(upgrade(null)).toEqual({ status: 401, upgraded: false });
     });
   }, 30_000);
 });
 
 describe("The automation identity", () => {
   test("reads and writes no page, over HTTP or the co-editing socket", async () => {
-    const machine = "opensession-automation";
+    const machine = MACHINE;
+    expect(SESSIONS.has(machine)).toBe(true);
     const before = await (
       await as("ada", "page?space=team&path=Welcome.md")
     ).text();

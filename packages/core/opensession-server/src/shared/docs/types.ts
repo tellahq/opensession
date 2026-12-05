@@ -81,6 +81,11 @@ export const COLLAB_SYNC = 0;
 export const COLLAB_AWARENESS = 1;
 /** Server -> client JSON: the page moved, was removed, or failed to open. */
 export const COLLAB_CONTROL = 3;
+/** The close code of a co-editing socket whose person may no longer use
+ *  it: signed out, taken off the team, or sign-in turned on or off. The
+ *  app's own socket closes with the same code. The browser never
+ *  reconnects with the document it had. */
+export const COLLAB_REVOKED = 4001;
 
 export type CollabControl =
   | { t: "hello"; epoch: string }
