@@ -19,7 +19,11 @@ import { z } from "zod";
 import { DocsCollab } from "./collab";
 import { DocsService } from "./service";
 import { applyDocToYDoc, loadMarkdown } from "./model";
-import { isEditablePagePath, normalizeDocPath } from "../../shared/docs/paths";
+import {
+  isEditablePagePath,
+  normalizeDocPath,
+  resolveLink,
+} from "../../shared/docs/paths";
 import { COLLAB_CONTROL, COLLAB_SYNC } from "../../shared/docs/types";
 import { git } from "../memory-repo/git";
 
@@ -448,6 +452,30 @@ describe("docs service", () => {
     );
     expect(saved.path).toBe("Plan/diagram 2.png");
   }, 30_000);
+
+  for (const [name, stored] of [
+    // The characters a stored name does not keep leave a dot in front.
+    ["東京.v2.png", "Plan/v2.png"],
+    ["...notes.pdf", "Plan/notes.pdf"],
+    ["東京.png", "Plan/file.png"],
+    [".png", "Plan/untitled.png"],
+  ])
+    test(`an upload named ${name} is stored where it can be read back`, async () => {
+      const { service } = await setup();
+      const plan = await service.createPage("team", { title: "Plan" });
+      const bytes = new Uint8Array([1, 2, 3]);
+      const saved = await service.saveAttachment(
+        "team",
+        plan.path,
+        name,
+        bytes,
+      );
+      expect(saved.path).toBe(stored);
+      // The link the editor puts in the page leads back to the file.
+      expect(resolveLink(plan.path, saved.link)).toBe(saved.path);
+      const read = await service.readFile("team", saved.path);
+      expect(read?.bytes).toEqual(bytes);
+    }, 30_000);
 
   test("a wiki link follows a rename only when it points at the page", async () => {
     const { service } = await setup();

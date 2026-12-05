@@ -2866,6 +2866,9 @@ export class DocsService {
         .toLowerCase()
         .replace(/\s+/g, "-")
         .replace(/[^a-z0-9._-]/g, "")
+        // What was dropped may have left a dot in front (`東京.v2`), and a
+        // name that starts with one is hidden: no link would reach it.
+        .replace(/^\.+/, "")
         .slice(0, 60) || "file";
     const path = await this.exclusive(space, async () => {
       // The page may have moved or gone while this waited for the lock.
