@@ -83,9 +83,24 @@ function str(value: unknown): string | undefined {
   return typeof value === "string" && value.length ? value : undefined;
 }
 
+const NOT_KEPT = "no-store";
+
+/**
+ * Nothing Docs serves may be kept by the browser: a page, a search result
+ * or an attachment is only for whoever is signed in when it is asked for.
+ * A copy the browser reuses never reaches the space check, so the next
+ * person to sign in on that browser could open a Private attachment's
+ * link from its history. `private` only keeps shared caches out.
+ */
 export async function handleDocsRoutes(
   ctx: RouteContext,
 ): Promise<Response | undefined> {
+  const response = await route(ctx);
+  response?.headers.set("Cache-Control", NOT_KEPT);
+  return response;
+}
+
+async function route(ctx: RouteContext): Promise<Response | undefined> {
   const { req, path, url } = ctx;
   if (!path.startsWith("/api/docs/") || path === "/api/docs/collab")
     return undefined;
@@ -330,12 +345,12 @@ export async function handleDocsRoutes(
           return Response.json({ error: "File not found." }, { status: 404 });
         const type = imageContentType(file.path);
         const headers = type
-          ? imageHeaders(type, "private, max-age=60")
+          ? imageHeaders(type, NOT_KEPT)
           : {
               "Content-Type": "application/octet-stream",
               "Content-Disposition": `attachment; filename="${encodeURIComponent(file.path.split("/").pop() ?? "file")}"`,
               "X-Content-Type-Options": "nosniff",
-              "Cache-Control": "private, max-age=60",
+              "Cache-Control": NOT_KEPT,
             };
         return new Response(file.bytes as unknown as BodyInit, { headers });
       }

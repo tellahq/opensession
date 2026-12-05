@@ -16,6 +16,13 @@ import * as Y from "yjs";
 import { getConfigAsync } from "../config";
 import { loadGithubAuthStore } from "../github-auth";
 import { handleDocsRoutes } from "../routes/docs";
+import {
+  createWebSession,
+  destroyWebSession,
+  resolveWebAuth,
+  webAuthRequired,
+  webSessionWrites,
+} from "../web-auth";
 import { COLLAB_SYNC } from "../../shared/docs/types";
 import {
   DOCS_COLLAB_PATH,
@@ -50,9 +57,13 @@ beforeAll(async () => {
   process.env.OPENSESSION_DOCS_DIR = base;
   server = Bun.serve({
     port: 0,
-    fetch(req, srv) {
+    async fetch(req, srv) {
       const url = new URL(req.url);
-      const authUser = PEOPLE.get(req.headers.get("x-test-login") ?? "");
+      // As the gateway does: a sign-in session when sign-in is required,
+      // and otherwise whoever the test says is asking.
+      const authUser = webAuthRequired()
+        ? await resolveWebAuth(req)
+        : PEOPLE.get(req.headers.get("x-test-login") ?? "");
       if (url.pathname === DOCS_COLLAB_PATH)
         return handleDocsCollabUpgrade(req, url, srv, authUser);
       return handleDocsRoutes({
@@ -79,11 +90,24 @@ afterAll(async () => {
   await rm(base, { recursive: true, force: true });
 });
 
+/** The sign-in session of each person who has signed in, by login. */
+const SESSIONS = new Map<string, string>();
+
+/** What a person's browser sends: who the test says they are, and their
+ *  sign-in session once they have one. */
+function sent(login: string) {
+  const session = SESSIONS.get(login);
+  return {
+    "x-test-login": login,
+    ...(session ? { cookie: `opensession_auth=${session}` } : {}),
+  };
+}
+
 function as(login: string, path: string, init: RequestInit = {}) {
   return fetch(`${origin}/api/docs/${path}`, {
     ...init,
     headers: {
-      "x-test-login": login,
+      ...sent(login),
       "content-type": "application/json",
       ...init.headers,
     },
@@ -108,7 +132,7 @@ function connect(login: string, space: string, path: string): Socket {
     `${origin.replace("http", "ws")}${DOCS_COLLAB_PATH}?${query}`,
     // SAFETY: Bun's WebSocket takes request headers in place of protocols;
     // the DOM type only knows protocols.
-    { headers: { "x-test-login": login } } as unknown as string[],
+    { headers: sent(login) } as unknown as string[],
   );
   socket.binaryType = "arraybuffer";
   const state: Socket = {
@@ -179,8 +203,9 @@ describe("Co-editing", () => {
   }, 30_000);
 });
 
-/** Put these people on the team, with sign-in required or not. `byHand`
- *  edits the file as an admin would on the server, and tells nobody. */
+/** Put these people on the team, with sign-in required or not; when it
+ *  is, each of them signs in. `byHand` edits the file as an admin would
+ *  on the server, and tells nobody. */
 async function team(
   dir: string,
   logins: string[],
@@ -202,7 +227,14 @@ async function team(
     }),
   );
   process.env.OPENSESSION_CONFIG = path;
-  if (!byHand) await getConfigAsync();
+  if (byHand) return;
+  await getConfigAsync();
+  if (!signIn) return;
+  for (const login of logins) {
+    if (SESSIONS.has(login)) continue;
+    const session = await createWebSession(login);
+    if (session) SESSIONS.set(login, session.token);
+  }
 }
 
 /** Run with a configuration of the test's own, and put back the one the
@@ -211,16 +243,27 @@ async function withConfig(run: (dir: string) => Promise<void>) {
   const saved = {
     config: process.env.OPENSESSION_CONFIG,
     store: process.env.OPENSESSION_GITHUB_AUTH_STORE,
+    sessions: process.env.OPENSESSION_WEB_SESSIONS_STORE,
   };
   const dir = await mkdtemp(join(tmpdir(), "docs-roster-"));
+  // web-auth keeps its sessions on globalThis; start and end with none.
+  const forgetSessions = () => {
+    SESSIONS.clear();
+    Reflect.deleteProperty(globalThis, "__webAuthSessions");
+  };
   try {
     process.env.OPENSESSION_GITHUB_AUTH_STORE = join(dir, "github-auth.json");
+    process.env.OPENSESSION_WEB_SESSIONS_STORE = join(dir, "sessions.json");
+    forgetSessions();
     await loadGithubAuthStore();
     await run(dir);
   } finally {
+    await webSessionWrites();
+    forgetSessions();
     for (const [key, value] of [
       ["OPENSESSION_CONFIG", saved.config],
       ["OPENSESSION_GITHUB_AUTH_STORE", saved.store],
+      ["OPENSESSION_WEB_SESSIONS_STORE", saved.sessions],
     ] as const) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
@@ -231,46 +274,74 @@ async function withConfig(run: (dir: string) => Promise<void>) {
   }
 }
 
-describe("Someone taken off the team", () => {
-  test("is cut off from a page they have open, both ways", async () => {
-    await withConfig(async (dir) => {
-      await team(dir, ["ada", "bo", "cy"]);
-      const [ada, bo, cy] = ["ada", "bo", "cy"].map((login) =>
-        connect(login, "team", "Welcome.md"),
-      );
-      await until(() => [ada, bo, cy].every((s) => s.frames > 0));
-      // While all three are on the team, what one types reaches the rest.
-      type(ada, "Launch in March.");
-      await until(
-        () => text(bo).includes("March") && text(cy).includes("March"),
-      );
-      expect(text(bo)).toContain("Launch in March.");
-      expect(text(cy)).toContain("Launch in March.");
+/** Sign someone out, as the sign-out button does. */
+async function signOut(login: string) {
+  await destroyWebSession(SESSIONS.get(login) ?? "");
+}
 
-      // Bo is removed. Nothing more reaches his open page, and its socket
-      // closes the moment the room has something for it.
-      await team(dir, ["ada", "cy"]);
-      type(ada, "Budget is 42.");
-      await until(() => bo.closed && text(cy).includes("Budget"));
-      expect(text(cy)).toContain("Budget is 42.");
-      expect(bo.closed).toBe(true);
-      expect(bo.code).toBe(4001);
-      expect(text(bo)).not.toContain("Budget");
+describe("Someone with a page open", () => {
+  for (const [how, leave] of [
+    [
+      "taken off the team",
+      {
+        // Removed in Settings.
+        first: (dir: string) => team(dir, ["ada", "cy"]),
+        // Removed in the file itself, which nothing has read again yet.
+        second: (dir: string) => team(dir, ["ada"], { byHand: true }),
+      },
+    ],
+    [
+      "who signs out",
+      // In another tab: the session ends, the open page's socket does not.
+      { first: () => signOut("bo"), second: () => signOut("cy") },
+    ],
+  ] as const) {
+    test(`${how} is cut off from it, both ways`, async () => {
+      await withConfig(async (dir) => {
+        await team(dir, ["ada", "bo", "cy"]);
+        const [ada, bo, cy] = ["ada", "bo", "cy"].map((login) =>
+          connect(login, "team", "Welcome.md"),
+        );
+        await until(() => [ada, bo, cy].every((s) => s.frames > 0));
+        // While all three may use it, what one types reaches the rest.
+        const before = `Before anyone is ${how}.`;
+        type(ada, before);
+        await until(
+          () => text(bo).includes(before) && text(cy).includes(before),
+        );
+        expect(text(bo)).toContain(before);
+        expect(text(cy)).toContain(before);
 
-      // Cy is removed in the file itself, which nothing has read again
-      // yet. What she then types still goes to nobody.
-      await team(dir, ["ada"], { byHand: true });
-      type(cy, "Written after leaving.");
-      await until(() => cy.closed);
-      expect(cy.code).toBe(4001);
-      await Bun.sleep(300);
-      expect(text(ada)).not.toContain("after leaving");
-      expect(ada.closed).toBe(false);
-      const page = await as("ada", "page?space=team&path=Welcome.md");
-      expect(await page.text()).not.toContain("after leaving");
-      ada.socket.close();
-    });
-  }, 30_000);
+        // Bo goes. Nothing more reaches his open page, and its socket
+        // closes the moment the room has something for it.
+        await leave.first(dir);
+        const kept = `Kept from the one ${how}.`;
+        type(ada, kept);
+        await until(() => bo.closed && text(cy).includes(kept));
+        expect(text(cy)).toContain(kept);
+        expect(bo.closed).toBe(true);
+        expect(bo.code).toBe(4001);
+        expect(text(bo)).not.toContain(kept);
+        // Nor does the page open for him again.
+        const again = connect("bo", "team", "Welcome.md");
+        await until(() => again.closed);
+        expect(again.opened).toBe(false);
+
+        // Cy goes. What she then types goes to nobody.
+        await leave.second(dir);
+        const late = `Typed by someone ${how}.`;
+        type(cy, late);
+        await until(() => cy.closed);
+        expect(cy.code).toBe(4001);
+        await Bun.sleep(300);
+        expect(text(ada)).not.toContain(late);
+        expect(ada.closed).toBe(false);
+        const page = await as("ada", "page?space=team&path=Welcome.md");
+        expect(await page.text()).not.toContain(late);
+        ada.socket.close();
+      });
+    }, 30_000);
+  }
 });
 
 describe("Sign-in turned on while a page is open", () => {
@@ -364,6 +435,47 @@ describe("The automation identity", () => {
     expect(await (await as("ada", "tree?space=team")).text()).not.toContain(
       "Machine",
     );
+  }, 30_000);
+});
+
+describe("What Docs serves", () => {
+  test("is never kept by the browser, a Private attachment least of all", async () => {
+    const created = await as("ada", "pages", {
+      method: "POST",
+      body: JSON.stringify({ space: "user-ada", title: "Scans" }),
+    });
+    expect(created.status).toBe(200);
+    const links: string[] = [];
+    for (const name of ["passport.png", "contract.pdf"]) {
+      const query = new URLSearchParams({
+        space: "user-ada",
+        page: "Scans.md",
+        name,
+      });
+      const saved = await as("ada", `upload?${query}`, {
+        method: "POST",
+        body: new Uint8Array([1, 2, 3]),
+      });
+      expect(saved.status).toBe(200);
+      const { path } = await saved.json();
+      links.push(`file?${new URLSearchParams({ space: "user-ada", path })}`);
+    }
+    // A copy the browser may reuse is served without asking, so to
+    // whoever signs in on it next. Nothing may be stored: the image, the
+    // download, the page itself, or a refusal.
+    for (const link of [
+      ...links,
+      "page?space=user-ada&path=Scans.md",
+      "tree?space=user-ada",
+      "search?q=Scans",
+    ]) {
+      const own = await as("ada", link);
+      expect(own.status).toBe(200);
+      expect(own.headers.get("cache-control")).toBe("no-store");
+      const other = await as("bo", link);
+      expect(other.headers.get("cache-control")).toBe("no-store");
+      if (!link.startsWith("search")) expect(other.status).toBe(404);
+    }
   }, 30_000);
 });
 
