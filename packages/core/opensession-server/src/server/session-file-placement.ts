@@ -7,7 +7,7 @@
  * never a host path it would fail to open.
  */
 
-import { readFile, stat } from "node:fs/promises";
+import { open, stat } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import {
   MAX_SHIPPED_ATTACHMENT_BYTES,
@@ -38,24 +38,61 @@ export function sandboxWriteChars(provider?: string): number {
 }
 
 /**
+ * Largest file copied into a Sandbox. Composer uploads may be many GiB; a copy
+ * moves through the provider's write API part by part, so a bigger file is
+ * reported as unavailable rather than tying up the server and the guest disk
+ * (the parts and the joined base64 sit beside the result until it decodes).
+ */
+export const MAX_SANDBOX_COPY_BYTES = 512 * 1024 * 1024;
+
+/**
  * Copy one host file into a Sandbox at `target`. The provider writes text, so
  * the bytes travel as base64 parts, are joined and decoded there, and the
- * result's size is checked before the path is reported.
+ * result's size is checked before the path is reported. The file is read one
+ * part at a time, so memory stays bounded by the part size.
  */
 export async function copyIntoSandbox(
   sandbox: Pick<Sandbox, "exec" | "writeFile">,
   hostPath: string,
   target: string,
   partChars = SANDBOX_WRITE_CHARS,
+  maxBytes = MAX_SANDBOX_COPY_BYTES,
 ): Promise<void> {
   if (!sandbox.writeFile) throw new Error("this Sandbox has no file transfer");
-  const bytes = await readFile(hostPath);
-  const encoded = bytes.toString("base64");
+  const handle = await open(hostPath, "r");
   const parts: string[] = [];
-  for (let at = 0, i = 0; at < encoded.length; at += partChars, i++) {
-    const part = `${target}.part-${i}`;
-    await sandbox.writeFile(part, encoded.slice(at, at + partChars));
-    parts.push(part);
+  let size = 0;
+  try {
+    size = (await handle.stat()).size;
+    if (size > maxBytes)
+      throw new Error(
+        `too large to copy into the Sandbox (over ${Math.floor(maxBytes / (1024 * 1024))} MiB)`,
+      );
+    // Whole base64 groups per part, so the joined parts decode as one stream.
+    const chunk = Buffer.alloc(Math.max(3, Math.floor(partChars / 4) * 3));
+    for (let at = 0, i = 0; at < size || i === 0; i++) {
+      let filled = 0;
+      while (filled < chunk.length && at + filled < size) {
+        const { bytesRead } = await handle.read(
+          chunk,
+          filled,
+          chunk.length - filled,
+          at + filled,
+        );
+        if (bytesRead === 0) break;
+        filled += bytesRead;
+      }
+      at += filled;
+      const part = `${target}.part-${i}`;
+      await sandbox.writeFile(
+        part,
+        chunk.subarray(0, filled).toString("base64"),
+      );
+      parts.push(part);
+      if (filled === 0) break;
+    }
+  } finally {
+    await handle.close();
   }
   // macOS guests' base64 decodes with -D, Linux with -d.
   const script =
@@ -68,7 +105,7 @@ export async function copyIntoSandbox(
     script,
     "sh",
     target,
-    String(bytes.length),
+    String(size),
     ...parts,
   ]);
   if (result.exitCode !== 0)
@@ -161,7 +198,7 @@ export type DeferredCopy = { hostPath: string; target: string };
 export async function recoveredFileLocator(
   session: LocatorSession,
   turnAttachments: StagedAttachment[],
-  deps: { budget?: number } = {},
+  deps: { budget?: number; maxCopyBytes?: number } = {},
 ): Promise<
   | {
       locate: (file: StagedAttachment) => Promise<Placement | undefined>;
@@ -171,6 +208,7 @@ export async function recoveredFileLocator(
 > {
   if (!hasRemoteWorkspace(session)) return undefined;
   const budget = deps.budget ?? MAX_SHIPPED_ATTACHMENT_BYTES;
+  const maxCopy = deps.maxCopyBytes ?? MAX_SANDBOX_COPY_BYTES;
   let shipped = 0;
   for (const own of turnAttachments) shipped += await sizeOf(own.path);
   const deferred: DeferredCopy[] = [];
@@ -187,6 +225,10 @@ export async function recoveredFileLocator(
         return {
           error:
             "too large to send with this turn, and a Runner workspace has no way to receive it",
+        };
+      if (size > maxCopy)
+        return {
+          error: `too large to copy into the Sandbox (over ${Math.floor(maxCopy / (1024 * 1024))} MiB)`,
         };
       const target = `${root}/${sanitizeAttachmentName(basename(file.path))}`;
       deferred.push({ hostPath: file.path, target });

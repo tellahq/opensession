@@ -15,6 +15,7 @@ import {
   placeFilesForSession,
   recoveredFileLocator,
   runDeferredCopies,
+  SANDBOX_WRITE_CHARS,
   sandboxWriteChars,
 } from "./session-file-placement";
 
@@ -96,6 +97,53 @@ describe("copyIntoSandbox", () => {
           sandboxWriteChars("daytona"),
         ),
       ).rejects.toThrow();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("copyIntoSandbox bounds", () => {
+  test("reads in parts, so any size and part length round-trips", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "placement-"));
+    try {
+      for (const length of [0, 1, 2, 3, 4, 1000, 1001]) {
+        const source = join(dir, `f-${length}.bin`);
+        const bytes = Buffer.alloc(length);
+        for (let i = 0; i < length; i++) bytes[i] = (i * 31) % 256;
+        await writeFile(source, bytes);
+        const target = join(dir, "sandbox", `f-${length}.bin`);
+        await copyIntoSandbox(localSandbox(), source, target, 8);
+        expect((await readFile(target)).equals(bytes)).toBe(true);
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a file over the copy ceiling is refused before anything is sent", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "placement-"));
+    try {
+      const source = join(dir, "huge.mov");
+      await writeFile(source, Buffer.alloc(2 * 1024 * 1024, 1));
+      const writes: string[] = [];
+      await expect(
+        copyIntoSandbox(
+          {
+            async writeFile(path: string) {
+              writes.push(path);
+            },
+            async exec() {
+              return { exitCode: 0, stdout: "", stderr: "" };
+            },
+          },
+          source,
+          join(dir, "sandbox", "huge.mov"),
+          SANDBOX_WRITE_CHARS,
+          1024 * 1024,
+        ),
+      ).rejects.toThrow("too large to copy into the Sandbox (over 1 MiB)");
+      expect(writes).toEqual([]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -212,6 +260,17 @@ describe("recoveredFileLocator", () => {
     expect(await locator!.locate(big)).toEqual({
       error:
         "too large to send with this turn, and a Runner workspace has no way to receive it",
+    });
+    expect(locator!.deferred).toEqual([]);
+  });
+
+  test("a file over the Sandbox copy ceiling is unavailable, not queued", async () => {
+    const locator = await recoveredFileLocator(sandboxed("sb-1"), [], {
+      budget: 10,
+      maxCopyBytes: 100,
+    });
+    expect(await locator!.locate(big)).toEqual({
+      error: expect.stringContaining("too large to copy into the Sandbox"),
     });
     expect(locator!.deferred).toEqual([]);
   });
