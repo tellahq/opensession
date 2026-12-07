@@ -12,6 +12,13 @@ export const FirstMile = deferred(() =>
   import("./FirstMile").then((m) => m.FirstMile),
 );
 
+// Docs carries the page editor, which no other pane needs: its own chunk.
+export const Docs = deferred(() => import("./docs/Docs").then((m) => m.Docs));
+// A page an agent wrote, live under the turn that wrote it: the same editor.
+export const DocPageCard = deferred(() =>
+  import("./docs/DocPageCard").then((m) => m.DocPageCard),
+);
+
 const panes = () => import("./panes");
 
 export const Analytics = deferredExport(panes, "Analytics");

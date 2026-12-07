@@ -34,6 +34,7 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   issues: "library",
   reports: "library",
   databases: "library",
+  docs: "library",
   analytics: "library",
   chartmogul: "library",
   mcpanalytics: "library",

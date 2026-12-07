@@ -24,6 +24,7 @@ import {
 import type { MarkdownContext } from "../lib/markdown";
 import { MD } from "../lib/markdown-classes";
 import { observeSingleLine } from "../lib/single-line-bubble";
+import { watchMissingImages } from "../lib/missing-still";
 import {
   claimVideoSlots,
   sameVideoSlots,
@@ -376,6 +377,13 @@ export function MarkdownBody({
     const el = ref.current;
     return pillWhenSingleLine && el ? observeSingleLine(el) : undefined;
   }, [pillWhenSingleLine]);
+
+  // A picture whose file is gone gets a tile with Try again instead of the
+  // browser's broken glyph (lib/missing-still.ts).
+  useEffect(() => {
+    const el = ref.current;
+    return el && html.includes("md-image") ? watchMissingImages(el) : undefined;
+  }, [html]);
 
   return (
     <>

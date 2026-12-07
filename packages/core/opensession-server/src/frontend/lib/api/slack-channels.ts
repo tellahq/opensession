@@ -74,6 +74,8 @@ export interface MessageReaction {
   url?: string;
   /** The person reacted with this one. */
   mine?: boolean;
+  /** Everyone else who reacted, by name, as far as Slack lists them. */
+  people?: string[];
 }
 
 export interface MessageFile {

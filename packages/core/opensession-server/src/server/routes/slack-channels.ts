@@ -2557,7 +2557,17 @@ function demoHistory(channelId: string): any[] {
         }
       : {}),
     reactions:
-      index === 5 ? [{ name: "tada", count: 3, emoji: "🎉", mine: true }] : [],
+      index === 5
+        ? [
+            {
+              name: "tada",
+              count: 3,
+              emoji: "🎉",
+              mine: true,
+              people: ["Grace Hopper", "Alan Turing"],
+            },
+          ]
+        : [],
   }));
   // #design has two messages pinned, as its Pinned tab lists them.
   if (channelId === "CDEMO0001")
@@ -2759,7 +2769,9 @@ function demoHistory(channelId: string): any[] {
     ...people[0]!,
     isBot: false,
     replyCount: 0,
-    reactions: [{ name: "eyes", count: 1, emoji: "👀" }],
+    reactions: [
+      { name: "eyes", count: 1, emoji: "👀", people: ["Grace Hopper"] },
+    ],
   });
   // #launches carries what apps post: a pull request card, an issue laid
   // out in blocks, and a link preview.
@@ -3279,7 +3291,14 @@ function demoThreads() {
       userName: "Alan Turing",
       isBot: false,
       replyCount: 0,
-      reactions: [{ name: "+1", count: 2, emoji: "👍" }],
+      reactions: [
+        {
+          name: "+1",
+          count: 2,
+          emoji: "👍",
+          people: ["Grace Hopper", "Ada Lovelace"],
+        },
+      ],
     },
   ];
   demoHistories.set(key, replies);

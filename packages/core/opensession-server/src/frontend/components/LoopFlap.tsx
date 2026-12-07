@@ -8,7 +8,7 @@ import { color, media, motion, space, text } from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
 import { IconChevronDown, IconRefresh, IconX } from "./icons";
 import { getCurrentUser } from "./UserPicker";
-import { loopEndsLabel } from "../lib/session-loop";
+import { loopEndsLabel, loopName } from "../lib/session-loop";
 
 type SessionLoop = NonNullable<UnifiedSession["loop"]>;
 
@@ -35,7 +35,7 @@ export function LoopFlap({
 }) {
   const [open, setOpen] = useState(false);
   const [stopping, setStopping] = useState(false);
-  const name = loop.title?.trim() || loop.prompt;
+  const name = loopName(loop);
   // Folded it says only how often; the end time waits in the opened row.
   const ends = loopEndsLabel(loop);
   const schedule = stopping ? "Stopping" : `Every ${loop.intervalMinutes}m`;

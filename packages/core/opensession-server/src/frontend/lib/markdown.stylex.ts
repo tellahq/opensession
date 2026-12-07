@@ -67,8 +67,11 @@ export const mdSize = stylex.defineConsts({
   dot: "8px",
   dotRound: "50%",
   lift: "translateY(-1px)",
-  /** The doc task checkbox sits on the first line's x-height. */
-  taskDrop: "3px",
+  /** The doc task checkbox is centred on the first line: a body line is
+   *  1.7 of the body size, the box 16px. */
+  taskDrop: "calc((var(--type-body) * 1.7 - 16px) / 2)",
+  /** A doc task's text clears the checkbox hung in its indent. */
+  taskPad: "26px",
   taskEdge: "1.5px",
   /** How far a doc task list pulls its checkbox into the bullet's gutter. */
   taskHang: "-22px",

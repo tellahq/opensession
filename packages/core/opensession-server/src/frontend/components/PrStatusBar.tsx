@@ -1,4 +1,5 @@
 import { repoLabel } from "../lib/repo-label";
+import { AGENT_NAME } from "../lib/brand";
 import React, { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { PrDetails, WSClientMessage } from "../lib/types";
@@ -108,6 +109,13 @@ import { PrHeadChip } from "./pr/PrHeadChip";
 import { PrSurfaceButton } from "./pr/PrSurfaceButton";
 import { PrStateIcon } from "./pr/PrStateIcon";
 import { FloatingPillButton } from "../ui/floating-pill-button";
+import { FloatingSplitButton } from "../ui/floating-split-button";
+import { HeldShortcut } from "../ui/held-shortcut";
+import {
+  SplitButton,
+  SplitButtonEnd,
+  SplitButtonMain,
+} from "../ui/split-button";
 import {
   IconArrowDownShort,
   IconArrowUpShort,
@@ -123,6 +131,7 @@ import {
   IconSparkle,
   IconChevronDown,
   IconWarningTriangle,
+  IconRobot,
 } from "./icons";
 
 /**
@@ -215,6 +224,9 @@ interface Props {
   surfaceToggle?: { pressed: boolean; onToggle: () => void };
   /** Header only: drawn instead of nothing while there is no PR to show. */
   fallback?: React.ReactNode;
+  /** Next variant only: with no PR, the work has landed some other way (a
+   *  direct ship), so the action is Archive. */
+  landed?: boolean;
 }
 
 // The button is a Motion element (its width glides between labels), so the
@@ -608,8 +620,11 @@ export function PrStatusBar({
   refreshTick,
   surfaceToggle,
   fallback,
+  landed = false,
 }: Props) {
   const presentation = sessionPrPresentation(prs);
+  // The next-step row draws its actions as floating chips.
+  const floating = variant === "next";
   // A tab with no PR of its own can receive several workspace PRs from sibling
   // sessions. Pick one of those explicitly rather than falling through to this
   // tab's unrelated branch, which made the workspace summary say “Create PR”.
@@ -1019,8 +1034,6 @@ export function PrStatusBar({
       </div>
     );
   }
-  if (empty) return variant === "header" ? (fallback ?? null) : null;
-
   // The next-step row: where the work stands and the one thing to do about it.
   // Without a PR the state is the change count, and with nothing changed the
   // row stays out of the way. While a turn runs only the state shows: an
@@ -1050,25 +1063,73 @@ export function PrStatusBar({
         </span>
         <span {...stylex.props(styles.nextNumber)}>#{pr.number}</span>
         <span>{headlineLabel}</span>
+        <HeldShortcut id="open-pr" />
       </FloatingPillButton>
     ) : (
       leading
     );
     if (status == null) return null;
+    // The agent's own review of the PR, its own chip after the action: the
+    // score, the findings, or that it is running. It reads like a check, so
+    // it opens Review rather than acting; the findings' Fix stays in Review.
+    const osReview = pr?.state === "OPEN" ? pr.osReview : undefined;
+    const reviewing = pr?.state === "OPEN" && !!pr.reviewActive;
+    const score = osReview?.stale ? undefined : osReview?.confidence;
+    const reviewChip = (reviewing || osReview) && (
+      <FloatingPillButton
+        kind="chip"
+        onClick={() => onOpenPrTab?.()}
+        title={`${AGENT_NAME} review`}
+      >
+        <IconRobot size={20} />
+        {reviewing ? (
+          <span>Reviewing</span>
+        ) : (
+          <>
+            {score ? (
+              <span
+                {...stylex.props(
+                  styles.nextNumber,
+                  score >= 4
+                    ? styles.green
+                    : score === 3
+                      ? styles.yellow
+                      : styles.red,
+                )}
+              >
+                {score}/5
+              </span>
+            ) : null}
+            <span>
+              {osReview?.stale
+                ? "New commits"
+                : osReview?.findings
+                  ? `${osReview.findings} finding${osReview.findings === 1 ? "" : "s"}`
+                  : "No findings"}
+            </span>
+          </>
+        )}
+      </FloatingPillButton>
+    );
     const action = prompted ? (
       <PrBarButton variant="default" working disabled>
         <TextShimmer>{prompted.label}</TextShimmer>
       </PrBarButton>
-    ) : running ? null : (
+    ) : running ? null : !pr && landed ? (
+      renderArchive()
+    ) : (
       renderAction()
     );
     return (
       <FloatingActions value>
         {status}
         {action}
+        {reviewChip}
       </FloatingActions>
     );
   }
+
+  if (empty) return variant === "header" ? (fallback ?? null) : null;
 
   // Header mode: only once a PR exists — the chip is the anchor; a bare
   // Create PR/Push button in the chrome would just be noise. A session whose
@@ -1087,6 +1148,107 @@ export function PrStatusBar({
         <MergeUndoControl deadline={mergeDeadline} onUndo={handleMerge} />
         {button}
       </span>
+    );
+  }
+  // File the session away, or bring it back. Offered once the work has
+  // landed: a merged PR, or (in the next-step row) a direct ship.
+  function renderArchive(canArchive = !isArchived): React.ReactNode {
+    return isArchived ? (
+      <Tooltip label="Unarchive session" side="bottom">
+        <PrBarButton
+          variant="default"
+          icon={<IconArchive size={20} />}
+          aria-label="Unarchive session"
+          disabled={!!busy}
+          onClick={() =>
+            run("unarchive", async () => {
+              if (onArchive) onArchive();
+              else await archiveSessionApi(sessionId, false);
+              setIsArchived(false);
+            })
+          }
+        >
+          {busy === "unarchive" ? "Unarchiving…" : "Archived"}
+        </PrBarButton>
+      </Tooltip>
+    ) : canArchive ? (
+      <PrBarButton
+        // The merged strip's own purple, filled: archiving is what
+        // a landed PR is for, and the band around it already says
+        // purple, so the button is that colour rather than the accent.
+        variant="merged-strong"
+        icon={<IconArchive size={20} />}
+        disabled={!!busy}
+        onClick={() =>
+          run("archive", async () => {
+            if (onArchive) onArchive();
+            else await archiveSessionApi(sessionId, true);
+            setIsArchived(true);
+          })
+        }
+      >
+        {busy === "archive" ? "Archiving…" : "Archive"}
+        {floating && <HeldShortcut id="session-archive" />}
+      </PrBarButton>
+    ) : null;
+  }
+  // Create PR or Ship, with the other ways to hand the work over behind the
+  // chevron: a draft PR, a PR where the repository ships straight to its
+  // default branch, and the repository's own buttons (Sync branch, custom).
+  function renderFloatingShip(): React.ReactNode {
+    const createPr = () =>
+      promptSession(
+        "Creating PR",
+        "Commit any remaining work, push the branch, and open a PR for it.",
+      );
+    const extra = (ship?.buttons ?? [])
+      .filter((button) => !button.primary)
+      .map((button) => ({
+        id: button.id,
+        label: button.label,
+        onSelect: () => promptSession(button.label, button.prompt),
+      }));
+    if (directShip)
+      return (
+        <FloatingSplitButton
+          icon={<IconRocket size={20} />}
+          label="Ship"
+          title={`Push to ${ship?.target ?? "the default branch"} after the checks pass`}
+          onClick={() => promptSession("Shipping", directShip.prompt)}
+          menuLabel="Ship this change"
+          options={[
+            {
+              id: "pr",
+              label: "Create PR instead",
+              onSelect: () =>
+                promptSession(
+                  "Creating PR",
+                  `Don't push to ${ship?.target ?? "the default branch"}. Commit any remaining work, push the branch, and open a PR for it.`,
+                ),
+            },
+            ...extra,
+          ]}
+        />
+      );
+    return (
+      <FloatingSplitButton
+        icon={<IconPullRequest size={20} />}
+        label="Create PR"
+        onClick={createPr}
+        menuLabel="Ship this change"
+        options={[
+          {
+            id: "draft",
+            label: "Create draft PR",
+            onSelect: () =>
+              promptSession(
+                "Creating PR",
+                "Commit any remaining work, push the branch, and open a draft PR for it.",
+              ),
+          },
+          ...extra,
+        ]}
+      />
     );
   }
   function renderAction(): React.ReactNode {
@@ -1147,43 +1309,7 @@ export function PrStatusBar({
                 Continue
               </PrBarButton>
             )}
-            {isArchived ? (
-              <Tooltip label="Unarchive session" side="bottom">
-                <PrBarButton
-                  variant="default"
-                  icon={<IconArchive size={20} />}
-                  aria-label="Unarchive session"
-                  disabled={!!busy}
-                  onClick={() =>
-                    run("unarchive", async () => {
-                      if (onArchive) onArchive();
-                      else await archiveSessionApi(sessionId, false);
-                      setIsArchived(false);
-                    })
-                  }
-                >
-                  {busy === "unarchive" ? "Unarchiving…" : "Archived"}
-                </PrBarButton>
-              </Tooltip>
-            ) : canArchive ? (
-              <PrBarButton
-                // The merged strip's own purple, filled: archiving is what
-                // a landed PR is for, and the band around it already says
-                // purple, so the button is that colour rather than the accent.
-                variant="merged-strong"
-                icon={<IconArchive size={20} />}
-                disabled={!!busy}
-                onClick={() =>
-                  run("archive", async () => {
-                    if (onArchive) onArchive();
-                    else await archiveSessionApi(sessionId, true);
-                    setIsArchived(true);
-                  })
-                }
-              >
-                {busy === "archive" ? "Archiving…" : "Archive"}
-              </PrBarButton>
-            ) : null}
+            {renderArchive(canArchive)}
           </div>
         );
       }
@@ -1283,6 +1409,7 @@ export function PrStatusBar({
         return null;
       case "no-pr":
         if (!send) return null;
+        if (floating) return renderFloatingShip();
         if (directShip)
           return (
             <PrBarButton
@@ -1396,22 +1523,45 @@ export function PrStatusBar({
               </Menu.Popup>
             </Menu.Root>
           ) : null;
-        return (
-          <span {...stylex.props(styles.actionPair)}>
-            <PrBarButton
-              variant="success-strong"
+        const autoLabel =
+          busy === "auto-merge" ? "Turning on…" : MERGE_CHOICE_SHORT.auto;
+        // Force merge is the alternative to Auto-merge, so its chevron is
+        // the pill's own end, not a loose glyph beside it.
+        if (canForce && floating)
+          return (
+            <FloatingSplitButton
+              label={autoLabel}
+              title={MERGE_CHOICE_TITLE.auto}
               disabled={!!busy}
               onClick={handleAutoMerge}
-              title={MERGE_CHOICE_TITLE.auto}
-            >
-              {busy === "auto-merge" ? "Turning on…" : MERGE_CHOICE_SHORT.auto}
-            </PrBarButton>
-            {canForce && (
+              menuLabel="Merge options"
+              options={[
+                {
+                  id: "force",
+                  label: MERGE_CHOICE_LABEL.force,
+                  icon: <IconWarningTriangle size={20} />,
+                  tone: "danger",
+                  onSelect: () => handleForceMerge(choices.bypasses),
+                },
+              ]}
+            />
+          );
+        if (canForce)
+          return (
+            <SplitButton aria-label="Auto-merge">
+              <SplitButtonMain
+                variant="success-strong"
+                disabled={!!busy}
+                onClick={handleAutoMerge}
+                title={MERGE_CHOICE_TITLE.auto}
+              >
+                {autoLabel}
+              </SplitButtonMain>
               <Menu.Root>
                 <Menu.Trigger
                   render={
-                    <Button
-                      variant="quiet"
+                    <SplitButtonEnd
+                      variant="success-strong"
                       disabled={!!busy}
                       aria-label="Merge options"
                       title="Merge options"
@@ -1423,8 +1573,17 @@ export function PrStatusBar({
                   {forceItem}
                 </Menu.Popup>
               </Menu.Root>
-            )}
-          </span>
+            </SplitButton>
+          );
+        return (
+          <PrBarButton
+            variant="success-strong"
+            disabled={!!busy}
+            onClick={handleAutoMerge}
+            title={MERGE_CHOICE_TITLE.auto}
+          >
+            {autoLabel}
+          </PrBarButton>
         );
       }
       default:

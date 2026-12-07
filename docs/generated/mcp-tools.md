@@ -72,6 +72,7 @@ touches an in-process tool:
 | [`opensession-papercuts`](#opensession-papercuts) | 2 | interactive, automation | Dropped when the session's repo opted out (Settings → Papercuts). |
 | [`opensession-report`](#opensession-report) | 1 | automation | – |
 | [`opensession-databases`](#opensession-databases) | 8 | interactive, automation | Needs a session id. |
+| [`opensession-docs`](#opensession-docs) | 5 | interactive | – |
 | [`opensession-chartmogul`](#opensession-chartmogul) | 5 | interactive | Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one). |
 | [`opensession-mcp-analytics`](#opensession-mcp-analytics) | 3 | interactive | Only once the instance has a PostHog connection (the PostHog page in Library connects one). |
 | [`opensession-roadmap`](#opensession-roadmap) | 14 | interactive, automation | Automations get it only when their MCP allowlist names it, and then the automation build below. |
@@ -83,7 +84,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-42 servers, 214 tools.
+43 servers, 219 tools.
 
 ## opensession-sessions
 
@@ -1436,6 +1437,45 @@ Rename a database or change its description. The id and the data stay as they ar
 `mcp__opensession-databases__delete_database` · input: `database` (string, required), `confirmName` (string, required)
 
 Delete a database and everything in it. Irreversible; confirmName must repeat the database's exact name.
+
+## opensession-docs
+
+Find, read and write the team's Docs pages, Markdown files people edit in Library → Docs.
+
+- **Source** `packages/core/opensession-server/src/agents/slack/docs-tools.ts`
+- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
+- **Runs** interactive
+- **Note** The team space only: a shared session's turn can come from anyone and its transcript is shared, so private pages stay out. Writes go through the docs worker, so an open page updates live; automations get none.
+
+### `list_pages`
+
+`mcp__opensession-docs__list_pages` · input: `space` (string)
+
+List every page and folder in a Docs space as paths. A page's subpages live in the folder with its name ("Roadmap.md" and "Roadmap/Q1.md").
+
+### `search_pages`
+
+`mcp__opensession-docs__search_pages` · input: `query` (string, required), `space` (string)
+
+Search page titles and text in the team space. Returns paths with a snippet, best match first.
+
+### `read_page`
+
+`mcp__opensession-docs__read_page` · input: `space` (string), `path` (string, required)
+
+Read a page as Markdown, frontmatter included. Links to other pages are relative Markdown links or [[wiki links]].
+
+### `write_page`
+
+`mcp__opensession-docs__write_page` · input: `space` (string), `path` (string, required), `markdown` (string, required), `summary` (string), `create` (boolean)
+
+Replace a page's whole Markdown. Read the page first, in this session, and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. A write to a page you have not read fails. To make a new page at an exact path instead, pass create: true; that fails when a page is already there. What people changed since your read is merged in; if they changed the same lines, or the page was moved or deleted, the write fails and you read again. Each write is one version in the page's history.
+
+### `create_page`
+
+`mcp__opensession-docs__create_page` · input: `space` (string), `title` (string, required), `parent` (string), `markdown` (string)
+
+Create a new page with a title, optionally inside another page (as its subpage). The title becomes the file name; an existing name gets a number.
 
 ## opensession-chartmogul
 

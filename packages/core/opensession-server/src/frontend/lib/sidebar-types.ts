@@ -82,6 +82,8 @@ export interface Props {
   archivedActive: boolean;
   /** True while the catch-up deck is open — highlights its entry. */
   catchUpActive: boolean;
+  /** The Docs page open, if any: Library marks Docs and the page's row. */
+  docsRoute?: { space?: string; path?: string } | null;
   /** The new layout's place, which decides what this column lists. Absent in
    *  the default layout, where it lists everything. */
   place?: Place;

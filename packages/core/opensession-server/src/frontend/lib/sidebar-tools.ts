@@ -16,6 +16,7 @@ import { whenCurrentUserReady } from "./auth-ready";
 export const SIDEBAR_TOOL_IDS = [
   "feed",
   "prs",
+  "docs",
   "issues",
   "tasks",
   "plain",
@@ -35,6 +36,7 @@ export type SidebarToolId = (typeof SIDEBAR_TOOL_IDS)[number];
 export const SIDEBAR_TOOL_LABELS: Record<SidebarToolId, string> = {
   feed: "Feed",
   prs: "Pull requests",
+  docs: "Docs",
   issues: "Issues",
   tasks: "Tasks",
   // The Plain queue as a destination. The alternate sidebar band opens a
@@ -106,7 +108,7 @@ const TOOLS_CHANGED_EVENT = "opensession-sidebar-tools-changed";
 const USER_CHANGE_EVENT = "opensession-user-changed";
 
 // A new account starts with the primary destinations: Feed, Pull requests,
-// Support, and Catch up. The rest are either empty until something else exists
+// Docs, Support, and Catch up. The rest are either empty until something else exists
 // (Tasks needs todos, Reports needs automations) or need an integration
 // (Support Tinder, Analytics), so shipping them on makes the sidebar look busy
 // and broken at once. They are one click away in the Tools band's ••• menu and
@@ -118,6 +120,7 @@ const USER_CHANGE_EVENT = "opensession-user-changed";
 const DEFAULT_VISIBLE_TOOLS: SidebarToolId[] = [
   "feed",
   "prs",
+  "docs",
   "plain",
   "catchup",
 ];

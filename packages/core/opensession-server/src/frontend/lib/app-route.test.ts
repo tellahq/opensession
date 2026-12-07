@@ -9,6 +9,22 @@ import {
   type Route,
 } from "./app-route";
 
+describe("docs routes", () => {
+  test("a page's link reopens the same file, whatever its extension's case", () => {
+    for (const path of ["Plan.md", "Plan.MD", "Roadmap/Q1 plan.Md"]) {
+      const route: Route = { view: "docs", space: "team", path };
+      expect(parseRoute(routePath(route).slice(BASE_PATH.length))).toEqual(
+        route,
+      );
+    }
+    expect(parseRoute("/docs/team/Plan")).toEqual({
+      view: "docs",
+      space: "team",
+      path: "Plan.md",
+    });
+  });
+});
+
 describe("parseRoute", () => {
   test("parses workspace, session, and sub-agent routes", () => {
     expect(parseRoute("/workspace/work%201/review")).toEqual({

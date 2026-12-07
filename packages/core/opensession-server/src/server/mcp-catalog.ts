@@ -43,6 +43,7 @@ import { createPapercutsMcpServer } from "../agents/slack/papercuts-tools";
 import { createPublishMcpServer } from "../agents/slack/publish-tools";
 import { createReportMcpServer } from "../agents/slack/report-tools";
 import { createDatabasesMcpServer } from "../agents/slack/databases-tools";
+import { createDocsMcpServer } from "../agents/slack/docs-tools";
 import { createReposMcpServer } from "../agents/slack/repos-tools";
 import { createSearchMcpServer } from "../agents/slack/search-tools";
 import { createSelfImproveMcpServer } from "../agents/slack/self-improve-tools";
@@ -602,6 +603,15 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
         sessionId: SESSION_ID,
         user: USER,
       }),
+  },
+  {
+    name: "opensession-docs",
+    summary: INTERNAL_MCP_CAPABILITIES["opensession-docs"].summary,
+    source: "packages/core/opensession-server/src/agents/slack/docs-tools.ts",
+    wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
+    runClasses: ["interactive"],
+    note: "The team space only: a shared session's turn can come from anyone and its transcript is shared, so private pages stay out. Writes go through the docs worker, so an open page updates live; automations get none.",
+    build: () => createDocsMcpServer({ sessionId: SESSION_ID, user: USER }),
   },
   {
     name: "opensession-chartmogul",

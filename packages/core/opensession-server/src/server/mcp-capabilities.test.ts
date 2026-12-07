@@ -58,10 +58,11 @@ describe("renderInternalMcpCapabilities", () => {
     // per-turn note names its tools instead, and from 7,500 for
     // opensession-html, one more server at the usual ~150 chars, and from
     // 7,700 for the ~100-char rule to link child sessions in a report, and
-    // from 7,800 for opensession-gpu, from 7,900 for opensession-usage, and
+    // from 7,800 for opensession-gpu, from 7,900 for opensession-usage,
     // from 8,000 for opensession-chartmogul, from 8,200 for
-    // opensession-roadmap, and from 8,600 for opensession-mcp-analytics.
-    expect(note.length).toBeLessThan(8_800);
+    // opensession-roadmap, from 8,600 for opensession-docs and
+    // opensession-mcp-analytics, and from 8,800 for the two together.
+    expect(note.length).toBeLessThan(9_000);
   });
 
   test("is empty when nothing internal is mounted", () => {

@@ -127,7 +127,8 @@ async function excludedPaths(repo: Repo): Promise<string[]> {
 export const STEP_TIMER =
   '__t=$(date +%s%3N); step() { local n; n=$(date +%s%3N); echo "step $1 $((n - __t))" >&2; __t=$n; }';
 
-/** A script's stderr without its `step` lines. */
+/** A script's stderr without its `step` lines. A step's time is wall
+ *  clock, so it can be negative when the clock steps back mid-script. */
 export function withoutSteps(stderr: string): string {
   return stderr.replace(/^step \S+ -?\d+\n?/gm, "");
 }

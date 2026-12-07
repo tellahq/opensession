@@ -137,6 +137,7 @@ import { IconDotsHorizontal, IconMessages } from "./icons";
 import { AddProjectDialog, type AddRepoMode } from "./SetupRepos";
 import { PrRow } from "./PrRow";
 import { AutomationsBand } from "./sidebar/AutomationsBand";
+import { DocsBand } from "./sidebar/DocsBand";
 import { PlaceNav } from "./shell/PlaceNav";
 import { SupportQueueList } from "./SupportQueueList";
 import { placeNavGroups } from "./shell/place-nav-model";
@@ -172,6 +173,7 @@ import {
 } from "../ui/tokens.stylex";
 import { sidebarScroll } from "../lib/sidebar.stylex";
 import { useRememberedHeight } from "../hooks/useRememberedHeight";
+import { useRevealSidebarSelection } from "../hooks/useRevealSidebarSelection";
 
 // Re-exported for App.tsx, which holds the sidebar ref.
 export type { SidebarHandle } from "../lib/sidebar-types";
@@ -290,6 +292,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     onDeleteWorkspace,
     archivedActive,
     catchUpActive,
+    docsRoute = null,
     place,
     toolPage,
     libraryHomeActive = false,
@@ -377,6 +380,13 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     [],
   );
   useSidebarStickyHeadings(sidebarScrollRef);
+  useRevealSidebarSelection(
+    sidebarScrollRef,
+    selectedWorkspaceId || selectedId
+      ? `${selectedWorkspaceId ?? ""}:${selectedId ?? ""}`
+      : null,
+    sessionListSettled,
+  );
 
   // Filter popover (group by / repo / sort) — its choices persist together.
   // The person lens is shared with Home's facepile (lib/sidebar-filter), so
@@ -1098,6 +1108,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     supportTinderActive,
     reportsActive,
     databasesActive,
+    docsActive: !!docsRoute,
     analyticsActive,
     chartmogulActive,
     mcpAnalyticsActive,
@@ -1541,7 +1552,14 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   // and Support list their own conversations (below). Team adds the teammates who used to
   // trail your sessions, and Library the automation runs.
   const placeGroups = place
-    ? placeNavGroups(place, allTools, navigation, toolPage, libraryHomeActive)
+    ? placeNavGroups(
+        place,
+        allTools,
+        navigation,
+        toolPage,
+        libraryHomeActive,
+        !!docsRoute && !docsRoute.path,
+      )
     : null;
   const listsSessions = !placeGroups;
   const listsTeam = !place || place === "team";
@@ -1960,6 +1978,15 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
               </div>
             )}
           </div>
+
+          {/* ── Docs: a page tree per space, Library's own writing ── */}
+          {place === "library" && (
+            <DocsBand
+              activeSpace={docsRoute?.space ?? null}
+              activePath={docsRoute?.path ?? null}
+              onOpen={(space, path) => navigation.openDocs({ space, path })}
+            />
+          )}
 
           {/* ── Automations (one collapsible band, one group per automation) ── */}
           {listsAutomations && (

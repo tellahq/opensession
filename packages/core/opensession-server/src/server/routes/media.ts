@@ -8,10 +8,29 @@
 
 import type { RouteContext } from "./context";
 import { resolveUserAttachment } from "../gh-attachments";
-import { isWithinUploads } from "../uploads";
+import { isWithinUploads, UPLOADS_DIR } from "../uploads";
 import { resolveLegacySessionsPath } from "../paths";
 import { getRepo } from "../worktree";
 const HOME = process.env.HOME || "";
+
+/** `<scratch root>/<session id>/.../<name>`: a file in a session's scratch
+ *  dir (session-scratch.ts), whichever root the host uses. */
+const SCRATCH_FILE_RE =
+  /\/session-scratch\/([A-Za-z0-9._-]+)\/(?:.*\/)?([^/]+)$/;
+
+/**
+ * Where a scratch file that is gone may still be kept. Scratch is swept a
+ * week after a session goes idle, which took every screenshot its messages
+ * showed with it. A picture the session also put in its walkthrough was
+ * copied out first (walkthrough.ts stageMedia, under the same sanitized
+ * name), so a message pointing at the scratch original can show that copy.
+ */
+export function keptScratchCopy(mediaPath: string): string | null {
+  const m = SCRATCH_FILE_RE.exec(mediaPath);
+  if (!m || m[1] === "." || m[1] === "..") return null;
+  const name = m[2]!.replace(/[^\w. -]/g, "_");
+  return `${UPLOADS_DIR}/walkthrough/${m[1]}/${name}`;
+}
 
 export async function handleMediaRoutes(
   ctx: RouteContext,
@@ -59,9 +78,14 @@ export async function handleMediaRoutes(
     ) {
       return new Response("forbidden", { status: 403 });
     }
-    const file = Bun.file(mediaPath);
-    if (!(await file.exists()))
-      return new Response("not found", { status: 404 });
+    let file = Bun.file(mediaPath);
+    if (!(await file.exists())) {
+      const kept = mediaTypes[ext] ? keptScratchCopy(mediaPath) : null;
+      const copy = kept ? Bun.file(kept) : null;
+      if (!copy || !(await copy.exists()))
+        return new Response("not found", { status: 404 });
+      file = copy;
+    }
 
     const type = mediaTypes[ext] || "application/octet-stream";
     const size = file.size;
