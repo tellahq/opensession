@@ -171,3 +171,33 @@ test("a stale agent review chip re-runs the review instead of opening Review", (
     'triggerPrActionApi(sessionId, "review", getCurrentUser(), targetRepo)',
   );
 });
+
+test("the next-step row runs after the action helpers it calls are defined", async () => {
+  // The React Compiler rewrites some of these function declarations into
+  // `const` function expressions, which are not hoisted. Called from a branch
+  // above them, they throw "Cannot access before initialization" and the
+  // whole app unmounts. Check the compiled output, since that is what ships.
+  const { transformSync } = await import("oxc-transform-react");
+  const { code } = transformSync("PrStatusBar.tsx", statusBarSource, {
+    lang: "tsx",
+    jsx: { development: false },
+    reactCompiler: { target: "19", panicThreshold: "none" },
+  });
+  const nextRow = code.lastIndexOf('if (variant === "next")');
+  expect(nextRow).toBeGreaterThan(0);
+  for (const helper of [
+    "withMergeUndo",
+    "renderArchive",
+    "renderFloatingShip",
+    "renderAction",
+    "renderActionButton",
+  ]) {
+    const declared = code.search(
+      new RegExp(`(function|const|let) ${helper}\\b`),
+    );
+    expect({ helper, declared: declared > 0 && declared < nextRow }).toEqual({
+      helper,
+      declared: true,
+    });
+  }
+});

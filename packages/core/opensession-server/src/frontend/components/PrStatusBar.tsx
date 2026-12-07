@@ -1057,118 +1057,10 @@ export function PrStatusBar({
       </div>
     );
   }
-  // The next-step row: where the work stands and the one thing to do about it.
-  // Without a PR the state is the change count, and with nothing changed the
-  // row stays out of the way. While a turn runs only the state shows: an
-  // action then would act on half a change. An action already in hand stays,
-  // as its shimmer, since that is status too.
-  if (variant === "next") {
-    const status = pr ? (
-      <FloatingPillButton
-        kind="chip"
-        render={
-          <a
-            href={pr.url}
-            target="_blank"
-            rel="noopener"
-            onClick={(event) =>
-              openInReview(
-                event,
-                checksPr ? onOpenChecksTab : () => onOpenPrTab?.(),
-              )
-            }
-          />
-        }
-        title={pr.title || undefined}
-      >
-        <span {...stylex.props(styles.nextGlyph, PR_STATE_INK[headlineTone])}>
-          <PrStateIcon state={pr.state} isDraft={pr.isDraft} size={14} />
-        </span>
-        <span {...stylex.props(styles.nextNumber)}>#{pr.number}</span>
-        <span>{headlineLabel}</span>
-        <HeldShortcut id="open-pr" />
-      </FloatingPillButton>
-    ) : (
-      leading
-    );
-    if (status == null) return null;
-    // The agent's own review of the PR, its own chip after the action: the
-    // score, the findings, or that it is running. It reads like a check, so
-    // it opens Review rather than acting; the findings' Fix stays in Review.
-    // Once commits land after it, Review has nothing newer to show, so the
-    // chip is the one thing to do about it: review again.
-    const osReview = pr?.state === "OPEN" ? pr.osReview : undefined;
-    const reviewing =
-      pr?.state === "OPEN" && (!!pr.reviewActive || busy === "re-review");
-    const stale = !reviewing && !!osReview?.stale;
-    const score = osReview?.stale ? undefined : osReview?.confidence;
-    const reviewChip = (reviewing || osReview) && (
-      <FloatingPillButton
-        kind="chip"
-        onClick={stale ? rerunReview : () => onOpenPrTab?.()}
-        disabled={stale && !!busy}
-        title={
-          stale
-            ? `New commits since the ${AGENT_NAME} review`
-            : `${AGENT_NAME} review`
-        }
-      >
-        <IconRobot size={20} />
-        {reviewing ? (
-          <span>Reviewing</span>
-        ) : (
-          <>
-            {score ? (
-              <span
-                {...stylex.props(
-                  styles.nextNumber,
-                  score >= 4
-                    ? styles.green
-                    : score === 3
-                      ? styles.yellow
-                      : styles.red,
-                )}
-              >
-                {score}/5
-              </span>
-            ) : null}
-            <span>
-              {stale
-                ? "Re-review"
-                : osReview?.findings
-                  ? `${osReview.findings} finding${osReview.findings === 1 ? "" : "s"}`
-                  : "No findings"}
-            </span>
-          </>
-        )}
-      </FloatingPillButton>
-    );
-    const action = prompted ? (
-      <PrBarButton variant="default" working disabled>
-        <TextShimmer>{prompted.label}</TextShimmer>
-      </PrBarButton>
-    ) : running ? null : !pr && landed ? (
-      renderArchive()
-    ) : (
-      renderAction()
-    );
-    return (
-      <FloatingActions value>
-        {status}
-        {action}
-        {reviewChip}
-      </FloatingActions>
-    );
-  }
-
-  if (empty) return variant === "header" ? (fallback ?? null) : null;
-
-  // Header mode: only once a PR exists — the chip is the anchor; a bare
-  // Create PR/Push button in the chrome would just be noise. A session whose
-  // PRs all live elsewhere (nothing on its own branch) still gets its chips.
-  if (variant === "header" && !pr && siblings.length === 0)
-    return fallback ?? null;
-
+  // These action helpers stay above every branch that calls them: the React
+  // Compiler turns some of them into `const`s, which are not hoisted, and the
+  // next-step row calling one early blanked the app (PrStatusBar.test.ts).
+  //
   // Primary action for the current headline (right side of the strip). It is
   // the default Button size everywhere it appears, the header, its hover card
   // and the summary card's band: at the small size its 20px glyph crowded the
@@ -1622,6 +1514,118 @@ export function PrStatusBar({
         return null;
     }
   }
+
+  // The next-step row: where the work stands and the one thing to do about it.
+  // Without a PR the state is the change count, and with nothing changed the
+  // row stays out of the way. While a turn runs only the state shows: an
+  // action then would act on half a change. An action already in hand stays,
+  // as its shimmer, since that is status too.
+  if (variant === "next") {
+    const status = pr ? (
+      <FloatingPillButton
+        kind="chip"
+        render={
+          <a
+            href={pr.url}
+            target="_blank"
+            rel="noopener"
+            onClick={(event) =>
+              openInReview(
+                event,
+                checksPr ? onOpenChecksTab : () => onOpenPrTab?.(),
+              )
+            }
+          />
+        }
+        title={pr.title || undefined}
+      >
+        <span {...stylex.props(styles.nextGlyph, PR_STATE_INK[headlineTone])}>
+          <PrStateIcon state={pr.state} isDraft={pr.isDraft} size={14} />
+        </span>
+        <span {...stylex.props(styles.nextNumber)}>#{pr.number}</span>
+        <span>{headlineLabel}</span>
+        <HeldShortcut id="open-pr" />
+      </FloatingPillButton>
+    ) : (
+      leading
+    );
+    if (status == null) return null;
+    // The agent's own review of the PR, its own chip after the action: the
+    // score, the findings, or that it is running. It reads like a check, so
+    // it opens Review rather than acting; the findings' Fix stays in Review.
+    // Once commits land after it, Review has nothing newer to show, so the
+    // chip is the one thing to do about it: review again.
+    const osReview = pr?.state === "OPEN" ? pr.osReview : undefined;
+    const reviewing =
+      pr?.state === "OPEN" && (!!pr.reviewActive || busy === "re-review");
+    const stale = !reviewing && !!osReview?.stale;
+    const score = osReview?.stale ? undefined : osReview?.confidence;
+    const reviewChip = (reviewing || osReview) && (
+      <FloatingPillButton
+        kind="chip"
+        onClick={stale ? rerunReview : () => onOpenPrTab?.()}
+        disabled={stale && !!busy}
+        title={
+          stale
+            ? `New commits since the ${AGENT_NAME} review`
+            : `${AGENT_NAME} review`
+        }
+      >
+        <IconRobot size={20} />
+        {reviewing ? (
+          <span>Reviewing</span>
+        ) : (
+          <>
+            {score ? (
+              <span
+                {...stylex.props(
+                  styles.nextNumber,
+                  score >= 4
+                    ? styles.green
+                    : score === 3
+                      ? styles.yellow
+                      : styles.red,
+                )}
+              >
+                {score}/5
+              </span>
+            ) : null}
+            <span>
+              {stale
+                ? "Re-review"
+                : osReview?.findings
+                  ? `${osReview.findings} finding${osReview.findings === 1 ? "" : "s"}`
+                  : "No findings"}
+            </span>
+          </>
+        )}
+      </FloatingPillButton>
+    );
+    const action = prompted ? (
+      <PrBarButton variant="default" working disabled>
+        <TextShimmer>{prompted.label}</TextShimmer>
+      </PrBarButton>
+    ) : running ? null : !pr && landed ? (
+      renderArchive()
+    ) : (
+      renderAction()
+    );
+    return (
+      <FloatingActions value>
+        {status}
+        {action}
+        {reviewChip}
+      </FloatingActions>
+    );
+  }
+
+  if (empty) return variant === "header" ? (fallback ?? null) : null;
+
+  // Header mode: only once a PR exists — the chip is the anchor; a bare
+  // Create PR/Push button in the chrome would just be noise. A session whose
+  // PRs all live elsewhere (nothing on its own branch) still gets its chips.
+  if (variant === "header" && !pr && siblings.length === 0)
+    return fallback ?? null;
 
   // The summary card: one row for the PR, the way a sidebar row carries its
   // own subtext. One row for all of it, including the preview deploy, which
