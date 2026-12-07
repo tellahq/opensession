@@ -273,12 +273,12 @@ export const proseStyles = stylex.create({
     marginBlock: { default: mdSize.px3, [DOC]: space.s4 },
     marginRight: 0,
     marginLeft: { default: 0, [DOC_TASK]: mdSize.taskHang },
-    paddingLeft: { default: null, [DOC]: space.s4, [DOC_TASK]: 0 },
-    /* A document's task list: the checkbox is the marker. */
+    paddingLeft: { default: null, [DOC]: space.s4, [DOC_TASK]: mdSize.taskPad },
+    /* A document's task list: the checkbox is the marker. It hangs in the
+       item's indent rather than making the item a flex row, which split a
+       line with inline code or a link into columns. */
     listStyleType: { default: null, [DOC_TASK]: "none" },
-    display: { default: null, [DOC_TASK]: "flex" },
-    alignItems: { default: null, [DOC_TASK]: "baseline" },
-    gap: { default: null, [DOC_TASK]: space.s10 },
+    position: { default: null, [DOC_TASK]: "relative" },
     color: { default: null, [DOC_TASK_DONE]: color.faint },
     textDecorationLine: { default: null, [DOC_TASK_DONE]: "line-through" },
     textDecorationColor: { default: null, [DOC_TASK_DONE]: color.lineStrong },
@@ -291,8 +291,8 @@ export const proseStyles = stylex.create({
      box in place of the bullet. */
   checkbox: {
     appearance: { default: null, [DOC_IN_LI]: "none" },
-    flex: { default: null, [DOC_IN_LI]: "none" },
-    position: { default: null, [DOC_IN_LI]: "relative" },
+    position: { default: null, [DOC_IN_LI]: "absolute" },
+    left: { default: null, [DOC_IN_LI]: 0 },
     top: { default: null, [DOC_IN_LI]: mdSize.taskDrop },
     width: { default: null, [DOC_IN_LI]: mdSize.glyph },
     height: { default: null, [DOC_IN_LI]: mdSize.glyph },

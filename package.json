@@ -95,7 +95,7 @@
     "oxlint": "^1.80.0"
   },
   "overrides": {
-    "cross-spawn": "7.1.0",
+    "cross-spawn": "7.1.1",
     "tar": "8.0.2",
     "tinypool": "2.1.2",
     "undici": "8.12.2",

@@ -13,6 +13,7 @@ function listedSections(): SettingsSectionKey[] {
     openSettings: (section?: SettingsSectionKey) => {
       if (section) opened.push(section);
     },
+    openDocs: () => {},
     openLibrary: () => {},
   };
   for (const place of PLACES)

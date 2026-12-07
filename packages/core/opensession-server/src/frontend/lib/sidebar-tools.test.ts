@@ -35,11 +35,12 @@ describe("readHiddenSidebarTools", () => {
   // A tool added to SIDEBAR_TOOL_IDS must not switch itself on for everyone
   // who has never touched the setting. Support is deliberately one of the
   // default destinations.
-  test("a new account sees Feed, Pull requests, Support and Catch up", () => {
+  test("a new account sees Feed, Pull requests, Docs, Support and Catch up", () => {
     const hidden = readHiddenSidebarTools();
     expect([...SIDEBAR_TOOL_IDS].filter((id) => !hidden.has(id))).toEqual([
       "feed",
       "prs",
+      "docs",
       "plain",
       "catchup",
     ]);
@@ -136,6 +137,7 @@ describe("sidebar tool order", () => {
       "plain",
       "analytics",
       "databases",
+      "docs",
       "issues",
       "chartmogul",
       "meetings",

@@ -272,7 +272,16 @@ export async function resolveWebAuth(
   req: Request,
 ): Promise<WebIdentity | null> {
   const token = tokenFromRequest(req);
-  if (!token) return null;
+  return token ? resolveWebSession(token) : null;
+}
+
+/** The verified identity of a sign-in session, or null once it has ended:
+ *  signed out, expired, or its person taken off the team. A long-lived
+ *  connection opened under a session asks again with its token, since the
+ *  request that opened it is long gone. Sliding expiry. */
+export async function resolveWebSession(
+  token: string,
+): Promise<WebIdentity | null> {
   const map = await sessions();
   const s = map.get(token);
   if (!s) return null;
