@@ -160,3 +160,14 @@ test("says a branch-protected PR is blocked instead of ready", () => {
     ),
   ).toEqual({ key: "blocked", label: "Merges when ready", tone: "green" });
 });
+
+test("a stale agent review chip re-runs the review instead of opening Review", () => {
+  expect(statusBarSource).toContain(
+    "onClick={stale ? rerunReview : () => onOpenPrTab?.()}",
+  );
+  expect(statusBarSource).toContain('? "Re-review"');
+  expect(statusBarSource).not.toContain('? "New commits"');
+  expect(statusBarSource).toContain(
+    'triggerPrActionApi(sessionId, "review", getCurrentUser(), targetRepo)',
+  );
+});

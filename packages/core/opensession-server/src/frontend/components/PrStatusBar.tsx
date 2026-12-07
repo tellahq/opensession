@@ -23,6 +23,7 @@ import {
   gitPushApi,
   mergePrApi,
   mergePrStackApi,
+  triggerPrActionApi,
 } from "../lib/api";
 import { stackLayersTopFirst, stackMergePlan } from "../lib/pr-stack";
 import { PR_WEBHOOK_FALLBACK_POLL_MS } from "../lib/poll";
@@ -894,6 +895,28 @@ export function PrStatusBar({
     });
   }
 
+  // Review the PR again after commits landed on it. The PR reads as
+  // reviewing straight away: a refetch now could still see the old run.
+  function rerunReview() {
+    if (busy || !pr) return;
+    setBusy("re-review");
+    void triggerPrActionApi(sessionId, "review", getCurrentUser(), targetRepo)
+      .then((result) => {
+        if (!result.ok)
+          throw new Error(result.error || result.message || "Couldn't start");
+        void prResource.mutate(
+          { ...pr, reviewActive: true },
+          { revalidate: false },
+        );
+      })
+      .catch((error) =>
+        toast(errorMessage(error, "Couldn't start the re-review"), {
+          variant: "error",
+        }),
+      )
+      .finally(() => setBusy(null));
+  }
+
   // Branch protection holds the merge: let the host land it once the rules
   // pass, or go around them with the viewer's own rights. Auto-merge is a host
   // setting the person can turn off again, so it takes no confirm.
@@ -1072,14 +1095,23 @@ export function PrStatusBar({
     // The agent's own review of the PR, its own chip after the action: the
     // score, the findings, or that it is running. It reads like a check, so
     // it opens Review rather than acting; the findings' Fix stays in Review.
+    // Once commits land after it, Review has nothing newer to show, so the
+    // chip is the one thing to do about it: review again.
     const osReview = pr?.state === "OPEN" ? pr.osReview : undefined;
-    const reviewing = pr?.state === "OPEN" && !!pr.reviewActive;
+    const reviewing =
+      pr?.state === "OPEN" && (!!pr.reviewActive || busy === "re-review");
+    const stale = !reviewing && !!osReview?.stale;
     const score = osReview?.stale ? undefined : osReview?.confidence;
     const reviewChip = (reviewing || osReview) && (
       <FloatingPillButton
         kind="chip"
-        onClick={() => onOpenPrTab?.()}
-        title={`${AGENT_NAME} review`}
+        onClick={stale ? rerunReview : () => onOpenPrTab?.()}
+        disabled={stale && !!busy}
+        title={
+          stale
+            ? `New commits since the ${AGENT_NAME} review`
+            : `${AGENT_NAME} review`
+        }
       >
         <IconRobot size={20} />
         {reviewing ? (
@@ -1101,8 +1133,8 @@ export function PrStatusBar({
               </span>
             ) : null}
             <span>
-              {osReview?.stale
-                ? "New commits"
+              {stale
+                ? "Re-review"
                 : osReview?.findings
                   ? `${osReview.findings} finding${osReview.findings === 1 ? "" : "s"}`
                   : "No findings"}
