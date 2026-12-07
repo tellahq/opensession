@@ -5,8 +5,8 @@ import { BASE_PATH } from "../lib/base";
 import { errorMessage } from "../lib/error-message";
 import { Button } from "../ui/button";
 import { OptionSelect } from "../ui/select";
-import { SettingsSection } from "../ui/settings";
-import { InlineAlert, LoadingState } from "../ui/state";
+import { SettingCardSkeleton, SettingsSection } from "../ui/settings";
+import { InlineAlert } from "../ui/state";
 import * as stylex from "@stylexjs/stylex";
 import { SELECTABLE } from "../ui/dialog-styles";
 import { sx } from "../ui/sx";
@@ -167,7 +167,7 @@ export function PlainRouterConfiguration() {
         {loadError ? (
           <InlineAlert>{loadError}</InlineAlert>
         ) : (
-          <LoadingState>Loading triage router…</LoadingState>
+          <SettingCardSkeleton rows={3} label="Loading triage router" />
         )}
       </SettingsSection>
     );

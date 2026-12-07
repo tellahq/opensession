@@ -1541,8 +1541,16 @@ export function AppContent({
                       >
                         It may have been archived or deleted.
                       </EmptyState>
-                    ) : (
-                      <LoadingState>Loading workspace…</LoadingState>
+                    ) : splashUp ? null : (
+                      // Opening a workspace waits as opening a session does:
+                      // a bare arc centred in the pane.
+                      <div
+                        role="status"
+                        aria-label="Loading workspace"
+                        {...stylex.props(styles.sessionLoading)}
+                      >
+                        <PageLoader weight={3} xstyle={styles.sessionLoader} />
+                      </div>
                     )
                   ) : route.view === "pr" ? (
                     <PrRoutePreview
