@@ -2,12 +2,11 @@ import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { UNDO_SHORTCUT_KEYS } from "../../lib/undo";
-import { Button } from "../../ui/button";
+import type React from "react";
 import { duration, ease } from "../../ui/motion";
 import { Tooltip } from "../../ui/tooltip";
 import { a11y } from "../../ui/visually-hidden";
 import { prScale } from "../../lib/prs.stylex";
-import { IconUndo } from "../icons";
 
 /**
  * Whole seconds left until `deadline`, re-rendered on each second boundary
@@ -39,29 +38,19 @@ function useSecondsLeft(deadline: number | null): number | null {
 }
 
 /**
- * The undo glyph that sits in front of the merge button during its
- * five-second window. The merge button itself stays put and counts the
- * seconds down (`MergingLabel`), so cancelling never moves the thing the
- * user just pressed.
+ * During the five-second window the merge button itself is the undo: it
+ * keeps its place, swaps its glyph for undo and counts down
+ * (`MergingLabel`), so cancelling is the same thing the user just pressed.
+ * This wraps that button in the "Undo merge" tooltip with its shortcut.
  */
-export function MergeUndoControl({
-  onUndo,
-  compact = false,
+export function MergeUndoTooltip({
+  children,
 }: {
-  onUndo: () => void;
-  compact?: boolean;
+  children: React.ReactElement;
 }) {
   return (
     <Tooltip label="Undo merge" shortcut={UNDO_SHORTCUT_KEYS}>
-      <Button
-        variant="ghost"
-        size={compact ? "sm" : "md"}
-        aria-label="Undo merge"
-        onClick={onUndo}
-        icon={<IconUndo size={20} />}
-        iconTone="full"
-        xstyle={styles.keep}
-      />
+      {children}
     </Tooltip>
   );
 }
@@ -69,7 +58,8 @@ export function MergeUndoControl({
 /**
  * The merge button's label while a merge is pending: "Merging in 3" with the
  * digit rolling down each second through the undo window, then "Merging…"
- * once the merge has fired (or when there is no deadline to count to).
+ * once the merge has fired (or when there is no deadline to count to). While
+ * it counts, the button is the undo, and its spoken name says so.
  */
 export function MergingLabel({
   deadline = null,
@@ -82,6 +72,7 @@ export function MergingLabel({
 }) {
   const seconds = useSecondsLeft(deadline);
   const verb = subject ? `Merging ${subject}` : "Merging";
+  const object = subject ? `merging ${subject}` : "merging";
   if (seconds == null)
     return <span {...stylex.props(styles.label)}>{verb}…</span>;
   return (
@@ -104,14 +95,13 @@ export function MergingLabel({
         </AnimatePresence>
       </span>
       <span {...stylex.props(a11y.visuallyHidden)}>
-        {verb} in {seconds}s
+        Undo merge, {object} in {seconds}s
       </span>
     </span>
   );
 }
 
 const styles = stylex.create({
-  keep: { flexShrink: 0 },
   /** Centred on the cap band like Button's own plain-string label, which an
    *  element child does not get. */
   label: { textBox: "trim-both cap alphabetic", whiteSpace: "nowrap" },

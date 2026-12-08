@@ -1,15 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MergeUndoControl, MergingLabel } from "./MergeUndoControl";
-
-test("renders one bare undo glyph button", () => {
-  const html = renderToStaticMarkup(
-    <MergeUndoControl onUndo={() => undefined} />,
-  );
-  expect(html).toContain('aria-label="Undo merge"');
-  expect(html).not.toContain("MergeUndoControl__styles.slot");
-  expect(html.match(/<button/g)).toHaveLength(1);
-});
+import { MergingLabel } from "./MergeUndoControl";
 
 test("the merging label counts down the seconds left", () => {
   const html = renderToStaticMarkup(
@@ -17,14 +8,14 @@ test("the merging label counts down the seconds left", () => {
   );
   expect(html).toContain("Merging in </span>");
   expect(html).toContain(">5</span>");
-  expect(html).toContain("Merging in 5s");
+  expect(html).toContain("Undo merge, merging in 5s");
 });
 
 test("the merging label names what merges", () => {
   const html = renderToStaticMarkup(
     <MergingLabel deadline={Date.now() + 2100} subject="stack" />,
   );
-  expect(html).toContain("Merging stack in 3s");
+  expect(html).toContain("Undo merge, merging stack in 3s");
 });
 
 test("the merging label reads Merging… once the merge has fired", () => {

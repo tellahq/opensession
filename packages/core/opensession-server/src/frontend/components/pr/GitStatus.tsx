@@ -17,7 +17,7 @@ import type {
 } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { Dot } from "../../ui/status";
-import { MergeUndoControl, MergingLabel } from "./MergeUndoControl";
+import { MergeUndoTooltip, MergingLabel } from "./MergeUndoControl";
 import { deferredMergeKey } from "../../lib/deferred-merge";
 import { useDeferredMergeDeadline } from "../../hooks/useDeferredMerge";
 import {
@@ -31,6 +31,7 @@ import {
   IconChevronDown,
   IconClock,
   IconGitMerge,
+  IconUndo,
   IconWarningTriangle,
   IconX,
 } from "../icons";
@@ -134,31 +135,15 @@ export function useGitStatusRows({
             merging={merging}
             mergeScheduled={mergeScheduled}
             deadline={mergeDeadline}
-            undo={
-              mergeScheduled && onMerge ? (
-                <MergeUndoControl compact onUndo={onMerge} />
-              ) : null
-            }
+            onUndo={onMerge}
           />
         ) : pr.state === "OPEN" && !pr.isDraft && onMerge ? (
-          <span {...stylex.props(styles.actions)}>
-            {mergeScheduled && <MergeUndoControl compact onUndo={onMerge} />}
-            <Button
-              variant="soft"
-              size="sm"
-              onClick={onMerge}
-              disabled={merging || mergeScheduled}
-              title="Squash and merge this pull request"
-            >
-              {merging || mergeScheduled ? (
-                <MergingLabel
-                  deadline={mergeScheduled ? mergeDeadline : null}
-                />
-              ) : (
-                "Merge"
-              )}
-            </Button>
-          </span>
+          <PlainMergeButton
+            onMerge={onMerge}
+            merging={merging}
+            mergeScheduled={mergeScheduled}
+            deadline={mergeDeadline}
+          />
         ) : undefined),
     });
   }
@@ -302,7 +287,7 @@ function MergeControl({
   merging,
   mergeScheduled,
   deadline,
-  undo,
+  onUndo,
 }: {
   merge: NonNullable<GitStatusRowsProps["merge"]>;
   emphasis?: boolean;
@@ -310,7 +295,8 @@ function MergeControl({
   mergeScheduled?: boolean;
   /** When a scheduled merge fires; the button counts down to it. */
   deadline: number | null;
-  undo: React.ReactNode;
+  /** Cancels a scheduled merge; the counting button is the undo. */
+  onUndo?: () => void;
 }) {
   const menu = merge.all.filter((c) => c !== "cancel-auto");
   const busy = merging || mergeScheduled;
@@ -318,8 +304,18 @@ function MergeControl({
   const primary = merge.primary;
   return (
     <span {...stylex.props(styles.actions)}>
-      {undo}
-      {primary && (
+      {primary && mergeScheduled && onUndo ? (
+        <MergeUndoTooltip>
+          <Button
+            variant={emphasis ? "success-strong" : "soft"}
+            // Glyph plus label takes the default size (design system).
+            icon={<IconUndo size={20} />}
+            onClick={onUndo}
+          >
+            <MergingLabel deadline={deadline} />
+          </Button>
+        </MergeUndoTooltip>
+      ) : primary ? (
         <Button
           variant={emphasis ? "success-strong" : "soft"}
           size="sm"
@@ -328,14 +324,14 @@ function MergeControl({
           title={MERGE_CHOICE_TITLE[primary]}
         >
           {busy ? (
-            <MergingLabel deadline={mergeScheduled ? deadline : null} />
+            <MergingLabel />
           ) : primary === "auto" && merge.busy ? (
             "Turning on…"
           ) : (
             MERGE_CHOICE_SHORT[primary]
           )}
         </Button>
-      )}
+      ) : null}
       {menu.length > (primary ? 1 : 0) && (
         <Menu.Root>
           <Menu.Trigger
@@ -371,6 +367,45 @@ function MergeControl({
         </Menu.Root>
       )}
     </span>
+  );
+}
+
+/** The row's plain Merge button, for callers without merge choices. While
+ *  the merge waits out its undo window it counts down and is the undo. */
+function PlainMergeButton({
+  onMerge,
+  merging,
+  mergeScheduled,
+  deadline,
+}: {
+  onMerge: () => void;
+  merging?: boolean;
+  mergeScheduled?: boolean;
+  deadline: number | null;
+}) {
+  if (mergeScheduled)
+    return (
+      <MergeUndoTooltip>
+        <Button
+          variant="soft"
+          // Glyph plus label takes the default size (design system).
+          icon={<IconUndo size={20} />}
+          onClick={onMerge}
+        >
+          <MergingLabel deadline={deadline} />
+        </Button>
+      </MergeUndoTooltip>
+    );
+  return (
+    <Button
+      variant="soft"
+      size="sm"
+      onClick={onMerge}
+      disabled={merging}
+      title="Squash and merge this pull request"
+    >
+      {merging ? <MergingLabel /> : "Merge"}
+    </Button>
   );
 }
 

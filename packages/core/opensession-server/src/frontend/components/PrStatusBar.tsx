@@ -107,7 +107,7 @@ import { AgentReviewPreview } from "./pr/AgentReviewPreview";
 import { agentReviewComment } from "../lib/agent-review";
 import { Popover } from "../ui/popover";
 import { PrSeriesRows } from "./PrSeriesRows";
-import { MergeUndoControl, MergingLabel } from "./pr/MergeUndoControl";
+import { MergeUndoTooltip, MergingLabel } from "./pr/MergeUndoControl";
 import { PrStackChip } from "./pr/StackPopover";
 import { PrHeadChip } from "./pr/PrHeadChip";
 import { PrSurfaceButton } from "./pr/PrSurfaceButton";
@@ -127,6 +127,7 @@ import {
   IconPullRequest,
   IconRocket,
   IconGitMerge,
+  IconUndo,
   IconCopy,
   IconHash,
   IconCheck,
@@ -1068,14 +1069,9 @@ export function PrStatusBar({
   // the default Button size everywhere it appears, the header, its hover card
   // and the summary card's band: at the small size its 20px glyph crowded the
   // 26px pill and the 13px label beside it (Kent, 2026-11-30).
-  function withMergeUndo(button: React.ReactNode) {
+  function withMergeUndo(button: React.ReactElement) {
     if (mergePhase !== "scheduled") return button;
-    return (
-      <span {...stylex.props(styles.actionPair)}>
-        <MergeUndoControl onUndo={handleMerge} />
-        {button}
-      </span>
-    );
+    return <MergeUndoTooltip>{button}</MergeUndoTooltip>;
   }
   // File the session away, or bring it back. Offered once the work has
   // landed: a merged PR, or (in the next-step row) a direct ship.
@@ -1365,24 +1361,32 @@ export function PrStatusBar({
       case "ready": {
         const mergeScheduled = mergePhase === "scheduled";
         // The five-second window already reads as merging: the button holds
-        // its place and label, and the undo glyph lands in front of it so
-        // nothing the user just pressed moves.
+        // its place, counts down, and is the undo until the merge fires, so
+        // cancelling is pressing the same thing again.
         const merging =
           mergeScheduled || mergePhase === "running" || busy === "merge";
         const mergeButton = (
           <PrBarButton
             variant="success-strong"
-            icon={!merging ? <IconGitMerge size={20} /> : undefined}
-            disabled={!!busy || merging}
+            icon={
+              mergeScheduled ? (
+                <IconUndo size={20} />
+              ) : !merging ? (
+                <IconGitMerge size={20} />
+              ) : undefined
+            }
+            disabled={!!busy || (merging && !mergeScheduled)}
             onClick={handleMerge}
             title={
-              stackMerge
-                ? `Squash and merge ${stackMerge.layers
-                    .map((l) => `#${l.number}`)
-                    .join(
-                      ", ",
-                    )} into ${pr?.stack?.baseRefName || "the base branch"}, all or nothing`
-                : "Squash and merge this PR into its base branch"
+              mergeScheduled
+                ? undefined
+                : stackMerge
+                  ? `Squash and merge ${stackMerge.layers
+                      .map((l) => `#${l.number}`)
+                      .join(
+                        ", ",
+                      )} into ${pr?.stack?.baseRefName || "the base branch"}, all or nothing`
+                  : "Squash and merge this PR into its base branch"
             }
           >
             {merging ? (
@@ -1420,7 +1424,14 @@ export function PrStatusBar({
         const canForce = choices.all.includes("force");
         if (mergePhase !== "idle" || busy === "merge")
           return withMergeUndo(
-            <PrBarButton variant="success-strong" disabled>
+            <PrBarButton
+              variant="success-strong"
+              icon={
+                mergePhase === "scheduled" ? <IconUndo size={20} /> : undefined
+              }
+              disabled={mergePhase !== "scheduled" || !!busy}
+              onClick={handleMerge}
+            >
               <MergingLabel
                 deadline={mergePhase === "scheduled" ? mergeDeadline : null}
               />
@@ -2216,12 +2227,6 @@ const styles = stylex.create({
   },
   /** The checking line breathes a touch slower than a dot. */
   checkingPulse: { animationDuration: prScale.checkingPulse },
-  actionPair: {
-    display: "inline-flex",
-    flexShrink: 0,
-    alignItems: "center",
-    gap: space.s4,
-  },
   shimmerOnRed: {
     color: tint.white70,
     "--text-shimmer-highlight": color.onScrim,
