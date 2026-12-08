@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { MARKDOWN, markdownStyles } from "../lib/markdown-classes";
+import { MARKDOWN } from "../lib/markdown-classes";
 import {
   blur,
   color,
@@ -19,7 +19,7 @@ import {
 import { workspaceInfo, wsFrameMarker } from "../lib/workspace.stylex";
 import { section } from "../ui/section";
 import { sx } from "../ui/sx";
-import { AGENT_NAME, GITHUB_BOT_NAME } from "../lib/brand";
+import { AGENT_NAME } from "../lib/brand";
 import { BASE_PATH } from "../lib/base";
 import { commitPrompt } from "../lib/commit-prompt";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
@@ -76,6 +76,13 @@ import {
 } from "../lib/pr-comments";
 import { personKey, reviewRequestTargetsPerson } from "../lib/review-queue";
 import { MarkdownBody, useMarkdownRepo } from "./MarkdownBody";
+import { AgentReviewPreview, CommentAvatar } from "./pr/AgentReviewPreview";
+import {
+  agentReviewComment,
+  agentReviewScoreTone,
+  cleanCommentMarkdown,
+  relTime,
+} from "../lib/agent-review";
 import type { OverviewSessionRef } from "../lib/workspace-overview";
 import { GIT_DOT_TONE } from "../lib/pr-tone-classes";
 import { toneText } from "../lib/workspace-summary-classes";
@@ -236,11 +243,6 @@ const styles = stylex.create({
     animationIterationCount: "infinite",
   },
   score: { fontWeight: weight.strong, fontVariantNumeric: "tabular-nums" },
-  scoreBadge: {
-    flexShrink: 0,
-    fontSize: text.label,
-    fontWeight: weight.strong,
-  },
   stateStrong: { fontWeight: weight.strong },
   /** "View all" at the foot of a plate: a ListRow in the faint ink. */
   moreRow: {
@@ -343,34 +345,6 @@ const styles = stylex.create({
     borderRadius: radius.pill,
     ["cornerShape"]: "round",
     backgroundColor: color.current,
-  },
-  k351: {
-    width: space.s24,
-    height: space.s24,
-    flexShrink: 0,
-    borderRadius: radius.pill,
-    ["cornerShape"]: "round",
-    borderStyle: "solid",
-    borderWidth: stroke.hairline,
-    borderColor: color.line,
-    backgroundColor: color.active,
-    objectFit: "cover",
-  },
-  k362: {
-    display: "grid",
-    width: space.s24,
-    height: space.s24,
-    flexShrink: 0,
-    placeItems: "center",
-    borderRadius: radius.pill,
-    ["cornerShape"]: "round",
-    borderStyle: "solid",
-    borderWidth: stroke.hairline,
-    borderColor: color.line,
-    backgroundColor: color.active,
-    fontSize: text.meta,
-    fontWeight: weight.strong,
-    color: color.onScrim,
   },
   k409: {
     display: "flex",
@@ -553,45 +527,6 @@ const styles = stylex.create({
   },
   k897: {
     color: color.dim,
-  },
-  k907: {
-    display: "flex",
-    minHeight: 0,
-    width: "100%",
-    flexDirection: "column",
-  },
-  k908: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s10,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderColor: color.divider,
-    paddingInline: space.s16,
-    paddingBlock: space.s12,
-  },
-  k914: {
-    minWidth: 0,
-    flex: 1,
-  },
-  k915: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  k918: {
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.faint,
-  },
-  k932: {
-    minHeight: 0,
-    overflow: "auto",
-    paddingInline: space.s16,
-    paddingBlock: space.s12,
   },
   k964: {
     paddingInline: space.s12,
@@ -868,14 +803,6 @@ function ReviewReading({
   );
 }
 
-function initial(name: string): string {
-  return (name.trim()[0] || "?").toUpperCase();
-}
-function hueFor(name: string): number {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
-  return Math.abs(h) % 360;
-}
 /** Flatten a GitHub markdown/HTML comment body into a clean one-glance
 		preview: drop HTML comments/tags, collapse markdown emphasis + headings,
 		turn links into their label, squash whitespace. */
@@ -894,26 +821,6 @@ function plainComment(body: string): string {
     .replace(/(?:\s·\s)+/g, " · ") // collapse repeated separators
     .replace(/^[\s·]+|[\s·]+$/g, "") // trim leading/trailing separators
     .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** Clean a GitHub comment body for markdown rendering: drop bot markers and
-		link-ref noise, and downgrade raw HTML to equivalent markdown (our renderer
-		escapes raw tags for safety, so <h3>/<br>/etc. would otherwise show as
-		literal text) — while KEEPING real markdown structure (headings, lists,
-		tables, code fences, line breaks). */
-function cleanCommentMarkdown(body: string): string {
-  return body
-    .replace(/<!--[\s\S]*?-->/g, "") // HTML comments (bot markers)
-    .replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, "") // link-ref defs (Vercel [vc]: #…)
-    .replace(
-      /<h([1-6])[^>]*>\s*([\s\S]*?)<\/h\1>/gi,
-      (_m, _n, t) => `\n### ${t.trim()}\n`,
-    )
-    .replace(/<br\s*\/?>/gi, "\n") // explicit line breaks
-    .replace(/<\/(p|div|li|tr|table|ul|ol|details)>/gi, "\n") // block ends → break
-    .replace(/<[^>]+>/g, "") // remaining tags → keep inner text
-    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
@@ -970,55 +877,10 @@ const STATUS_MARK: Record<
   },
 };
 
-function relTime(iso?: string): string {
-  if (!iso) return "";
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return "";
-  const s = Math.round((Date.now() - t) / 1000);
-  if (s < 60) return "now";
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m}m`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h}h`;
-  return `${Math.round(h / 24)}d`;
-}
-
 // How many file rows / comments the compact preview shows before deferring to
 // the drill-down tab.
 const FILE_PREVIEW = 6;
 const COMMENT_PREVIEW = 3;
-
-/** The author's real GitHub avatar (a review bot, a deploy bot, a human…),
-		served at github.com/<login>.png. Falls back to a lettered brand tile if the
-		image 404s or the author isn't a plausible login (e.g. a display name). */
-function CommentAvatar({ author }: { author: string }) {
-  const login = (author || "").trim();
-  // GitHub usernames/app slugs: alphanumerics with single interior hyphens,
-  // ≤39 chars — skips display names with spaces so we don't 404 on those.
-  const canAvatar = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(login);
-  const [failed, setFailed] = useState(false);
-  if (canAvatar && !failed) {
-    return (
-      <img
-        {...stylex.props(styles.k351)}
-        src={`https://github.com/${login}.png?size=48`}
-        alt=""
-        aria-hidden
-        loading="lazy"
-        onError={() => setFailed(true)}
-      />
-    );
-  }
-  return (
-    <span
-      {...stylex.props(styles.k362)}
-      style={{ background: `hsl(${hueFor(login || "?")} 52% 42%)` }}
-      aria-hidden
-    >
-      {initial(login || "?")}
-    </span>
-  );
-}
 
 /** One PR comment as a single dense row: avatar · one-line title · time. The
 		title is the flattened first slice of the body, ellipsised. Hovering floats
@@ -1325,15 +1187,7 @@ function AgentReviewCard({
     busy === "review" ||
     !!reviewQueued;
   const canFix = actionable && !!review && !stale && review.findings > 0;
-  const scoreTone = stale
-    ? "faint"
-    : score && score >= 4
-      ? "green"
-      : score === 3
-        ? "yellow"
-        : score
-          ? "red"
-          : "dim";
+  const scoreTone = agentReviewScoreTone(score, stale);
   // One tone for the row, answering one question: does this reading want you?
   // A blocking review does. 5/5 with no findings does not, and neither does a
   // run still in flight — and a row with no state to lend keeps the neutral
@@ -1359,21 +1213,9 @@ function AgentReviewCard({
       review.blocking ? `, ${review.blocking} blocking` : ""
     }`;
   else if (review) state = "No findings";
-  const reviewedAgo = review ? relTime(review.at) : "";
   // The score is intentionally compact; the matching GitHub summary comment
   // retains the reviewer's complete reasoning and is available on hover/focus.
-  const reviewComment = review
-    ? [...(pr.comments || [])]
-        .reverse()
-        .find((comment) => comment.body.trim().startsWith("<!-- os-review -->"))
-    : undefined;
-  const reviewMessage = reviewComment?.body.replace(
-    /^<!-- os-review -->\s*/,
-    "",
-  );
-  const reviewHtml = reviewMessage
-    ? renderMarkdown(cleanCommentMarkdown(reviewMessage), { repo })
-    : "";
+  const reviewComment = agentReviewComment(pr);
 
   // Keep the just-started state latched until a later PR refresh observes the
   // run or its new result; otherwise the button flashes idle after the POST.
@@ -1497,12 +1339,12 @@ function AgentReviewCard({
         >
           <Popover.Root>
             <Popover.Trigger
-              render={<ReviewReading help={Boolean(reviewMessage)} />}
+              render={<ReviewReading help={Boolean(reviewComment)} />}
               nativeButton={false}
-              openOnHover={Boolean(reviewMessage)}
+              openOnHover={Boolean(reviewComment)}
               delay={200}
               closeDelay={120}
-              tabIndex={reviewMessage ? 0 : undefined}
+              tabIndex={reviewComment ? 0 : undefined}
             >
               {/* Who, then the reading. The section is about people, so the
 							    row leads with a face rather than the state dot the Git
@@ -1543,50 +1385,19 @@ function AgentReviewCard({
                 <span {...stylex.props(styles.k897)}>{state}</span>
               </span>
             </Popover.Trigger>
-            {reviewMessage && (
+            {reviewComment && (
               <Popover.Popup
                 side="left"
                 align="start"
                 sideOffset={12}
                 xstyle={[styles.reviewPopup]}
               >
-                <div {...stylex.props(styles.k907)}>
-                  <div {...stylex.props(styles.k908)}>
-                    <CommentAvatar
-                      author={
-                        reviewComment?.author || GITHUB_BOT_NAME || AGENT_NAME
-                      }
-                    />
-                    <div {...stylex.props(styles.k914)}>
-                      <div {...stylex.props(styles.k915)}>
-                        {reviewComment?.author || GITHUB_BOT_NAME || AGENT_NAME}
-                      </div>
-                      <div {...stylex.props(styles.k918)}>
-                        Automated review
-                        {reviewedAgo ? ` · reviewed ${reviewedAgo} ago` : ""}
-                      </div>
-                    </div>
-                    <span
-                      {...stylex.props(styles.scoreBadge, toneText[scoreTone])}
-                    >
-                      {score ?? "–"}/5
-                    </span>
-                  </div>
-                  <div {...stylex.props(styles.k932)}>
-                    <MarkdownBody
-                      html={reviewHtml}
-                      markdown={{ repo }}
-                      // `review-preview-markdown` is the hook its h3 title
-                      // and code blocks style off (lib/markdown-classes.ts).
-                      className={`markdown review-preview-markdown ${
-                        stylex.props(
-                          markdownStyles.root,
-                          markdownStyles.reviewPreview,
-                        ).className
-                      }`}
-                    />
-                  </div>
-                </div>
+                <AgentReviewPreview
+                  pr={pr}
+                  repo={repo}
+                  message={reviewComment.message}
+                  author={reviewComment.author}
+                />
               </Popover.Popup>
             )}
           </Popover.Root>

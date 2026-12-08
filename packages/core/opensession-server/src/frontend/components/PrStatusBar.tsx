@@ -34,7 +34,7 @@ import {
   useSessionShipResource,
 } from "../hooks/useApiResources";
 import { getCurrentUser } from "./UserPicker";
-import { isApple } from "../lib/platform";
+import { isApple, isTouchPrimary } from "../lib/platform";
 import { sessionPrPresentation } from "../lib/session-prs";
 import { errorMessage } from "../lib/error-message";
 import { prLoadProblem } from "../lib/pr-load-problem";
@@ -71,7 +71,7 @@ import {
   WS_SUMMARY_BAND_HOOK,
   wsSummary,
 } from "../lib/workspace-summary-classes";
-import { wsBandMarker } from "../lib/workspace.stylex";
+import { workspaceInfo, wsBandMarker } from "../lib/workspace.stylex";
 import { Tooltip } from "../ui/tooltip";
 import { ContextMenu, Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { TextShimmer } from "../ui/text-shimmer";
@@ -103,6 +103,9 @@ import {
 } from "../lib/merge-choices";
 import { BrandMark } from "./BrandTile";
 import { PrChecksPopover } from "./PrChecksPopover";
+import { AgentReviewPreview } from "./pr/AgentReviewPreview";
+import { agentReviewComment } from "../lib/agent-review";
+import { Popover } from "../ui/popover";
 import { PrSeriesRows } from "./PrSeriesRows";
 import { MergeUndoControl } from "./pr/MergeUndoControl";
 import { PrStackChip } from "./pr/StackPopover";
@@ -1552,7 +1555,7 @@ export function PrStatusBar({
     if (status == null) return null;
     // The agent's own review of the PR, its own chip after the action: the
     // score, the findings, or that it is running. It reads like a check, so
-    // it opens Review rather than acting; the findings' Fix stays in Review.
+    // it opens Review rather than acting; Fix lives in its hover card.
     // Once commits land after it, Review has nothing newer to show, so the
     // chip is the one thing to do about it: review again.
     const osReview = pr?.state === "OPEN" ? pr.osReview : undefined;
@@ -1560,7 +1563,7 @@ export function PrStatusBar({
       pr?.state === "OPEN" && (!!pr.reviewActive || busy === "re-review");
     const stale = !reviewing && !!osReview?.stale;
     const score = osReview?.stale ? undefined : osReview?.confidence;
-    const reviewChip = (reviewing || osReview) && (
+    const chip = (reviewing || osReview) && (
       <FloatingPillButton
         kind="chip"
         onClick={stale ? rerunReview : () => onOpenPrTab?.()}
@@ -1601,6 +1604,65 @@ export function PrStatusBar({
         )}
       </FloatingPillButton>
     );
+    // Hovering a current reading floats the review in full, the same card
+    // Review's agent row floats, so what the findings are is a glance away.
+    // Its Fix asks this session to address them, the way Fix checks does.
+    // A touch screen has no hover: a tap opens Review, which has the card
+    // and its own Fix.
+    const reviewText =
+      pr && osReview && !reviewing && !stale && !isTouchPrimary
+        ? agentReviewComment(pr)
+        : undefined;
+    const canFixReview = !!send && !!osReview?.findings && !prompted;
+    const reviewChip =
+      chip && reviewText && pr ? (
+        <Popover.Root>
+          <Popover.Trigger
+            render={chip}
+            nativeButton
+            openOnHover
+            delay={300}
+            closeDelay={120}
+          />
+          <Popover.Popup
+            // The chip ends the row, so the card grows left from its edge.
+            side="top"
+            align="end"
+            sideOffset={8}
+            xstyle={styles.reviewPopup}
+          >
+            <AgentReviewPreview
+              pr={pr}
+              repo={targetRepo}
+              message={reviewText.message}
+              author={reviewText.author}
+              footer={
+                canFixReview ? (
+                  <Popover.Close
+                    render={
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        icon={<IconSparkle size={20} />}
+                        onClick={() =>
+                          promptSession(
+                            "Fixing",
+                            `Fix the findings in the latest ${AGENT_NAME} review on PR #${pr.number} (its review summary comment on the PR), run the relevant tests, commit the changes, and push them.`,
+                          )
+                        }
+                      />
+                    }
+                  >
+                    Fix
+                  </Popover.Close>
+                ) : undefined
+              }
+            />
+          </Popover.Popup>
+        </Popover.Root>
+      ) : (
+        chip
+      );
     const action = prompted ? (
       <PrBarButton variant="default" working disabled>
         <TextShimmer>{prompted.label}</TextShimmer>
@@ -2113,6 +2175,14 @@ const truncate = {
 } as const;
 
 const styles = stylex.create({
+  /** The agent review's hover card over the next-step row: as wide as
+   *  Review's, with its own scroller and the Fix at its foot. */
+  reviewPopup: {
+    display: "flex",
+    minHeight: 0,
+    maxHeight: workspaceInfo.reviewPopupMaxHeight,
+    width: workspaceInfo.reviewPopupWidth,
+  },
   swapSlot: { position: "relative", display: "inline-flex" },
   inlineFlex: { display: "inline-flex" },
   /** Trimmed to the cap band, as Button does for a plain string label. */

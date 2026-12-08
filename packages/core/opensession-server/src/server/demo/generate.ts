@@ -43,6 +43,7 @@ import {
   demoGoal,
   demoPrDetails,
   demoPrInfo,
+  demoPrReviewState,
   demoSpaceMergedPrInfo,
   demoSessions,
 } from "./fixtures";
@@ -50,6 +51,7 @@ import { encodePng, type PngRect, type Rgb } from "./png";
 import { MONITOR_FIT_PAGE } from "./monitor-fit-page";
 import { injectBootstrap } from "../html-render/document";
 import { ensureScratchDir } from "../worktree";
+import { prKey } from "../../agents/github/constants";
 
 export interface DemoGenerateOpts {
   /**
@@ -382,6 +384,11 @@ export async function generateDemoData(
         ts: now,
       },
     });
+    const review = demoPrReviewState(now);
+    await writeJson(
+      join(stateDir("github"), `${prKey(review.prNumber, DEMO_GH_REPO)}.json`),
+      review,
+    );
 
     // Automations + run history.
     const automationsDir = stateDir("automations");

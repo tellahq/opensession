@@ -2393,6 +2393,42 @@ export function demoSpaceMergedPrInfo(now: number, ghRepo: string) {
   };
 }
 
+const DEMO_PR_REVIEW_COMMENT = [
+  "<!-- os-review -->",
+  "### Agent review",
+  "",
+  "The bound fix is right and the new test pins the last attempt. One thing to tighten before merging.",
+  "",
+  "**1. The default retry budget is untested** (P2, `src/upload.test.ts`)",
+  "",
+  "Both tests pass `retries` explicitly, so nothing covers `opts.retries ?? 3`. A test that calls `uploadChunk` without options and fails the first two puts would catch a change to the default.",
+  "",
+  "**Verdict:** comment · **Score:** 3/5 · **Risk:** low",
+].join("\n");
+
+/** The agent review the demo PR carries: 3/5 with one finding, on the PR's
+ *  current head so it reads as fresh. The github agent's state file is what
+ *  the review catalog imports at boot. */
+export function demoPrReviewState(now: number) {
+  const info = demoPrInfo(now, DEMO_GH_REPO, "bks-demo-pr");
+  return {
+    prNumber: info.number,
+    headRef: DEMO_BRANCH,
+    reviewedShas: [info.headRefOid],
+    lastReviewedSha: info.headRefOid,
+    updatedAt: iso(now - 30 * 60_000),
+    lastReview: {
+      verdict: "comment",
+      confidence: 3,
+      risk: "low" as const,
+      findings: 1,
+      blocking: 0,
+      sha: info.headRefOid,
+      at: iso(now - 30 * 60_000),
+    },
+  };
+}
+
 export function demoPrDetails(now: number, ghRepo: string) {
   const info = demoPrInfo(now, ghRepo, "bks-demo-pr");
   return {
@@ -2471,6 +2507,13 @@ export function demoPrDetails(now: number, ghRepo: string) {
         author: "sam-reviews",
         body: "Nice catch — worth a comment on the loop bound so the off-by-one can't sneak back in.",
         createdAt: iso(now - 90 * 60_000),
+      },
+      // The agent review's summary comment: its score and finding count are
+      // the review state demoPrReviewState seeds for the same head.
+      {
+        author: "acme-review-bot",
+        body: DEMO_PR_REVIEW_COMMENT,
+        createdAt: iso(now - 30 * 60_000),
       },
     ],
     commits: [

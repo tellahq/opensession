@@ -29,9 +29,11 @@ import {
   DEMO_ASK_ENGINE_SESSION_ID,
   DEMO_ASK_SESSION_ID,
   DEMO_BRANCH,
+  DEMO_GH_REPO,
   DEMO_REPO_ID,
   DEMO_SPACE_WORKSPACE_ID,
   demoAskQuestions,
+  demoPrReviewState,
 } from "./fixtures";
 
 /** Answering retires the card; re-offer after this so the demo's "waiting on
@@ -106,10 +108,21 @@ export async function seedDemoDataset(): Promise<void> {
       log: (line) => console.log(`[demo] ${line}`),
     });
     await seedDemoSpace();
+    await seedDemoPrReview();
     g.__osDemoSeeded = true;
   } catch (e) {
     console.error("[demo] dataset generation failed:", e);
   }
+}
+
+/** The demo PR's agent review. Its state file is generated with the rest of
+ *  the dataset, but the review catalog imports those files before the demo
+ *  seeds, so publish its projection the way the github agent's writer does. */
+async function seedDemoPrReview(): Promise<void> {
+  const { publishPrReview } = await import("../pr-review-catalog");
+  const { prKey } = await import("../../agents/github/constants");
+  const state = demoPrReviewState(Date.now());
+  await publishPrReview(prKey(state.prNumber, DEMO_GH_REPO), state);
 }
 
 /** The demo coordinator's workspace record, which the session files point at. */
