@@ -1450,10 +1450,9 @@ export function SessionViewer({
   const [nextStepShown, setNextStepShown] = useState(false);
   const replyRow = quickReplies || nextStepShown;
   const actionBand = replyRow || scrollAction;
-  // Phone: the arrow floats over the transcript, so only replies need room.
   const actionClearance = replyRow
     ? SUGGESTIONS_CLEARANCE
-    : scrollAction && !isPhone
+    : scrollAction
       ? SCROLL_ACTION_CLEARANCE
       : undefined;
   // Re-pin before a taller clearance paints; never move a reader in history.
