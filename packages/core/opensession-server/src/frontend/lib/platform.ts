@@ -41,3 +41,10 @@ export const isIOSWebKit =
 export const isChromium = /Chrome|Chromium|CriOS|Edg|OPR/.test(
   navigator.userAgent,
 );
+
+/**
+ * The browser grows a textarea to fit its text by itself (CSS
+ * `field-sizing: content`), so an auto-growing field needs no measuring.
+ */
+export const fieldSizesItself =
+  typeof CSS !== "undefined" && !!CSS.supports?.("field-sizing", "content");

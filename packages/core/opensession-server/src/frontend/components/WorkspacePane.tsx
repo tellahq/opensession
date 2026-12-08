@@ -641,8 +641,10 @@ export function WorkspacePane({
   const presentationSession =
     listedPresentationSession ?? hydratedPresentationSession ?? reviewSession;
 
-  function handleStart(_text: string, opts?: { pastedTexts?: string[] }) {
-    const q = prompt.trim();
+  // The Composer hands over the draft it sends: its field can be a frame
+  // ahead of `prompt`, which catches up after the key is painted.
+  function handleStart(text: string, opts?: { pastedTexts?: string[] }) {
+    const q = text.trim();
     const pastedTexts = opts?.pastedTexts ?? [];
     lastStartOpts.current = opts;
     if (

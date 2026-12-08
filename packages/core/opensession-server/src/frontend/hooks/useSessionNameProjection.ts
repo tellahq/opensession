@@ -230,10 +230,12 @@ export function useSessionNameProjection({
     const el = textareaRef.current;
     if (!selection || !el) return;
     pendingCanonicalSelection.current = null;
-    el.setSelectionRange(
-      composerDisplayOffset(projection, selection.start),
-      composerDisplayOffset(projection, selection.end),
-    );
+    const start = composerDisplayOffset(projection, selection.start);
+    const end = composerDisplayOffset(projection, selection.end);
+    // After ordinary typing the caret is already there, and setting the same
+    // range still costs the field a selection update on every key.
+    if (el.selectionStart !== start || el.selectionEnd !== end)
+      el.setSelectionRange(start, end);
   }, [displayText, projection, textareaRef]);
 
   function handleBeforeInput(e: React.FormEvent<HTMLTextAreaElement>) {

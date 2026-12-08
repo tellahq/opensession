@@ -1,12 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { popup } from "../ui/popup-styles";
 import React, {
+  startTransition,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   useShortcutKeys,
   useShortcutLabel,
@@ -27,6 +29,7 @@ import {
   saveDraft,
 } from "../lib/drafts";
 import { appendDictation } from "../lib/dictation";
+import { afterNextPaint } from "../lib/after-paint";
 import { attachingLabel, isStaging } from "../lib/attachments";
 import { useAttachmentUploads } from "../hooks/useAttachmentUploads";
 import {
@@ -106,7 +109,7 @@ import { sendDisc } from "../ui/send-disc";
 import { composer } from "../ui/composer-styles";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
-import { Textarea } from "../ui/input";
+import { DraftTextarea } from "./composer/DraftTextarea";
 import { Dot } from "../ui/status";
 import { ContextMenu, Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import {
@@ -117,7 +120,7 @@ import {
 } from "../lib/send-key";
 import { getSendKeyPref, onSendKeyChanged } from "../lib/send-key-pref";
 import { useDefaultModelPreference } from "../hooks/useDefaultModelPreference";
-import { isApple } from "../lib/platform";
+import { fieldSizesItself, isApple } from "../lib/platform";
 import { matchesShortcut } from "../lib/shortcuts";
 import {
   getBusySendPrefs,
@@ -254,6 +257,8 @@ const styles = stylex.create({
   textarea: {
     color: color.fg,
     "::placeholder": { color: color.faint },
+    // Grows with the draft without a measure per key (see fitField).
+    fieldSizing: "content",
   },
   textareaNote: { "::placeholder": { color: boxGeometry.placeholderNote } },
   /** With the mirror painting the styled draft, the field's own glyphs go
@@ -534,14 +539,96 @@ export function Composer({
   }, []);
   const isControlled = value !== undefined;
   const text = isControlled ? value : innerValue;
-  const setText = isControlled ? (onChange ?? (() => {})) : setInnerValue;
+  const setStateText = isControlled ? (onChange ?? (() => {})) : setInnerValue;
+  // A keystroke reaches React state only after the browser has painted it
+  // (see the field's onChange), so the key never waits on a render of this
+  // whole composer. Until that render lands, `typedDraft` holds the draft the
+  // field already shows; `deferTyping` marks the writes that come from typing.
+  const typedDraft = useRef<string | null>(null);
+  const deferTyping = useRef(false);
+  const typedCommit = useRef<(() => void) | null>(null);
+  const setText = (next: string) => {
+    if (!deferTyping.current) {
+      // Any other write replaces the draft outright, typed keys and all.
+      typedCommit.current?.();
+      typedCommit.current = null;
+      typedDraft.current = null;
+      setStateText(next);
+      return;
+    }
+    typedDraft.current = next;
+    // One commit per frame, however many keys it holds. It is a transition,
+    // so a key that arrives while it renders is not held up by it either.
+    if (typedCommit.current) return;
+    typedCommit.current = afterNextPaint(() => {
+      typedCommit.current = null;
+      const pending = typedDraft.current;
+      if (pending !== null) startTransition(() => setStateText(pending));
+    });
+  };
   // The lightbox is hosted above the composer and keeps the callback from the
   // moment it opened. Keep its draft source current across several Shift+Enter
   // comments without making the global viewer own composer state.
   const textRef = useRef(text);
   useLayoutEffect(() => {
     textRef.current = text;
+    if (typedDraft.current === text) typedDraft.current = null;
   }, [text]);
+  const commits = useRef(0);
+  useLayoutEffect(() => {
+    commits.current++;
+  });
+  /** Commit a typed draft that has not rendered yet. Every handler here reads
+   *  the draft from its render, so anything that acts on it (the next key, a
+   *  click in the field, a send) catches React up first. A no-op almost
+   *  always: the commit lands a frame after the key. */
+  function flushTyping() {
+    const pending = typedDraft.current;
+    if (pending === null) return;
+    typedCommit.current?.();
+    typedCommit.current = null;
+    const before = commits.current;
+    flushSync(() => setStateText(pending));
+    // React refuses a flush from inside its own commit and only queues it.
+    // Until that render lands the key is still owed, to the unmount save
+    // below if nothing else.
+    if (commits.current !== before) typedDraft.current = null;
+  }
+  // Native listeners on the field itself run before React's handlers for the
+  // same event, which then read the caught-up draft. `beforeinput` comes
+  // before the browser applies an edit, so no edit ever lands on a draft React
+  // has not seen (a soft keyboard, IME and dictation send no keydown).
+  const flushOnFieldEvent = useEffectEvent(() => flushTyping());
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const events = [
+      "keydown",
+      "beforeinput",
+      "compositionstart",
+      "mousedown",
+      "touchstart",
+      "copy",
+      "cut",
+      "paste",
+    ];
+    const flush = () => flushOnFieldEvent();
+    for (const type of events)
+      el.addEventListener(type, flush, { passive: true });
+    return () => {
+      for (const type of events) el.removeEventListener(type, flush);
+    };
+  }, [textareaRef]);
+  // Leaving in the frame after a key (a shortcut, a route change) would drop
+  // it: the draft store is written from state, which never got it.
+  const keepTypedOnUnmount = useEffectEvent(() => {
+    typedCommit.current?.();
+    typedCommit.current = null;
+    const pending = typedDraft.current;
+    if (pending !== null && !isControlled && draftKey)
+      saveDraft(draftKey, { text: pending, pastedTexts });
+  });
+  useEffect(() => () => keepTypedOnUnmount(), []);
   // A session reference in the draft is stored as its id and shown as that
   // session's name (hooks/useSessionNameProjection.ts): the field renders
   // `displayText`, while the draft, the send and the clipboard keep the id.
@@ -624,6 +711,9 @@ export function Composer({
      *  the `setDisplayText` beside it has not committed. */
     overrideText?: string,
   ) {
+    // A send can come from outside the field (the send button, the dictation
+    // bar), so this render's `text` may be a key behind what the field shows.
+    flushTyping();
     const sentPastedIds = new Set(
       pastedTexts.map((attachment) => attachment.id),
     );
@@ -647,8 +737,8 @@ export function Composer({
       sendOptions.pastedTexts = pastedTexts.map(
         (attachment) => attachment.text,
       );
-    const draftAtSend = text;
-    const sentText = overrideText ?? text;
+    const draftAtSend = textRef.current;
+    const sentText = overrideText ?? draftAtSend;
     const consumed = handler(sentText, sendOptions);
     if (consumed instanceof Promise) {
       // The handler answers later; the draft may have moved on by then.
@@ -657,6 +747,7 @@ export function Composer({
       // call, so the field may legitimately hold either snapshot.)
       void consumed.then((result) => {
         if (result !== true) return;
+        flushTyping();
         const now = textRef.current;
         if (isControlled || now === draftAtSend || now === sentText) consume();
         else
@@ -1323,10 +1414,19 @@ export function Composer({
   // the extra rows, and it jumped back up the next time the composer grew.
   // Holding the field's wrapper at its current height keeps the measure inside
   // the composer.
+  //
+  // Where the browser sizes the field itself (`field-sizing: content` on
+  // styles.textarea), none of this runs for the draft: the field grows in the
+  // same layout that paints the key, with no forced layouts in the keystroke.
+  // A guess or a completion is painted in an overlay the field cannot see, so
+  // those are still measured and written as an explicit height.
   const appliedHeight = useRef("");
-  useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
+  function fitField(el: HTMLTextAreaElement) {
+    if (fieldSizesItself && !ghost && !shownPrediction) {
+      if (appliedHeight.current) el.style.height = "";
+      appliedHeight.current = "";
+      return;
+    }
     const release = appliedHeight.current ? holdParentHeight(el) : null;
     if (appliedHeight.current) el.style.height = "";
     // min-/max-height clamp this, so tall drafts scroll internally at the cap.
@@ -1339,10 +1439,17 @@ export function Composer({
       ghost ? (ghostRef.current?.scrollHeight ?? 0) : 0,
       shownPrediction ? (predictionRef.current?.offsetHeight ?? 0) : 0,
     );
-    const height = displayText || shownPrediction ? `${measured}px` : "";
+    const height = el.value || shownPrediction ? `${measured}px` : "";
     if (height) el.style.height = height;
     release?.();
     appliedHeight.current = height;
+  }
+  // Re-fits on what changes the content; reads the overlays it fits to fresh.
+  const fitOnCommit = useEffectEvent((el: HTMLTextAreaElement) => fitField(el));
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    fitOnCommit(el);
     // Height (and thus clip state) just changed — re-evaluate both edges.
     updateScrollEdges(el);
   }, [displayText, shownPrediction, ghost, isPhone, minimized, textareaRef]);
@@ -1964,7 +2071,7 @@ export function Composer({
               {!isPhone && <kbd {...stylex.props(styles.tabKey)}>Tab</kbd>}
             </div>
           )}
-          <Textarea
+          <DraftTextarea
             appearance="bare"
             ref={textareaRef}
             {...mentionInputProps}
@@ -2006,13 +2113,26 @@ export function Composer({
             value={fieldText}
             onBeforeInput={sessionNames.handleBeforeInput}
             onChange={(e) => {
+              const el = e.currentTarget;
+              // The key is already in the field (DraftTextarea), and the
+              // browser paints it as soon as this handler returns. The only
+              // layout owed before that paint is the field's own height, and
+              // only where CSS cannot grow it.
+              if (!fieldSizesItself || ghost) fitField(el);
               // A token undo/redo is replayed against canonical state and the
               // caret is already placed, so nothing else is owed here.
               // The mention picker re-syncs from the committed value in its own
               // effect, which is both later and more reliable than a microtask
               // queued from here (see useFileMentions).
+              //
+              // The draft itself reaches state after the paint (setText), so
+              // the key never waits on a render of this whole composer. A
+              // draft painted by the mirror (code, mentions, session names)
+              // shows its text only through that render, so it stays sync.
+              deferTyping.current = !hlActive;
               sessionNames.handleChange(e);
-              const typed = narrowMentionSpaces(e.currentTarget.value);
+              deferTyping.current = false;
+              const typed = narrowMentionSpaces(el.value);
               onTyping?.(typed.length > 0, typed);
             }}
             onKeyDown={handleKeyDown}
@@ -2037,6 +2157,8 @@ export function Composer({
             onBlur={() => {
               setFocused(false);
               onTyping?.(false, "");
+              // The store check below must see the keys the field holds.
+              if (pendingRemoteText.current !== null) flushTyping();
               const remote = pendingRemoteText.current;
               pendingRemoteText.current = null;
               if (
