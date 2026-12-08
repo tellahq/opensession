@@ -340,6 +340,12 @@ and keep the newest wording when a later ruling replaces an older one.
 - A state that is the whole page or pane is `placement="page"`: the page's
   glyph on two fanned sheets, a quiet grey title, a faint line under it,
   resting just above the middle (`geometry.emptyPageTop`). (2026-12-01)
+- The page picture rests at one height in the window on every page and at
+  both widths, whatever the page draws above the state (a phone's large
+  title, a field, filters): `EmptyState` measures its own offset
+  (`useEmptyPageLead`) and `geometry.emptyPageTop` takes it off the air
+  above. Guard: none in source; `/tasks`, `/reports` and `/inbox` show it
+  in the visual check. (2026-12-08)
 - A page empty state whose subject has a shape of its own picks it with
   `art` (`sheets` by default, `chart`, `conversation`). A new picture is a
   new `EmptyArtKind` in `ui/state.tsx`, not art drawn at the call site.

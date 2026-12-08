@@ -780,10 +780,17 @@ export const geometry = stylex.defineConsts({
   /** A pane's waiting state: at least this tall, its copy this wide. */
   paneEmptyMinHeight: "240px",
   paneEmptyMeasure: "340px",
-  /** A page's empty state: it rests a little above the middle, under this
-   *  much air, and leads with two sheets of paper this size, the back one
-   *  peeking out to the left by `emptyArtWidth` less a sheet. */
-  emptyPageTop: "clamp(64px, 27vh, 270px)",
+  /** A page's empty state: it rests a little above the middle, and leads
+   *  with two sheets of paper this size, the back one peeking out to the
+   *  left by `emptyArtWidth` less a sheet. The picture's top sits at one
+   *  height in the window on every page, whatever the page draws above the
+   *  state (a large title, a field, filters): 27vh under the window row and
+   *  the page's top gutter (50px), less the state's own offset from the top
+   *  of the window (`--empty-lead`, which `EmptyState` measures), and never
+   *  under 64px of air. Unmeasured, it falls back to the desktop list
+   *  page's offset. */
+  emptyPageTop:
+    "max(64px, calc(clamp(64px, 27vh, 270px) + 50px - var(--empty-lead, 50px)))",
   emptyArtWidth: "96px",
   emptyArtHeight: "92px",
   emptySheetWidth: "66px",
