@@ -551,7 +551,7 @@ export const tabStyles = stylex.create({
     borderTopRightRadius: tabScale.radius,
     ["cornerShape"]: "var(--cs)",
     borderBottomWidth: 0,
-    paddingBottom: tabScale.lift,
+    paddingBottom: tabScale.liftActive,
     borderColor: tabScale.edge,
     backgroundColor: "var(--tab-fill)",
     "--tab-fill": tabScale.fill,
