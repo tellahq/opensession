@@ -343,7 +343,7 @@ and keep the newest wording when a later ruling replaces an older one.
 - The page picture rests at one height in the window on every page and at
   both widths, whatever the page draws above the state (a phone's large
   title, a field, filters): `EmptyState` measures its own offset
-  (`useEmptyPageLead`) and `geometry.emptyPageTop` takes it off the air
+  (`measureEmptyPageLead`) and `geometry.emptyPageTop` takes it off the air
   above. Guard: none in source; `/tasks`, `/reports` and `/inbox` show it
   in the visual check. (2026-12-08)
 - A page empty state whose subject has a shape of its own picks it with
