@@ -120,13 +120,11 @@ describe("ReplySuggestions", () => {
     );
   });
 
-  test("desktop puts the reading action at the row's right end", () => {
+  test("the reading action sits at the row's right end", () => {
     expect(VIEWER_ACTION_ROW_WITH_SCROLL).toContain(
       style("actionRowWithScroll"),
     );
-    expect(viewerClasses).toContain(
-      'display: { default: "flex", [media.desktop]: "grid" }',
-    );
+    expect(viewerClasses).toMatch(/actionRowWithScroll: \{\s*display: "grid"/);
     expect(viewerTokens).toContain('actionRowColumns: "minmax(0, 1fr) auto"');
   });
 

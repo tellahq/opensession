@@ -363,9 +363,8 @@ const styles = stylex.create({
   },
 
   /**
-   * The session's floating actions on the composer's own width. Desktop keeps
-   * quick replies and the reading action on one row, the arrow at its right
-   * end. Phone stacks the quick replies; its arrow floats over the transcript.
+   * The session's floating actions on the composer's own width: quick
+   * replies and the reading action on one row, the arrow at its right end.
    *
    * The band already repeats the input's side padding, so `--session-col` +
    * 40px here is the composer's own box. Desktop keeps the input's 20px right
@@ -381,14 +380,11 @@ const styles = stylex.create({
     gap: { default: space.s12, [media.phone]: space.s8 },
     paddingRight: { default: space.s20, [media.phone]: 0 },
   },
-  /** The reading action takes the desktop row's last track, so replies
-   *  yield and scroll beside it and it never moves off the right edge. */
+  /** The reading action takes the row's last track, so replies yield and
+   *  scroll beside it and it never moves off the right edge. */
   actionRowWithScroll: {
-    display: { default: "flex", [media.desktop]: "grid" },
-    gridTemplateColumns: {
-      default: null,
-      [media.desktop]: transcript.actionRowColumns,
-    },
+    display: "grid",
+    gridTemplateColumns: transcript.actionRowColumns,
   },
 
   /** The reading action is 32px against the chips' 28px, and it only appears

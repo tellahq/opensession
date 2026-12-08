@@ -42,9 +42,7 @@ export const transcript = stylex.defineConsts({
   /** The catch-up dot's lift: clear of the composer and any action band. */
   syncSpotBottom:
     "calc(var(--session-under, 0px) + var(--suggestions-under, 0px) + 8px)",
-  /** The reading action's lift above the composer band. */
-  scrollActionBottom: "calc(24px + var(--suggestions-under, 0px))",
-  /** Desktop: replies, then the reading action at the row's right end. */
+  /** Replies, then the reading action at the row's right end. */
   actionRowColumns: "minmax(0, 1fr) auto",
 });
 

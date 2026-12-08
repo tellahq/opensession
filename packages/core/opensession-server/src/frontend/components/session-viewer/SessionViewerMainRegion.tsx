@@ -256,24 +256,11 @@ const styles = stylex.create({
       },
     },
   },
-  /** The phone scroll arrow, floating over the transcript on the resting
-   *  composer's right edge: the input's 12px padding plus the pill's 14px
-   *  inset (composer-classes `minimized`). */
-  scrollFloat: {
-    position: "absolute",
-    bottom: transcript.scrollActionBottom,
-    right: `calc(${space.s12} + ${space.s14})`,
-    zIndex: 5,
-  },
-  /** Quick replies in the desktop grid's first track. */
-  repliesInGrid: {
-    gridColumnStart: { default: null, [media.desktop]: 1 },
-    gridRowStart: { default: null, [media.desktop]: 1 },
-    width: { default: null, [media.desktop]: "100%" },
-  },
+  /** Quick replies in the row grid's first track. */
+  repliesInGrid: { gridColumnStart: 1, gridRowStart: 1, width: "100%" },
   /** Phone: quick replies span the stacked band. */
   repliesPhone: { width: "100%", flex: "none", alignSelf: "stretch" },
-  /** The reading action, at the desktop row's right end. */
+  /** The reading action, at the row's right end. */
   scrollSlot: {
     pointerEvents: "auto",
     gridColumnStart: 2,
@@ -1411,8 +1398,6 @@ export function SessionViewerMainRegion({
                   <TranscriptSyncing key="transcript-syncing" />
                 )}
               </AnimatePresence>
-
-              {scrollAction && isPhone && scrollToBottom(styles.scrollFloat)}
             </div>
 
             <div
@@ -1503,7 +1488,7 @@ export function SessionViewerMainRegion({
                             leadShown={nextStepShown}
                           />
                         )}
-                        {scrollAction && !isPhone && (
+                        {scrollAction && (
                           <div
                             {...stylex.props(
                               styles.scrollSlot,
