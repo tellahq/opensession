@@ -40,6 +40,9 @@ export const tabScale = stylex.defineConsts({
    *  the controls after the tabs lift off the row's foot. */
   top: "calc(3px + var(--row-drop, 0px) / 2)",
   lift: "calc(var(--tab-top) - var(--row-drop, 0px))",
+  /** The open tab's lift, plus its top hairline: without it the label sat
+   *  half a pixel under the row's line. */
+  liftActive: "calc(var(--tab-top) - var(--row-drop, 0px) + 1px)",
   /** An inactive attached tab: 28px, centred on the active tab's label. */
   inactiveTop: "calc(var(--desktop-header-h) / 2 - 17px)",
   inactiveBottom:

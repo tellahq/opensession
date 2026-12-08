@@ -910,10 +910,15 @@ function scheduleSaveWindowState(target) {
   data.saveTimer = setTimeout(() => saveWindowState(target), 400);
 }
 
-// The traffic lights' inset and their ~12px height, for centring them on the
-// web app's titlebar row.
+// The traffic lights' inset and height, for centring them on the web app's
+// titlebar row. Electron places the buttons' top edge at the y it is given, so
+// the height has to match the real buttons: 14pt from macOS 26 on, 12pt
+// before. Assuming 12 on macOS 26 left the lights 1pt below the row's middle.
 const TRAFFIC_LIGHT_X = 18;
-const TRAFFIC_LIGHT_SIZE = 12;
+const TRAFFIC_LIGHT_SIZE =
+  Number.parseInt(process.getSystemVersion?.() ?? "", 10) >= 26 ? 14 : 12;
+const trafficLightY = (rowHeight) =>
+  Math.round((rowHeight - TRAFFIC_LIGHT_SIZE) / 2);
 
 function inWindow(url) {
   try {
@@ -1173,9 +1178,9 @@ function createWindow(initialURL = null, initialAccountID = null) {
     titleBarStyle: "hidden",
     titleBarOverlay: true,
     // No dedicated titlebar band in the frontend: its first content row (48px)
-    // is the titlebar, so center the ~12px traffic lights on it ((48 - 12) / 2).
-    // The web app reports a different row height over os1:titlebar-height.
-    trafficLightPosition: { x: TRAFFIC_LIGHT_X, y: 18 },
+    // is the titlebar, so center the traffic lights on it. The web app reports
+    // a different row height over os1:titlebar-height.
+    trafficLightPosition: { x: TRAFFIC_LIGHT_X, y: trafficLightY(48) },
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       sandbox: true,
@@ -1729,7 +1734,7 @@ app.whenReady().then(async () => {
     if (!target || target.isDestroyed()) return;
     target.setWindowButtonPosition({
       x: TRAFFIC_LIGHT_X,
-      y: Math.round((height - TRAFFIC_LIGHT_SIZE) / 2),
+      y: trafficLightY(height),
     });
   });
 
