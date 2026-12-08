@@ -17,7 +17,7 @@ import type {
 } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { Dot } from "../../ui/status";
-import { MergeUndoControl } from "./MergeUndoControl";
+import { MergeUndoControl, MergingLabel } from "./MergeUndoControl";
 import { deferredMergeKey } from "../../lib/deferred-merge";
 import { useDeferredMergeDeadline } from "../../hooks/useDeferredMerge";
 import {
@@ -133,25 +133,16 @@ export function useGitStatusRows({
             emphasis={emphasis}
             merging={merging}
             mergeScheduled={mergeScheduled}
+            deadline={mergeDeadline}
             undo={
               mergeScheduled && onMerge ? (
-                <MergeUndoControl
-                  compact
-                  deadline={mergeDeadline}
-                  onUndo={onMerge}
-                />
+                <MergeUndoControl compact onUndo={onMerge} />
               ) : null
             }
           />
         ) : pr.state === "OPEN" && !pr.isDraft && onMerge ? (
           <span {...stylex.props(styles.actions)}>
-            {mergeScheduled && (
-              <MergeUndoControl
-                compact
-                deadline={mergeDeadline}
-                onUndo={onMerge}
-              />
-            )}
+            {mergeScheduled && <MergeUndoControl compact onUndo={onMerge} />}
             <Button
               variant="soft"
               size="sm"
@@ -159,7 +150,13 @@ export function useGitStatusRows({
               disabled={merging || mergeScheduled}
               title="Squash and merge this pull request"
             >
-              {merging || mergeScheduled ? "Merging…" : "Merge"}
+              {merging || mergeScheduled ? (
+                <MergingLabel
+                  deadline={mergeScheduled ? mergeDeadline : null}
+                />
+              ) : (
+                "Merge"
+              )}
             </Button>
           </span>
         ) : undefined),
@@ -304,12 +301,15 @@ function MergeControl({
   emphasis,
   merging,
   mergeScheduled,
+  deadline,
   undo,
 }: {
   merge: NonNullable<GitStatusRowsProps["merge"]>;
   emphasis?: boolean;
   merging?: boolean;
   mergeScheduled?: boolean;
+  /** When a scheduled merge fires; the button counts down to it. */
+  deadline: number | null;
   undo: React.ReactNode;
 }) {
   const menu = merge.all.filter((c) => c !== "cancel-auto");
@@ -327,11 +327,13 @@ function MergeControl({
           disabled={busy || (primary === "auto" && merge.busy)}
           title={MERGE_CHOICE_TITLE[primary]}
         >
-          {busy
-            ? "Merging…"
-            : primary === "auto" && merge.busy
-              ? "Turning on…"
-              : MERGE_CHOICE_SHORT[primary]}
+          {busy ? (
+            <MergingLabel deadline={mergeScheduled ? deadline : null} />
+          ) : primary === "auto" && merge.busy ? (
+            "Turning on…"
+          ) : (
+            MERGE_CHOICE_SHORT[primary]
+          )}
         </Button>
       )}
       {menu.length > (primary ? 1 : 0) && (

@@ -107,7 +107,7 @@ import { AgentReviewPreview } from "./pr/AgentReviewPreview";
 import { agentReviewComment } from "../lib/agent-review";
 import { Popover } from "../ui/popover";
 import { PrSeriesRows } from "./PrSeriesRows";
-import { MergeUndoControl } from "./pr/MergeUndoControl";
+import { MergeUndoControl, MergingLabel } from "./pr/MergeUndoControl";
 import { PrStackChip } from "./pr/StackPopover";
 import { PrHeadChip } from "./pr/PrHeadChip";
 import { PrSurfaceButton } from "./pr/PrSurfaceButton";
@@ -1072,7 +1072,7 @@ export function PrStatusBar({
     if (mergePhase !== "scheduled") return button;
     return (
       <span {...stylex.props(styles.actionPair)}>
-        <MergeUndoControl deadline={mergeDeadline} onUndo={handleMerge} />
+        <MergeUndoControl onUndo={handleMerge} />
         {button}
       </span>
     );
@@ -1385,13 +1385,16 @@ export function PrStatusBar({
                 : "Squash and merge this PR into its base branch"
             }
           >
-            {merging
-              ? stackMerge
-                ? "Merging stack…"
-                : "Merging…"
-              : stackMerge
-                ? "Merge stack"
-                : "Merge"}
+            {merging ? (
+              <MergingLabel
+                deadline={mergeScheduled ? mergeDeadline : null}
+                subject={stackMerge ? "stack" : undefined}
+              />
+            ) : stackMerge ? (
+              "Merge stack"
+            ) : (
+              "Merge"
+            )}
             {stackMerge && !merging && (
               <span {...stylex.props(styles.stackCount)}>
                 {stackMerge.layers.length}
@@ -1418,7 +1421,9 @@ export function PrStatusBar({
         if (mergePhase !== "idle" || busy === "merge")
           return withMergeUndo(
             <PrBarButton variant="success-strong" disabled>
-              Merging…
+              <MergingLabel
+                deadline={mergePhase === "scheduled" ? mergeDeadline : null}
+              />
             </PrBarButton>,
           );
         const forceItem = (
