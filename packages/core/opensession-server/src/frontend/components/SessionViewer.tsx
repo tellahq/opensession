@@ -60,10 +60,6 @@ import {
   onReplySuggestionsChanged,
   type ReplySuggestion,
 } from "../lib/reply-suggestions";
-import {
-  getNextChatButtonPref,
-  onNextChatButtonChanged,
-} from "../lib/next-chat-pref";
 import { SubagentPane } from "./SubagentPane";
 import { ShellPanel } from "./TerminalPanel";
 import { UserAvatar } from "./UserAvatar";
@@ -337,8 +333,6 @@ import { useComposerNoteShortcut } from "../hooks/useComposerNoteShortcut";
 import { PulseDot } from "../ui/status";
 import { TURN_SPACER } from "../lib/app-shell-classes";
 import {
-  ACTION_CLEARANCE,
-  ACTION_WITH_REPLIES_CLEARANCE,
   SCROLL_ACTION_CLEARANCE,
   SUGGESTIONS_CLEARANCE,
 } from "../lib/session-viewer-classes";
@@ -694,7 +688,7 @@ export function SessionViewer({
   const { pendingRef, outboxItems, landedOutboxIds } = viewState.queue;
   const { setLandedOutboxIds } = viewState.queue;
   const { replySuggestions, setReplySuggestions } = viewState.preferences;
-  const { showReplySuggestions, showNextChatButton } = viewState.preferences;
+  const { showReplySuggestions } = viewState.preferences;
   const { slackComposer, setSlackComposer } = viewState.slack;
   const { slackComposerStatus, setSlackComposerStatus } = viewState.slack;
   const { slackComposerReconnect, setSlackComposerReconnect } = viewState.slack;
@@ -1452,29 +1446,16 @@ export function SessionViewer({
     !forkFrom &&
     ((showReplySuggestions && replySuggestions.length > 0) ||
       quickActions.length > 0);
-  // Unread navigation: a pill in the action band above the composer.
-  const nextAction =
-    showNextChatButton &&
-    focused &&
-    (!!openNextChat || navigation.allChatsRead);
   const scrollAction = showScrollToBottom && entries.length > 0;
   const [nextStepShown, setNextStepShown] = useState(false);
   const replyRow = quickReplies || nextStepShown;
-  const actionBand = replyRow || scrollAction || nextAction;
-  // Phone: replies stack over a 44px Next pill; alone, the arrow floats above.
-  const actionClearance = !actionBand
-    ? undefined
-    : isPhone
-      ? nextAction
-        ? replyRow
-          ? ACTION_WITH_REPLIES_CLEARANCE
-          : ACTION_CLEARANCE
-        : replyRow
-          ? SUGGESTIONS_CLEARANCE
-          : undefined
-      : (scrollAction || nextAction) && !replyRow
-        ? SCROLL_ACTION_CLEARANCE
-        : SUGGESTIONS_CLEARANCE;
+  const actionBand = replyRow || scrollAction;
+  // Phone: the arrow floats over the transcript, so only replies need room.
+  const actionClearance = replyRow
+    ? SUGGESTIONS_CLEARANCE
+    : scrollAction && !isPhone
+      ? SCROLL_ACTION_CLEARANCE
+      : undefined;
   // Re-pin before a taller clearance paints; never move a reader in history.
   useLayoutEffect(() => {
     if (readFollowingLive(followingLive)) scrollToLatest("auto");
@@ -1778,7 +1759,6 @@ export function SessionViewer({
           actionBand={{
             actionBand,
             quickReplies,
-            nextAction,
             scrollAction,
             isPhone,
             replySuggestions: showReplySuggestions ? replySuggestions : [],

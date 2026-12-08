@@ -364,9 +364,8 @@ const styles = stylex.create({
 
   /**
    * The session's floating actions on the composer's own width. Desktop keeps
-   * quick replies and Next on one row. Phone stacks quick replies above a
-   * centred Next pill with the scroll arrow in a lane beside it, as the native
-   * app does.
+   * quick replies and the reading action on one row, the arrow at its right
+   * end. Phone stacks the quick replies; its arrow floats over the transcript.
    *
    * The band already repeats the input's side padding, so `--session-col` +
    * 40px here is the composer's own box. Desktop keeps the input's 20px right
@@ -382,10 +381,8 @@ const styles = stylex.create({
     gap: { default: space.s12, [media.phone]: space.s8 },
     paddingRight: { default: space.s20, [media.phone]: 0 },
   },
-  /** Keep the reading action centred between replies and Next when all three
-   *  share the desktop row. Equal side tracks let either side yield and
-   *  scroll without moving the middle control off the conversation's centre
-   *  line. */
+  /** The reading action takes the desktop row's last track, so replies
+   *  yield and scroll beside it and it never moves off the right edge. */
   actionRowWithScroll: {
     display: { default: "flex", [media.desktop]: "grid" },
     gridTemplateColumns: {
@@ -403,7 +400,7 @@ const styles = stylex.create({
 
   /**
    * The band the session's own offers hang in: the quick-reply chips and the
-   * Next action (`actionRow`).
+   * reading action (`actionRow`).
    *
    * `bottom: 100%` lifts it off the top of the input box, so the band lies on
    * the transcript's last rows and costs the input no height. The transcript
@@ -435,7 +432,7 @@ const styles = stylex.create({
   },
 
   /**
-   * The chips themselves, filling the action row beside Next.
+   * The chips themselves, filling the action row beside the reading action.
    *
    * The 4px of padding, and the negative margins that pay it back, are for
    * the pills' cast shadow: the row scrolls sideways, and a scroll container
@@ -468,31 +465,8 @@ const styles = stylex.create({
       [media.phone]: clearance.repliesPhone,
     },
   },
-  /** A 32px reading action or Next pill plus the band's standoff. */
+  /** A 32px reading action plus the band's standoff. */
   scrollActionClearance: { "--suggestions-under": clearance.scrollAction },
-  /** Next shares the band and gives it its height: a 40px button, or the
-   *  phone Next pill. The phone row hides while the keyboard is open, so its
-   *  clearance retires too. */
-  actionClearance: {
-    "--suggestions-under": {
-      default: clearance.next,
-      [media.phone]: {
-        default: clearance.nextPhone,
-        [KB_OPEN]: clearance.none,
-      },
-    },
-  },
-  /** Phone stacks quick replies above the Next pill. With the keyboard up,
-   *  only the 28px reply row and its standoff remain. */
-  actionWithRepliesClearance: {
-    "--suggestions-under": {
-      default: clearance.next,
-      [media.phone]: {
-        default: clearance.nextWithRepliesPhone,
-        [KB_OPEN]: clearance.repliesPhone,
-      },
-    },
-  },
 
   /* ── Floating transcript pills ──────────────────────────────────────────
    *
@@ -653,10 +627,6 @@ export const VIEWER_SUGGESTIONS = classString(styles.suggestions);
 export const SUGGESTIONS_CLEARANCE = classString(styles.suggestionsClearance);
 export const SCROLL_ACTION_CLEARANCE = classString(
   styles.scrollActionClearance,
-);
-export const ACTION_CLEARANCE = classString(styles.actionClearance);
-export const ACTION_WITH_REPLIES_CLEARANCE = classString(
-  styles.actionWithRepliesClearance,
 );
 
 export const TRANSCRIPT_PILL_TOP = classString(

@@ -44,10 +44,8 @@ export const transcript = stylex.defineConsts({
     "calc(var(--session-under, 0px) + var(--suggestions-under, 0px) + 8px)",
   /** The reading action's lift above the composer band. */
   scrollActionBottom: "calc(24px + var(--suggestions-under, 0px))",
-  /** Desktop: the reading action centred between replies and Next. */
-  actionRowColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
-  /** Phone: the reading action in a lane beside the centred Next pill. */
-  phoneActionColumns: "2.75rem minmax(0, max-content) 2.75rem",
+  /** Desktop: replies, then the reading action at the row's right end. */
+  actionRowColumns: "minmax(0, 1fr) auto",
 });
 
 /**
@@ -60,15 +58,8 @@ export const clearance = stylex.defineConsts({
   replies: "34px",
   /** The same pill at phone width (36px). */
   repliesPhone: "42px",
-  /** A 32px reading action or Next pill. */
+  /** A 32px reading action. */
   scrollAction: "38px",
-  /** A 40px Next button. */
-  next: "46px",
-  /** The phone Next pill (44px plus its hairline), with room to spare. */
-  nextPhone: "54px",
-  /** Phone: quick replies stacked above the Next pill. */
-  nextWithRepliesPhone: "98px",
-  none: "0px",
 });
 
 /** The session header row and the quick-reply row under the composer. */
@@ -103,11 +94,6 @@ export const viewerPopup = stylex.defineConsts({
   menuWide: "240px",
   /** The message rail's preview card. */
   railCard: "320px",
-  /** Next unread: the desktop pill's cap, and the chooser it opens. */
-  nextPillMax: "min(20rem, 100%)",
-  unreadMenu: "320px",
-  unreadMenuMax: "calc(100vw - 24px)",
-  unreadListMax: "288px",
 });
 
 /** Media conditions only the viewer combines. */

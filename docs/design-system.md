@@ -413,7 +413,7 @@ and keep the newest wording when a later ruling replaces an older one.
 - Round glyph buttons stay round: a glass disc, a close bubble, a FAB is a
   true circle, never the squircle a rectangle gets. (2026-12-01)
 - A plate takes the shape of the hover its button paints: the plate
-  around a round-hover pill button (the next unread pill) and a composer
+  around a round-hover pill button and a composer
   resting as one line are true round pills at every width, with no
   `corner.squircle`. Other pills keep `radius.capsule`'s squircle.
   (2026-12-03)

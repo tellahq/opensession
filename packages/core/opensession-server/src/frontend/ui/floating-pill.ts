@@ -175,9 +175,6 @@ export const floatingPill = stylex.create({
     "--smooth-ring-color": color.floatingRing,
     boxShadow: `${material.rim}, ${shadow.ringSm}`,
   },
-  /** An `icon` circle as a 44px touch target (the phone's scroll arrow
-   *  beside Next up). */
-  iconTouch: { width: controlHeight.touch, height: controlHeight.touch },
   /**
    * The pinned prompt a long turn answers (StickyActivePrompt): the person's
    * bubble in short, one line, right-aligned on the column. Regular weight,

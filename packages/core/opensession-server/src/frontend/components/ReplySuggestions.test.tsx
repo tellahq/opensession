@@ -5,8 +5,6 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReplySuggestion } from "../lib/reply-suggestions";
 import {
-  ACTION_CLEARANCE,
-  ACTION_WITH_REPLIES_CLEARANCE,
   SCROLL_ACTION_CLEARANCE,
   SUGGESTIONS_CLEARANCE,
   VIEWER_ACTION_ROW,
@@ -100,9 +98,6 @@ describe("ReplySuggestions", () => {
     const PILL_HEIGHT = 28; // `geometry.floatingChip`, the reply chip's height.
     const PILL_HEIGHT_PHONE = 36; // `geometry.floatingChipPhone`.
     const SCROLL_HEIGHT = 32; // `min-h-8` on the reading action.
-    const NEXT_HEIGHT = 40; // `min-h-10` on the Next button in SessionViewer.
-    const NEXT_HEIGHT_PHONE = 48; // `h-12` on the phone action bar.
-    const PHONE_ROW_GAP = 8;
     const clearance = (key: string) =>
       Number(new RegExp(`\\s${key}: "(\\d+)px"`).exec(viewerTokens)?.[1]);
     // The band's own bottom padding (`suggestions`, a `space` step).
@@ -113,49 +108,29 @@ describe("ReplySuggestions", () => {
     expect(clearance("replies")).toBe(PILL_HEIGHT + standoff);
     expect(clearance("repliesPhone")).toBe(PILL_HEIGHT_PHONE + standoff);
     expect(clearance("scrollAction")).toBe(SCROLL_HEIGHT + standoff);
-    expect(clearance("next")).toBe(NEXT_HEIGHT + standoff);
-    expect(clearance("nextPhone")).toBe(NEXT_HEIGHT_PHONE + standoff);
-    expect(clearance("nextWithRepliesPhone")).toBe(
-      PILL_HEIGHT_PHONE + PHONE_ROW_GAP + NEXT_HEIGHT_PHONE + standoff,
-    );
-    expect(clearance("none")).toBe(0);
 
     expect(SUGGESTIONS_CLEARANCE).toContain(style("suggestionsClearance"));
     expect(SCROLL_ACTION_CLEARANCE).toContain(style("scrollActionClearance"));
-    expect(ACTION_CLEARANCE).toContain(style("actionClearance"));
-    expect(ACTION_WITH_REPLIES_CLEARANCE).toContain(
-      style("actionWithRepliesClearance"),
-    );
-    // With the keyboard up the phone Next row hides, and only the reply row
-    // is left to clear.
-    expect(viewerClasses).toMatch(
-      /default: clearance\.nextPhone,\s*\[KB_OPEN\]: clearance\.none,/,
-    );
-    expect(viewerClasses).toMatch(
-      /default: clearance\.nextWithRepliesPhone,\s*\[KB_OPEN\]: clearance\.repliesPhone,/,
-    );
   });
 
-  test("desktop keeps Next on the input's right edge", () => {
+  test("desktop keeps the action row on the input's right edge", () => {
     expect(VIEWER_ACTION_ROW).toContain(style("actionRow"));
     expect(viewerClasses).toMatch(
       /actionRow: \{[^}]*justifyContent: "flex-end"/,
     );
   });
 
-  test("desktop centers the reading action between replies and Next", () => {
+  test("desktop puts the reading action at the row's right end", () => {
     expect(VIEWER_ACTION_ROW_WITH_SCROLL).toContain(
       style("actionRowWithScroll"),
     );
     expect(viewerClasses).toContain(
       'display: { default: "flex", [media.desktop]: "grid" }',
     );
-    expect(viewerTokens).toContain(
-      'actionRowColumns: "minmax(0, 1fr) auto minmax(0, 1fr)"',
-    );
+    expect(viewerTokens).toContain('actionRowColumns: "minmax(0, 1fr) auto"');
   });
 
-  test("phone stacks chips above the centered action bar", () => {
+  test("phone stacks the reply chips", () => {
     expect(viewerClasses).toContain(
       'flexDirection: { default: null, [media.phone]: "column" }',
     );

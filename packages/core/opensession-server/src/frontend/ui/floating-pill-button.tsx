@@ -9,19 +9,17 @@ import { focusStyles } from "./focus-styles";
  * (Load all, Scroll to the bottom), `icon` (the 32px circle), `chip` (a
  * reply suggestion) or `action` (a chip that acts: the next-step row).
  * `render` puts the same optics on an anchor, for a pill that navigates.
- * `touch` grows the `icon` circle to a 44px target.
  */
 export const FloatingPillButton = React.forwardRef<
   HTMLButtonElement,
   Omit<React.ComponentPropsWithoutRef<"button">, "className" | "style"> & {
     kind?: "pill" | "icon" | "chip" | "action";
-    touch?: boolean;
     render?: React.ReactElement<
       React.HTMLAttributes<HTMLElement> & { ref?: React.Ref<HTMLButtonElement> }
     >;
   }
 >(function FloatingPillButton(
-  { kind = "pill", touch = false, render, type = "button", ...props },
+  { kind = "pill", render, type = "button", ...props },
   ref,
 ) {
   const optics = stylex.props(
@@ -29,7 +27,6 @@ export const FloatingPillButton = React.forwardRef<
     kind === "icon" && floatingPill.pressableWide,
     kind === "action" ? floatingPill.chip : floatingPill[kind],
     kind === "action" && floatingPill.action,
-    touch && kind === "icon" && floatingPill.iconTouch,
     focusStyles.ring,
   );
   if (render) return React.cloneElement(render, { ...props, ref, ...optics });

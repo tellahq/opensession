@@ -66,7 +66,6 @@ import {
 import { LiveRunStatusContext, type LiveRunStatus } from "./live-run-status";
 import { PhoneTopBarAction } from "../../ui/top-bar";
 import { IconChevronLeft } from "../icons";
-import { NextUnreadButton } from "../NextUnreadButton";
 import { DeskEmptyState } from "../DeskEmptyState";
 import { DeskLead } from "../DeskLead";
 import { deskLatestExchange } from "../../lib/desk";
@@ -217,9 +216,6 @@ interface PaneRegion {
   previewStatus: PreviewStatus | null;
 }
 
-/** The phone keyboard is up (hooks/useAppDocumentInteractions). */
-const KB_OPEN = ":is(body.kb-open *)";
-
 const styles = stylex.create({
   /** The session column. `--session-under` is what the composer overlaps
    *  the transcript by, read by the transcript's bottom padding and by the
@@ -260,20 +256,14 @@ const styles = stylex.create({
       },
     },
   },
-  /** The phone scroll arrow when it floats alone over the transcript. */
+  /** The phone scroll arrow, floating over the transcript on the resting
+   *  composer's right edge: the input's 12px padding plus the pill's 14px
+   *  inset (composer-classes `minimized`). */
   scrollFloat: {
     position: "absolute",
     bottom: transcript.scrollActionBottom,
-    left: "50%",
+    right: `calc(${space.s12} + ${space.s14})`,
     zIndex: 5,
-  },
-  /** With Next up the arrow rides in the lane beside it, and floats alone
-   *  only while the keyboard hides that row. */
-  scrollFloatBesideNext: {
-    display: {
-      default: "none",
-      [media.phone]: { default: "none", [KB_OPEN]: "inline-flex" },
-    },
   },
   /** Quick replies in the desktop grid's first track. */
   repliesInGrid: {
@@ -283,51 +273,13 @@ const styles = stylex.create({
   },
   /** Phone: quick replies span the stacked band. */
   repliesPhone: { width: "100%", flex: "none", alignSelf: "stretch" },
-  /** The reading action, centred in the desktop grid's middle track. */
+  /** The reading action, at the desktop row's right end. */
   scrollSlot: {
     pointerEvents: "auto",
     gridColumnStart: 2,
     gridRowStart: 1,
     flexShrink: 0,
-    justifySelf: "center",
-  },
-  /** Next, at the desktop row's end. */
-  nextSlot: {
-    pointerEvents: "auto",
-    gridColumnStart: 3,
-    gridRowStart: 1,
-    display: "flex",
-    minWidth: 0,
-    justifyContent: "flex-end",
     justifySelf: "end",
-  },
-  /** Phone: Next centred over the composer with the scroll arrow in a lane
-   *  on its left; the matching right lane keeps the pill centred whether or
-   *  not the arrow is up. The keyboard hides the row. */
-  phoneActions: {
-    display: {
-      default: "grid",
-      [media.phone]: { default: "grid", [KB_OPEN]: "none" },
-    },
-    width: "100%",
-    gridTemplateColumns: transcript.phoneActionColumns,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.s8,
-  },
-  phoneScrollSlot: {
-    pointerEvents: "auto",
-    gridColumnStart: 1,
-    gridRowStart: 1,
-    justifySelf: "center",
-  },
-  phoneNextSlot: {
-    pointerEvents: "auto",
-    gridColumnStart: 2,
-    gridRowStart: 1,
-    display: "flex",
-    minWidth: 0,
-    justifyContent: "center",
   },
   /** The soft edge under the bar: an eased page-colour fade. */
   topFadeScrim: { backgroundImage: viewerScrim.toTop },
@@ -506,7 +458,6 @@ interface NextStepActions {
 interface ActionBandRegion {
   actionBand: boolean;
   quickReplies: boolean;
-  nextAction: boolean;
   scrollAction: boolean;
   isPhone: boolean;
   replySuggestions: ReplySuggestion[];
@@ -775,7 +726,6 @@ export function SessionViewerMainRegion({
   const {
     actionBand: hasActionBand,
     quickReplies,
-    nextAction,
     scrollAction: scrollReady,
     isPhone,
     replySuggestions,
@@ -902,9 +852,8 @@ export function SessionViewerMainRegion({
     entries,
   });
 
-  // The slot places the circle (and, in the phone lane beside Next up,
-  // grows it to the lane's 44px); the circle's look is the primitive's.
-  const scrollToBottom = (place?: Styles, touch = false) => (
+  // The slot places the circle; the circle's look is the primitive's.
+  const scrollToBottom = (place?: Styles) => (
     <Tooltip
       label="Scroll to the bottom"
       shortcut={transcriptDownKeys ?? undefined}
@@ -912,8 +861,6 @@ export function SessionViewerMainRegion({
       <span {...stylex.props(floatingPillMarker, styles.pillHost, place)}>
         <FloatingPillButton
           kind="icon"
-          // A 44px touch target in the phone lane.
-          touch={touch}
           aria-label="Scroll to the bottom"
           onClick={() => {
             cancelIndexAnchorHold();
@@ -1465,16 +1412,7 @@ export function SessionViewerMainRegion({
                 )}
               </AnimatePresence>
 
-              {scrollAction &&
-                isPhone &&
-                /* With Next up, the arrow rides in the lane beside it and only
-								   floats alone while the keyboard hides that row, as in the
-								   native app. Without Next it always floats here. */
-                scrollToBottom([
-                  styles.scrollFloat,
-                  viewerStyles.pillCentred,
-                  nextAction && styles.scrollFloatBesideNext,
-                ])}
+              {scrollAction && isPhone && scrollToBottom(styles.scrollFloat)}
             </div>
 
             <div
@@ -1505,7 +1443,7 @@ export function SessionViewerMainRegion({
                         : "Duplicating this session from the selected message. Type the new direction."}
                     </InlineAlert>
                   )}
-                  {/* Reading, reply and unread actions float above the composer,
+                  {/* Reading and reply actions float above the composer,
                       led by the session's next step. The step stays mounted
                       while it may show, so it can tell whether it drew. */}
                   {(hasActionBand || leadRow) && (
@@ -1575,33 +1513,6 @@ export function SessionViewerMainRegion({
                             {scrollToBottom()}
                           </div>
                         )}
-                        {nextAction && !isPhone && (
-                          <div
-                            {...stylex.props(
-                              styles.nextSlot,
-                              replyRow && viewerStyles.besideReplies,
-                            )}
-                          >
-                            <NextUnreadButton key={session.id} />
-                          </div>
-                        )}
-                        {isPhone &&
-                          nextAction && (
-                            // Next centred over the composer with the scroll
-                            // arrow in a lane on its left. The matching right
-                            // lane keeps the pill centred whether or not the
-                            // arrow is up. The keyboard hides the row.
-                            <div {...stylex.props(styles.phoneActions)}>
-                              {scrollAction && (
-                                <div {...stylex.props(styles.phoneScrollSlot)}>
-                                  {scrollToBottom(undefined, true)}
-                                </div>
-                              )}
-                              <div {...stylex.props(styles.phoneNextSlot)}>
-                                <NextUnreadButton key={session.id} phone />
-                              </div>
-                            </div>
-                          )}
                       </div>
                     </div>
                   )}

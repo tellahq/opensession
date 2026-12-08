@@ -20,10 +20,6 @@ import {
   getReplySuggestionsPref,
   onReplySuggestionsChanged,
 } from "../lib/reply-suggestions";
-import {
-  getNextChatButtonPref,
-  onNextChatButtonChanged,
-} from "../lib/next-chat-pref";
 import type {
   CommentThread,
   TranscriptEntry,
@@ -216,16 +212,6 @@ export function useSessionViewStateController({
     () =>
       onReplySuggestionsChanged(() =>
         setShowReplySuggestions(getReplySuggestionsPref()),
-      ),
-    [],
-  );
-  const [showNextChatButton, setShowNextChatButton] = useState(
-    getNextChatButtonPref,
-  );
-  useEffect(
-    () =>
-      onNextChatButtonChanged(() =>
-        setShowNextChatButton(getNextChatButtonPref()),
       ),
     [],
   );
@@ -502,7 +488,6 @@ export function useSessionViewStateController({
       // Null while the person has predictions switched off.
       composerPrediction: showComposerPrediction ? composerPrediction : null,
       setComposerPrediction,
-      showNextChatButton,
     },
     slack: {
       slackComposer,

@@ -29,7 +29,6 @@ export interface NavigationActions {
   goBack(): void;
   openNextChat(id?: string): void;
   unreadChats: readonly UnreadChat[];
-  allChatsRead: boolean;
 
   openPrs(): void;
   openIssues(): void;

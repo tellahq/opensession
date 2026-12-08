@@ -389,7 +389,6 @@ export function AppContent({
     mobileDetail,
     sidebarRef,
     unreadChats,
-    allChatsRead,
     nextChatAvailable,
     setUnreadChats,
     openPrRef,
@@ -1243,7 +1242,6 @@ export function AppContent({
 
   const navigationActions = {
     unreadChats,
-    allChatsRead,
     goBack,
     openNextChat,
     openPrs: () => navigate({ view: "prs" }),

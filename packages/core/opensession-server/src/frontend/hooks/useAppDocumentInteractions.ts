@@ -108,16 +108,6 @@ export function useAppDocumentInteractions({
   const sidebarRef = useRef<SidebarHandle>(null);
   const [unreadChats, setUnreadChats] = useState<UnreadChat[]>([]);
   const nextChatAvailable = unreadChats.length > 0;
-  const hadUnreadChats = useRef(false);
-  const [allChatsRead, setAllChatsRead] = useState(false);
-  useEffect(() => {
-    const justFinished = hadUnreadChats.current && !nextChatAvailable;
-    hadUnreadChats.current = nextChatAvailable;
-    setAllChatsRead(justFinished);
-    if (!justFinished) return;
-    const timer = setTimeout(() => setAllChatsRead(false), 1600);
-    return () => clearTimeout(timer);
-  }, [nextChatAvailable]);
   // Set below, once the review-focus callback it needs exists.
   const openPrRef = useRef<(repo: string, number: number) => void>(() => {});
 
@@ -260,7 +250,6 @@ export function useAppDocumentInteractions({
     mobileDetail,
     sidebarRef,
     unreadChats,
-    allChatsRead,
     nextChatAvailable,
     setUnreadChats,
     openPrRef,
