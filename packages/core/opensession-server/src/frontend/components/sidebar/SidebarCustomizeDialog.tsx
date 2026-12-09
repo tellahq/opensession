@@ -23,6 +23,7 @@ import {
   tracking,
   weight,
 } from "../../ui/tokens.stylex";
+import { section } from "../../ui/section";
 import { customizeRowMarker, customizeScale } from "../../lib/sidebar.stylex";
 import { sidebarStyles } from "../../lib/sidebar-classes";
 
@@ -30,13 +31,11 @@ import { toolGlyph } from "./sidebar-tools-model";
 
 const styles = stylex.create({
   section: { marginInline: `calc(-1 * ${space.s8})` },
+  // Placement only: the label itself is section.label (ui/section.ts).
   sectionLabel: {
     margin: space.s0,
     marginBottom: space.s6,
     paddingInline: space.s8,
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    color: color.faint,
   },
   plate: {
     borderRadius: radius.lg,
@@ -214,7 +213,7 @@ function OrderSection<T extends string>({
     >
       <h3
         id={`sidebar-order-${label.toLowerCase()}`}
-        {...stylex.props(styles.sectionLabel)}
+        {...stylex.props(section.label, styles.sectionLabel)}
       >
         {label}
       </h3>

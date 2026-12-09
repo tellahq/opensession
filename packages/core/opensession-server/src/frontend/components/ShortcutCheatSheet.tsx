@@ -24,6 +24,7 @@ import {
   tracking,
   weight,
 } from "../ui/tokens.stylex";
+import { section } from "../ui/section";
 import { IconX } from "./icons";
 
 /**
@@ -160,7 +161,7 @@ function Section({
     // `break-inside-avoid` on the section, not the rows: a group split down
     // the middle reads as two groups sharing a name.
     <section {...stylex.props(styles.section)}>
-      <h3 {...stylex.props(styles.sectionTitle)}>{title}</h3>
+      <h3 {...stylex.props(section.label, styles.sectionTitle)}>{title}</h3>
       <ul {...stylex.props(styles.rows)}>{children}</ul>
     </section>
   );
@@ -232,13 +233,8 @@ const styles = stylex.create({
   /** Whole on the section, not the rows: a group split down the middle reads
    *  as two groups sharing a name. */
   section: { marginBottom: space.s20, breakInside: "avoid" },
-  sectionTitle: {
-    margin: 0,
-    marginBottom: space.s6,
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    color: color.faint,
-  },
+  // Placement only: the label itself is section.label (ui/section.ts).
+  sectionTitle: { margin: 0, marginBottom: space.s6 },
   rows: {
     margin: 0,
     display: "flex",

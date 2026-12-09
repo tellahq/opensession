@@ -15,6 +15,7 @@ import {
   text,
   weight,
 } from "../ui/tokens.stylex";
+import { section } from "../ui/section";
 import { AgentName } from "./AgentIdentity";
 import { BASE_PATH } from "../lib/base";
 import React, { useEffect, useEffectEvent, useState } from "react";
@@ -585,14 +586,16 @@ export function Automations({
                 </div>
 
                 <div>
-                  <div {...stylex.props(styles.sectionLabel)}>Instructions</div>
+                  <div {...stylex.props(section.label, styles.sectionLabel)}>
+                    Instructions
+                  </div>
                   <div {...stylex.props(styles.automationsChip)}>
                     {sel.prompt}
                   </div>
                 </div>
 
                 <div>
-                  <div {...stylex.props(styles.sectionLabel)}>
+                  <div {...stylex.props(section.label, styles.sectionLabel)}>
                     Configuration
                   </div>
                   <div {...stylex.props(styles.automationsGrid)}>
@@ -766,7 +769,9 @@ export function Automations({
                 </div>
 
                 <div>
-                  <div {...stylex.props(styles.sectionLabel)}>Activity</div>
+                  <div {...stylex.props(section.label, styles.sectionLabel)}>
+                    Activity
+                  </div>
                   {sel.lastRunAt ? (
                     <div {...stylex.props(styles.automationsMuted6)}>
                       last run {relativeTime(sel.lastRunAt)}
@@ -1319,7 +1324,13 @@ function TypeChooser({
       {/* Outdented by the rows' own padding, so each group's label shares an x
           with the rows under it (see src/frontend/AGENTS.md). */}
       <div {...stylex.props(styles.typeChooserBox)}>
-        <div {...stylex.props(styles.sectionLabel, styles.sectionLabelInset)}>
+        <div
+          {...stylex.props(
+            section.label,
+            styles.sectionLabel,
+            styles.sectionLabelInset,
+          )}
+        >
           Start from scratch
         </div>
         <ChooserRow
@@ -1338,7 +1349,13 @@ function TypeChooser({
 
       {templates.length > 0 && (
         <div {...stylex.props(styles.typeChooserStack2)}>
-          <div {...stylex.props(styles.sectionLabel, styles.sectionLabelInset)}>
+          <div
+            {...stylex.props(
+              section.label,
+              styles.sectionLabel,
+              styles.sectionLabelInset,
+            )}
+          >
             Templates
           </div>
           {/* The gallery scrolls inside the dialog rather than growing it, so
@@ -2259,12 +2276,8 @@ const styles = stylex.create({
     gap: space.s10,
   },
   formBack: { marginInlineEnd: "auto" },
-  sectionLabel: {
-    marginBottom: space.s6,
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    color: color.faint,
-  },
+  // Placement only: the label itself is section.label (ui/section.ts).
+  sectionLabel: { marginBottom: space.s6 },
   sectionLabelInset: { paddingInline: space.s10 },
   link: {
     cursor: "pointer",
