@@ -381,16 +381,16 @@ export const appShellStyles = stylex.create({
       ["cornerShape"]: "var(--cs)",
     },
   },
-  /** The pane's share of the window row in the desktop shell (see
-   *  `rowHeight`), and how far its line sits below the row's middle. */
+  /** The pane's share of the window row: all of it (see `rowHeight`), and
+   *  in the desktop shell's taller row a little more room over the tabs. */
   workspaceRow: {
     "--desktop-header-h": {
       default: null,
       [BROWSER_ROW]: paneScale.rowBrowser,
-      [SHELL_ROW]: paneScale.paneRowShell,
-      [SHELL_FOLLOWS_ROW]: paneScale.paneRowShellFollows,
+      [SHELL_ROW]: paneScale.rowShell,
+      [SHELL_FOLLOWS_ROW]: paneScale.rowShellFollows,
     },
-    "--row-drop": { default: null, [SHELL_ROW]: paneScale.rowDrop },
+    "--row-tab-top": { default: null, [SHELL_ROW]: paneScale.tabTopShell },
   },
 
   /**
@@ -716,12 +716,6 @@ export const appShellStyles = stylex.create({
       default: color.page,
       [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
         color.transparent,
-    },
-    // In the window row its controls keep to the traffic lights' line,
-    // `--row-drop` below the row's middle in the desktop shell.
-    paddingTop: {
-      default: null,
-      ":is([data-pane-top-row] *)": platform.rowDrop,
     },
     fontSize: text.itemTitle,
     fontWeight: weight.strong,

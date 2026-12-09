@@ -36,17 +36,18 @@ export const tabScale = stylex.defineConsts({
   /** The phone's glass capsules: the open tab's brighter plate. */
   phoneSurface: "var(--mobile-tab-surface)",
   phoneSurfaceSelected: "var(--mobile-tab-surface-selected)",
-  /** Where an attached tab starts under the window's top edge, and how far
-   *  the controls after the tabs lift off the row's foot. */
-  top: "calc(3px + var(--row-drop, 0px) / 2)",
-  lift: "calc(var(--tab-top) - var(--row-drop, 0px))",
+  /** Where an attached tab starts under the window's top edge (3px, 5px in
+   *  the desktop shell: paneScale.tabTopShell), and how far the controls
+   *  after the tabs lift off the row's foot to centre on the row. */
+  top: "var(--row-tab-top, 3px)",
+  lift: "var(--tab-top)",
   /** The open tab's lift, plus its top hairline: without it the label sat
-   *  half a pixel under the row's line. */
-  liftActive: "calc(var(--tab-top) - var(--row-drop, 0px) + 1px)",
-  /** An inactive attached tab: 28px, centred on the active tab's label. */
-  inactiveTop: "calc(var(--desktop-header-h) / 2 - 17px)",
-  inactiveBottom:
-    "calc(var(--desktop-header-h) / 2 - var(--row-drop, 0px) / 2 - 14px)",
+   *  half a pixel under the row's middle. */
+  liftActive: "calc(var(--tab-top) + 1px)",
+  /** An inactive attached tab: 28px, centred on the row with the active
+   *  tab's label. */
+  inactiveTop: "calc(var(--desktop-header-h) / 2 - 14px - var(--tab-top))",
+  inactiveBottom: "calc(var(--desktop-header-h) / 2 - 14px)",
   /** Close sits as far in from an attached tab's edge as the label. */
   closeInsetAttached: "8px",
   closeInset: "var(--tab-close-inset, 4px)",
@@ -115,14 +116,13 @@ export const headerScale = stylex.defineConsts({
 export const paneScale = stylex.defineConsts({
   /** The new layout's window row: 38px in a browser, 48px in a desktop
    *  shell that cannot move its traffic lights, 44px in one that can. The
-   *  pane's share of it in the desktop shell is 4px shorter (44 / 40), its
-   *  labels kept on the lights' line by sitting `--row-drop` lower. */
+   *  pane's share of it is the whole row, so its controls centre on the
+   *  lights' line with as much room under them as over them. */
   rowBrowser: "38px",
   rowShell: "48px",
   rowShellFollows: "44px",
-  paneRowShell: "44px",
-  paneRowShellFollows: "40px",
-  rowDrop: "4px",
+  /** The room over an attached tab in the desktop shell's taller row. */
+  tabTopShell: "5px",
   /** The panel's corner: the window's less the gap to it. */
   radius: "var(--pane-r)",
   /** The panel's outline: the divider as it reads on the chrome, opaque,
@@ -164,8 +164,7 @@ export const paneScale = stylex.defineConsts({
   /** The re-open control: centred on the open row (its 1px divider
    *  included), and in the new layout a 30px box on the lights' line. */
   reopenTop: "calc((var(--desktop-header-h) - 33px) / 2)",
-  reopenTopNew:
-    "calc((var(--desktop-header-h) - 30px + var(--row-drop, 0px)) / 2)",
+  reopenTopNew: "calc((var(--desktop-header-h) - 30px) / 2)",
   chromeControl: "30px",
   chromeGlyph: "22px",
   /** The split drop preview: below the desktop strip (a 40px band pulled
@@ -311,7 +310,7 @@ export const platform = stylex.defineConsts({
   navLeft: "50px",
   navLeftWco: "calc(env(titlebar-area-x, 78px) + 42px)",
   navLeftMinibar: "calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 42px)",
-  navTop: "calc((var(--desktop-header-h) - 30px + var(--row-drop, 0px)) / 2)",
+  navTop: "calc((var(--desktop-header-h) - 30px) / 2)",
   /** A header with the sidebar collapsed clears the lights and the
    *  floating controls. */
   collapsedInset: "calc(env(titlebar-area-x, 78px) + var(--collapsed-nav))",
@@ -323,8 +322,6 @@ export const platform = stylex.defineConsts({
   lightboxBarLeft: "max(16px, calc(env(titlebar-area-x, 78px) + 8px))",
   /** The titlebar row a modal keeps clear of. */
   headerHeight: "var(--desktop-header-h)",
-  /** The pane row's labels sit this far below its middle in the shell. */
-  rowDrop: "var(--row-drop, 0px)",
 });
 
 /**

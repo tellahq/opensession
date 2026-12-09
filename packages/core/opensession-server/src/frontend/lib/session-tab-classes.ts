@@ -240,7 +240,7 @@ export const tabStyles = stylex.create({
    * The new layout's strip. It sits in the grey window row rather than in a
    * band of its own, so it paints no fill and no closing rule. Tabs start
    * `--tab-top` under the window's top edge and their labels sit on the row's
-   * line; the active tab carries on to the row's bottom edge, where it meets
+   * middle; the active tab carries on to the row's bottom edge, where it meets
    * the sheet. It sets no `data-session-tabs`: that flag says a strip
    * overlaps the top bar's lower edge, and this one is beside the bar.
    */
@@ -255,7 +255,7 @@ export const tabStyles = stylex.create({
     paddingTop: "var(--tab-top)",
   },
   /** The + and history after attached tabs: lifted off the row's bottom by
-   *  the same inset, so they centre on the row's line with the labels. */
+   *  the same inset, so they centre on the row's middle with the labels. */
   controlAttached: { marginBottom: tabScale.lift },
   /** The + and focus controls: over the tabs sliding beside them. */
   control: { position: "relative", zIndex: 1 },
@@ -545,7 +545,7 @@ export const tabStyles = stylex.create({
     transitionTimingFunction: motion.ease,
     "--tab-close-inset": tabScale.closeInsetAttached,
   },
-  /** The label centred between the tab's top and the row's line below it. */
+  /** The label on the row's middle, the tab running on to the row's foot. */
   tabAttachedActive: {
     borderTopLeftRadius: tabScale.radius,
     borderTopRightRadius: tabScale.radius,

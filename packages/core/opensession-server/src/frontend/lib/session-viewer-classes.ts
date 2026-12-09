@@ -150,12 +150,6 @@ const styles = stylex.create({
       default: null,
       [media.phone]: { default: null, [IN_APP_HEADER]: 0 },
     },
-    // In the window row its controls keep to the traffic lights' line,
-    // `--row-drop` below the row's middle in the desktop shell.
-    paddingTop: {
-      default: null,
-      ":is([data-pane-top-row] *)": platform.rowDrop,
-    },
   },
 
   /**
