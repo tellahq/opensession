@@ -431,6 +431,11 @@ and keep the newest wording when a later ruling replaces an older one.
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
 - A sidebar or panel that opens beside the window's traffic lights clears
   them the way the Sessions sidebar does.
+- Everything on the window row sits on the row's middle: the Mac traffic
+  lights at their real size for the macOS version (14pt from macOS 26,
+  12pt before; `trafficLightY` in the Mac shell), and the open tab's label
+  with its top hairline made up in its padding (`tabScale.liftActive`).
+  (2026-12-08)
 - Resizing a sidebar or panel keeps its edge under the pointer and never
   flickers or clips the content next to it. While the sidebar is dragged,
   nothing that changes size wears a CSS mask (corner cuts, title fades);
