@@ -420,6 +420,14 @@ and keep the newest wording when a later ruling replaces an older one.
 - Pictures in the transcript (images, videos, embeds, compare stills)
   take `--radius-media`, the control corner, and the half-pixel inward
   `--media-edge` outline, never a grey border frame. (2026-12-01)
+- The workspace takes the whole window row (`paneScale.rowShell` /
+  `rowShellFollows` in the desktop shell): the + after the tabs and the
+  header's controls centre on the row's middle, which is the traffic
+  lights' line, with as much room under them as over them. No pane takes a
+  shorter share of the row or drops its controls below the middle to meet
+  the lights; only the open tab runs on to the row's foot. (2026-12-09)
+- Open: no ui-audit signal yet for a control inside `[data-pane-top-row]`
+  that pads or offsets itself down off the row's middle.
 
 ### Sidebar and chrome
 
