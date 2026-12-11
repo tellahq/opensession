@@ -22,6 +22,7 @@ import {
   text,
   weight,
 } from "../../ui/tokens.stylex";
+import { section } from "../../ui/section";
 import { prScale } from "../../lib/prs.stylex";
 import type {
   GitStatusInfo,
@@ -387,7 +388,7 @@ function RailSection({
   return (
     <section {...stylex.props(styles.section)} ref={ref}>
       <div {...stylex.props(styles.sectionHead)}>
-        <h3 {...stylex.props(styles.sectionTitle)}>{title}</h3>
+        <h3 {...stylex.props(section.label, styles.sectionTitle)}>{title}</h3>
         {action}
       </div>
       {children}
@@ -521,12 +522,8 @@ const styles = stylex.create({
     clip: { default: null, [media.phone]: "rect(0, 0, 0, 0)" },
     whiteSpace: { default: null, [media.phone]: "nowrap" },
   },
-  sectionTitle: {
-    margin: 0,
-    fontSize: text.meta,
-    fontWeight: weight.strong,
-    color: color.faint,
-  },
+  // Placement only: the label itself is section.label (ui/section.ts).
+  sectionTitle: { margin: 0 },
   groupLabel: {
     paddingInline: space.s6,
     paddingBottom: space.s4,
