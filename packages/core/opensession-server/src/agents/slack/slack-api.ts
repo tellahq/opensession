@@ -140,7 +140,7 @@ async function fetchSlackFile(f: SlackFileRef): Promise<Response> {
 
 /** Stream one file to `<fileDir>/slack-<file id>/<name>`. Keyed by the Slack
  *  file id, so a retried delivery rewrites the same path. */
-async function downloadSlackFile(
+export async function downloadSlackFile(
   f: SlackFileRef,
   fileDir: string,
 ): Promise<{ name: string; path: string }> {
@@ -157,6 +157,86 @@ async function downloadSlackFile(
     throw new Error(written ? "too large" : "empty file");
   }
   return { name: f.name, path };
+}
+
+/** Most thread pages read when listing a thread's files (200 messages each). */
+const MAX_THREAD_PAGES = 5;
+
+/**
+ * Every file attached anywhere in a thread (parent and replies), in message
+ * order, read with the bot token: only what the bot itself can see. Reads at most
+ * MAX_THREAD_PAGES pages; `truncated` says Slack had more. A page that fails
+ * after an earlier one succeeded keeps what was found and says why in
+ * `error`; a failure on the first page throws, since nothing was read.
+ */
+export async function slackThreadFiles(
+  channel: string,
+  threadTs: string,
+): Promise<{ files: SlackFileRef[]; truncated: boolean; error?: string }> {
+  const files: SlackFileRef[] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_THREAD_PAGES; page++) {
+    let data: any;
+    try {
+      data = await slackApiGet("conversations.replies", {
+        channel,
+        ts: threadTs,
+        limit: 200,
+        cursor,
+      });
+    } catch (error) {
+      data = {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+    if (!data?.ok) {
+      const why = `Slack could not read that thread: ${data?.error || "invalid response"}`;
+      if (page === 0) throw new Error(why);
+      return { files, truncated: true, error: why };
+    }
+    for (const message of data.messages ?? [])
+      for (const ref of slackFileRefs(message?.files))
+        if (!seen.has(ref.id)) {
+          seen.add(ref.id);
+          files.push(ref);
+        }
+    cursor = data.response_metadata?.next_cursor || undefined;
+    if (!cursor) return { files, truncated: false };
+  }
+  return { files, truncated: true };
+}
+
+export type SlackFileDownload =
+  | { file: SlackFileRef; path: string }
+  | { file: SlackFileRef; error: string };
+
+/** Download each file whole into `dir`, one result per file: the local path,
+ *  or why it was skipped. Files over MAX_SLACK_FILE_BYTES are not fetched. */
+export async function downloadSlackFiles(
+  files: SlackFileRef[],
+  dir: string,
+): Promise<SlackFileDownload[]> {
+  const results: SlackFileDownload[] = [];
+  for (const file of files) {
+    if (file.size > MAX_SLACK_FILE_BYTES) {
+      results.push({
+        file,
+        error: `larger than the ${MAX_SLACK_FILE_BYTES / 1024 / 1024} MB download limit`,
+      });
+      continue;
+    }
+    try {
+      results.push({ file, path: (await downloadSlackFile(file, dir)).path });
+    } catch (error) {
+      results.push({
+        file,
+        error: `download failed (${error instanceof Error ? error.message : String(error)})`,
+      });
+    }
+  }
+  return results;
 }
 
 // ---------------------------------------------------------------------------
