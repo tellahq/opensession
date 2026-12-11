@@ -318,6 +318,41 @@ function MessageList({
       destructive: true,
       onConfirm: () => state.remove(message),
     });
+  // The rows' callbacks keep one identity across renders, so a change to one
+  // message (a reaction, an edit) re-renders only its row, not every row's
+  // action bar. They call the latest handlers through a ref.
+  const latest = useRef({
+    state,
+    onOpenImage,
+    onOpenThread,
+    togglePin,
+    remind,
+    askDelete,
+  });
+  useLayoutEffect(() => {
+    latest.current = {
+      state,
+      onOpenImage,
+      onOpenThread,
+      togglePin,
+      remind,
+      askDelete,
+    };
+  });
+  const [rowActions] = useState<MessageRowActions>(() => ({
+    openImage: (message, index) => latest.current.onOpenImage?.(message, index),
+    react: (message, name, look) =>
+      latest.current.state.react(message, name, look),
+    openThread: (ts) => latest.current.onOpenThread?.(ts),
+    forward: (message) => setForwarding(message),
+    togglePin: (message) => void latest.current.togglePin(message),
+    remind: (message, at) => void latest.current.remind(message, at),
+    markUnread: (message) => latest.current.state.markUnread(message),
+    edit: (message) => latest.current.state.setEditing(message.ts),
+    saveEdit: (message, text) => latest.current.state.edit(message, text),
+    cancelEdit: () => latest.current.state.setEditing(null),
+    remove: (message) => latest.current.askDelete(message),
+  }));
 
   // Follow new messages while you are at the bottom, and stay put when
   // older ones load above.
@@ -588,47 +623,19 @@ function MessageList({
                   </Menu.Root>
                 </div>
               ) : (
-                <ChannelMessageRow
+                <MessageListRow
                   key={item.key}
                   channelId={conversationId}
-                  message={withPin(item.message, pinOverrides)}
+                  message={item.message}
+                  shown={withPin(item.message, pinOverrides)}
                   head={item.head}
                   threadOpen={openThread === item.message.ts}
-                  onOpenImage={
-                    onOpenImage
-                      ? (index) => onOpenImage(item.message, index)
-                      : undefined
-                  }
                   highlight={highlighted === item.message.ts}
-                  onReact={
-                    state.asUser
-                      ? (name, emoji) => state.react(item.message, name, emoji)
-                      : undefined
-                  }
-                  onOpenThread={
-                    onOpenThread
-                      ? () => onOpenThread(item.message.ts)
-                      : undefined
-                  }
-                  onForward={
-                    state.asUser ? () => setForwarding(item.message) : undefined
-                  }
-                  onPin={
-                    state.asUser && onOpenThread
-                      ? () => void togglePin(item.message)
-                      : undefined
-                  }
-                  onRemind={
-                    state.asUser
-                      ? (at) => void remind(item.message, at)
-                      : undefined
-                  }
-                  onMarkUnread={
-                    state.asUser && onOpenThread
-                      ? () => state.markUnread(item.message)
-                      : undefined
-                  }
-                  {...ownMessageProps(state, item.message, askDelete)}
+                  editing={state.editing === item.message.ts}
+                  asUser={state.asUser}
+                  canOpenImage={!!onOpenImage}
+                  canOpenThread={!!onOpenThread}
+                  actions={rowActions}
                 />
               ),
             )
@@ -681,20 +688,82 @@ function editLast(state: ReturnType<typeof useChannelMessages>) {
   if (message) state.setEditing(message.ts);
 }
 
-/** Edit and Delete for the person's own message; nothing for anyone else's. */
-function ownMessageProps(
-  state: ReturnType<typeof useChannelMessages>,
-  message: ChannelMessage,
-  askDelete: (message: ChannelMessage) => void,
-): Partial<React.ComponentProps<typeof ChannelMessageRow>> {
-  if (!state.asUser || !message.mine || message.source === undefined) return {};
-  return {
-    editing: state.editing === message.ts,
-    onEdit: () => state.setEditing(message.ts),
-    onSaveEdit: (text) => state.edit(message, text),
-    onCancelEdit: () => state.setEditing(null),
-    onDelete: () => askDelete(message),
-  };
+/** What a message row can do, one identity for the life of the list. */
+interface MessageRowActions {
+  openImage: (message: ChannelMessage, index: number) => void;
+  react: (message: ChannelMessage, name: string, look?: ReactionLook) => void;
+  openThread: (ts: string) => void;
+  forward: (message: ChannelMessage) => void;
+  togglePin: (message: ChannelMessage) => void;
+  remind: (message: ChannelMessage, at: number) => void;
+  markUnread: (message: ChannelMessage) => void;
+  edit: (message: ChannelMessage) => void;
+  saveEdit: (message: ChannelMessage, text: string) => Promise<boolean>;
+  cancelEdit: () => void;
+  remove: (message: ChannelMessage) => void;
+}
+
+/** One message in a conversation. Its callbacks close over only this message
+ *  and the list's stable actions, so they survive other messages' changes.
+ *  `shown` is the message as drawn (with a pin made here); the actions get
+ *  the message as read. Edit and Delete only for the person's own message. */
+function MessageListRow({
+  channelId,
+  message,
+  shown,
+  head,
+  threadOpen,
+  highlight,
+  editing,
+  asUser,
+  canOpenImage,
+  canOpenThread,
+  actions,
+}: {
+  channelId: string;
+  message: ChannelMessage;
+  shown: ChannelMessage;
+  head: boolean;
+  threadOpen: boolean;
+  highlight: boolean;
+  editing: boolean;
+  asUser: boolean;
+  canOpenImage: boolean;
+  canOpenThread: boolean;
+  actions: MessageRowActions;
+}) {
+  const own = asUser && !!message.mine && message.source !== undefined;
+  return (
+    <ChannelMessageRow
+      channelId={channelId}
+      message={shown}
+      head={head}
+      threadOpen={threadOpen}
+      onOpenImage={
+        canOpenImage ? (index) => actions.openImage(message, index) : undefined
+      }
+      highlight={highlight}
+      onReact={
+        asUser ? (name, look) => actions.react(message, name, look) : undefined
+      }
+      onOpenThread={
+        canOpenThread ? () => actions.openThread(message.ts) : undefined
+      }
+      onForward={asUser ? () => actions.forward(message) : undefined}
+      onPin={
+        asUser && canOpenThread ? () => actions.togglePin(message) : undefined
+      }
+      onRemind={asUser ? (at) => actions.remind(message, at) : undefined}
+      onMarkUnread={
+        asUser && canOpenThread ? () => actions.markUnread(message) : undefined
+      }
+      editing={own ? editing : undefined}
+      onEdit={own ? () => actions.edit(message) : undefined}
+      onSaveEdit={own ? (text) => actions.saveEdit(message, text) : undefined}
+      onCancelEdit={own ? actions.cancelEdit : undefined}
+      onDelete={own ? () => actions.remove(message) : undefined}
+    />
+  );
 }
 
 function ThreadPanel({
