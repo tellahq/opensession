@@ -1543,8 +1543,8 @@ export function AppContent({
                       >
                         It may have been archived or deleted.
                       </EmptyState>
-                    ) : (
-                      <LoadingState>Loading workspace…</LoadingState>
+                    ) : splashUp ? null : (
+                      <PaneLoader label="Loading workspace" />
                     )
                   ) : route.view === "pr" ? (
                     <PrRoutePreview
@@ -1738,18 +1738,7 @@ export function AppContent({
                           // still up it already says it, so nothing joins it.
                           if (isLoading && route.id !== pendingSessionId) {
                             if (splashUp) return null;
-                            return (
-                              <div
-                                role="status"
-                                aria-label="Loading session"
-                                {...stylex.props(styles.sessionLoading)}
-                              >
-                                <PageLoader
-                                  weight={3}
-                                  xstyle={styles.sessionLoader}
-                                />
-                              </div>
-                            );
+                            return <PaneLoader label="Loading session" />;
                           }
                           const title = !isLoading
                             ? "Session not found"
@@ -1942,5 +1931,19 @@ export function AppContent({
     <NavigationProvider actions={navigationActions}>
       {content}
     </NavigationProvider>
+  );
+}
+
+/** Opening a session or a workspace in the pane: a bare accent arc, centred,
+ *  a size up from the page's. Both waits share it so they stay one look. */
+function PaneLoader({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      aria-label={label}
+      {...stylex.props(styles.sessionLoading)}
+    >
+      <PageLoader weight={3} xstyle={styles.sessionLoader} />
+    </div>
   );
 }
