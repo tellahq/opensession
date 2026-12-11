@@ -530,6 +530,7 @@ export async function runMergeRiskCheck(opts: {
       model: opts.model,
       label: "github-merge-risk",
       timeoutMs: 5 * 60_000,
+      noFallback: true,
     },
   );
   const model = result.model ?? opts.model;

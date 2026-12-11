@@ -192,6 +192,7 @@ export async function runMonitoringPlan(opts: {
       model: opts.model,
       label: "github-monitoring-plan",
       timeoutMs: 5 * 60_000,
+      noFallback: true,
     },
   );
   const model = result.model ?? opts.model;

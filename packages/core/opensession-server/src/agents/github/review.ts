@@ -48,7 +48,7 @@ import {
 } from "./github-rest";
 import { defaultRepo } from "../../server/config";
 import { audit } from "../../server/audit";
-import { modelLabel } from "../../server/models";
+import { getDefaultModel, modelLabel } from "../../server/models";
 import { createReviewWorktreeForPrHead } from "../../server/worktree";
 import { authorFamilyFor } from "./author-family";
 import {
@@ -533,7 +533,9 @@ export async function runReview(
       },
     );
 
-    const reviewModel = config.model;
+    // Resolve Default here: left unset, runGithubAgent would reuse whatever
+    // model the PR's review session last ran on.
+    const reviewModel = config.model || getDefaultModel();
 
     const persistReviewResult = async (result: GithubRunResult) => {
       await updatePrState(

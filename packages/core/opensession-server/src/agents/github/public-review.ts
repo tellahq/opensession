@@ -414,6 +414,7 @@ export async function runToollessPublicReview(
     model: input.model,
     label: "github-public-review",
     timeoutMs: 10 * 60_000,
+    noFallback: true,
   });
   return {
     text: result.text || "",

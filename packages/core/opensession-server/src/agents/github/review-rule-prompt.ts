@@ -167,6 +167,7 @@ export async function runPromptRules(opts: {
               model: opts.model,
               label: "github-rule-prompt",
               timeoutMs: 5 * 60_000,
+              noFallback: true,
             },
           );
           model = result.model ?? opts.model;
