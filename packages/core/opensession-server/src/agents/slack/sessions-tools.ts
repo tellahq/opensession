@@ -658,7 +658,7 @@ export interface ChangeReviewer {
   ownPaths?: string[];
   /** The owner-edited PR review prompt (or the shipped default). */
   prompt: string;
-  /** The model the review runs on, already inverted from the author's. */
+  /** The model the review runs on: the review automation's model. */
   model?: string;
   learnedRules: string;
   defaultBranch: string;
@@ -671,24 +671,18 @@ async function defaultChangeReviewer(
   const [
     { resolveReviewConfig },
     { learnedRulesSection },
-    inversion,
     wt,
     { sessionTouchedPaths },
+    { resolveConcreteModel },
   ] = await Promise.all([
     import("../github/webhook"),
     import("../github/learned-rules"),
-    import("../github/model-inversion"),
     import("../../server/worktree"),
     import("../../server/session-touched"),
+    import("../../server/models"),
   ]);
-  const authorModel = session.model;
   const repo = wt.getRepo(checkout.repo);
   const { config } = await resolveReviewConfig();
-  const family = inversion.familyOf(authorModel);
-  const inverted = inversion.inverseReviewModel(
-    family ? { family, source: "requesting session" } : null,
-    config.model,
-  );
   return {
     // Same scoping as the Changes tab: in a shared clone only this
     // session's own files are its change.
@@ -696,7 +690,8 @@ async function defaultChangeReviewer(
       ? await sessionTouchedPaths(session, checkout.dir)
       : undefined,
     prompt: config.prompt,
-    model: inverted?.model ?? config.model,
+    // Same Default as a PR review (review.ts), not the interactive default.
+    model: resolveConcreteModel(config.model),
     learnedRules: await learnedRulesSection(repo.ghRepo),
     defaultBranch: repo.defaultBranch,
   };
@@ -705,8 +700,8 @@ async function defaultChangeReviewer(
 /**
  * Run the PR reviewer on this session's own change: a read-only child that
  * shares the session's checkout, reads the committed and uncommitted diff, and
- * reports a verdict and findings back here. One reviewer (prompt, learned rules, model
- * inversion) instead of a review brief written fresh in every session.
+ * reports a verdict and findings back here. One reviewer (prompt, learned
+ * rules, model) instead of a review brief written fresh in every session.
  */
 export async function requestReviewImpl(
   args: RequestReviewArgs,
@@ -748,7 +743,7 @@ export async function requestReviewImpl(
         "This session shares its checkout with other sessions and has not changed any files there yet, so there is nothing of its own to review.",
     };
   const { buildChangeReviewPrompt } = await import("../github/prompts");
-  const { familyOf } = await import("../github/model-inversion");
+  const { familyOf } = await import("../github/author-family");
   const prompt = buildChangeReviewPrompt({
     base: reviewer.prompt,
     baseRef: args.base?.trim() || `origin/${reviewer.defaultBranch}`,

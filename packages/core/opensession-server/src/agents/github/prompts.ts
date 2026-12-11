@@ -107,7 +107,7 @@ Perform this as a plain review yourself in this run. Do not invoke skills, slash
  * agent-authored PRs match human quality overall but with family-specific
  * failure fingerprints, so the reviewer sweeps the categories the author's
  * family statistically under-defends. Keyed by the same families as
- * model-inversion.ts.
+ * author-family.ts.
  */
 const AUTHOR_CHECKLISTS: Record<string, string> = {
   anthropic: `## Author-specific sweep

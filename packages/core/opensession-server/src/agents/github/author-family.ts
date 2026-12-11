@@ -1,15 +1,13 @@
 /**
- * Model inversion for PR reviews (Greptile, "model inversion", 2026): a model
- * is measurably worse at reviewing code it wrote itself — same instincts, same
- * blind spots (Claude recall on Claude-authored code 53.7% vs 62.0% on
- * Codex-authored; GPT mirrors it). So: if a Claude-family model wrote the code,
- * a GPT-family model reviews it, and vice versa.
+ * Which model family wrote a PR's current head, so the reviewer can sweep the
+ * categories that family statistically under-defends (prompts.ts
+ * AUTHOR_CHECKLISTS). Only the prompt changes: the review itself always runs
+ * on the configured review model.
  *
  * Authorship comes from what we already know: the live session that owns the
  * PR's branch (its `model` is the code's author), or the PR's own auto-fix
  * session when its loop pushed the current head. Human-authored PRs (no
- * session) keep the configured review model. Kill switch:
- * OPENSESSION_REVIEW_INVERSION=0.
+ * session) get no author sweep.
  */
 import {
   configuredRepos,
@@ -23,15 +21,7 @@ import { readPrStateAsync } from "./state";
 import { bksIdFor } from "./run";
 import type { PrRef } from "./review";
 
-/** The two pools we can invert between (see src/server/models.ts). */
-const OPENAI_REVIEWER = "pi/openai/gpt-6.2-sol";
-const ANTHROPIC_REVIEWER = "pi/anthropic/claude-opus-5-5";
-
 export type ModelFamily = "anthropic" | "openai";
-
-export function inversionEnabled(): boolean {
-  return process.env.OPENSESSION_REVIEW_INVERSION !== "0";
-}
 
 /** Coarse family classification across native and pi/<provider>/<model> ids. */
 export function familyOf(model?: string): ModelFamily | null {
@@ -50,7 +40,7 @@ export async function authorFamilyFor(
   try {
     // 1. A live session owns the branch — its model wrote the code. Same
     //    resolution as the review handoff (handoff.ts), so the model that gets
-    //    the findings is also the one whose reviewer is inverted.
+    //    the findings is the one the author sweep targets.
     const control = tryGetSessionControl();
     if (control) {
       const workspaceId = await workspaceIdForRepo(
@@ -68,8 +58,7 @@ export async function authorFamilyFor(
       }
     }
     // 2. The PR's auto-fix loop pushed the current head — the fixer session's
-    //    model authored it (this is the reviewGate case, where inversion matters
-    //    most: the gate must not share the fixer's blind spots).
+    //    model authored it.
     const state = await readPrStateAsync(pr.number, pr.ghRepo);
     if (
       state?.autoFix?.lastPushedSha &&
@@ -91,35 +80,14 @@ export async function authorFamilyFor(
         source: "auto-fix loop",
       };
     }
-    return null; // human-authored / unknown — keep the configured reviewer
+    return null; // human-authored / unknown
   } catch (error) {
     // Ownership is optional review context. Catalog trouble must not stop a
-    // review or lead to a filesystem fallback; keep the configured reviewer.
+    // review or lead to a filesystem fallback.
     console.warn(
       `[github] review author lookup unavailable for PR ${pr.number}:`,
       error,
     );
     return null;
   }
-}
-
-/**
- * The review model to use for this PR, or null to keep the configured one.
- * Returns a switch only when the reviewer that would otherwise run shares the
- * author's family.
- */
-export function inverseReviewModel(
-  author: Awaited<ReturnType<typeof authorFamilyFor>>,
-  configured?: string,
-): { model: string; family: ModelFamily; source: string } | null {
-  if (!inversionEnabled()) return null;
-  if (!author) return null;
-  // Unset config runs on the Anthropic pool (session-file/runner default).
-  const reviewerFamily = familyOf(configured) || "anthropic";
-  if (reviewerFamily !== author.family) return null; // already cross-family
-  return {
-    model: author.family === "anthropic" ? OPENAI_REVIEWER : ANTHROPIC_REVIEWER,
-    family: author.family,
-    source: author.source,
-  };
 }

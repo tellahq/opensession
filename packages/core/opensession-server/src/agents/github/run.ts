@@ -431,6 +431,11 @@ export async function runGithubAgent(
 
   let effectiveModel = opts.model || existingSessionFile?.model;
   let selectedModel = effectiveModel;
+  // A review runs on the configured review model or not at all: falling over
+  // to another model when its pool is dry would hand the review to a model
+  // nobody chose for it.
+  const fallbackModel =
+    opts.kind === "review" ? "none" : automaticFallbackModel(effectiveModel);
   let effectiveProvider = providerFor(effectiveModel);
   const modelHistory: NonNullable<NativeSessionFile["modelHistory"]> = [
     ...(existingSessionFile?.modelHistory || []),
@@ -537,7 +542,7 @@ export async function runGithubAgent(
           confirmTools: STRIPE_CONFIRM_TOOLS,
           aws: true,
           author: opts.author,
-          fallbackModel: automaticFallbackModel(effectiveModel),
+          fallbackModel,
           mcpServers: await githubFlowMcpServers(),
           trustProfile: "automation",
           journalKind: `github-${opts.kind}`,
@@ -557,7 +562,7 @@ export async function runGithubAgent(
         confirmTools: STRIPE_CONFIRM_TOOLS,
         aws: true,
         author: opts.author,
-        fallbackModel: automaticFallbackModel(effectiveModel),
+        fallbackModel,
         mcpServers: await githubFlowMcpServers(),
         trustProfile: "automation",
         journalKind: `github-${opts.kind}`,
@@ -572,7 +577,7 @@ export async function runGithubAgent(
         confirmTools: STRIPE_CONFIRM_TOOLS,
         aws: true,
         author: opts.author,
-        fallbackModel: automaticFallbackModel(effectiveModel),
+        fallbackModel,
         mcpServers: await githubFlowMcpServers(),
         githubEnv,
         journal: { osSessionId: bksId, kind: `github-${opts.kind}` },

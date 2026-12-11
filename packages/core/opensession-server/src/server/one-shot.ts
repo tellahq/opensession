@@ -68,6 +68,9 @@ export interface OneShotOpts {
    *  its fallback; any other model only falls over when the caller names one,
    *  so ad-hoc classifiers keep their deterministic null answer. */
   fallbackModels?: string[];
+  /** Answer from `model` or not at all: no Haiku fallover, no
+   *  `fallbackModels` chain. */
+  noFallback?: boolean;
 }
 
 /** Resolve one-shot model configuration onto Pi, preserving provider + tier. */
@@ -149,7 +152,7 @@ export async function oneShotDetailed(
 ): Promise<OneShotResult> {
   const primaryModel = oneShotModel(opts.model);
   const primary = await runOneShotAttempt(prompt, opts);
-  if (primary.text) return primary;
+  if (primary.text || opts.noFallback) return primary;
   if (process.env.NODE_ENV === "test") return primary;
 
   const chain = oneShotFallbackModels(

@@ -7,7 +7,7 @@ import type { UnifiedSession } from "../../server/types";
 import type { SessionControl } from "../../server/session-control";
 import type { PrRef } from "./review";
 
-const root = mkdtempSync(join(tmpdir(), "review-inversion-catalog-"));
+const root = mkdtempSync(join(tmpdir(), "review-author-catalog-"));
 const priorRoot = process.env.OPENSESSION_STATE_DIR;
 const priorConfig = process.env.OPENSESSION_CONFIG;
 process.env.OPENSESSION_STATE_DIR = root;
@@ -21,8 +21,7 @@ writeFileSync(
     },
   }),
 );
-const { authorFamilyFor, inverseReviewModel } =
-  await import("./model-inversion");
+const { authorFamilyFor } = await import("./author-family");
 const { registerSessionControl } = await import("../../server/session-control");
 const { SessionListStore, __setSessionListStoreForTest } =
   await import("../../server/session-list-store");
@@ -72,16 +71,12 @@ afterAll(async () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test("review inversion reuses catalog-derived authorship", async () => {
+test("review authorship comes from the catalog", async () => {
   store.upsert(row("owner", "pi/openai/gpt-6.2-astra"));
-  const author = await authorFamilyFor(pr);
-  expect(author).toEqual({ family: "openai", source: "owning session owner" });
-  expect(inverseReviewModel(author, "pi/openai/gpt-5.6-sol")?.family).toBe(
-    "openai",
-  );
-  expect(
-    inverseReviewModel(author, "pi/anthropic/claude-fable-5-2"),
-  ).toBeNull();
+  expect(await authorFamilyFor(pr)).toEqual({
+    family: "openai",
+    source: "owning session owner",
+  });
   store.remove("owner");
 });
 
@@ -147,7 +142,7 @@ test("merge notification fanout remains deduplicated and capped", () => {
   ).toBeNull();
 });
 
-test("catalog failures and ambiguous ownership keep the configured reviewer", async () => {
+test("catalog failures and ambiguous ownership give no author", async () => {
   const unavailable = new SessionListStore(":memory:");
   __setSessionListStoreForTest(unavailable);
   try {
@@ -163,7 +158,6 @@ test("catalog failures and ambiguous ownership keep the configured reviewer", as
     ),
   );
   expect(await authorFamilyFor(pr)).toBeNull();
-  expect(inverseReviewModel(null, "pi/openai/gpt-5.6-sol")).toBeNull();
   const auditModule = await import("../../server/audit");
   const audit = spyOn(auditModule, "audit").mockImplementation(() => {});
   try {
