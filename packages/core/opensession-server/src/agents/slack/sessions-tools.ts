@@ -673,7 +673,7 @@ async function defaultChangeReviewer(
     { learnedRulesSection },
     wt,
     { sessionTouchedPaths },
-    { getDefaultModel },
+    { resolveConcreteModel },
   ] = await Promise.all([
     import("../github/webhook"),
     import("../github/learned-rules"),
@@ -691,7 +691,7 @@ async function defaultChangeReviewer(
       : undefined,
     prompt: config.prompt,
     // Same Default as a PR review (review.ts), not the interactive default.
-    model: config.model || getDefaultModel(),
+    model: resolveConcreteModel(config.model),
     learnedRules: await learnedRulesSection(repo.ghRepo),
     defaultBranch: repo.defaultBranch,
   };
