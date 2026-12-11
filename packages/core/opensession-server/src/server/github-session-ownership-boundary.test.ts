@@ -65,7 +65,7 @@ describe("GitHub ownership gateway boundary", () => {
     for (const name of [
       "session-notify",
       "handoff",
-      "model-inversion",
+      "author-family",
       "pr-conflict",
       "ci-failure",
     ]) {
@@ -148,6 +148,5 @@ describe("GitHub ownership gateway boundary", () => {
       }
     });
     expect(lookups).toBe(1);
-    expect(file.text).toContain("inverseReviewModel(author, reviewModel)");
   });
 });

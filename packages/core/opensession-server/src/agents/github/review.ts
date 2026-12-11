@@ -50,7 +50,7 @@ import { defaultRepo } from "../../server/config";
 import { audit } from "../../server/audit";
 import { modelLabel } from "../../server/models";
 import { createReviewWorktreeForPrHead } from "../../server/worktree";
-import { inverseReviewModel, authorFamilyFor } from "./model-inversion";
+import { authorFamilyFor } from "./author-family";
 import {
   runTestOnBaseCheck,
   testOnBaseSection,
@@ -533,27 +533,7 @@ export async function runReview(
       },
     );
 
-    // Model inversion: never review code with the model family that wrote it
-    // (shared blind spots — see model-inversion.ts). Falls back to the
-    // configured model for human-authored PRs.
-    let reviewModel = config.model;
-    const inversion = publicReview
-      ? null
-      : inverseReviewModel(author, reviewModel);
-    if (inversion) {
-      reviewModel = inversion.model;
-      console.log(
-        `[github] model inversion for PR #${pr.number}: ${inversion.family}-authored (${inversion.source}) → reviewing with ${reviewModel}`,
-      );
-      audit({
-        msg: "review_model_inversion",
-        pr_number: pr.number,
-        repo: pr.ghRepo || defaultRepo().ghRepo,
-        author_family: inversion.family,
-        review_model: reviewModel,
-        source: inversion.source,
-      });
-    }
+    const reviewModel = config.model;
 
     const persistReviewResult = async (result: GithubRunResult) => {
       await updatePrState(

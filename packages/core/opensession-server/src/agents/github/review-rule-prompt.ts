@@ -15,7 +15,6 @@
 import { audit } from "../../server/audit";
 import { oneShotDetailed } from "../../server/one-shot";
 import type { PrDetails } from "../../server/pr-contract";
-import { MERGE_RISK_FALLBACK_MODELS } from "./merge-risk";
 import {
   RULE_VERDICTS,
   ruleKey,
@@ -168,7 +167,6 @@ export async function runPromptRules(opts: {
               model: opts.model,
               label: "github-rule-prompt",
               timeoutMs: 5 * 60_000,
-              fallbackModels: MERGE_RISK_FALLBACK_MODELS,
             },
           );
           model = result.model ?? opts.model;

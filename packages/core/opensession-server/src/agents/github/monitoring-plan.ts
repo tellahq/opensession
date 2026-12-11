@@ -20,7 +20,6 @@
 import { audit } from "../../server/audit";
 import { oneShotDetailed } from "../../server/one-shot";
 import type { PrDetails } from "../../server/pr-contract";
-import { MERGE_RISK_FALLBACK_MODELS } from "./merge-risk";
 
 export interface MonitoringPlan {
   /** Deployed services or surfaces the diff changes, in the repo's own terms. */
@@ -193,7 +192,6 @@ export async function runMonitoringPlan(opts: {
       model: opts.model,
       label: "github-monitoring-plan",
       timeoutMs: 5 * 60_000,
-      fallbackModels: MERGE_RISK_FALLBACK_MODELS,
     },
   );
   const model = result.model ?? opts.model;
