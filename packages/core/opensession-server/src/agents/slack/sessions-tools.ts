@@ -673,11 +673,13 @@ async function defaultChangeReviewer(
     { learnedRulesSection },
     wt,
     { sessionTouchedPaths },
+    { getDefaultModel },
   ] = await Promise.all([
     import("../github/webhook"),
     import("../github/learned-rules"),
     import("../../server/worktree"),
     import("../../server/session-touched"),
+    import("../../server/models"),
   ]);
   const repo = wt.getRepo(checkout.repo);
   const { config } = await resolveReviewConfig();
@@ -688,7 +690,8 @@ async function defaultChangeReviewer(
       ? await sessionTouchedPaths(session, checkout.dir)
       : undefined,
     prompt: config.prompt,
-    model: config.model,
+    // Same Default as a PR review (review.ts), not the interactive default.
+    model: config.model || getDefaultModel(),
     learnedRules: await learnedRulesSection(repo.ghRepo),
     defaultBranch: repo.defaultBranch,
   };
