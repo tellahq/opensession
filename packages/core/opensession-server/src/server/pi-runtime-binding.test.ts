@@ -269,7 +269,7 @@ describe("createPiRuntimeBinding", () => {
     }
   });
 
-  test("prices GPT-6.2 Astra and Sol from their release metadata until Pi catalogs them", async () => {
+  test("prices GPT-6.3 Astra and GPT-6.2 Astra and Sol from their release metadata until Pi catalogs them", async () => {
     for (const account of [oauth, apiKey]) {
       const bind = (modelID: string) => {
         const h = harness({ account });
@@ -278,6 +278,7 @@ describe("createPiRuntimeBinding", () => {
       };
       const sibling = (await bind("gpt-6.1-sol")).model;
       for (const [modelID, name, input, output, cacheRead] of [
+        ["gpt-6.3-astra", "GPT-6.3 Astra", 8, 40, 0.4],
         ["gpt-6.2-astra", "GPT-6.2 Astra", 8, 40, 0.4],
         ["gpt-6.2-sol", "GPT-6.2 Sol", 2, 10, 0.1],
       ] as const) {

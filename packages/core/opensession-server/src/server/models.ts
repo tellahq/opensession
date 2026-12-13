@@ -67,7 +67,7 @@ const OPENAI_EFFORTS: SessionEffort[] = [
   "high",
   "xhigh",
 ];
-// GPT-6.2 rejects reasoning effort `none`.
+// GPT-6.2 and GPT-6.3 Astra reject reasoning effort `none`.
 const OPENAI_REASONING_EFFORTS: SessionEffort[] = [
   "low",
   "medium",
@@ -106,7 +106,10 @@ export function modelEfforts(
       : id.slice(0, slash);
   const slug = slash === -1 ? id : id.slice(slash + 1);
 
-  if (provider === "openai" && /^gpt-6\.2-(?:astra|sol)$/.test(slug))
+  if (
+    provider === "openai" &&
+    /^(?:gpt-6\.3-astra|gpt-6\.2-astra|gpt-6\.2-sol)$/.test(slug)
+  )
     return OPENAI_REASONING_EFFORTS;
   if (
     provider === "openai" &&
@@ -184,6 +187,7 @@ export const DEFAULT_BRIDGE_PICKER_MODELS = [
   "claude-opus-5-5",
   "claude-sonnet-5-5",
   "claude-haiku-5-5",
+  "gpt-6.3-astra",
   "gpt-6.2-astra",
   "gpt-6.2-sol",
   "gpt-6.1-terra",
@@ -283,10 +287,18 @@ export const KNOWN_MODELS: ModelInfo[] = [
     aliases: ["best", "best-available", "best-codex"],
   },
   {
+    id: "gpt-6.3-astra",
+    provider: "codex",
+    label: "GPT-6.3 Astra",
+    aliases: ["astra", "astra6.3", "gpt6"],
+  },
+  // Superseded by GPT-6.3 Astra but still selectable: GPT-6.3 Astra has no
+  // Ultrafast tier, so Pro $500 logins keep GPT-6.2 Astra for it.
+  {
     id: "gpt-6.2-astra",
     provider: "codex",
     label: "GPT-6.2 Astra",
-    aliases: ["astra", "astra6.2", "gpt6"],
+    aliases: ["astra6.2"],
   },
   {
     id: "gpt-6.2-sol",
@@ -568,6 +580,7 @@ const FALLBACK_TIER: Record<string, number> = {
   "claude-fable-5-1": 3,
   "claude-mythos-5-2": 3,
   "claude-mythos-5-1": 3,
+  "gpt-6.3-astra": 3,
   "gpt-6.2-astra": 3,
   "gpt-6.2-sol": 3,
   "gpt-6-astra": 3,
@@ -601,7 +614,7 @@ const FALLBACK_TIER: Record<string, number> = {
  * would just re-hit the cap.
  */
 const FALLBACK_DESTINATIONS = [
-  "gpt-6.2-astra",
+  "gpt-6.3-astra",
   "gpt-6.2-sol",
   // Prefer Opus before Terra/Luna once Sol is unavailable.
   "claude-opus-5-5",
@@ -889,7 +902,7 @@ export function interactiveFallbackModel(
 
 /** Retired OpenAI slugs map onto their current equivalents. */
 const RETIRED_CODEX_REROUTE: Record<string, string> = {
-  "gpt-6-astra": "gpt-6.2-astra",
+  "gpt-6-astra": "gpt-6.3-astra",
   "gpt-6.1-sol": "gpt-6.2-sol",
   "gpt-6-sol": "gpt-6.2-sol",
   "gpt-5.6-sol": "gpt-6.2-sol",
@@ -1237,6 +1250,7 @@ const CONTEXT_WINDOWS: Record<string, number> = {
   "claude-haiku-4-5": 200_000,
   // Pi's catalog caps GPT-6 at 272K (the long-context price tier starts
   // there), so the engine compacts at that ceiling.
+  "gpt-6.3-astra": 272_000,
   "gpt-6.2-astra": 272_000,
   "gpt-6.2-sol": 272_000,
   "gpt-6.1-sol": 272_000,

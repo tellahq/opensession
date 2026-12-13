@@ -4,6 +4,7 @@
 import type { SessionSpeed } from "@tellahq/opensession-protocol/session";
 
 const OPENAI_FAST_MODE_MODELS = new Set([
+  "gpt-6.3-astra",
   "gpt-6.2-astra",
   "gpt-6.2-sol",
   "gpt-6-astra",
@@ -26,6 +27,7 @@ export function supportsOpenaiFastMode(model?: string): boolean {
 }
 
 // https://learn.chatgpt.com/docs/agent-configuration/speed#astra-ultrafast
+// GPT-6.3 Astra takes Fast but not Ultrafast.
 const OPENAI_ULTRAFAST_MODELS = new Set([
   "gpt-6.2-astra",
   "gpt-6.2-sol",

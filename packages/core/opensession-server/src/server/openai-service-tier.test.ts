@@ -15,8 +15,9 @@ const jwt = (plan: string) =>
   ).toString("base64url")}.s`;
 
 describe("OpenAI service tiers", () => {
-  test("offers Ultrafast on Astra and Sol only", () => {
+  test("offers Ultrafast on GPT-6.2 Astra and Sol only", () => {
     expect(supportsOpenaiUltrafast("pi/openai/gpt-6.2-astra")).toBe(true);
+    expect(supportsOpenaiUltrafast("pi/openai/gpt-6.3-astra")).toBe(false);
     expect(supportsOpenaiUltrafast("gpt-6.2-astra")).toBe(true);
     expect(supportsOpenaiUltrafast("pi/openai/gpt-6.2-sol")).toBe(true);
     expect(supportsOpenaiUltrafast("gpt-6.1-terra")).toBe(false);
@@ -40,6 +41,8 @@ describe("OpenAI service tiers", () => {
     expect(tier("ultrafast", "gpt-6.2-astra")).toBe("priority");
     expect(tier("ultrafast", "gpt-6.2-sol", "promax")).toBe("ultrafast");
     expect(tier("ultrafast", "gpt-6.1-terra", "promax")).toBe("priority");
+    expect(tier("ultrafast", "gpt-6.3-astra", "promax")).toBe("priority");
+    expect(tier("fast", "gpt-6.3-astra")).toBe("priority");
     expect(tier("fast", "gpt-6.2-astra", "promax")).toBe("priority");
     expect(tier("standard", "gpt-6.2-astra", "promax")).toBeUndefined();
   });

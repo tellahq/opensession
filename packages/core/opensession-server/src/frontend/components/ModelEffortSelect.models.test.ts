@@ -90,10 +90,12 @@ describe("model picker groups", () => {
       model("pi/openai/gpt-6-luna", "pi"),
       model("pi/openai/gpt-6.2-sol", "pi"),
       model("pi/openai/gpt-6.2-astra", "pi"),
+      model("pi/openai/gpt-6.3-astra", "pi"),
       model("pi/openai/gpt-6.1-terra", "pi"),
     ]);
 
     expect(primary.map((entry) => entry.id)).toEqual([
+      "pi/openai/gpt-6.3-astra",
       "pi/openai/gpt-6.2-astra",
       "pi/openai/gpt-6.2-sol",
       "pi/openai/gpt-6.1-terra",
@@ -114,6 +116,7 @@ describe("top-level models", () => {
         "claude-opus-5-5",
         "claude-sonnet-5-5",
         "claude-haiku-5-5",
+        "gpt-6.3-astra",
         "gpt-6.2-astra",
         "gpt-6.2-sol",
         "gpt-6.1-terra",
@@ -130,13 +133,14 @@ describe("top-level models", () => {
       "pi/anthropic/claude-fable-5-2",
       "pi/anthropic/claude-opus-5-5",
       "pi/anthropic/claude-sonnet-5-5",
-      "pi/openai/gpt-6.2-astra",
+      "pi/openai/gpt-6.3-astra",
       "pi/openai/gpt-6.2-sol",
     ]);
     expect(ids(more)).toEqual([
       "pi/anthropic/claude-mythos-5-2",
       "pi/anthropic/claude-mythos-5-1",
       "pi/anthropic/claude-haiku-5-5",
+      "pi/openai/gpt-6.2-astra",
       "pi/openai/gpt-6.1-terra",
       "pi/openai/gpt-6-luna",
     ]);
@@ -163,7 +167,7 @@ describe("dragged top-model order", () => {
     "pi/anthropic/claude-fable-5-2",
     "pi/anthropic/claude-opus-5-5",
     "pi/anthropic/claude-sonnet-5-5",
-    "pi/openai/gpt-6.2-astra",
+    "pi/openai/gpt-6.3-astra",
     "pi/openai/gpt-6.2-sol",
     "pi/openai/gpt-6-luna",
   ].map((id) => model(id, "pi"));
@@ -179,7 +183,7 @@ describe("dragged top-model order", () => {
       "pi/anthropic/claude-opus-5-5",
       "pi/anthropic/claude-fable-5-2",
       "pi/anthropic/claude-sonnet-5-5",
-      "pi/openai/gpt-6.2-astra",
+      "pi/openai/gpt-6.3-astra",
     ]);
     expect(ids(picked.more)).toEqual(["pi/openai/gpt-6-luna"]);
   });
@@ -206,7 +210,7 @@ describe("recent models in the top five", () => {
     "pi/anthropic/claude-opus-5-5",
     "pi/anthropic/claude-sonnet-5-5",
     "pi/anthropic/claude-haiku-5-5",
-    "pi/openai/gpt-6.2-astra",
+    "pi/openai/gpt-6.3-astra",
     "pi/openai/gpt-6.2-sol",
     "pi/google/gemini-4-neon",
     "pi/google/gemini-4-carbon",
@@ -218,7 +222,7 @@ describe("recent models in the top five", () => {
       "pi/anthropic/claude-fable-5-2",
       "pi/anthropic/claude-opus-5-5",
       "pi/anthropic/claude-sonnet-5-5",
-      "pi/openai/gpt-6.2-astra",
+      "pi/openai/gpt-6.3-astra",
       "pi/google/gemini-4-neon",
     ]);
     expect(ids(more)).toContain("pi/openai/gpt-6.2-sol");
@@ -230,7 +234,7 @@ describe("recent models in the top five", () => {
       "pi/anthropic/claude-fable-5-2",
       "pi/anthropic/claude-opus-5-5",
       "pi/anthropic/claude-sonnet-5-5",
-      "pi/openai/gpt-6.2-astra",
+      "pi/openai/gpt-6.3-astra",
       "pi/openai/gpt-6.2-sol",
     ]);
   });

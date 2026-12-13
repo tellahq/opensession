@@ -28,7 +28,7 @@ final class TopModelsTests: XCTestCase {
         "pi/anthropic/claude-opus-5-5",
         "pi/anthropic/claude-fable-5-2",
         "pi/openai/gpt-6.2-sol",
-        "pi/openai/gpt-6.2-astra",
+        "pi/openai/gpt-6.3-astra",
         "pi/openai/gpt-6.1-terra",
         "pi/xai/grok-5",
     ]
@@ -49,7 +49,7 @@ final class TopModelsTests: XCTestCase {
         )
         XCTAssertEqual(
             split.top.map { TopModels.tail($0.id) },
-            ["gpt-6.2-sol", "claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "gpt-6.2-astra"]
+            ["gpt-6.2-sol", "claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "gpt-6.3-astra"]
         )
         XCTAssertTrue(split.more.contains { $0.id == "pi/anthropic/claude-haiku-5-5" })
     }
@@ -88,7 +88,7 @@ final class TopModelsTests: XCTestCase {
         )
         XCTAssertEqual(
             split.top.map { TopModels.tail($0.id) },
-            ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "gpt-6.2-astra", "gemini-4-neon"]
+            ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "gpt-6.3-astra", "gemini-4-neon"]
         )
         XCTAssertTrue(split.more.contains { $0.id == "pi/openai/gpt-6.2-sol" })
     }

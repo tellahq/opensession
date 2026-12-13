@@ -184,10 +184,10 @@ describe("fake-engine session runs (consumer loop end-to-end)", () => {
     await runSession.recordRecoveredRunEvent(sid, {
       type: "model_switch",
       fromModel: "pi/openai/gpt-6.2-sol",
-      toModel: "pi/openai/gpt-6.2-astra",
+      toModel: "pi/openai/gpt-6.3-astra",
       switchReason: "out of credits",
     });
-    expect(sessionJson(sid).model).toBe("pi/openai/gpt-6.2-astra");
+    expect(sessionJson(sid).model).toBe("pi/openai/gpt-6.3-astra");
     expect(sessionJson(sid).autoFallbackModel).toBe("pi/openai/gpt-6.2-sol");
   });
 
@@ -358,10 +358,10 @@ describe("fake-engine session runs (consumer loop end-to-end)", () => {
     const data = sessionJson(sid);
     expect(fake.calls.map((call) => call.model)).toEqual([
       "pi/openai/gpt-6.2-sol",
-      "pi/openai/gpt-6.2-astra",
+      "pi/openai/gpt-6.3-astra",
     ]);
     expect(data.model).toBe("gpt-6.2-sol");
-    expect(data.lastEngineModel).toBe("pi/openai/gpt-6.2-astra");
+    expect(data.lastEngineModel).toBe("pi/openai/gpt-6.3-astra");
     expect(data.modelHistory).toBeUndefined();
   });
 
@@ -384,7 +384,7 @@ describe("fake-engine session runs (consumer loop end-to-end)", () => {
 
     const data = sessionJson(sid);
     expect(data.model).toBe("gpt-6.2-sol");
-    expect(data.lastEngineModel).toBe("pi/openai/gpt-6.2-astra");
+    expect(data.lastEngineModel).toBe("pi/openai/gpt-6.3-astra");
     expect(data.modelHistory).toBeUndefined();
   });
 
@@ -406,7 +406,7 @@ describe("fake-engine session runs (consumer loop end-to-end)", () => {
     await runSession.runSessionPromptAndDrain(sid, "keep going", "Test");
 
     const data = sessionJson(sid);
-    expect(data.model).toBe("pi/openai/gpt-6.2-astra");
+    expect(data.model).toBe("pi/openai/gpt-6.3-astra");
     expect(data.modelHistory).toHaveLength(1);
     expect(data.modelHistory[0].by).toContain("out of credits");
   });

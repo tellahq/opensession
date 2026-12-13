@@ -155,11 +155,11 @@ describe("Pi-only model routing", () => {
     expect(resolveModel("pi/openai/gpt-5.5")?.id).toBe("pi/openai/gpt-6.2-sol");
   });
 
-  test("upgrades GPT-6 and GPT-6.1 Sol and GPT-6 Astra to GPT-6.2", async () => {
+  test("upgrades GPT-6 and GPT-6.1 Sol to GPT-6.2 and GPT-6 Astra to GPT-6.3", async () => {
     for (const [previous, current, label] of [
       ["gpt-6-sol", "gpt-6.2-sol", "GPT-6 Sol"],
       ["gpt-6.1-sol", "gpt-6.2-sol", "GPT-6.1 Sol"],
-      ["gpt-6-astra", "gpt-6.2-astra", "GPT-6 Astra"],
+      ["gpt-6-astra", "gpt-6.3-astra", "GPT-6 Astra"],
     ]) {
       expect(toPiModel(previous)).toBe(`pi/openai/${current}`);
       expect(toPiModel(`pi/openai/${previous}`)).toBe(`pi/openai/${current}`);
@@ -168,7 +168,7 @@ describe("Pi-only model routing", () => {
     }
     expect(resolveModel("sol")?.id).toBe("gpt-6.2-sol");
     expect(resolveModel("sol6.1")?.id).toBe("gpt-6.2-sol");
-    expect(resolveModel("astra6")?.id).toBe("gpt-6.2-astra");
+    expect(resolveModel("astra6")?.id).toBe("gpt-6.3-astra");
   });
 
   test("upgrades retired Fable 5 and 5.1 ids to Fable 5.2", async () => {
@@ -298,7 +298,7 @@ describe("Pi-only model routing", () => {
         });
         expect(fallbackPlan(primary, preferred).slice(0, 3)).toEqual([
           { id: "pi/anthropic/claude-opus-5-5", mode: "auto" },
-          { id: "pi/openai/gpt-6.2-astra", mode: "auto" },
+          { id: "pi/openai/gpt-6.3-astra", mode: "auto" },
           { id: "pi/openai/gpt-6.2-sol", mode: "auto" },
         ]);
       }
@@ -308,7 +308,7 @@ describe("Pi-only model routing", () => {
   test("keeps Astra first off other top-tier models", async () => {
     expect(
       nextFallbackModel("pi/openai/gpt-6.2-sol", new Set(), "claude-opus-5-5"),
-    ).toEqual({ id: "pi/openai/gpt-6.2-astra", mode: "auto" });
+    ).toEqual({ id: "pi/openai/gpt-6.3-astra", mode: "auto" });
   });
 
   test("keeps Astra available when Opus is exhausted", async () => {
@@ -318,7 +318,7 @@ describe("Pi-only model routing", () => {
         new Set(["pi/anthropic/claude-opus-5-5"]),
         "claude-opus-5-5",
       ),
-    ).toEqual({ id: "pi/openai/gpt-6.2-astra", mode: "auto" });
+    ).toEqual({ id: "pi/openai/gpt-6.3-astra", mode: "auto" });
   });
 
   test("keeps automatic fallback disabled when requested", async () => {
@@ -346,15 +346,24 @@ describe("Pi-only model routing", () => {
   });
 
   test("labels Pi models without an engine prefix", async () => {
+    expect(modelLabel("pi/openai/gpt-6.3-astra")).toBe("GPT-6.3 Astra");
     expect(modelLabel("pi/openai/gpt-6.2-astra")).toBe("GPT-6.2 Astra");
     expect(modelLabel("pi/openai/gpt-6.2-sol")).toBe("GPT-6.2 Sol");
   });
 
-  test("exposes GPT-6.2's reasoning efforts and aliases", async () => {
-    expect(resolveModel("astra")?.id).toBe("gpt-6.2-astra");
-    expect(resolveModel("gpt6")?.id).toBe("gpt-6.2-astra");
-    // GPT-6.2 rejects reasoning effort `none`.
-    for (const model of ["pi/openai/gpt-6.2-astra", "gpt-6.2-sol"]) {
+  test("exposes GPT-6.2 and GPT-6.3's reasoning efforts and aliases", async () => {
+    expect(resolveModel("astra")?.id).toBe("gpt-6.3-astra");
+    expect(resolveModel("gpt6")?.id).toBe("gpt-6.3-astra");
+    expect(resolveModel("astra6.3")?.id).toBe("gpt-6.3-astra");
+    // GPT-6.2 Astra stays selectable, without rerouting, for Ultrafast.
+    expect(resolveModel("astra6.2")?.id).toBe("gpt-6.2-astra");
+    expect(toPiModel("gpt-6.2-astra")).toBe("pi/openai/gpt-6.2-astra");
+    // GPT-6.2 and GPT-6.3 Astra reject reasoning effort `none`.
+    for (const model of [
+      "pi/openai/gpt-6.3-astra",
+      "pi/openai/gpt-6.2-astra",
+      "gpt-6.2-sol",
+    ]) {
       expect(modelEfforts(model)).toEqual([
         "low",
         "medium",
@@ -417,6 +426,7 @@ describe("Pi-only model routing", () => {
     const pickerIds = KNOWN_MODELS.filter(
       (model) => model.provider === "pi",
     ).map((model) => model.id);
+    expect(pickerIds).toContain("pi/openai/gpt-6.3-astra");
     expect(pickerIds).toContain("pi/openai/gpt-6.2-astra");
     expect(pickerIds).toContain("pi/openai/gpt-6.2-sol");
     expect(pickerIds).toContain("pi/openai/gpt-6-luna");

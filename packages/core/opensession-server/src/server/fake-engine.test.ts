@@ -118,7 +118,7 @@ describe("fake engine through runAgent", () => {
     // turn. The switch is a timeline event, never assistant text. The walk
     // prefers the strongest AUTO candidate over the
     // configured preference when that preference ranks lower in the tier
-    // graph — sonnet's best auto hop today is gpt-6.2-astra (cross-family).
+    // graph — sonnet's best auto hop today is gpt-6.3-astra (cross-family).
     expect(types(events)).toEqual([
       "init",
       "model_switch",
@@ -130,10 +130,10 @@ describe("fake engine through runAgent", () => {
     // fromModel is the picker-form id (resolveConcreteModel keeps native ids
     // native); toModel is the pi-mapped hop target.
     expect(sw.fromModel).toBe("claude-sonnet-5-5");
-    expect(sw.toModel).toBe("pi/openai/gpt-6.2-astra");
+    expect(sw.toModel).toBe("pi/openai/gpt-6.3-astra");
     expect(sw.switchReason).toBe("out of credits");
     expect(fake.calls).toHaveLength(2);
-    expect(fake.calls[1].model).toBe("pi/openai/gpt-6.2-astra");
+    expect(fake.calls[1].model).toBe("pi/openai/gpt-6.3-astra");
     // A direct runAgent caller may have no early transcript row to name.
     // runAgent assigns one stable id to the logical turn so both model attempts
     // upsert the same user entry instead of rendering the prompt twice.
@@ -231,14 +231,14 @@ describe("fake engine through runAgent", () => {
       "done",
     ]);
     expect(fake.calls).toHaveLength(1);
-    expect(fake.calls[0].model).toBe("pi/openai/gpt-6.2-astra");
+    expect(fake.calls[0].model).toBe("pi/openai/gpt-6.3-astra");
     // No source engine started, so there is no interrupted work to explain and
     // the fallback receives exactly the person's original prompt.
     expect(fake.calls[0].prompt).toBe("keep going");
     expect(events[0]).toMatchObject({
       type: "model_switch",
       fromModel: "claude-sonnet-5-5",
-      toModel: "pi/openai/gpt-6.2-astra",
+      toModel: "pi/openai/gpt-6.3-astra",
     });
   });
 
@@ -322,7 +322,7 @@ describe("fake engine through runAgent", () => {
     expect(events.find((event) => event.type === "model_switch")).toMatchObject(
       {
         fromModel: "claude-sonnet-5-5",
-        toModel: "pi/openai/gpt-6.2-astra",
+        toModel: "pi/openai/gpt-6.3-astra",
         temporaryFallback: true,
       },
     );
@@ -386,7 +386,7 @@ describe("fake engine through runAgent", () => {
     release();
     const events = await collecting;
 
-    expect(run?.model).toBe("pi/openai/gpt-6.2-astra");
+    expect(run?.model).toBe("pi/openai/gpt-6.3-astra");
     expect(run?.selectedModel).toBe("gpt-6.2-sol");
     expect(run?.transientFallback).toBe(true);
     const switchEvent = events.find((event) => event.type === "model_switch");

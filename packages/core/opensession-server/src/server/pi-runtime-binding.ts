@@ -208,6 +208,27 @@ const OPENAI_RELEASE_METADATA: Record<
     requiresReasoning?: boolean;
   }
 > = {
+  // https://developers.openai.com/api/docs/models/gpt-6.3-astra
+  "gpt-6.3-astra": {
+    name: "GPT-6.3 Astra",
+    sibling: "gpt-6.1-sol",
+    requiresReasoning: true,
+    cost: {
+      input: 8,
+      output: 40,
+      cacheRead: 0.4,
+      cacheWrite: 10,
+      tiers: [
+        {
+          inputTokensAbove: 272_000,
+          input: 16,
+          output: 60,
+          cacheRead: 0.8,
+          cacheWrite: 20,
+        },
+      ],
+    },
+  },
   // https://developers.openai.com/api/docs/models/gpt-6.2-astra
   "gpt-6.2-astra": {
     name: "GPT-6.2 Astra",
