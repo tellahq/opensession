@@ -275,11 +275,15 @@ export function OrganizationSwitcher({
   connected,
   onOpenSettings,
   variant = "sidebar",
+  account,
+  places,
 }: {
   connected: boolean;
   onOpenSettings: (section?: "general" | "members") => void;
   /** `minibar` is the new layout's icon-only trigger at the foot of the rail. */
   variant?: "sidebar" | "topbar" | "minibar";
+  account?: React.ReactNode;
+  places?: React.ReactNode;
 }) {
   const name = useOrganizationName();
   const bridge = organizationBridge();
@@ -372,7 +376,7 @@ export function OrganizationSwitcher({
               <Button
                 variant="ghost"
                 size={variant === "minibar" ? "xl" : "md"}
-                icon={orgMark}
+                icon={account ?? orgMark}
                 aria-label={`Open organization menu, current: ${name}`}
               />
             }
@@ -403,7 +407,7 @@ export function OrganizationSwitcher({
         )}
 
         <Menu.Popup
-          side={variant === "minibar" ? "right" : "bottom"}
+          side={account ? "top" : variant === "minibar" ? "right" : "bottom"}
           // At the foot of the rail the menu grows upward from the logo.
           align={variant === "minibar" ? "end" : "start"}
           sideOffset={5}
@@ -422,6 +426,7 @@ export function OrganizationSwitcher({
           </div>
           {/* The one action this menu exists to offer besides switching, so
               it is a plate rather than a row: a soft button under the name. */}
+          {places}
           <Menu.Item xstyle={styles.invite} onClick={() => setInviteOpen(true)}>
             <IconUserPlus size={20} className={MENU_ICON} />
             Invite member

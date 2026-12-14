@@ -1,3 +1,5 @@
+import { useCalmLayout } from "../../lib/calm-layout";
+import { calmRows } from "./calm-rows";
 import type React from "react";
 import {
   sidebarHeaderStyles,
@@ -24,11 +26,15 @@ export function SidebarRowButton({
   className,
   ...props
 }: RowProps & { row: SidebarRowOptions }) {
+  const calm = useCalmLayout();
   return (
     <ListRow
       variant="bare"
       {...props}
-      xstyle={sidebarRowStyles(row)}
+      xstyle={[
+        sidebarRowStyles(row),
+        calm && row.selected && calmRows.selected,
+      ]}
       className={className}
     />
   );

@@ -6,6 +6,7 @@ import { classString as sx } from "../ui/sx";
 import {
   color,
   controlHeight,
+  corner,
   layer,
   leading,
   media,
@@ -97,6 +98,30 @@ const dropSlotIn = stylex.keyframes({
 });
 
 export const tabStyles = stylex.create({
+  calmStrip: {
+    paddingTop: 0,
+    paddingLeft: space.s6,
+    alignItems: "center",
+  },
+  calmBand: { backgroundColor: color.page },
+  calmTab: {
+    maxWidth: { default: tabScale.widthSolo, [media.phone]: tabScale.maxWidth },
+    height: { default: controlHeight.md, [media.phone]: controlHeight.touch },
+    paddingBlock: 0,
+    paddingInlineStart: space.s12,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: 0,
+    boxShadow: "none",
+  },
+  calmActive: { backgroundColor: color.selected },
+  picker: {
+    pointerEvents: "auto",
+    display: "flex",
+    alignItems: "center",
+    flexShrink: 0,
+  },
+  calmIdle: { backgroundColor: hover(color.transparent, color.hover) },
   /* ── The strip ──────────────────────────────────────────────────────── */
 
   /**
@@ -776,6 +801,7 @@ export type TabState = {
   colored: boolean;
   /** The new layout's tab, attached to the sheet under the window row. */
   attached?: boolean;
+  calm?: boolean;
 };
 
 /** A new-layout session tab's fixed width: shared by every tab in the strip,
@@ -790,10 +816,24 @@ const widthStyle = (width: TabWidth | undefined) =>
 /** A tab's whole look for its state, in one `stylex.props` call so each
  *  state's colour set replaces the plain one rather than racing it. */
 export function tabStyle(
-  { active, waiting, colored, attached }: TabState,
+  { active, waiting, colored, attached, calm }: TabState,
   { closeRoom = false, width }: { closeRoom?: boolean; width?: TabWidth } = {},
 ) {
   const ink = active || waiting ? tabStyles.inkStrong : tabStyles.inkQuiet;
+  if (calm) {
+    return [
+      tabStyles.tab,
+      tabStyles.calmTab,
+      ink,
+      colored
+        ? active
+          ? tabStyles.surfaceColoredActive
+          : tabStyles.surfaceColoredIdle
+        : active
+          ? tabStyles.calmActive
+          : tabStyles.calmIdle,
+    ];
+  }
   if (attached) {
     return [
       tabStyles.tabAttached,

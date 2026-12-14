@@ -1,3 +1,5 @@
+import { useCalmLayout } from "../../lib/calm-layout";
+import { calmRows } from "./calm-rows";
 import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import type { NavigationActions } from "../../lib/navigation";
@@ -38,6 +40,7 @@ import { UserAvatar } from "../UserAvatar";
 import {
   IconChevronDown,
   IconDotsHorizontal,
+  IconFilter,
   IconPeople,
   IconPlus,
   IconX,
@@ -100,6 +103,7 @@ interface SidebarChromeProps {
 }
 
 const styles = stylex.create({
+  caption: { fontWeight: weight.heading },
   strip: { display: "block", maxWidth: "100%", minWidth: 0, flex: "none" },
   head: {
     display: "flex",
@@ -194,6 +198,7 @@ export function SidebarChrome({
 }: SidebarChromeProps) {
   // On desktop the minibar holds the organization and the places, so the
   // strip that listed them goes and this heading names the one place left.
+  const calm = useCalmLayout();
   const newLayout = !isPhone;
   return (
     <div
@@ -318,10 +323,14 @@ export function SidebarChrome({
             "Workspaces" on phones, so the in-header title is redundant
             there. */}
               <span
-                className={sidebarWorkspacesTitle({
-                  newLayout,
-                  hidden: isPhone,
-                })}
+                className={
+                  calm
+                    ? stylex.props(calmRows.group, styles.caption).className
+                    : sidebarWorkspacesTitle({
+                        newLayout,
+                        hidden: isPhone,
+                      })
+                }
                 ref={(element) => {
                   titleRef.current = element;
                 }}
@@ -367,30 +376,42 @@ export function SidebarChrome({
             )}
             ref={actionsRef}
           >
-            <Tooltip label="Workspace options">
-              <Button
-                ref={setFilterButton}
-                variant="ghost"
-                // Lit while its popover is open, as every Button whose popup
-                // is open is. A set filter is already spelled out in the
-                // header (the repo chip) and in the popover itself, so the
-                // button stays a plain glyph.
-                data-popup-open={filterOpen ? "" : undefined}
-                aria-expanded={filterOpen}
-                // A Base UI tooltip is a DESCRIPTION, not a name, so an
-                // icon-only trigger still needs one of its own. The phone twin
-                // below always carried this; the desktop button did not.
-                aria-label="Workspace options"
-                onClick={() => setFilterOpen((o) => !o)}
-                // 22, the scale's standalone step: these are section-header
-                // actions, not the primary buttons or window chrome that take
-                // 24. At 24 the plus drew a 16px span against the 15.5 of the
-                // search glyph in the titlebar row right above, and the
-                // filter is filled bars, so the pair read a step larger than
-                // the row they sit under.
-                icon={<IconDotsHorizontal size={22} />}
-              />
-            </Tooltip>
+            <span
+              {...stylex.props(
+                calm && !filterOpen && filter.repo === "all" && calmRows.action,
+              )}
+            >
+              <Tooltip label="Workspace options">
+                <Button
+                  ref={setFilterButton}
+                  variant="ghost"
+                  // Lit while its popover is open, as every Button whose popup
+                  // is open is. A set filter is already spelled out in the
+                  // header (the repo chip) and in the popover itself, so the
+                  // button stays a plain glyph.
+                  data-popup-open={filterOpen ? "" : undefined}
+                  aria-expanded={filterOpen}
+                  // A Base UI tooltip is a DESCRIPTION, not a name, so an
+                  // icon-only trigger still needs one of its own. The phone twin
+                  // below always carried this; the desktop button did not.
+                  aria-label="Workspace options"
+                  onClick={() => setFilterOpen((o) => !o)}
+                  // 22, the scale's standalone step: these are section-header
+                  // actions, not the primary buttons or window chrome that take
+                  // 24. At 24 the plus drew a 16px span against the 15.5 of the
+                  // search glyph in the titlebar row right above, and the
+                  // filter is filled bars, so the pair read a step larger than
+                  // the row they sit under.
+                  icon={
+                    calm ? (
+                      <IconFilter size={20} />
+                    ) : (
+                      <IconDotsHorizontal size={22} />
+                    )
+                  }
+                />
+              </Tooltip>
+            </span>
             {/* ⌘S, not the ⌘⌥N this used to advertise: that chord opens a
             sibling session inside the workspace you have open, while
             this button (onNewSession → the palette) starts one in a new

@@ -8,6 +8,7 @@ import { TextShimmer } from "../ui/text-shimmer";
 import { msgStyles } from "../lib/msg-classes";
 import { loopFoldScale, transcriptRail } from "../lib/transcript.stylex";
 import { stepRow } from "../lib/transcript-rows";
+import { useCalmLayout } from "../lib/calm-layout";
 import {
   color,
   controlHeight,
@@ -222,6 +223,7 @@ function LoopDisclosure({
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  const calm = useCalmLayout();
   return (
     <section {...stylex.props(styles.section)} aria-label={title}>
       {/* A quiet transcript row: it brightens its ink on hover rather than
@@ -231,7 +233,7 @@ function LoopDisclosure({
         aria-expanded={open}
         aria-label={label}
         onClick={onToggle}
-        {...stepRow(styles.heading)}
+        {...stepRow(styles.heading, calm && !live && styles.calmHeading)}
       >
         {live ? (
           // Live, the words themselves shimmer, the way a running turn fold
@@ -243,7 +245,13 @@ function LoopDisclosure({
           <span {...stylex.props(styles.truncate)}>{text}</span>
         )}
         {meta && <span {...stylex.props(styles.meta)}>· {meta}</span>}
-        <span {...stylex.props(styles.chevron, open && styles.chevronOpen)}>
+        <span
+          {...stylex.props(
+            styles.chevron,
+            calm && !live && styles.calmChevron,
+            open && styles.chevronOpen,
+          )}
+        >
           <IconChevronRight
             size={20}
             className={stylex.props(styles.chevronGlyph).className}
@@ -384,6 +392,8 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
   },
   chevronOpen: { rotate: "90deg" },
+  calmHeading: { fontSize: text.label, color: color.faint },
+  calmChevron: { order: -1, width: space.s14, scale: "0.75" },
   chevronGlyph: { display: "block" },
   work: { marginTop: space.s2 },
   result: {

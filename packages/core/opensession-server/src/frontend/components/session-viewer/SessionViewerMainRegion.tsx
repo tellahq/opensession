@@ -35,6 +35,7 @@ import {
   viewerScrim,
 } from "../../lib/viewer.stylex";
 import { AGENT_NAME } from "../../lib/brand";
+import { useCalmLayout } from "../../lib/calm-layout";
 import { withQuotes, type Quote } from "../../lib/quotes";
 import { messageLink } from "../../lib/message-link";
 import { runFailureText } from "../../lib/run-failure";
@@ -227,6 +228,18 @@ const styles = stylex.create({
     flex: 1,
     flexDirection: "column",
     "--session-under": space.s16,
+  },
+  calmDocument: {
+    "--session-col": `calc(${geometry.settingsColumn} - ${space.s48})`,
+    "--bubble-user": color.blueSoft,
+  },
+  calmDock: {
+    "--session-col": `calc(${geometry.settingsColumn} - ${space.s24} - ${space.s40})`,
+  },
+  calmReplies: {
+    paddingLeft: space.s4,
+    "--popup-surface": color.panel,
+    "--floating-ring": color.transparent,
   },
   /** The span a floating pill rides in: the hover target for its glyph. */
   pillHost: { display: "inline-flex" },
@@ -810,6 +823,7 @@ export function SessionViewerMainRegion({
     !showVideo &&
     !showTerminal;
   const autocompleteEnabled = useComposerAutocompleteEnabled();
+  const calm = useCalmLayout();
   const [topFade, setTopFade] = useState<HTMLDivElement | null>(null);
   // The Desk shows its latest exchange under the board; older turns are
   // compacted out of its context and stay one click away (lib/desk).
@@ -871,7 +885,8 @@ export function SessionViewerMainRegion({
 					   by the transcript's bottom padding and by the scroll-to-bottom
 					   pill's offset. Set here so both read one value. */
         className={cn(
-          stylex.props(styles.sessionColumn).className,
+          stylex.props(styles.sessionColumn, calm && styles.calmDocument)
+            .className,
           actionClearance,
         )}
       >
@@ -1403,7 +1418,10 @@ export function SessionViewerMainRegion({
             <div
               ref={setViewerInput}
               data-lightbox-composer-host=""
-              className={VIEWER_INPUT}
+              className={cn(
+                VIEWER_INPUT,
+                calm && stylex.props(styles.calmDock).className,
+              )}
               // Moves with the transcript above it, or the composer would
               // sit off the column it belongs to.
               {...{ [SUMMARY_STEP_ATTR]: summaryStep > 0 || undefined }}
@@ -1447,6 +1465,7 @@ export function SessionViewerMainRegion({
                                 viewerStyles.suggestionsRow,
                                 styles.repliesInGrid,
                                 isPhone && styles.repliesPhone,
+                                calm && styles.calmReplies,
                               ).className
                             }
                             suggestions={quickReplies ? replySuggestions : []}
@@ -1540,7 +1559,9 @@ export function SessionViewerMainRegion({
                                   ? "Ask about your sessions…"
                                   : isAsk
                                     ? `Ask ${AGENT_NAME}, read-only…`
-                                    : `Ask ${AGENT_NAME}…`,
+                                    : calm
+                                      ? "Reply…"
+                                      : `Ask ${AGENT_NAME}…`,
                       // Same conditions as the chips: it answers a finished
                       // turn, and an ask card or a fork is a different reply.
                       // Tab takes it, or a double tap on phones.

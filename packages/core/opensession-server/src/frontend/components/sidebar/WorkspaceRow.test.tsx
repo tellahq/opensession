@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import React, { type ReactElement, type ReactNode } from "react";
 import { SIDEBAR_SWIPE_ROW } from "../../lib/sidebar-classes";
 import type { WsRow } from "../../lib/sidebar-types";
@@ -26,6 +26,9 @@ Object.assign(globalThis, {
 });
 
 const { WorkspaceDraftIndicator } = await import("./WorkspaceDraftIndicator");
+// These tests inspect the element tree directly without a React dispatcher.
+mock.module("../../lib/calm-layout", () => ({ useCalmLayout: () => false }));
+
 const { WorkspaceRow } = await import("./WorkspaceRow");
 
 interface ClickEvent {

@@ -30,6 +30,7 @@ export const SessionTab = React.forwardRef<HTMLDivElement, SessionTabProps>(
       waiting,
       colored,
       attached,
+      calm,
       view,
       width,
       closeRoom,
@@ -40,7 +41,10 @@ export const SessionTab = React.forwardRef<HTMLDivElement, SessionTabProps>(
   ) {
     const own = stylex.props(
       sessionTabMarker,
-      tabStyle({ active, waiting, colored, attached }, { closeRoom, width }),
+      tabStyle(
+        { active, waiting, colored, attached, calm },
+        { closeRoom, width },
+      ),
     );
     return (
       <div

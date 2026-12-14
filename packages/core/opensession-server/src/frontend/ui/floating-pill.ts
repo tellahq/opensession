@@ -86,6 +86,11 @@ export const floatingPill = stylex.create({
     color: color.fg,
     fontWeight: weight.strong,
   },
+  primary: {
+    backgroundColor: color.fg,
+    color: color.page,
+    fontWeight: weight.strong,
+  },
   /**
    * A split chip (`ui/floating-split-button`): an action and the chevron
    * holding its alternatives in one capsule, so the chevron reads as part of

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { HuddleDock } from "./components/huddle/HuddleDock";
 import { AppMobileHeader } from "./components/AppMobileHeader";
+import { useCalmLayout } from "./lib/calm-layout";
 import { AppSessionPane } from "./components/AppSessionPane";
 import { PanelTabDropPreview } from "./components/session/PanelTabDropPreview";
 import { AppShell } from "./components/AppShell";
@@ -203,6 +204,7 @@ export function AppContent({
   const goBack = () =>
     goBackRoute(currentSessionRef.current?.parentSessionId ?? undefined);
   const currentUser = useCurrentUser();
+  const calmLayout = useCalmLayout();
   const sidebarFilter = useSidebarFilter();
   const listFilter = useListFilter(sidebarFilter, places.current);
   const liveSessionsQueryInput: SidebarSessionsQueryOptions = {
@@ -1328,28 +1330,29 @@ export function AppContent({
           <FirstMile onDone={finishFirstMile} />
         ) : (
           <>
-            {!focusedPhoneReview && (
-              <AppMobileHeader
-                route={route}
-                mobileDetail={mobileDetail}
-                currentSession={currentSession}
-                activeWorkspaceId={activeWorkspaceId}
-                workspaces={workspaces}
-                connected={connected}
-                addHandler={addHandler}
-                navigate={navigate}
-                goBack={goBack}
-                returnsToSession={returnsToSession}
-                topbarTitle={phoneTopbarTitle}
-                phoneTitleHandedOver={phoneTitleHandedOver}
-                commandMenuRef={commandMenuRef}
-                appHeaderEl={appHeaderEl}
-                setAppHeaderEl={setAppHeaderEl}
-                setHeaderRepoEl={setHeaderRepoEl}
-                setHeaderStatusEl={setHeaderStatusEl}
-                setHeaderActionsEl={setHeaderActionsEl}
-              />
-            )}
+            {!focusedPhoneReview &&
+              (!calmLayout || !isPhone || mobileDetail || borrowedSidebar) && (
+                <AppMobileHeader
+                  route={route}
+                  mobileDetail={mobileDetail}
+                  currentSession={currentSession}
+                  activeWorkspaceId={activeWorkspaceId}
+                  workspaces={workspaces}
+                  connected={connected}
+                  addHandler={addHandler}
+                  navigate={navigate}
+                  goBack={goBack}
+                  returnsToSession={returnsToSession}
+                  topbarTitle={phoneTopbarTitle}
+                  phoneTitleHandedOver={phoneTitleHandedOver}
+                  commandMenuRef={commandMenuRef}
+                  appHeaderEl={appHeaderEl}
+                  setAppHeaderEl={setAppHeaderEl}
+                  setHeaderRepoEl={setHeaderRepoEl}
+                  setHeaderStatusEl={setHeaderStatusEl}
+                  setHeaderActionsEl={setHeaderActionsEl}
+                />
+              )}
 
             {(settingsActive || settingsModal) && (
               <Settings
@@ -1874,7 +1877,7 @@ export function AppContent({
             />
 
             {/* Mobile-only floating + on your root list page. */}
-            {isPhone && !mobileDetail && !borrowedSidebar && (
+            {isPhone && !mobileDetail && !borrowedSidebar && !calmLayout && (
               <Button
                 variant="primary"
                 size="fab"

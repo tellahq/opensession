@@ -113,6 +113,8 @@ import { PrHeadChip } from "./pr/PrHeadChip";
 import { PrSurfaceButton } from "./pr/PrSurfaceButton";
 import { PrStateIcon } from "./pr/PrStateIcon";
 import { FloatingPillButton } from "../ui/floating-pill-button";
+import { useCalmLayout } from "../lib/calm-layout";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { FloatingSplitButton } from "../ui/floating-split-button";
 import { HeldShortcut } from "../ui/held-shortcut";
 import {
@@ -296,7 +298,9 @@ const LAYOUT_TRANSITION = {
 } as const;
 
 /** The next-step row draws the strip's actions as floating chips. */
-const FloatingActions = React.createContext(false);
+const FloatingActions = React.createContext<false | "action" | "primary">(
+  false,
+);
 
 /** The strip's action: a Button, rendered through a Motion element so the
  *  label can crossfade and the width glide. */
@@ -316,7 +320,7 @@ function PrBarButton({
     const { className: _className, style: _style, ...rest } = props;
     return (
       <FloatingPillButton
-        kind="action"
+        kind={floating}
         aria-busy={working || undefined}
         {...rest}
       >
@@ -630,6 +634,8 @@ export function PrStatusBar({
   const presentation = sessionPrPresentation(prs);
   // The next-step row draws its actions as floating chips.
   const floating = variant === "next";
+  const calm = useCalmLayout();
+  const isPhone = useIsPhone();
   // A tab with no PR of its own can receive several workspace PRs from sibling
   // sessions. Pick one of those explicitly rather than falling through to this
   // tab's unrelated branch, which made the workspace summary say “Create PR”.
@@ -1540,6 +1546,7 @@ export function PrStatusBar({
   // action then would act on half a change. An action already in hand stays,
   // as its shimmer, since that is status too.
   if (variant === "next") {
+    const compact = calm && isPhone;
     const status = pr ? (
       <FloatingPillButton
         kind="chip"
@@ -1562,7 +1569,9 @@ export function PrStatusBar({
           <PrStateIcon state={pr.state} isDraft={pr.isDraft} size={14} />
         </span>
         <span {...stylex.props(styles.nextNumber)}>#{pr.number}</span>
-        <span>{headlineLabel}</span>
+        <span>
+          {compact && headline.key === "ready" ? "Ready" : headlineLabel}
+        </span>
         <HeldShortcut id="open-pr" />
       </FloatingPillButton>
     ) : (
@@ -1590,7 +1599,7 @@ export function PrStatusBar({
             : `${AGENT_NAME} review`
         }
       >
-        <IconRobot size={20} />
+        {(!compact || !score) && <IconRobot size={20} />}
         {reviewing ? (
           <span>Reviewing</span>
         ) : (
@@ -1689,10 +1698,13 @@ export function PrStatusBar({
       renderAction()
     );
     return (
-      <FloatingActions value>
+      <FloatingActions
+        value={calm && headline.key === "ready" ? "primary" : "action"}
+      >
         {status}
-        {action}
+        {!calm && action}
         {reviewChip}
+        {calm && action}
       </FloatingActions>
     );
   }

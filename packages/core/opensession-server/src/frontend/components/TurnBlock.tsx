@@ -76,6 +76,7 @@ import { Button } from "../ui/button";
 import { msgStyles } from "../lib/msg-classes";
 import { workHeadingRow } from "../lib/tool-classes";
 import { stepRow, stepRowStyles } from "../lib/transcript-rows";
+import { useCalmLayout } from "../lib/calm-layout";
 import { toolRunMarker, transcriptRail } from "../lib/transcript.stylex";
 import {
   color,
@@ -179,6 +180,7 @@ export const TurnBlock = function TurnBlock({
   // still win. Failures stay one click away, and explicitly surfaced media
   // outlives the fold on its own (featuredTurnMedia).
   const pref = useTurnActivityPrefs();
+  const calm = useCalmLayout();
   const defaultExpanded =
     pref.work === "open" ||
     (pref.work === "running" && live && expandWhileRunning);
@@ -362,6 +364,7 @@ export const TurnBlock = function TurnBlock({
         // so it centres individually.
         {...workHeadingRow(
           styles.headingRow,
+          calm && liveSince === null && styles.calmHeading,
           liveSince !== null && styles.liveHeadingRow,
         )}
       >
@@ -383,7 +386,11 @@ export const TurnBlock = function TurnBlock({
           </Tooltip>
         )}
         <span
-          {...stylex.props(styles.headingChevron, expanded && styles.turned)}
+          {...stylex.props(
+            styles.headingChevron,
+            calm && liveSince === null && styles.calmChevron,
+            expanded && styles.turned,
+          )}
         >
           <IconChevronRight
             size={20}
@@ -1391,6 +1398,8 @@ const styles = stylex.create({
   headingRow: {
     alignItems: { default: "baseline", [media.phone]: "center" },
   },
+  calmHeading: { fontSize: text.label, color: color.faint },
+  calmChevron: { order: -1, width: space.s14, scale: "0.75" },
   fixed: { flexShrink: 0 },
   /** Live, the row's gap matches the step rows', so the words line up, and
    *  its parts centre on one line so the dot sits on the words' middle. */

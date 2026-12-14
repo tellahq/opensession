@@ -1,3 +1,5 @@
+import { useCalmLayout } from "../../lib/calm-layout";
+import { calmRows } from "./calm-rows";
 import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import type { ReviewQueueItem } from "../../lib/review-queue";
@@ -145,6 +147,7 @@ export function ProjectBands({
   selection: ProjectBandSelection;
   drag: ProjectBandDrag;
 }) {
+  const calm = useCalmLayout();
   return (
     <>
       {(projects.scratchRows.length > 0 ||
@@ -247,7 +250,10 @@ export function ProjectBands({
                   {project.repo === askBand ? (
                     <IconEye size={20} {...stylex.props(styles.faint)} />
                   ) : (
-                    <RepoTile name={project.repo} />
+                    <RepoTile
+                      name={project.repo}
+                      size={calm ? 16 : undefined}
+                    />
                   )}
                 </span>
                 {/* The differently sized name and count share a baseline while
@@ -257,13 +263,14 @@ export function ProjectBands({
                     className={classString(
                       sidebarStyles.groupName,
                       sidebarStyles.groupNameStrong,
+                      calm && calmRows.group,
                     )}
                   >
                     {project.repo === askBand ? "Ask" : repoLabel(project.repo)}
                   </span>
                   {/* An empty band says so by having no rows; a "0" beside
                       its name is noise. */}
-                  {total > 0 && (
+                  {!calm && total > 0 && (
                     <span
                       {...stylex.props(
                         sidebarStyles.count,
@@ -302,7 +309,11 @@ export function ProjectBands({
                   <span
                     role="button"
                     tabIndex={0}
-                    {...stylex.props(styles.newSession, focusStyles.ringInset)}
+                    {...stylex.props(
+                      styles.newSession,
+                      calm && calmRows.action,
+                      focusStyles.ringInset,
+                    )}
                     title={
                       project.repo === askBand
                         ? "New Ask session, no repo"

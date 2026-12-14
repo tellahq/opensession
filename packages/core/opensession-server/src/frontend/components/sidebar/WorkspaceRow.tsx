@@ -1,3 +1,7 @@
+import { useCalmLayout } from "../../lib/calm-layout";
+import { CalmStatusMark } from "./CalmStatusMark";
+import { sessionPrMerged } from "../../lib/session-prs";
+import { calmRows } from "./calm-rows";
 import * as stylex from "@stylexjs/stylex";
 import { StatusDot, Dot } from "../../ui/status";
 import React from "react";
@@ -5,8 +9,6 @@ import { facepileAvatarStyle, otherViewers } from "../../lib/presence";
 import { reviewAskerFor, wsPrRequestsReviewFrom } from "../../lib/review-queue";
 import {
   SIDEBAR_RAIL,
-  SIDEBAR_ROW_TITLE,
-  SIDEBAR_SWIPE_ROW,
   SIDEBAR_WS_ACTION_STYLES,
   SIDEBAR_WS_FACES,
   sidebarRowStyles,
@@ -182,6 +184,7 @@ export function WorkspaceRow({
     onKeepInSidebar,
   },
 }: WorkspaceRowProps) {
+  const calm = useCalmLayout();
   const hasQuestion = row.sessions.some((session) => session.waitingForInput);
   const failed = !hasQuestion && !!workspaceRunNeedingAttention(row.sessions);
   const coordinates = rowCoordinates(row);
@@ -214,7 +217,7 @@ export function WorkspaceRow({
   // The yellow duration is a live status, not a sort key. Stable creation
   // ordering makes that distinction honest without taking the useful timer
   // away from Inbox and Project layouts.
-  const showRunDuration = runStartMs !== null;
+  const showRunDuration = !calm && runStartMs !== null;
   const swipeOffset = isPhone ? swipe.offset : 0;
   const swipeAction = isPhone ? swipe.action : null;
   const draggingRow = swipe.dragging;
@@ -256,7 +259,10 @@ export function WorkspaceRow({
 
   return (
     <div
-      className={SIDEBAR_SWIPE_ROW}
+      {...stylex.props(
+        sidebarStyles.swipeRow,
+        calm && active && calmRows.elevation,
+      )}
       data-swipe-row=""
       style={swipeActionStyle}
     >
@@ -370,6 +376,7 @@ export function WorkspaceRow({
             slide: draggingRow ? "drag" : swipeSide ? "open" : "rest",
           }),
           styles.swipeX,
+          calm && active && calmRows.selected,
           !!tint && rowTintStyles.tint,
         ]}
         data-sidebar-row=""
@@ -408,7 +415,15 @@ export function WorkspaceRow({
         {/* A question or requested review is blue. A stopped run is red, so
             the marker states what happened instead of implying a reply exists. */}
         <span className={SIDEBAR_RAIL}>
-          {waiting || needsMyReview ? (
+          {calm ? (
+            <CalmStatusMark
+              failed={failed}
+              waiting={waiting || needsMyReview}
+              running={row.running}
+              unread={row.unread}
+              merged={row.sessions.some(sessionPrMerged)}
+            />
+          ) : waiting || needsMyReview ? (
             <StatusDot state="waiting" />
           ) : failed ? (
             <StatusDot state="failed" />
@@ -433,7 +448,7 @@ export function WorkspaceRow({
         {/* Inbox rows name their repo with the tile alone, in front of the
             title — the repo/branch meta line it replaces cost a second line
             per row for two words most of the list repeats. */}
-        {inbox && !editing && hasSectionHeading && (
+        {!calm && inbox && !editing && hasSectionHeading && (
           <RepoTile name={repoName} size={14} />
         )}
         {editing ? (
@@ -458,7 +473,7 @@ export function WorkspaceRow({
             // the shared type scale (incl. the phone bump) and the
             // selected/waiting/unread emphasis from the row's data attributes.
             // Unread only gains weight after the aggregate run has finished.
-            className={SIDEBAR_ROW_TITLE}
+            {...stylex.props(sidebarStyles.title, calm && calmRows.title)}
             onDoubleClick={(e) => {
               e.stopPropagation();
               if (row.workspace) onStartWorkspaceRename();
@@ -470,11 +485,11 @@ export function WorkspaceRow({
         )}
         {/* Machine origin stays passive beside the title. Keep belongs with
             the row's other actions at the right edge. */}
-        {!editing && rowWasAgentStarted(row) && <AutoCreatedMark />}
+        {!calm && !editing && rowWasAgentStarted(row) && <AutoCreatedMark />}
         {/* Where the work came from, when the whole row came from one place:
             a Slack thread, a Linear issue. Same slot and ink as the mark
             above (SidebarItem carries the session-row half). */}
-        {!editing && <OriginMark source={rowOriginSource(row)} />}
+        {!calm && !editing && <OriginMark source={rowOriginSource(row)} />}
         {!editing && coordinates && <CoordinatorMark />}
         {!editing && <SoundMark row={row} />}
         {row.mention &&
@@ -567,6 +582,7 @@ export function WorkspaceRow({
         {(inbox || groupsByRepo || !row.workspace) &&
           !snoozeIso &&
           timePreference !== "off" &&
+          (!calm || timePreference === "always") &&
           row.lastActivity && (
             <span
               // The "hover" mode (the default) shows the badge only under

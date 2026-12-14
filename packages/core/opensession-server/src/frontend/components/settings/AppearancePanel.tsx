@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { IconCheck } from "../icons";
 import { useIsPhone } from "../../hooks/useIsPhone";
+import { setCalmLayout, useCalmLayout } from "../../lib/calm-layout";
 import {
   ACCENT_THEME_OPTIONS,
   getAccentTheme,
@@ -238,6 +239,7 @@ export function AppearanceSection() {
   const [accent, setAccent] = useState<AccentTheme>(getAccentTheme);
   useEffect(() => onAccentThemeChanged(() => setAccent(getAccentTheme())), []);
   const material = useMaterialPref();
+  const calmLayout = useCalmLayout();
   const minibarIcons = useMinibarIconsPref();
   const timeFormat = useTimeFormatPref();
   const isPhone = useIsPhone();
@@ -311,6 +313,17 @@ export function AppearanceSection() {
             }
           />
           <SettingRow
+            title="Single sidebar"
+            desc="Preview the simpler session layout on this device."
+            control={
+              <Switch
+                aria-label="Single sidebar"
+                checked={calmLayout}
+                onCheckedChange={setCalmLayout}
+              />
+            }
+          />
+          <SettingRow
             title="Color-blind diffs"
             desc="Blue and orange instead of green and red."
             control={
@@ -339,7 +352,7 @@ export function AppearanceSection() {
           />
           {/* Calm keeps the minibar flat, so the choice only stands
               beside the other styles. */}
-          {!isPhone && material !== "calm" && (
+          {!isPhone && !calmLayout && material !== "calm" && (
             <SettingRow
               title="Minibar icons"
               desc="Bubbly draws each place as a glossy bubble."

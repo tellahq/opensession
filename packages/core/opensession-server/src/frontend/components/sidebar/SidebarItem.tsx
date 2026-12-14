@@ -1,3 +1,7 @@
+import { useCalmLayout } from "../../lib/calm-layout";
+import { CalmStatusMark } from "./CalmStatusMark";
+import { sessionPrMerged } from "../../lib/session-prs";
+import { calmRows } from "./calm-rows";
 import * as stylex from "@stylexjs/stylex";
 import { sheetGlyph } from "../../ui/sheet-glyph";
 import { a11y } from "../../ui/visually-hidden";
@@ -9,8 +13,6 @@ import { markRead, markUnread } from "../../lib/reads";
 import {
   SIDEBAR_RAIL,
   SIDEBAR_RAIL_GAP,
-  SIDEBAR_ROW_TITLE,
-  SIDEBAR_SWIPE_ROW,
   sidebarRow,
   sidebarRowChip,
   sidebarRowChipStyles,
@@ -198,6 +200,7 @@ export function SidebarItem({
 	    automation rows — it's how an automation run graduates into your lanes. */
   onSetStatus?: (status: LaneChoice | null) => void;
 }) {
+  const calm = useCalmLayout();
   const isPhone = useIsPhone();
   // The row's tooltips advertise whatever the user has these bound to.
   const pinKeys = useShortcutKeys("session-pin");
@@ -411,7 +414,10 @@ export function SidebarItem({
   return (
     <Popover.Root {...card.rootProps}>
       <div
-        className={SIDEBAR_SWIPE_ROW}
+        {...stylex.props(
+          sidebarStyles.swipeRow,
+          calm && selected && calmRows.elevation,
+        )}
         data-swipe-row=""
         style={swipeRowStyle}
       >
@@ -557,7 +563,15 @@ export function SidebarItem({
                   Last run failed
                 </span>
               )}
-              {waitingForInput ? (
+              {calm ? (
+                <CalmStatusMark
+                  failed={failed}
+                  waiting={waitingForInput}
+                  running={session.isRunning}
+                  unread={unread}
+                  merged={sessionPrMerged(session)}
+                />
+              ) : waitingForInput ? (
                 <StatusDot state="waiting" />
               ) : failed ? (
                 <StatusDot state="failed" />
@@ -590,7 +604,7 @@ export function SidebarItem({
               />
             ) : (
               <span
-                className={SIDEBAR_ROW_TITLE}
+                {...stylex.props(sidebarStyles.title, calm && calmRows.title)}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
                   setDraft(session.title);
@@ -602,11 +616,13 @@ export function SidebarItem({
             )}
             {/* Machine origin stays passive beside the title. Keep belongs with
 				    the row's other actions at the right edge. */}
-            {!editing && sessionWasAgentStarted(session) && <AutoCreatedMark />}
+            {!calm && !editing && sessionWasAgentStarted(session) && (
+              <AutoCreatedMark />
+            )}
             {/* Started somewhere else: a Slack thread, a Linear issue. Same slot
 				    and ink as the mark above, since both answer "where did this row
 				    come from" for a list that mixes origins. */}
-            {!editing && <OriginMark source={session.source} />}
+            {!calm && !editing && <OriginMark source={session.source} />}
             {mention &&
               !editing && (
                 // Somebody tagged you here. It takes the slot the unread dot would
@@ -630,7 +646,7 @@ export function SidebarItem({
             {/* Own sessions collapse to one line: the timestamp (+ any PR/Linear
 				    badge) rides to the right of the title, flush with the row edge. On
 				    hover it fades and the trailing action takes its place. */}
-            {compactMeta && !editing && metaParts.length > 0 && (
+            {!calm && compactMeta && !editing && metaParts.length > 0 && (
               <span
                 {...stylex.props(
                   styles.metaInk,
@@ -655,7 +671,7 @@ export function SidebarItem({
           {/* The block meta lives on its own line below the title. The row itself
 			    clears the hover-revealed buttons, so this line needs no reserve of
 			    its own. */}
-          {!compactMeta && (
+          {!calm && !compactMeta && (
             <div
               className={`${stylex.props(styles.metaInk, styles.metaBlock).className} ${SIDEBAR_ROW_META_INDENT}`}
             >

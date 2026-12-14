@@ -6,6 +6,7 @@ import type { ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
 import * as stylex from "@stylexjs/stylex";
 import { BASE_PATH } from "../../lib/base";
+import { useCalmLayout } from "../../lib/calm-layout";
 import { brandLogo } from "../../brand-logos";
 import { sessionSourceName } from "../../lib/brand";
 import type { NavigationActions } from "../../lib/navigation";
@@ -96,6 +97,7 @@ export function SessionHeader({
   topbarEl,
   headerActionsEl,
 }: SessionHeaderProps) {
+  const calm = useCalmLayout();
   const showRepo = !session.desk && session.worktreeDir && hasWorkspace;
   // Repo-less sessions get a static mark instead of the repo switch/attach
   // menu: scratch names the feed it came from, an Ask session with the repo
@@ -208,7 +210,11 @@ export function SessionHeader({
           ) : (
             <WorkspaceTitlePopover
               session={session}
-              leading={parentSession ? null : repoGlyph}
+              leading={
+                parentSession || (calm && repoBar && !attachedCount)
+                  ? null
+                  : repoGlyph
+              }
               repoControl={repoBar}
               title={
                 parentSession ? session.title : workspaceName || session.title

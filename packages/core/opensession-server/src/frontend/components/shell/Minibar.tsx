@@ -64,6 +64,14 @@ import {
 } from "../../lib/slack-conversations";
 import { OrganizationSwitcher } from "../OrganizationSwitcher";
 import { UsageLimitsTile } from "./UsageLimits";
+import { UserAvatar } from "../UserAvatar";
+import { useCurrentUser } from "../UserPicker";
+import { IconPeople, IconConnectApps } from "../icons";
+import { sidebarStyles } from "../../lib/sidebar-classes";
+import { SidebarToolRow } from "../sidebar/SidebarRowButton";
+import { SidebarToolRowBody } from "../sidebar/SidebarToolsNav";
+import { lightsUp, muteOf } from "../../lib/channel-mute-model";
+import { staysHidden } from "../../lib/channel-section-model";
 
 /** Inside the desktop shell, whose traffic lights reach past the rail. */
 const SHELL = ":is(html.wco *)";
@@ -133,6 +141,13 @@ const styles = stylex.create({
   },
   // Bubbles have no plate to set them apart, only the air around them.
   placesBubbly: { gap: space.s8 },
+  primary: { flexShrink: 0, paddingInline: space.s8, paddingBottom: space.s8 },
+  footer: {
+    display: "flex",
+    alignItems: "center",
+    flexShrink: 0,
+    padding: space.s8,
+  },
   spacer: { minHeight: 0, flex: 1 },
   // A menu row's glyph column is 20px; the minibar draws its glyphs at 24.
   menuIconSlot: { display: "inline-flex", flexShrink: 0 },
@@ -258,6 +273,138 @@ const BUBBLE_PLACES: ReadonlySet<string> = new Set<BubbleGlyphId>([
 
 function isBubblePlace(id: string): id is BubbleGlyphId {
   return BUBBLE_PLACES.has(id);
+}
+
+type PlaceActions = Pick<
+  ComponentPropsWithoutRef<typeof Minibar>,
+  "onOpenPlace" | "onOpenSessions" | "place" | "route"
+>;
+
+const primary = MINIBAR_ITEMS.filter(
+  (item) => item.place && item.place !== "team",
+);
+
+export function CalmPlaces({
+  place,
+  route,
+  onOpenSessions,
+  onOpenPlace,
+}: PlaceActions) {
+  const navigation = useNavigation();
+  useChannelNotifications(
+    route.view === "channels" ? route.id : undefined,
+    (id, thread) => navigation.openChannels(id, thread),
+  );
+  const hidden = useHiddenChannels();
+  const mutes = useChannelMutes();
+  const unread = useSlackConversations().payload?.conversations.filter(
+    (c) => c.unread && !staysHidden(c, hidden) && lightsUp(muteOf(mutes, c.id)),
+  ).length;
+  return (
+    <nav
+      aria-label="Places"
+      {...stylex.props(sidebarStyles.density, styles.primary)}
+    >
+      {place !== "sessions" && (
+        <SidebarToolRow onClick={() => onOpenSessions()}>
+          <SidebarToolRowBody
+            icon={<IconMessages size={22} />}
+            label="Sessions"
+            active={false}
+            count={navigation.unreadChats.length}
+          />
+        </SidebarToolRow>
+      )}
+      {primary.map((item) => {
+        const destination = item.place;
+        if (!destination || destination === "sessions") return null;
+        const active = destination === place;
+        return (
+          <SidebarToolRow
+            key={item.id}
+            active={active}
+            aria-current={active ? "page" : undefined}
+            onPointerEnter={active ? undefined : item.warm}
+            onClick={() =>
+              onOpenPlace(destination, () => item.open(navigation))
+            }
+          >
+            <SidebarToolRowBody
+              icon={item.icon}
+              label={item.label}
+              active={active}
+              count={item.id === "channels" ? unread : undefined}
+              countLabel={`${unread} unread conversations`}
+            />
+          </SidebarToolRow>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function CalmFooter({
+  connected,
+  onOpenPlace,
+  accessory,
+}: Pick<
+  ComponentPropsWithoutRef<typeof Minibar>,
+  "connected" | "onOpenPlace" | "accessory"
+>) {
+  const navigation = useNavigation();
+  const user = useCurrentUser();
+  return (
+    <div {...stylex.props(styles.footer)}>
+      <OrganizationSwitcher
+        connected={connected}
+        onOpenSettings={navigation.openSettings}
+        variant="topbar"
+        account={<UserAvatar name={user} size={24} />}
+        places={
+          <>
+            <Menu.Item
+              onClick={() => onOpenPlace("team", () => navigation.openFeed())}
+            >
+              <IconPeople size={20} className={MENU_ICON} />
+              <MenuLabel>Team</MenuLabel>
+            </Menu.Item>
+            <Menu.SubmenuRoot>
+              <Menu.SubmenuTrigger>
+                <IconDotsHorizontal size={20} className={MENU_ICON} />
+                <MenuLabel>More places</MenuLabel>
+                <MenuSubmenuArrow />
+              </Menu.SubmenuTrigger>
+              <Menu.Popup>
+                {MINIBAR_ITEMS.filter((item) => !item.place).map((item) => (
+                  <Menu.Item
+                    key={item.id}
+                    onClick={() => item.open(navigation)}
+                  >
+                    <span className={MENU_ICON_SLOT}>
+                      {menuGlyph(item.icon)}
+                    </span>
+                    <MenuLabel>{item.label}</MenuLabel>
+                  </Menu.Item>
+                ))}
+              </Menu.Popup>
+            </Menu.SubmenuRoot>
+            <Menu.Separator />
+          </>
+        }
+      />
+      <ConnectionStatusTile />
+      {accessory}
+      <div {...stylex.props(styles.spacer)} />
+      <Tooltip label="Connect apps" side="top">
+        <Button
+          variant="ghost"
+          icon={<IconConnectApps size={22} />}
+          aria-label="Connect apps"
+          onClick={() => navigation.openSettings("connections")}
+        />
+      </Tooltip>
+    </div>
+  );
 }
 
 function useSupportIsPage(): boolean {

@@ -2588,6 +2588,17 @@ export function IconViewGrid(p: IconProps) {
   );
 }
 
+export function IconConnectApps(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect {...stroke} x="4.75" y="4.75" width="6" height="6" rx="1.5" />
+      <rect {...stroke} x="13.25" y="4.75" width="6" height="6" rx="1.5" />
+      <rect {...stroke} x="4.75" y="13.25" width="6" height="6" rx="1.5" />
+      <path {...stroke} d="M13.25 16.25h6m-3-3v6" />
+    </Svg>
+  );
+}
+
 export function IconViewList(p: IconProps) {
   return (
     <Svg {...p}>

@@ -3,6 +3,7 @@ import { IconStyle, chromeGlyph } from "../ui/control-scale";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsPhone } from "../hooks/useIsPhone";
+import { useCalmLayout } from "../lib/calm-layout";
 import { useNavigation } from "../hooks/useNavigation";
 import { useSidebarDnd } from "../hooks/useSidebarDnd";
 import { useSidebarPeopleActivityNow } from "../hooks/useSidebarPeopleActivityNow";
@@ -314,6 +315,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     navigation.openSession(session.id);
   };
   const isPhone = useIsPhone();
+  const calm = useCalmLayout();
   // The list's loading rows take the room the list took last time, so the
   // rows, Archived and the setup card under it stay put when it arrives.
   // The list is whole once the workspaces have landed as well as the
@@ -1518,7 +1520,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       state={{
         density,
         connected,
-        isPhone,
+        isPhone: isPhone && !calm,
         borrowedLens,
         workspacesOpen,
         repoInline,
@@ -1611,7 +1613,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
         styles.scroll,
         sidebarStyles.density,
         sidebarStyles.navX,
-        isPhone && styles.scrollPhone,
+        isPhone && !calm && styles.scrollPhone,
       )}
       ref={sidebarScrollRef}
       onDragOver={handleRepoAutoScroll}
@@ -1687,7 +1689,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 
             {filterOpen && (
               <FilterPopover
-                anchor={isPhone ? mobileFilterButton : filterButton}
+                anchor={isPhone && !calm ? mobileFilterButton : filterButton}
                 filter={filter}
                 repos={repos}
                 people={peopleWithAgent}

@@ -30,7 +30,8 @@ import {
 } from "../lib/new-layout-place";
 import { getRecents } from "../lib/recents";
 import { NEW_LAYOUT_ROW_HEIGHT } from "../lib/app-shell-classes";
-import { Minibar } from "./shell/Minibar";
+import { Minibar, CalmFooter, CalmPlaces } from "./shell/Minibar";
+import { useCalmLayout } from "../lib/calm-layout";
 import { UpdatePill } from "./UpdatePill";
 import type { UnifiedSession, Workspace } from "../lib/types";
 import { cn } from "../ui/cn";
@@ -40,7 +41,14 @@ import { TitleBar } from "./TitleBar";
 import { NotificationBell } from "./notifications/NotificationBell";
 import { ServerHealthMonitor } from "./ServerHealthMonitor";
 import { Button } from "../ui/button";
-import { color, layer, media, motion, space } from "../ui/tokens.stylex";
+import {
+  color,
+  geometry,
+  layer,
+  media,
+  motion,
+  space,
+} from "../ui/tokens.stylex";
 import { sidebarColumn } from "../lib/sidebar.stylex";
 
 const styles = stylex.create({
@@ -93,6 +101,10 @@ const styles = stylex.create({
       default: sidebarColumn.brandPad,
       ":is(html.wco *)": sidebarColumn.brandPadWco,
     },
+  },
+  calmPhone: {
+    paddingTop: geometry.safeTop,
+    paddingBottom: geometry.safeBottom,
   },
   hidden: { display: "none" },
   brandActions: {
@@ -277,28 +289,29 @@ export function AppSidebar({
   // takes the page's fill, and every pinned heading inside it reads its
   // backing from the same two variables, so they are set once here.
   const desktop = !isPhone;
+  const calm = useCalmLayout();
+  const openSessions = () =>
+    places.openSessions(
+      (route) =>
+        conversationExists(route, sessions, workspaces, {
+          session: fetchSession,
+          workspace: fetchWorkspaceState,
+        }),
+      () => sessionToOpen(sessions, getRecents()),
+    );
   const sidebarStyle: CSSProperties & { "--sidebar-w": string } = {
     "--sidebar-w": `${sidebarWidth}px`,
   };
   return (
     <>
-      {desktop && (
+      {desktop && !calm && (
         <Minibar
           place={places.current}
           route={route}
           onRevealSidebar={() => {
             if (sidebarCollapsed) toggleSidebarCollapsed();
           }}
-          onOpenSessions={() =>
-            places.openSessions(
-              (route) =>
-                conversationExists(route, sessions, workspaces, {
-                  session: fetchSession,
-                  workspace: fetchWorkspaceState,
-                }),
-              () => sessionToOpen(sessions, getRecents()),
-            )
-          }
+          onOpenSessions={openSessions}
           onOpenPlace={places.openPlace}
           connected={connected}
           accessory={<UpdatePill addHandler={addHandler} variant="icon" />}
@@ -313,6 +326,7 @@ export function AppSidebar({
           stylex.props(
             styles.column,
             isPhone ? styles.columnPhone : styles.columnDesktop,
+            calm && isPhone && styles.calmPhone,
             sidebarCollapsed && styles.collapsed,
           ).className,
           desktop && NEW_LAYOUT_ROW_HEIGHT,
@@ -338,11 +352,11 @@ export function AppSidebar({
               styles.brand,
               // The minibar already covers its own width of the traffic
               // lights, so this row clears only what is left of them.
-              desktop && styles.brandNewLayout,
+              desktop && !calm && styles.brandNewLayout,
               // Gated in JS rather than by width: the brand row is a
               // desktop affordance, and the top bar carries the brand on
               // phones.
-              isPhone && styles.hidden,
+              isPhone && !calm && styles.hidden,
             ).className,
             // No scroll hairline: the tools sit fixed below this row and
             // only the workspace list scrolls, so nothing passes under it.
@@ -364,7 +378,7 @@ export function AppSidebar({
                   <Button
                     variant="ghost"
                     icon={panelIcon}
-                    onClick={toggleSidebarCollapsed}
+                    onClick={isPhone ? openSessions : toggleSidebarCollapsed}
                     aria-label="Hide sidebar"
                   />
                 </Tooltip>
@@ -386,6 +400,14 @@ export function AppSidebar({
             <TitleBar onSearch={() => commandMenuRef.current?.open()} />
           </ControlScaleScope>
         </div>
+        {calm && (
+          <CalmPlaces
+            place={isPhone ? "sessions" : places.current}
+            route={route}
+            onOpenSessions={openSessions}
+            onOpenPlace={places.openPlace}
+          />
+        )}
         <Sidebar
           ref={sidebarRef}
           sessions={sessions}
@@ -434,7 +456,7 @@ export function AppSidebar({
           // page — on a pushed page (session, etc.) the sidebar is still
           // mounted underneath and would portal its filter button into
           // the session's top bar.
-          headerActionsEl={mobileDetail ? null : headerActionsEl}
+          headerActionsEl={mobileDetail || calm ? null : headerActionsEl}
           catchUpActive={route.view === "catchup"}
           docsRoute={
             route.view === "docs"
@@ -443,7 +465,7 @@ export function AppSidebar({
           }
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
-          place={desktop ? places.current : undefined}
+          place={desktop ? places.current : calm ? "sessions" : undefined}
           toolPage={
             isLibraryPageRoute(route) ? settingsSectionOf(route) : undefined
           }
@@ -467,6 +489,15 @@ export function AppSidebar({
           }}
           onSetStatus={setSessionLanes}
         />
+        {calm && (
+          <CalmFooter
+            connected={connected}
+            onOpenPlace={places.openPlace}
+            accessory={
+              desktop && <UpdatePill addHandler={addHandler} variant="icon" />
+            }
+          />
+        )}
         {/* Drag the right edge to resize: a hover/active hairline over a
 						    wider invisible grab strip. Hidden on mobile, where the drawer
 						    is a fixed width. It sits above both primary (20) and nested

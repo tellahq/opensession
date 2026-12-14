@@ -13,7 +13,7 @@ import { focusStyles } from "./focus-styles";
 export const FloatingPillButton = React.forwardRef<
   HTMLButtonElement,
   Omit<React.ComponentPropsWithoutRef<"button">, "className" | "style"> & {
-    kind?: "pill" | "icon" | "chip" | "action";
+    kind?: "pill" | "icon" | "chip" | "action" | "primary";
     render?: React.ReactElement<
       React.HTMLAttributes<HTMLElement> & { ref?: React.Ref<HTMLButtonElement> }
     >;
@@ -25,8 +25,11 @@ export const FloatingPillButton = React.forwardRef<
   const optics = stylex.props(
     floatingPill.pressable,
     kind === "icon" && floatingPill.pressableWide,
-    kind === "action" ? floatingPill.chip : floatingPill[kind],
+    kind === "action" || kind === "primary"
+      ? floatingPill.chip
+      : floatingPill[kind],
     kind === "action" && floatingPill.action,
+    kind === "primary" && floatingPill.primary,
     focusStyles.ring,
   );
   if (render) return React.cloneElement(render, { ...props, ref, ...optics });

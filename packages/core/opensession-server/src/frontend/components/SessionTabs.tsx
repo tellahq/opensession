@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { workspaceBranchList } from "../lib/pr-workspace";
+import { useCalmLayout } from "../lib/calm-layout";
 import { useWorkspaceRecord } from "../lib/workspace-records";
 import {
   useShortcutKeys,
@@ -24,6 +25,7 @@ import { sessionPath, absoluteLink, copyToClipboard } from "../lib/share-link";
 import { copySessionTranscript } from "../lib/transcript-copy";
 import {
   IconCollapse,
+  IconChevronDown,
   IconCopy,
   IconExpand,
   IconFile,
@@ -220,6 +222,7 @@ export function SessionTabs({
   layout = {},
   actions,
 }: SessionTabsProps) {
+  const calm = useCalmLayout();
   const {
     sessions: tabs,
     archivedSessions: archived,
@@ -498,7 +501,7 @@ export function SessionTabs({
             icon={<IconPlus size={ctrlIconSize} />}
             // What the strip's edge fade keys on while the + is pointed at.
             data-tab-new=""
-            xstyle={[t.controlPlace, attached && t.controlAttached]}
+            xstyle={[t.controlPlace, attached && !calm && t.controlAttached]}
             {...stylex.props(t.control)}
             aria-label="New session in this workspace"
             title="New session. Shares this workspace's worktree (right-click for options)"
@@ -566,7 +569,11 @@ export function SessionTabs({
         }
         aria-label={focusPaneLabel}
         aria-pressed={focusPane.zoomed}
-        xstyle={[t.controlPlace, t.controlFixed, attached && t.controlAttached]}
+        xstyle={[
+          t.controlPlace,
+          t.controlFixed,
+          attached && !calm && t.controlAttached,
+        ]}
         {...stylex.props(t.control)}
         onClick={focusPane.toggle}
       />
@@ -608,6 +615,8 @@ export function SessionTabs({
       {...stylex.props(
         tabStripMarker,
         attached ? t.stripAttached : [t.strip, !inSplit && t.stripClimb],
+        attached && calm && t.calmStrip,
+        calm && isPhone && t.calmBand,
       )}
       role="tablist"
       // What the drag hit tests look for (TAB_STRIP_SELECTOR).
@@ -618,8 +627,8 @@ export function SessionTabs({
         {...stylex.props(
           t.scroll,
           inSplit && t.scrollSplit,
-          attached && t.scrollAttached,
-          attached && !trailing && t.scrollAttachedLead,
+          attached && !calm && t.scrollAttached,
+          attached && !calm && !trailing && t.scrollAttachedLead,
         )}
         ref={scrollRef}
       >
@@ -627,7 +636,7 @@ export function SessionTabs({
           as="div"
           axis="x"
           ref={groupRef}
-          {...stylex.props(t.group, attached && t.groupAttached)}
+          {...stylex.props(t.group, attached && !calm && t.groupAttached)}
           values={orderedKeys}
           onReorder={handleReorder}
         >
@@ -658,11 +667,11 @@ export function SessionTabs({
                 <ReorderTabItem
                   key={key}
                   tabKey={key}
-                  nextActive={nextActive}
+                  nextActive={calm || nextActive}
                   draggable={tabDragEnabled && editKey !== key}
                   dragging={dropSlot?.key === key}
                   sliding={tabsSliding}
-                  attached={attached}
+                  attached={attached && !calm}
                   lead={lead}
                   onPointerDown={handleItemPointerDown}
                   onDragStart={handleItemDragStart}
@@ -680,6 +689,7 @@ export function SessionTabs({
                           waiting={false}
                           colored={false}
                           attached={attached}
+                          calm={calm}
                           onClick={() => onSelectView(v.id)}
                           title={v.label}
                         />
@@ -691,9 +701,9 @@ export function SessionTabs({
                           {v.icon}
                         </span>
                       )}
-                      <TabTitle>{v.label}</TabTitle>
+                      <TabTitle inlineControls={calm}>{v.label}</TabTitle>
                       {v.closable !== false && (
-                        <span {...stylex.props(tabCloseSlot(isPhone))}>
+                        <span {...stylex.props(tabCloseSlot(isPhone || calm))}>
                           <Button
                             variant="ghost"
                             size="xs"
@@ -752,7 +762,7 @@ export function SessionTabs({
                 />
               ) : (
                 <TabTitle
-                  inlineControls={menuInTab}
+                  inlineControls={calm || menuInTab}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
                     setDraft(session.title);
@@ -781,7 +791,9 @@ export function SessionTabs({
             const closeButton = menuInTab ? (
               closeControl
             ) : (
-              <span {...stylex.props(tabCloseSlot(isPhone, emptyVisual))}>
+              <span
+                {...stylex.props(tabCloseSlot(isPhone || calm, emptyVisual))}
+              >
                 {closeControl}
               </span>
             );
@@ -795,11 +807,11 @@ export function SessionTabs({
               <ReorderTabItem
                 key={key}
                 tabKey={key}
-                nextActive={nextActive}
+                nextActive={calm || nextActive}
                 draggable={tabDragEnabled && editKey !== key}
                 dragging={dropSlot?.key === key}
                 sliding={tabsSliding}
-                attached={attached}
+                attached={attached && !calm}
                 lead={lead}
                 tabColor={hex}
                 onPointerDown={handleItemPointerDown}
@@ -819,6 +831,7 @@ export function SessionTabs({
                         waiting={waiting}
                         colored={!!hex}
                         attached={attached}
+                        calm={calm}
                         closeRoom={emptyVisual && !menuInTab}
                         width={sessionTabWidth}
                         style={style}
@@ -1018,12 +1031,51 @@ export function SessionTabs({
       </div>
       {/* Desktop: the "+" sits OUTSIDE the scroll so it's pinned and always
 				    visible — never scrolled off when the tabs overflow a narrow pane. */}
+      {calm && orderedMembers.length > 1 && (
+        <span {...stylex.props(t.picker)}>
+          <Menu.Root>
+            <Menu.Trigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  xstyle={[t.controlFixed, t.controlPlace]}
+                  aria-label="All tabs"
+                  title="All tabs"
+                  icon={<IconChevronDown size={20} />}
+                />
+              }
+            />
+            <Menu.Popup align="end" sideOffset={4}>
+              {orderedMembers.map((member) => (
+                <Menu.Item
+                  key={member.id}
+                  aria-current={member.id === activeTopId || undefined}
+                  onClick={() =>
+                    member.kind === "view"
+                      ? onSelectView(member.id)
+                      : onSelect(member.session)
+                  }
+                >
+                  <MenuLabel>
+                    {member.kind === "view"
+                      ? member.view.label
+                      : member.session.title}
+                  </MenuLabel>
+                </Menu.Item>
+              ))}
+            </Menu.Popup>
+          </Menu.Root>
+        </span>
+      )}
       {!isPhone && newTabButton}
       {focusPaneButton}
       {!isPhone && (
         // Attached, history follows the + instead of sitting at the far end
         // of a row it now shares with the header's own controls.
-        <div {...stylex.props(t.actions, attached && t.actionsAttached)}>
+        <div
+          {...stylex.props(t.actions, attached && !calm && t.actionsAttached)}
+        >
           {historyMenu}
         </div>
       )}

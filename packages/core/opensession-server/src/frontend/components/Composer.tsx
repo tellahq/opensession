@@ -129,6 +129,7 @@ import {
   type BusySendPref,
 } from "../lib/busy-send-pref";
 import { useIsPhone } from "../hooks/useIsPhone";
+import { useCalmLayout } from "../lib/calm-layout";
 import { motion, AnimatePresence } from "motion/react";
 
 import { ESC_STOP_WINDOW_MS } from "../lib/esc-stop-confirm";
@@ -157,6 +158,7 @@ const LIGHTBOX_LIFT =
   ":is(html[data-lightbox-composer] [data-lightbox-composer-host] > *)";
 
 const styles = stylex.create({
+  calmBox: { paddingTop: space.s10, paddingBottom: space.s8 },
   /** The composer column: the session column plus the box's own inset. */
   column: {
     marginInline: "auto",
@@ -494,6 +496,7 @@ export function Composer({
   const localUploads = useAttachmentUploads();
   const activeStaging = staging ?? localUploads.staging;
   const isPhone = useIsPhone();
+  const calm = useCalmLayout();
   const attachChord = useShortcutLabel("composer-attach");
   const noteChord = useShortcutLabel("composer-note");
   const stopKeys = useShortcutKeys("run-stop");
@@ -1812,6 +1815,7 @@ export function Composer({
   }
 
   const effectiveModel = model || defaultModel;
+  const boxRadius = minimized ? 999 : calm ? radius.popup : composerRadius();
   // Note mode paints the `before:` layer, one message at a time. Ask mode
   // leaves the box its ordinary colour: it lasts the session's whole life
   // (a read-only thread an agent started is in it from the first message),
@@ -1868,10 +1872,10 @@ export function Composer({
         // action instead tucks behind its rounded-xs top edge with a small inset.
         initial={false}
         animate={{
-          borderTopLeftRadius: minimized ? 999 : flaps ? 0 : composerRadius(),
-          borderTopRightRadius: minimized ? 999 : flaps ? 0 : composerRadius(),
-          borderBottomLeftRadius: minimized ? 999 : composerRadius(),
-          borderBottomRightRadius: minimized ? 999 : composerRadius(),
+          borderTopLeftRadius: !minimized && flaps ? 0 : boxRadius,
+          borderTopRightRadius: !minimized && flaps ? 0 : boxRadius,
+          borderBottomLeftRadius: boxRadius,
+          borderBottomRightRadius: boxRadius,
         }}
         transition={composerMorph}
         // `composer` stays on the markup as a hook, not as styling: toasts,
@@ -1887,6 +1891,7 @@ export function Composer({
             noteMode && composerBoxStyles.washOn,
             disabled && styles.disabled,
             composerBoxStyles.material,
+            calm && !minimized && styles.calmBox,
             minimized && restAsPill && styles.pillRound,
           ).className ?? ""
         }`}

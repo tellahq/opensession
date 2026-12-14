@@ -12,6 +12,7 @@ import {
   type SetStateAction,
 } from "react";
 import type { ReplySuggestion } from "../lib/reply-suggestions";
+import { useCalmLayout } from "../lib/calm-layout";
 import {
   getComposerPredictionsPref,
   onComposerPredictionsChanged,
@@ -626,13 +627,17 @@ export function useSessionHeaderLayoutController(
   const paneHasRoom = useRoomAfterResize(
     paneW === 0 || paneW >= WS_SUMMARY_ROOM_W,
   );
-  const summaryHasRoom = paneHasRoom && !activePanelOpen && !sharesPane;
+  // Keep the summary in the panel or popover without moving the transcript
+  // or changing the saved card preference when the preview is toggled.
+  const calmLayout = useCalmLayout();
+  const canStand = !calmLayout && !sharesPane;
+  const summaryHasRoom = paneHasRoom && !activePanelOpen && canStand;
   const summaryVisible =
     summaryOpen && summaryHasRoom && !isPhone && hasRepoWork;
   // Whether the card would have room with the side panel shut. The window's
   // right edge is a few pixels past the pane's, hence the allowance.
   const summaryRoomWithoutPanel =
-    (paneReachW === 0 || paneReachW - 16 >= WS_SUMMARY_ROOM_W) && !sharesPane;
+    (paneReachW === 0 || paneReachW - 16 >= WS_SUMMARY_ROOM_W) && canStand;
   const summaryStep = summaryVisible ? workspaceSummaryShift(paneW) : 0;
   const summaryStepStyle: WorkspaceSummaryStyle | undefined =
     summaryStep > 0 ? { "--ws-summary-step": `-${summaryStep}px` } : undefined;
