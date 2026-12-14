@@ -24,7 +24,6 @@ const styles = stylex.create({
     backgroundColor: color.page,
   },
   state: { marginInline: "auto", marginTop: space.s48 },
-  empty: { marginInline: "auto" },
 });
 
 /** A StyleX class string for a primitive that still takes `className`. */
@@ -84,7 +83,6 @@ export function Meetings({
         ) : !notes.length ? (
           <EmptyState
             placement="page"
-            className={cls(styles.empty)}
             icon={<IconNote size={22} />}
             title="No meeting notes yet"
           >

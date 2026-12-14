@@ -193,9 +193,13 @@ test("state-restyle counts async states that patch their own frame", () => {
     </LoadingState>
     <ListSkeleton rows={3} className="mt-4" />
     <ListSkeleton rows={3} />
+    <EmptyState placement="row" {...stylex.props(styles.column)}>
+      No engine
+    </EmptyState>
+    <EmptyState placement="pane" xstyle={styles.column} />
     <EmptyStateIcon className="size-8" />
   `;
-  expect(countStateRestyles(src)).toBe(3);
+  expect(countStateRestyles(src)).toBe(4);
 });
 
 test("content-loading-mark counts a mark where a skeleton would say what is coming", () => {

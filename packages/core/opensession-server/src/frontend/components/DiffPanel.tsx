@@ -788,7 +788,8 @@ function DiffEmptyState({
   if (!ship)
     return (
       <EmptyState
-        xstyle={[styles.empty, xstyle]}
+        placement="pane"
+        xstyle={xstyle}
         icon={<IconBranches size={22} />}
         title="No file changes yet"
       >
@@ -800,7 +801,8 @@ function DiffEmptyState({
   const count = ship.commits.length;
   return (
     <EmptyState
-      xstyle={[styles.empty, xstyle]}
+      placement="pane"
+      xstyle={xstyle}
       icon={<IconRocket size={22} />}
       title={shipped ? `Shipped to ${ship.target}` : `Pushed to ${ship.target}`}
       action={
@@ -937,9 +939,4 @@ const styles = stylex.create({
   },
   mono: { fontFamily: font.mono },
   /** The Changes tab's empty state fills the pane. */
-  empty: {
-    height: "100%",
-    minHeight: reviewSize.changesEmptyMin,
-    paddingInline: space.s16,
-  },
 });

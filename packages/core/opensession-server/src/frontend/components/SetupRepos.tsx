@@ -1042,9 +1042,8 @@ function AddRepoPicker({
       {pendingRepo && (
         <div {...stylex.props(styles.pending)}>
           <LoadingState
-            // Its label line keeps to the column.
+            // It and its label line keep to the column.
             fit
-            className={stylex.props(styles.fullWidth).className}
           >
             <span {...stylex.props(styles.pendingName)}>
               {PENDING_VERB[pendingRepo.action].slice(0, -1)}{" "}
@@ -1481,7 +1480,6 @@ const styles = stylex.create({
   dim: { color: color.dim },
   mono: { fontFamily: font.mono },
   grow: { minWidth: 0, flex: 1 },
-  fullWidth: { maxWidth: "100%" },
   alertBelow: { marginBottom: space.s12 },
   alertTight: { marginBottom: space.s8 },
   alertAbove: { marginTop: space.s8 },

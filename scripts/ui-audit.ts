@@ -433,31 +433,42 @@ export function countHoverReveals(source: string): number {
 function jsxElements(
   source: string,
   name: string,
-): { attrs: string; children: string | null }[] {
+): { attrs: string; spreadsProps: boolean; children: string | null }[] {
   const code = stripComments(source);
-  const out: { attrs: string; children: string | null }[] = [];
+  const out: {
+    attrs: string;
+    spreadsProps: boolean;
+    children: string | null;
+  }[] = [];
   for (const m of code.matchAll(new RegExp(`<${name}(?![\\w.])`, "g"))) {
     let depth = 0;
     let quote = "";
     let attrs = "";
+    // A spread of its own (`{...stylex.props(…)}`), not one on an element
+    // inside an attribute's value.
+    let spreadsProps = false;
     let i = m.index! + m[0].length;
     for (; i < code.length; i++) {
       const ch = code[i]!;
       if (quote) {
         if (ch === quote) quote = "";
       } else if (depth === 0 && (ch === '"' || ch === "'")) quote = ch;
-      else if (ch === "{") depth++;
-      else if (ch === "}") depth--;
+      else if (ch === "{") {
+        if (depth === 0 && /^\{\s*\.\.\.\s*stylex\.props\(/.test(code.slice(i)))
+          spreadsProps = true;
+        depth++;
+      } else if (ch === "}") depth--;
       else if (depth === 0 && ch === ">") break;
       if (depth === 0 && !quote) attrs += ch;
     }
     if (attrs.trimEnd().endsWith("/")) {
-      out.push({ attrs, children: null });
+      out.push({ attrs, spreadsProps, children: null });
       continue;
     }
     const close = code.indexOf(`</${name}>`, i);
     out.push({
       attrs,
+      spreadsProps,
       children: close < 0 ? "" : code.slice(i + 1, close),
     });
   }
@@ -468,16 +479,17 @@ const STATE_PRIMITIVES = ["EmptyState", "LoadingState", "ListSkeleton"];
 
 /**
  * An async state (`EmptyState`, `LoadingState`, `ListSkeleton`) given its own
- * className. Its `placement` decides the frame (air, centring, surface), so a
- * padding or margin patched on at the call site is the same state resting at
- * a different height on every page: the "too high", "not centred" and "cut
- * off" reports all come from here.
+ * className, directly or through a spread `stylex.props(…)`. Its `placement`
+ * decides the frame (air, centring, surface), so a padding or margin patched
+ * on at the call site is the same state resting at a different height on
+ * every page: the "too high", "not centred" and "cut off" reports all come
+ * from here.
  */
 export function countStateRestyles(source: string): number {
   let n = 0;
   for (const name of STATE_PRIMITIVES)
-    for (const { attrs } of jsxElements(source, name))
-      if (/\sclassName=/.test(attrs)) n++;
+    for (const { attrs, spreadsProps } of jsxElements(source, name))
+      if (spreadsProps || /\sclassName=/.test(attrs)) n++;
   return n;
 }
 

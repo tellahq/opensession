@@ -1717,7 +1717,7 @@ export function AppContent({
                           if (sessionsError && !isLoading) {
                             return (
                               <EmptyState
-                                className={stylex.props(styles.fill).className}
+                                placement="pane"
                                 title="Couldn't load this session"
                                 action={
                                   <Button
@@ -1757,9 +1757,7 @@ export function AppContent({
                               ? "Starting a new workspace…"
                               : "Starting a new session…";
                           return isLoading ? (
-                            <LoadingState
-                              className={stylex.props(styles.fill).className}
-                            >
+                            <LoadingState placement="pane">
                               {title}
                             </LoadingState>
                           ) : (
@@ -1786,9 +1784,7 @@ export function AppContent({
                       Check the connection to this server.
                     </EmptyState>
                   ) : productEmpty && githubConnectionState === "loading" ? (
-                    <LoadingState
-                      className={stylex.props(styles.fillShrink).className}
-                    >
+                    <LoadingState placement="pane">
                       Checking GitHub…
                     </LoadingState>
                   ) : productEmpty ? (

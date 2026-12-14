@@ -892,11 +892,7 @@ export function ConversationList({
           mentions={activity.items ?? []}
           unreads={unreads}
         />
-        <ListSkeleton
-          rows={8}
-          variant="bare"
-          className={classString(styles.skeleton)}
-        />
+        <ListSkeleton rows={8} variant="bare" placement="sidebar" />
       </div>
     );
   if (error && !conversations.length)
@@ -1324,6 +1320,5 @@ const styles = stylex.create({
   /** People under the conversations, a step apart as a group. */
   peopleHint: { paddingTop: space.s10 },
   list: { paddingBottom: space.s16 },
-  skeleton: { paddingInline: space.s8 },
   alert: { marginInline: space.s12, marginBlock: space.s16 },
 });
