@@ -344,7 +344,6 @@ export interface NormalizedPlainEntry {
   attachments?: PlainEntryAttachment[];
 }
 
-/** Flatten an entry's `attachments` selection to the UI shape. */
 /** A message posted in a Slack channel connected to Plain, or a reply under one. */
 export function isSlackEntry(entry: any): boolean {
   return (
@@ -353,6 +352,7 @@ export function isSlackEntry(entry: any): boolean {
   );
 }
 
+/** Flatten an entry's `attachments` selection to the UI shape. */
 function entryAttachments(entry: any): PlainEntryAttachment[] {
   return (entry?.attachments || [])
     .filter((a: any) => a?.id)
