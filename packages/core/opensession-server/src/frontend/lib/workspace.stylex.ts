@@ -111,7 +111,7 @@ export const voiceDock = stylex.defineConsts({
 export const workspaceMedia = stylex.defineConsts({
   /** Under this the side panel floats over the session instead of sitting
    *  beside it (the panel's own breakpoint). */
-  paneNarrow: "@media (width < 920px)",
+  paneNarrow: "@media (width < 921px)",
   /** Wide enough for the side panel to sit beside the session. */
   paneWide: "@media (width >= 921px)",
   /** Past the phone's small width (the inverse of `media.small`). */

@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useLayoutEffect, useRef } from "react";
 import { useShellHole } from "../../hooks/useShellHole";
 import { paneGapStyles } from "../../lib/pane-gap-classes";
-import { PANEL_RESIZE } from "../../lib/session-panel-classes";
+import { sessionPanel } from "../../lib/session-panel-classes";
 
 /**
  * The new layout's gap between the conversation and the side panel: the
@@ -69,12 +69,14 @@ export function PanelGap({
  *  no PanelGap to drag. */
 export function PanelEdgeHandle({
   onResizeStart,
+  calm,
 }: {
   onResizeStart: (e: React.MouseEvent<HTMLElement>) => void;
+  calm: boolean;
 }) {
   return (
     <div
-      className={PANEL_RESIZE}
+      {...stylex.props(sessionPanel.resize, !calm && sessionPanel.gapResize)}
       onMouseDown={onResizeStart}
       aria-hidden="true"
     />

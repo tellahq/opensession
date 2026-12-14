@@ -45,6 +45,7 @@ import { WorkspaceInfo } from "./WorkspaceInfo";
 import { WorkspaceSummary } from "./WorkspaceSummary";
 import { useCurrentUser } from "./UserPicker";
 import { useIsPhone } from "../hooks/useIsPhone";
+import { useCalmLayout } from "../lib/calm-layout";
 import { useSidePanel } from "../hooks/useSidePanel";
 import {
   IconArchive,
@@ -78,7 +79,12 @@ import {
   TopBarActions,
   TopBarLeading,
 } from "../ui/top-bar";
-import { PANEL_SHELL_HOOK, sessionPanel } from "../lib/session-panel-classes";
+import {
+  PANEL_SHELL_HOOK,
+  panelShellStyles,
+  panelTabsStyles,
+  sessionPanel,
+} from "../lib/session-panel-classes";
 import { sx } from "../ui/sx";
 import {
   VIEWER_HEADER,
@@ -421,6 +427,7 @@ export function WorkspacePane({
   const [defaultModel, setDefaultModel] = useState("");
   const [model, setModel] = useState(""); // "" = default
   const isPhone = useIsPhone();
+  const calm = useCalmLayout();
   // On desktop Review is a tab in the window row, which keeps a
   // session tab's trailing controls: the workspace's actions are on its
   // sidebar row, the strip's + starts a session, and the side panel button
@@ -715,19 +722,16 @@ export function WorkspacePane({
         {...stylex.props(sessionPanel.overlay)}
         onClick={() => setPanelOpen(false)}
       />
-      <PanelGap onResizeStart={sidePanel.onResizeStart} />
+      {!calm && <PanelGap onResizeStart={sidePanel.onResizeStart} />}
       <aside
-        {...sx(
-          [sessionPanel.shell, sidePanel.entering && sessionPanel.enter],
-          PANEL_SHELL_HOOK,
-        )}
+        {...sx(panelShellStyles(calm, sidePanel.entering), PANEL_SHELL_HOOK)}
         style={sidePanel.style}
       >
-        <PanelEdgeHandle onResizeStart={sidePanel.onResizeStart} />
+        <PanelEdgeHandle calm={calm} onResizeStart={sidePanel.onResizeStart} />
         {/* The header's toggle moves here while the panel is open, so it
             keeps its top-right spot instead of riding the main area's edge. */}
         <div
-          {...stylex.props(sessionPanel.tabs, styles.tabsEnd)}
+          {...stylex.props(panelTabsStyles(calm), styles.tabsEnd)}
           data-panel-tabs
         >
           <SidePanelToggle inPanel onClick={() => setPanelOpen(false)} />

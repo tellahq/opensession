@@ -99,6 +99,31 @@ export const sessionPanel = stylex.create({
     flexShrink: 0,
     flexDirection: "column",
     borderLeftStyle: "solid",
+    borderColor: color.divider,
+    ["cornerShape"]: "var(--cs)",
+    "--bg-panel": "var(--panel-plate)",
+    transitionProperty: {
+      default: "width, min-width, opacity",
+      [RESIZING]: "none",
+    },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.long,
+    top: { default: null, [workspaceMedia.paneNarrow]: geometry.headerHeight },
+    right: { default: null, [workspaceMedia.paneNarrow]: 0 },
+    bottom: { default: null, [workspaceMedia.paneNarrow]: 0 },
+    zIndex: { default: null, [workspaceMedia.paneNarrow]: layer.shellOverlay },
+    boxShadow: { default: null, [workspaceMedia.paneNarrow]: shadow.lg },
+  },
+  // Inside the document the page already paints the background. Only the
+  // overlay needs its own opaque fill, including behind its tabs.
+  document: {
+    borderLeftWidth: stroke.hairline,
+    backgroundColor: {
+      default: color.transparent,
+      [workspaceMedia.paneNarrow]: color.page,
+    },
+  },
+  window: {
     // The new layout parts it from the conversation with a gap of window
     // chrome instead (PanelGap), and its tab strip is the window row carried
     // across it (`tabs`).
@@ -109,7 +134,6 @@ export const sessionPanel = stylex.create({
         [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
       },
     },
-    borderColor: color.divider,
     // Glass: its tab strip is chrome, carrying the window row across, and
     // the seam to the conversation starts under it.
     borderLeftColor: {
@@ -200,19 +224,6 @@ export const sessionPanel = stylex.create({
       default: null,
       [SIDEBAR_DRAG_BACKDROP]: paneScale.radius,
     },
-    ["cornerShape"]: "var(--cs)",
-    "--bg-panel": "var(--panel-plate)",
-    transitionProperty: {
-      default: "width, min-width, opacity",
-      [RESIZING]: "none",
-    },
-    transitionTimingFunction: motion.ease,
-    transitionDuration: motion.long,
-    top: { default: null, [workspaceMedia.paneNarrow]: geometry.headerHeight },
-    right: { default: null, [workspaceMedia.paneNarrow]: 0 },
-    bottom: { default: null, [workspaceMedia.paneNarrow]: 0 },
-    zIndex: { default: null, [workspaceMedia.paneNarrow]: layer.shellOverlay },
-    boxShadow: { default: null, [workspaceMedia.paneNarrow]: shadow.lg },
   },
 
   /** An action just opened the panel: it grows in from nothing, at the
@@ -236,14 +247,6 @@ export const sessionPanel = stylex.create({
     height: "100%",
     width: space.s8,
     cursor: "col-resize",
-    display: {
-      default: null,
-      [media.phone]: "none",
-      [workspaceMedia.paneWide]: {
-        default: null,
-        [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "none",
-      },
-    },
     "::after": {
       content: '""',
       position: "absolute",
@@ -262,6 +265,9 @@ export const sessionPanel = stylex.create({
       transitionTimingFunction: motion.ease,
       transitionDuration: motion.micro,
     },
+  },
+  gapResize: {
+    display: { default: null, [workspaceMedia.paneWide]: "none" },
   },
 
   /** Where a dragged tab would land. */
@@ -293,6 +299,9 @@ export const sessionPanel = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     gap: space.s4,
+    paddingInline: space.s8,
+  },
+  windowTabs: {
     borderBottomStyle: "solid",
     // The new layout: the window row carried across the panel, in the
     // chrome (nothing of its own over the desktop shell's see-through
@@ -350,7 +359,6 @@ export const sessionPanel = stylex.create({
       default: null,
       [media.desktop]: { default: null, [GLASS_PANEL_TABS]: "fixed" },
     },
-    paddingInline: space.s8,
   },
 
   /** One tab's plate. In a narrow panel the label goes and the glyph
@@ -426,13 +434,18 @@ export const sessionPanel = stylex.create({
 
 /** The shell's hook class (see `sessionPanel.shell`). */
 export const PANEL_SHELL_HOOK = "viewer-panel";
-/** The shell, with its hook. */
-export const PANEL_SHELL = `${PANEL_SHELL_HOOK} ${classString(sessionPanel.shell)}`;
-export const PANEL_ENTER = classString(sessionPanel.enter);
-export const PANEL_RESIZE = classString(sessionPanel.resize);
+export function panelShellStyles(calm: boolean, entering: boolean) {
+  return [
+    sessionPanel.shell,
+    calm ? sessionPanel.document : sessionPanel.window,
+    entering && sessionPanel.enter,
+  ];
+}
+export function panelTabsStyles(calm: boolean) {
+  return [sessionPanel.tabs, !calm && sessionPanel.windowTabs];
+}
 export const PANEL_DROP_PREVIEW = classString(sessionPanel.dropPreview);
 export const PANEL_BODY = classString(sessionPanel.body);
-export const PANEL_TABS = classString(sessionPanel.tabs);
 export const PANEL_TAB = classString(sessionPanel.tab, focusStyles.ring);
 /** Added to `PANEL_TAB`; the hook is what the resting tab's ink reads. */
 export const PANEL_TAB_ACTIVE = `panel-tab-active ${classString(

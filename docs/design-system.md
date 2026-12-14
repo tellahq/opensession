@@ -434,6 +434,8 @@ and keep the newest wording when a later ruling replaces an older one.
   for unread work. Selection lifts the row instead of changing its weight.
   Keep the small update button next to Connect apps. The desktop page and its
   masks share the window curve (xxl), including while the strip loads.
+  Its right column shares the page surface and tab style. Drag the single
+  divider to resize it. Only a floating panel paints a separate page.
   Above the composer, reply chips and split actions share an opaque surface
   and a crisp inset edge without a drop shadow.
 - A sidebar or panel that opens beside the window's traffic lights clears

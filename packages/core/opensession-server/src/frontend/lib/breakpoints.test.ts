@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { readBaseCss } from "../styles/base-css-test-support";
-import { PHONE_QUERY } from "./breakpoints";
+import { PANEL_COLUMN_QUERY, PHONE_QUERY } from "./breakpoints";
 
 const TOKENS = new URL("../ui/tokens.stylex.ts", import.meta.url);
+
+test("the panel always has either a page column or an opaque overlay", async () => {
+  const styles = await Bun.file(
+    new URL("./workspace.stylex.ts", import.meta.url),
+  ).text();
+  const width = PANEL_COLUMN_QUERY.match(/\d+px/)?.[0];
+  expect(styles).toContain(`paneNarrow: "@media (width < ${width})"`);
+  expect(styles).toContain(`paneWide: "@media (width >= ${width})"`);
+});
 
 /** The number inside `(max-width: 720px)`, whatever it has been moved to. */
 const boundary = Number(PHONE_QUERY.match(/(\d+)px/)?.[1]);

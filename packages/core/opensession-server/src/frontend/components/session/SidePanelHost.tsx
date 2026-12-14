@@ -22,16 +22,16 @@ import {
 import { trackPointerDrag } from "../../lib/pointer-drag";
 import {
   PANEL_DROP_PREVIEW,
-  PANEL_ENTER,
   PANEL_NEW_ROWS,
   PANEL_OVERLAY,
-  PANEL_SHELL,
   PANEL_SHELL_HOOK,
   PANEL_TAB,
   PANEL_TAB_ACTIVE,
   PANEL_TAB_SELECT,
-  PANEL_TABS,
+  panelShellStyles,
+  panelTabsStyles,
 } from "../../lib/session-panel-classes";
+import { useCalmLayout } from "../../lib/calm-layout";
 import {
   sidePanelQuery,
   sidePanelTabMarker,
@@ -184,25 +184,32 @@ const PanelTab = forwardRef<
   HTMLDivElement,
   ComponentPropsWithoutRef<"div"> & {
     active: boolean;
-    attached?: boolean;
+    variant: "attached" | "document" | "overlay";
     lead?: boolean;
     xstyle?: stylex.StyleXStyles;
   }
 >(function PanelTab(
-  { active, attached = false, lead = false, xstyle, className, ...props },
+  { active, variant, lead = false, xstyle, className, ...props },
   ref,
 ) {
+  const attached = variant === "attached";
   return (
     <div
       ref={ref}
       {...props}
       className={cn(
-        attached
+        variant !== "overlay"
           ? sx([
-              tabStyles.itemAttached,
-              tabStyle({ attached, active, waiting: false, colored: false }),
+              attached && tabStyles.itemAttached,
+              tabStyle({
+                attached,
+                calm: variant === "document",
+                active,
+                waiting: false,
+                colored: false,
+              }),
               styles.tabAttachedShrink,
-              lead && styles.tabAttachedLead,
+              attached && lead && styles.tabAttachedLead,
             ])
           : cn(PANEL_TAB, active && PANEL_TAB_ACTIVE),
         // Marks the tab for its close button's hover reveal.
@@ -293,7 +300,10 @@ export function SidePanelHost({
   );
   // Only a column of the window has a row to attach to; from 920px down the
   // panel floats over the conversation and keeps its pill tabs.
-  const attached = usePanelIsColumn() && !isPhone;
+  const calm = useCalmLayout();
+  const column = usePanelIsColumn() && !isPhone;
+  const variant = calm ? "document" : column ? "attached" : "overlay";
+  const attached = variant === "attached";
   const [drag, setDrag] = useState<TabDrag | null>(null);
   // The click that ends a drag is not a select.
   const dragged = useRef(false);
@@ -370,7 +380,7 @@ export function SidePanelHost({
 
   const strip = (
     <div
-      className={PANEL_TABS}
+      {...stylex.props(panelTabsStyles(calm))}
       role="tablist"
       aria-label="Side panel"
       data-panel-tabs
@@ -396,7 +406,7 @@ export function SidePanelHost({
                 render={
                   <PanelTab
                     active={active}
-                    attached={attached}
+                    variant={variant}
                     lead={index === 0}
                     xstyle={drag?.tab === tab ? styles.tabDragged : undefined}
                     onPointerDown={
@@ -418,7 +428,9 @@ export function SidePanelHost({
                     {...stylex.props(
                       // An attached tab keeps its word in a narrow panel, as
                       // the main strip's do.
-                      attached ? styles.tabNameAttached : styles.tabName,
+                      variant !== "overlay"
+                        ? styles.tabNameAttached
+                        : styles.tabName,
                     )}
                   >
                     {name}
@@ -464,7 +476,7 @@ export function SidePanelHost({
           );
         })}
         {current === "new" && (
-          <PanelTab active attached={attached} lead={shown.length === 0}>
+          <PanelTab active variant={variant} lead={shown.length === 0}>
             <span
               role="tab"
               aria-selected
@@ -474,7 +486,9 @@ export function SidePanelHost({
               <IconPlus size={ICON} {...stylex.props(styles.tabIcon)} />
               <span
                 {...stylex.props(
-                  attached ? styles.tabNameAttached : styles.tabName,
+                  variant !== "overlay"
+                    ? styles.tabNameAttached
+                    : styles.tabName,
                 )}
               >
                 New tab
@@ -561,19 +575,24 @@ export function SidePanelHost({
       {!isPhone && available && open && (
         <>
           <div className={PANEL_OVERLAY} onClick={() => onOpenChange(false)} />
-          <PanelGap
-            squareTopLeft={attached && current === shown[0]}
-            onResizeStart={current !== "new" ? onResizeStart : undefined}
-          />
+          {!calm && (
+            <PanelGap
+              squareTopLeft={attached && current === shown[0]}
+              onResizeStart={current !== "new" ? onResizeStart : undefined}
+            />
+          )}
         </>
       )}
       {!isPhone && available && open ? (
         <div
-          className={cn(PANEL_SHELL, entering && PANEL_ENTER)}
+          className={cn(
+            PANEL_SHELL_HOOK,
+            sx(panelShellStyles(calm, !!entering)),
+          )}
           style={current === "new" ? NEW_TAB_STYLE : style}
         >
           {current !== "new" && (
-            <PanelEdgeHandle onResizeStart={onResizeStart} />
+            <PanelEdgeHandle calm={calm} onResizeStart={onResizeStart} />
           )}
           {dropHover && (
             <div className={PANEL_DROP_PREVIEW} aria-hidden="true" />
