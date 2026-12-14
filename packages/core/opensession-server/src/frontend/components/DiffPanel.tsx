@@ -938,5 +938,4 @@ const styles = stylex.create({
     gap: space.s8,
   },
   mono: { fontFamily: font.mono },
-  /** The Changes tab's empty state fills the pane. */
 });
