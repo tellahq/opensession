@@ -433,7 +433,8 @@ and keep the newest wording when a later ruling replaces an older one.
   one step below the item titles for sessions and navigation. Reserve emphasis
   for unread work. Selection lifts the row instead of changing its weight:
   translucent light ink in dark mode, a raised white plate in light mode.
-  Centre the tab strip, sidebar controls and traffic lights on one line.
+  Centre the tab strip and sidebar controls together, optically 1px below
+  the native traffic lights' midpoint.
   The inset page's row is shorter by twice its top inset.
   Keep the small update button next to Connect apps. The desktop page and its
   masks share the window curve (xxl), including while the strip loads.

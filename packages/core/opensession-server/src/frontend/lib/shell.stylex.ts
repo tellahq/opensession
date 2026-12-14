@@ -121,6 +121,8 @@ export const paneScale = stylex.defineConsts({
   rowBrowser: "38px",
   rowShell: "48px",
   rowShellFollows: "44px",
+  /** Centre the tabs and icons 1px below the native 48px titlebar midpoint. */
+  rowSingleSidebar: "50px",
   /** The room over an attached tab in the desktop shell's taller row. */
   tabTopShell: "5px",
   /** The panel's corner: the window's less the gap to it. */

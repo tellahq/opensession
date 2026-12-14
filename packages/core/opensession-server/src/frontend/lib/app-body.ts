@@ -9,7 +9,7 @@ const styles = stylex.create({
   // Keep the panel, its masks and split corners on the same window curve.
   singleSidebar: {
     "--pane-r": radius.xxl,
-    "--desktop-header-h": paneScale.rowShell,
+    "--desktop-header-h": paneScale.rowSingleSidebar,
   },
 });
 
