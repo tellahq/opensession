@@ -13,6 +13,16 @@ test("the single sidebar gives lane labels their own caption scale", async () =>
   expect(styles).toMatch(/caption: \{\s*fontSize: text\.label,/);
 });
 
+test("the single sidebar lifts a dark selection without an opaque plate", async () => {
+  const styles = await Bun.file(
+    new URL("./sidebar/calm-rows.ts", import.meta.url),
+  ).text();
+  expect(styles).toMatch(
+    /selected: \{\s*backgroundColor: \{\s*default: color\.pressed,/,
+  );
+  expect(styles).toMatch(/elevation: \{\s*boxShadow: \{\s*default: "none",/);
+});
+
 const sidebarSource = await Bun.file(
   new URL("./Sidebar.tsx", import.meta.url),
 ).text();

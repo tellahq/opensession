@@ -26,8 +26,19 @@ export const calmRows = stylex.create({
     fontWeight: weight.regular,
     color: color.dim,
   },
-  selected: { backgroundColor: color.button },
-  elevation: { boxShadow: shadow.ringSm },
+  // A solid dark plate can be darker than the window material behind it.
+  selected: {
+    backgroundColor: {
+      default: color.pressed,
+      ":is(html[data-theme=light] *)": color.button,
+    },
+  },
+  elevation: {
+    boxShadow: {
+      default: "none",
+      ":is(html[data-theme=light] *)": shadow.ringSm,
+    },
+  },
   action: {
     opacity: {
       default: 1,

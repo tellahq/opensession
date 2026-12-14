@@ -431,7 +431,10 @@ and keep the newest wording when a later ruling replaces an older one.
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
 - In Single sidebar, lane captions (Recent, Earlier) use regular label type,
   one step below the item titles for sessions and navigation. Reserve emphasis
-  for unread work. Selection lifts the row instead of changing its weight.
+  for unread work. Selection lifts the row instead of changing its weight:
+  translucent light ink in dark mode, a raised white plate in light mode.
+  Centre the tab strip, sidebar controls and traffic lights on one line.
+  The inset page's row is shorter by twice its top inset.
   Keep the small update button next to Connect apps. The desktop page and its
   masks share the window curve (xxl), including while the strip loads.
   Its right column shares the page surface and tab style. Drag the single

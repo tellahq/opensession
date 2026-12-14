@@ -3,10 +3,14 @@ import { APP_BODY } from "./app-shell-classes";
 import { cn } from "../ui/cn";
 import { appBodyMarker } from "../ui/markers.stylex";
 import { radius } from "../ui/tokens.stylex";
+import { paneScale } from "./shell.stylex";
 
 const styles = stylex.create({
   // Keep the panel, its masks and split corners on the same window curve.
-  singleSidebar: { "--pane-r": radius.xxl },
+  singleSidebar: {
+    "--pane-r": radius.xxl,
+    "--desktop-header-h": paneScale.rowShell,
+  },
 });
 
 /**
@@ -29,6 +33,7 @@ export function appBodyProps(state: {
   const { phone, sidebarCollapsed, mobileDetail } = state;
   return {
     "data-new-layout": !phone || undefined,
+    "data-single-sidebar": (!phone && state.calmLayout) || undefined,
     "data-sidebar-collapsed": sidebarCollapsed || undefined,
     "data-mobile-detail": mobileDetail || undefined,
     className: cn(

@@ -389,6 +389,10 @@ export const appShellStyles = stylex.create({
       [BROWSER_ROW]: paneScale.rowBrowser,
       [SHELL_ROW]: paneScale.rowShell,
       [SHELL_FOLLOWS_ROW]: paneScale.rowShellFollows,
+      // The document starts below the window edge. Subtract the inset on
+      // both sides so its controls stay on the traffic lights' centreline.
+      [stylex.when.ancestor(":is([data-single-sidebar])", appBodyMarker)]:
+        `calc(${paneScale.rowShell} - 2 * ${space.s4})`,
     },
     "--row-tab-top": { default: null, [SHELL_ROW]: paneScale.tabTopShell },
   },

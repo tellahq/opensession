@@ -78,11 +78,13 @@ export function PaneTopRow({
   const calm = useCalmLayout();
   // Standalone tabs live inside the page, even while the strip is loading.
   const inPanel = calm || (pageRow && !strip && !sidebarCollapsed);
-  // The desktop shell centres its traffic lights on this row
-  // (NEW_LAYOUT_ROW_HEIGHT); phones keep a 48px row.
+  // Single sidebar uses the shell's standard 48px row, with or without
+  // native window controls. Only the attached strip uses the shorter row.
   useEffect(() => {
-    os1Shell()?.setTitlebarHeight?.(newLayout ? NEW_LAYOUT_LIGHTS_ROW_PX : 48);
-  }, [newLayout]);
+    os1Shell()?.setTitlebarHeight?.(
+      newLayout && !calm ? NEW_LAYOUT_LIGHTS_ROW_PX : 48,
+    );
+  }, [newLayout, calm]);
   if (!newLayout) {
     return (
       <>
