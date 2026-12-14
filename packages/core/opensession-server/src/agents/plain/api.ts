@@ -214,6 +214,18 @@ export async function getThreadWithMessages(threadId: string): Promise<any> {
                     ...AttachmentParts
                   }
                 }
+                ... on SlackMessageEntry {
+                  slackText: text
+                  attachments {
+                    ...AttachmentParts
+                  }
+                }
+                ... on SlackReplyEntry {
+                  slackText: text
+                  attachments {
+                    ...AttachmentParts
+                  }
+                }
                 ... on CustomEntry {
                   title
                   components {
@@ -333,6 +345,14 @@ export interface NormalizedPlainEntry {
 }
 
 /** Flatten an entry's `attachments` selection to the UI shape. */
+/** A message posted in a Slack channel connected to Plain, or a reply under one. */
+export function isSlackEntry(entry: any): boolean {
+  return (
+    entry?.__typename === "SlackMessageEntry" ||
+    entry?.__typename === "SlackReplyEntry"
+  );
+}
+
 function entryAttachments(entry: any): PlainEntryAttachment[] {
   return (entry?.attachments || [])
     .filter((a: any) => a?.id)
@@ -437,6 +457,9 @@ export function normalizePlainThread(thread: any): NormalizedPlainThread {
     } else if (entry.__typename === "ChatEntry") {
       kind = "chat";
       text = entry.text || "";
+    } else if (isSlackEntry(entry)) {
+      kind = "chat";
+      text = entry.slackText || "";
     } else if (entry.__typename === "NoteEntry") {
       kind = "note";
       text = entry.markdown || entry.noteText || "";
@@ -1249,6 +1272,8 @@ export function formatThreadContext(
         context += `**[${actorType.toUpperCase()}] ${actorName}** (${timestamp}):\n${entry.textContent}\n\n---\n\n`;
       } else if (entry.__typename === "ChatEntry" && entry.text) {
         context += `**[${actorType.toUpperCase()}] ${actorName}** (${timestamp}):\n${entry.text}\n\n---\n\n`;
+      } else if (isSlackEntry(entry) && entry.slackText) {
+        context += `**[${actorType.toUpperCase()}] ${actorName}** (${timestamp}, Slack):\n${entry.slackText}\n\n---\n\n`;
       } else if (entry.__typename === "NoteEntry" && entry.noteText) {
         context += `**[NOTE] ${actorName}** (${timestamp}):\n${entry.noteText}\n\n---\n\n`;
       } else if (entry.__typename === "CustomEntry") {
