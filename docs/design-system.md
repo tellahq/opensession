@@ -438,6 +438,8 @@ and keep the newest wording when a later ruling replaces an older one.
   divider to resize it. Only a floating panel paints a separate page.
   Above the composer, reply chips and split actions share an opaque surface
   and a crisp inset edge without a drop shadow.
+- In session summaries, separate saved Assets from chat Screenshots. Omit
+  empty groups and show a saved picture only once, under Assets.
 - A sidebar or panel that opens beside the window's traffic lights clears
   them the way the Sessions sidebar does.
 - Resizing a sidebar or panel keeps its edge under the pointer and never

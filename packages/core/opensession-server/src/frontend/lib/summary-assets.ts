@@ -16,9 +16,10 @@ export type SummaryAsset =
     };
 
 export interface SummaryAssets {
-  /** Pictures and recordings first, newest first; then every other file. */
+  /** Saved assets, visual files first. */
   entries: SummaryAsset[];
-  /** The conversation's pictures that are not already a saved file. */
+  captures: SummaryAsset[];
+  /** Unmatched chat captures in the same order as the lightbox. */
   media: WorkspaceMediaItem[];
 }
 
@@ -56,8 +57,7 @@ function mediaFile(src: string): MediaFile {
 }
 
 /**
- * Fold the conversation's pictures into the saved files, so the card shows
- * one Assets section. A picture shown in the chat and also saved as an asset
+ * Keep chat captures separate. A picture shown in chat and saved as an asset
  * (the same path, or a file of the same name) appears once, as the asset.
  */
 export function summaryAssets(
@@ -66,11 +66,13 @@ export function summaryAssets(
 ): SummaryAssets {
   const paths = new Set(files.map((file) => file.path));
   const names = new Set(files.map((file) => baseName(file.path)));
-  const kept = media.filter((item) => {
-    const { asset, name } = mediaFile(item.src);
-    if (asset && paths.has(asset)) return false;
-    return !(name && names.has(name));
-  });
+  const kept = media
+    .filter((item) => {
+      const { asset, name } = mediaFile(item.src);
+      if (asset && paths.has(asset)) return false;
+      return !(name && names.has(name));
+    })
+    .sort((a, b) => (b.at || "").localeCompare(a.at || ""));
 
   const visual: { at: string; entry: SummaryAsset }[] = [];
   const other: SummaryAsset[] = [];
@@ -83,22 +85,24 @@ export function summaryAssets(
     if (isVisualAsset(file.path)) visual.push({ at: file.mtime, entry });
     else other.push(entry);
   }
-  kept.forEach((item, index) => {
-    visual.push({
-      at: item.at,
-      entry: {
-        kind: "media",
-        key: `media:${item.sessionId}:${item.at}:${index}`,
-        item,
-        index,
-      },
-    });
-  });
   visual.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
   return {
     entries: [...visual.map(({ entry }) => entry), ...other],
+    captures: kept.map((item, index) => ({
+      kind: "media",
+      key: `media:${item.sessionId}:${item.at}:${index}`,
+      item,
+      index,
+    })),
     media: kept,
   };
+}
+
+export function captureHeading(media: WorkspaceMediaItem[]): string {
+  if (!media.some((item) => item.kind === "video")) return "Screenshots";
+  return media.some((item) => item.kind === "image")
+    ? "Screenshots and recordings"
+    : "Recordings";
 }
 
 /** What a conversation picture is called on the card: its file's name when

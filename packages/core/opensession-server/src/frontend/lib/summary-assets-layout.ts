@@ -25,27 +25,22 @@ export const SUMMARY_ASSETS_LAYOUT_EVENT =
 /** How many tiles the grid loads before it hands over to the Assets tab. */
 export const SUMMARY_ASSETS_GRID_SHOWN = 48;
 
-export function summaryAssetsLayout(): SummaryAssetsLayout {
-  return localStorage.getItem(SUMMARY_ASSETS_LAYOUT_KEY) === "grid"
-    ? "grid"
-    : "strip";
+function summaryAssetsLayout(key: string): SummaryAssetsLayout {
+  return localStorage.getItem(key) === "grid" ? "grid" : "strip";
 }
 
-export function setSummaryAssetsLayout(layout: SummaryAssetsLayout): void {
-  localStorage.setItem(SUMMARY_ASSETS_LAYOUT_KEY, layout);
-  window.dispatchEvent(new Event(SUMMARY_ASSETS_LAYOUT_EVENT));
-}
-
-export function useSummaryAssetsLayout(): [
-  SummaryAssetsLayout,
-  (layout: SummaryAssetsLayout) => void,
-] {
-  const [layout, setLayout] =
-    useState<SummaryAssetsLayout>(summaryAssetsLayout);
+export function useSummaryAssetsLayout(
+  section: "assets" | "captures" = "assets",
+): [SummaryAssetsLayout, (layout: SummaryAssetsLayout) => void] {
+  const key =
+    section === "assets"
+      ? SUMMARY_ASSETS_LAYOUT_KEY
+      : "opensession-summary-captures-layout";
+  const [layout, setLayout] = useState(() => summaryAssetsLayout(key));
   useEffect(() => {
-    const sync = () => setLayout(summaryAssetsLayout());
+    const sync = () => setLayout(summaryAssetsLayout(key));
     const syncStorage = (event: StorageEvent) => {
-      if (event.key === SUMMARY_ASSETS_LAYOUT_KEY) sync();
+      if (event.key === key) sync();
     };
     window.addEventListener(SUMMARY_ASSETS_LAYOUT_EVENT, sync);
     window.addEventListener("storage", syncStorage);
@@ -53,6 +48,12 @@ export function useSummaryAssetsLayout(): [
       window.removeEventListener(SUMMARY_ASSETS_LAYOUT_EVENT, sync);
       window.removeEventListener("storage", syncStorage);
     };
-  }, []);
-  return [layout, setSummaryAssetsLayout];
+  }, [key]);
+  return [
+    layout,
+    (value) => {
+      localStorage.setItem(key, value);
+      window.dispatchEvent(new Event(SUMMARY_ASSETS_LAYOUT_EVENT));
+    },
+  ];
 }
