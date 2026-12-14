@@ -10,6 +10,7 @@ import {
   cleanDraftText,
   createGithubIssue,
   linkThreadToGithubIssue,
+  isSlackEntry,
 } from "./api";
 import {
   buildMentionPrompt,
@@ -629,7 +630,8 @@ function firstMessageActorType(thread: any): string | null {
     .filter(
       (n: any) =>
         n?.entry?.__typename === "EmailEntry" ||
-        n?.entry?.__typename === "ChatEntry",
+        n?.entry?.__typename === "ChatEntry" ||
+        isSlackEntry(n?.entry),
     );
   if (messages.length === 0) return null;
   messages.sort((a: any, b: any) =>
