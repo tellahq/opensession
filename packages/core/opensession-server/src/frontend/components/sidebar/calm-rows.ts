@@ -2,13 +2,18 @@ import * as stylex from "@stylexjs/stylex";
 import { color, media, shadow, text, weight } from "../../ui/tokens.stylex";
 import {
   sidebarHeaderMarker,
+  sidebarRowMarker,
   sidebarWorkspacesHeadMarker,
 } from "../../ui/markers.stylex";
 
 export const calmRows = stylex.create({
   title: {
     fontSize: { default: text.label, [media.phone]: text.itemTitle },
-    fontWeight: weight.regular,
+    fontWeight: {
+      default: weight.regular,
+      [stylex.when.ancestor(":is([data-finished-unread])", sidebarRowMarker)]:
+        weight.heading,
+    },
     color: color.fg,
   },
   group: {
@@ -16,7 +21,12 @@ export const calmRows = stylex.create({
     fontWeight: weight.regular,
     color: color.dim,
   },
-  selected: { backgroundColor: color.panel },
+  caption: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  selected: { backgroundColor: color.button },
   elevation: { boxShadow: shadow.ringSm },
   action: {
     opacity: {

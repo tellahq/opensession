@@ -2,6 +2,16 @@ import { describe, expect, test } from "bun:test";
 import { pinnedClipTargets } from "../hooks/useSidebarStickyHeadings";
 import { sidebarHeader } from "../lib/sidebar-classes";
 
+test("the single sidebar gives lane labels their own caption scale", async () => {
+  const [buttons, styles] = await Promise.all(
+    ["SidebarRowButton.tsx", "calm-rows.ts"].map((name) =>
+      Bun.file(new URL(`./sidebar/${name}`, import.meta.url)).text(),
+    ),
+  );
+  expect(buttons).toMatch(/header.kind === "lane"\s*\? calmRows.caption/);
+  expect(styles).toMatch(/caption: \{\s*fontSize: text.meta,/);
+});
+
 const sidebarSource = await Bun.file(
   new URL("./Sidebar.tsx", import.meta.url),
 ).text();

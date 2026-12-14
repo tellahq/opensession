@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, type ReactNode } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
+import { useCalmLayout } from "../../lib/calm-layout";
 import {
   appShellStyles,
   NEW_LAYOUT_LIGHTS_ROW_PX,
@@ -74,6 +75,9 @@ export function PaneTopRow({
 }) {
   const isPhone = useIsPhone();
   const newLayout = !isPhone;
+  const calm = useCalmLayout();
+  // Standalone tabs live inside the page, even while the strip is loading.
+  const inPanel = calm || (pageRow && !strip && !sidebarCollapsed);
   // The desktop shell centres its traffic lights on this row
   // (NEW_LAYOUT_ROW_HEIGHT); phones keep a 48px row.
   useEffect(() => {
@@ -93,7 +97,7 @@ export function PaneTopRow({
     <div
       {...stylex.props(appShellStyles.paneTopRow)}
       data-pane-top-row
-      data-in-panel={(pageRow && !strip && !sidebarCollapsed) || undefined}
+      data-in-panel={inPanel || undefined}
     >
       {(strip || stripPending) && (
         <div

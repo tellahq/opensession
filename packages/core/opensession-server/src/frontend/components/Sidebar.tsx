@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { useCalmLayout } from "../lib/calm-layout";
+import { calmRows } from "./sidebar/calm-rows";
 import { useNavigation } from "../hooks/useNavigation";
 import { useSidebarDnd } from "../hooks/useSidebarDnd";
 import { useSidebarPeopleActivityNow } from "../hooks/useSidebarPeopleActivityNow";
@@ -35,7 +36,7 @@ import {
   SIDEBAR_LIST,
   SIDEBAR_STATUS_GROUP,
   sidebarStyles,
-  sidebarHeader,
+  sidebarHeaderStyles,
 } from "../lib/sidebar-classes";
 import { createSidebarCollapseController } from "../lib/sidebar-collapse-controller";
 import { useCloseCtxMenuOnPageMove } from "../lib/sidebar-ctx";
@@ -1800,7 +1801,10 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   <div className={SIDEBAR_GROUP}>
                     <div className={SIDEBAR_STATUS_GROUP} data-status-group>
                       <div
-                        className={sidebarHeader({ kind: "lane", inert: true })}
+                        {...stylex.props(
+                          sidebarHeaderStyles({ kind: "lane", inert: true }),
+                          calm && calmRows.caption,
+                        )}
                       >
                         <span
                           className={cn(SIDEBAR_GROUP_NAME, SIDEBAR_LANE_NAME)}

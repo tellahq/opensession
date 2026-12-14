@@ -46,11 +46,15 @@ export function SidebarHeaderButton({
   className,
   ...props
 }: RowProps & { header: SidebarHeaderOptions }) {
+  const calm = useCalmLayout();
   return (
     <ListRow
       variant="bare"
       {...props}
-      xstyle={sidebarHeaderStyles(header)}
+      xstyle={[
+        sidebarHeaderStyles(header),
+        calm && (header.kind === "lane" ? calmRows.caption : calmRows.group),
+      ]}
       className={className}
     />
   );
@@ -63,11 +67,12 @@ export function SidebarToolRow({
   className,
   ...props
 }: RowProps & { active?: boolean }) {
+  const calm = useCalmLayout();
   return (
     <ListRow
       variant="bare"
       {...props}
-      xstyle={sidebarToolRowStyles(active)}
+      xstyle={[sidebarToolRowStyles(active), calm && calmRows.title]}
       className={className}
     />
   );
