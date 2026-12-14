@@ -1375,6 +1375,7 @@ export function AppContent({
                 inert={settingsModal || undefined}
                 {...appBodyProps({
                   phone: isPhone,
+                  calmLayout,
                   sidebarCollapsed,
                   mobileDetail,
                 })}

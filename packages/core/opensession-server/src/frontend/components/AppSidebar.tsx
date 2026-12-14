@@ -494,7 +494,7 @@ export function AppSidebar({
             connected={connected}
             onOpenPlace={places.openPlace}
             accessory={
-              desktop && <UpdatePill addHandler={addHandler} variant="icon" />
+              desktop && <UpdatePill addHandler={addHandler} variant="footer" />
             }
           />
         )}

@@ -88,9 +88,8 @@ interface Props {
   addHandler: (handler: (msg: WSServerMessage) => void) => () => void;
   // "card" is the standalone notice card. "pill" is the compact topbar
   // variant that sits next to the brand logo on phones. "icon" is the
-  // desktop one: one round accent button in the minibar, above your account,
-  // with the words in its tooltip.
-  variant?: "card" | "pill" | "icon";
+  // minibar button above your account. "footer" sits beside Connect apps.
+  variant?: "card" | "pill" | "icon" | "footer";
 }
 
 /** Grace before a forced update reloads a VISIBLE tab (hidden tabs reload
@@ -250,7 +249,9 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
   // browser's own reload already does the right thing; a staged shell update
   // needs the relaunch, so take the chord over for it. Forced reloads keep the
   // plain reload, as the button does.
-  const shellRelaunch = variant === "icon" && shellReady && forceAt == null;
+  const footer = variant === "footer";
+  const iconOnly = variant === "icon" || footer;
+  const shellRelaunch = iconOnly && shellReady && forceAt == null;
   useEffect(() => {
     if (!shellRelaunch) return;
     const onKey = (e: KeyboardEvent) => {
@@ -281,7 +282,7 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
         : "Refresh";
   const detail = restart ? shellVersion : by;
 
-  if (variant === "icon") {
+  if (iconOnly) {
     const label = refreshing
       ? restart
         ? "Relaunching…"
@@ -301,21 +302,21 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
     return (
       <Tooltip
         label={label}
-        side="right"
+        side={footer ? "top" : "right"}
         shortcut={refreshing ? undefined : glyphsFor(UPDATE_CHORD)}
       >
         <Button
           variant="primary"
-          size="md"
+          size={footer ? "sm" : "md"}
           icon={
             // A plain arrow down. It drops out of its box and lands again
             // each time the pointer enters.
-            <IconArrowDown size={22} arrowDrop />
+            <IconArrowDown size={footer ? 20 : 22} arrowDrop />
           }
           onClick={refresh}
           disabled={refreshing}
           aria-label={hint}
-          xstyle={styles.icon}
+          xstyle={!footer && styles.icon}
         />
       </Tooltip>
     );

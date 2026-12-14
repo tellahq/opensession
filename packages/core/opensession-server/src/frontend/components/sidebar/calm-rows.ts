@@ -8,7 +8,7 @@ import {
 
 export const calmRows = stylex.create({
   title: {
-    fontSize: { default: text.label, [media.phone]: text.itemTitle },
+    fontSize: text.itemTitle,
     fontWeight: {
       default: weight.regular,
       [stylex.when.ancestor(":is([data-finished-unread])", sidebarRowMarker)]:
@@ -17,12 +17,12 @@ export const calmRows = stylex.create({
     color: color.fg,
   },
   group: {
-    fontSize: { default: text.label, [media.phone]: text.itemTitle },
+    fontSize: text.itemTitle,
     fontWeight: weight.regular,
     color: color.dim,
   },
   caption: {
-    fontSize: text.meta,
+    fontSize: text.label,
     fontWeight: weight.regular,
     color: color.dim,
   },

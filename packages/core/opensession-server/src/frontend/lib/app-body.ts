@@ -2,6 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import { APP_BODY } from "./app-shell-classes";
 import { cn } from "../ui/cn";
 import { appBodyMarker } from "../ui/markers.stylex";
+import { radius } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  // Keep the panel, its masks and split corners on the same window curve.
+  singleSidebar: { "--pane-r": radius.xxl },
+});
 
 /**
  * The app body's own props: its look, and the shell state it carries for
@@ -16,6 +22,7 @@ import { appBodyMarker } from "../ui/markers.stylex";
  */
 export function appBodyProps(state: {
   phone: boolean;
+  calmLayout: boolean;
   sidebarCollapsed: boolean;
   mobileDetail: boolean;
 }) {
@@ -26,7 +33,10 @@ export function appBodyProps(state: {
     "data-mobile-detail": mobileDetail || undefined,
     className: cn(
       APP_BODY,
-      stylex.props(appBodyMarker).className,
+      stylex.props(
+        appBodyMarker,
+        !phone && state.calmLayout && styles.singleSidebar,
+      ).className,
       mobileDetail ? "mobile-detail" : "mobile-root",
       sidebarCollapsed && "sidebar-collapsed",
     ),

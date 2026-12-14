@@ -73,7 +73,7 @@ export const floatingPill = stylex.create({
     textDecoration: "none",
     backgroundColor: color.popup,
     "--smooth-ring-color": color.floatingRing,
-    boxShadow: shadow.ringMd,
+    boxShadow: `var(--reply-chip-shadow, ${shadow.ringMd})`,
     transitionProperty: "color, scale",
   },
   /**
@@ -112,7 +112,7 @@ export const floatingPill = stylex.create({
     color: color.fg,
     backgroundColor: color.popup,
     "--smooth-ring-color": color.floatingRing,
-    boxShadow: shadow.ringMd,
+    boxShadow: `var(--reply-chip-shadow, ${shadow.ringMd})`,
     pointerEvents: "auto",
   },
   splitPart: {

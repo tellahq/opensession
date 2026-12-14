@@ -238,8 +238,7 @@ const styles = stylex.create({
   },
   calmReplies: {
     paddingLeft: space.s4,
-    "--popup-surface": color.panel,
-    "--floating-ring": color.transparent,
+    "--reply-chip-shadow": `inset 0 0 0 ${stroke.hairline} ${color.line}`,
   },
   /** The span a floating pill rides in: the hover target for its glyph. */
   pillHost: { display: "inline-flex" },

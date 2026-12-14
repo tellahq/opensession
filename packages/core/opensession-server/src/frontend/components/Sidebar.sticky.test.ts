@@ -9,7 +9,8 @@ test("the single sidebar gives lane labels their own caption scale", async () =>
     ),
   );
   expect(buttons).toMatch(/header.kind === "lane"\s*\? calmRows.caption/);
-  expect(styles).toMatch(/caption: \{\s*fontSize: text.meta,/);
+  expect(styles).toMatch(/title: \{\s*fontSize: text\.itemTitle,/);
+  expect(styles).toMatch(/caption: \{\s*fontSize: text\.label,/);
 });
 
 const sidebarSource = await Bun.file(

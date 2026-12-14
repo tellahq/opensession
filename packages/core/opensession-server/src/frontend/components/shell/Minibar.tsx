@@ -145,6 +145,7 @@ const styles = stylex.create({
   footer: {
     display: "flex",
     alignItems: "center",
+    gap: space.s4,
     flexShrink: 0,
     padding: space.s8,
   },
@@ -393,12 +394,12 @@ export function CalmFooter({
         }
       />
       <ConnectionStatusTile />
-      {accessory}
       <div {...stylex.props(styles.spacer)} />
+      {accessory}
       <Tooltip label="Connect apps" side="top">
         <Button
           variant="ghost"
-          icon={<IconConnectApps size={22} />}
+          icon={<IconConnectApps size={20} />}
           aria-label="Connect apps"
           onClick={() => navigation.openSettings("connections")}
         />
