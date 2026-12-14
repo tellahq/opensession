@@ -429,6 +429,11 @@ and keep the newest wording when a later ruling replaces an older one.
 - Every sidebar uses the Sessions sidebar's label, title and row sizes,
   and its rows stand 2px apart so a hover pill never touches the open
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
+- A label over a group of rows or a block (a side rail's Checks, a
+  detail pane's Mission, a dialog's Templates, the shortcut sheet's
+  groups) is `section.label`: label size, medium weight, dim ink. Faint
+  is for the count or hint beside it, never the name. A call site keeps
+  only the label's placement. Guard: `hand-section-label`. (2026-12-09)
 - A sidebar or panel that opens beside the window's traffic lights clears
   them the way the Sessions sidebar does.
 - Resizing a sidebar or panel keeps its edge under the pointer and never

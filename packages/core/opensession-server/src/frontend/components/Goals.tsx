@@ -14,6 +14,7 @@ import {
   text,
   weight,
 } from "../ui/tokens.stylex";
+import { section } from "../ui/section";
 import { AgentName } from "./AgentIdentity";
 import { repoLabel } from "../lib/repo-label";
 import { BASE_PATH } from "../lib/base";
@@ -475,12 +476,14 @@ export function Goals({
                   )}
 
                 <div>
-                  <div {...stylex.props(styles.sectionLabel)}>Mission</div>
+                  <div {...stylex.props(section.label, styles.sectionLabel)}>
+                    Mission
+                  </div>
                   <div {...stylex.props(styles.goalsChip)}>{sel.mission}</div>
                 </div>
 
                 <div>
-                  <div {...stylex.props(styles.sectionLabel)}>
+                  <div {...stylex.props(section.label, styles.sectionLabel)}>
                     Configuration
                   </div>
                   <div {...stylex.props(styles.goalsGrid)}>
@@ -553,7 +556,9 @@ export function Goals({
                 </div>
 
                 <div>
-                  <div {...stylex.props(styles.sectionLabel)}>Activity</div>
+                  <div {...stylex.props(section.label, styles.sectionLabel)}>
+                    Activity
+                  </div>
                   <div {...stylex.props(styles.goalsMuted7)}>
                     wake #{sel.wakeCount}
                     {sel.maxWakes ? ` of ${sel.maxWakes}` : ""}
@@ -998,12 +1003,8 @@ const styles = stylex.create({
   },
   drawerBack: { marginInline: `-${space.s8}`, flexShrink: 0 },
   drawerClose: { marginBlock: `-${space.s4}` },
-  sectionLabel: {
-    marginBottom: space.s6,
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    color: color.faint,
-  },
+  // Placement only: the label itself is section.label (ui/section.ts).
+  sectionLabel: { marginBottom: space.s6 },
   link: {
     cursor: "pointer",
     color: color.link,

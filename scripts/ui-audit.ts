@@ -510,6 +510,22 @@ export function countHandLargeTitles(source: string): number {
   );
 }
 
+/** A section label drawn by hand: a style named `…sectionLabel` or
+ *  `…sectionTitle` that sets its own label- or meta-size type. The label
+ *  over a group of rows or a block is `section.label` (ui/section.ts):
+ *  label size, medium weight, dim ink. A call site composes it and keeps
+ *  only its placement. Page headings at the section-title size and row
+ *  titles at the item-title size are other tiers and do not count. */
+export function countHandSectionLabels(source: string): number {
+  const code = stripComments(source);
+  let n = 0;
+  for (const m of code.matchAll(
+    /\b\w*section(?:Label|Title)\s*:\s*\{([^{}]*)\}/gi,
+  ))
+    if (/\bfontSize\s*:\s*text\.(?:label|meta)\b/.test(m[1]!)) n++;
+  return n;
+}
+
 /** A figure set in the stat type (`text.stat`, `text-stat`): a summary
  *  number drawn by hand instead of by the kit's `StatTile`. */
 export function countStatsOutsideKit(source: string): number {
@@ -717,6 +733,17 @@ const SIGNALS: Signal[] = [
       "lib/design-system-route.ts",
     ],
     count: countHandLargeTitles,
+  },
+  {
+    id: "hand-section-label",
+    instead:
+      "section.label from ui/section.ts, composed with a style that only places it (margin, padding)",
+    exempt: [
+      "ui/",
+      "components/DesignSystemGallery.tsx",
+      "lib/design-system-route.ts",
+    ],
+    count: countHandSectionLabels,
   },
   {
     id: "stat-outside-kit",

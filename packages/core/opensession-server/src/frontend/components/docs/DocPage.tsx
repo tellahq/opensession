@@ -51,6 +51,7 @@ import {
   text,
   weight,
 } from "../../ui/tokens.stylex";
+import { section } from "../../ui/section";
 import { Tooltip } from "../../ui/tooltip";
 import { EmojiPicker } from "../channels/EmojiPicker";
 import {
@@ -590,7 +591,9 @@ export function DocPage({
           )}
           {children.length > 0 && (
             <section {...stylex.props(styles.inside)}>
-              <h2 {...stylex.props(styles.sectionLabel)}>Pages inside</h2>
+              <h2 {...stylex.props(section.label, styles.sectionLabel)}>
+                Pages inside
+              </h2>
               <ul {...stylex.props(styles.list)}>
                 {children.map((child) => (
                   <li key={child.path} {...stylex.props(styles.item)}>
@@ -613,7 +616,9 @@ export function DocPage({
           )}
           {!!backlinks.data?.length && (
             <section {...stylex.props(styles.linked)}>
-              <h2 {...stylex.props(styles.sectionLabel)}>Linked from</h2>
+              <h2 {...stylex.props(section.label, styles.sectionLabel)}>
+                Linked from
+              </h2>
               <ul {...stylex.props(styles.list)}>
                 {backlinks.data.map((hit) => (
                   <li key={hit.path} {...stylex.props(styles.item)}>
@@ -745,13 +750,8 @@ const styles = stylex.create({
   editorHidden: { opacity: 0 },
   inside: { marginTop: space.s48 },
   linked: { marginTop: space.s40 },
-  sectionLabel: {
-    margin: 0,
-    marginBottom: space.s8,
-    fontSize: text.label,
-    fontWeight: weight.medium,
-    color: color.faint,
-  },
+  // Placement only: the label itself is section.label (ui/section.ts).
+  sectionLabel: { margin: 0, marginBottom: space.s8 },
   /** Outdented so the rows' content lines up with the heading above. */
   list: {
     margin: 0,

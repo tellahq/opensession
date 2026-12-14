@@ -9,6 +9,7 @@ import {
   countChartsOutsideKit,
   countStatsOutsideKit,
   countHandLargeTitles,
+  countHandSectionLabels,
   stringConstants,
   countStylexRawValues,
   countUtilityClasses,
@@ -239,6 +240,20 @@ test("hand-large-title counts large titles drawn outside PageTitle", () => {
     const LARGE_TITLE_SELECTOR = "[data-large-title]";
   `;
   expect(countHandLargeTitles(src)).toBe(2);
+});
+
+test("hand-section-label counts section labels that set their own type", () => {
+  const src = `
+    const styles = stylex.create({
+      sectionLabel: { marginBottom: space.s6, fontSize: text.label, color: color.faint },
+      railSectionTitle: { margin: 0, fontSize: text.meta },
+      sectionTitle: { fontSize: text.sectionTitle },
+      cardSectionTitle: { fontSize: text.itemTitle },
+      sectionLabelInset: { paddingInline: space.s10 },
+    });
+    // sectionLabel: { fontSize: text.label } in a comment does not count
+  `;
+  expect(countHandSectionLabels(src)).toBe(2);
 });
 
 test("global-css-line counts rule lines, not comments or blank lines", () => {
