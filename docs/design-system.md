@@ -331,6 +331,10 @@ and keep the newest wording when a later ruling replaces an older one.
 - Say a thing in one place: while the session's summary card shows a pull
   request's checks and action, the header leaves its PR action out and the
   builds flap leaves that branch's CI out. (2026-12-03)
+- A session summary keeps the session's saved Assets apart from the
+  chat's Screenshots (and recordings), omits a group with nothing in it,
+  and shows a saved picture once, under Assets (`lib/summary-assets.ts`).
+  (2026-12-14)
 - Open: no ui-audit signal yet for a top-level page that draws its own
   header row instead of `Page`.
 
@@ -429,21 +433,30 @@ and keep the newest wording when a later ruling replaces an older one.
 - Every sidebar uses the Sessions sidebar's label, title and row sizes,
   and its rows stand 2px apart so a hover pill never touches the open
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
-- In Single sidebar, lane captions (Recent, Earlier) use regular label type,
-  one step below the item titles for sessions and navigation. Reserve emphasis
-  for unread work. Selection lifts the row instead of changing its weight:
-  translucent light ink in dark mode, a raised white plate in light mode.
-  Centre the tab strip and sidebar controls together, optically 1px below
-  the native traffic lights' midpoint.
-  The inset page's row is shorter by twice its top inset.
-  Keep the small update button next to Connect apps. The desktop page and its
-  masks share the window curve (xxl), including while the strip loads.
-  Its right column shares the page surface and tab style. Drag the single
-  divider to resize it. Only a floating panel paints a separate page.
-  Above the composer, reply chips and split actions share an opaque surface
-  and a crisp inset edge without a drop shadow.
-- In session summaries, separate saved Assets from chat Screenshots. Omit
-  empty groups and show a saved picture only once, under Assets.
+- In Single sidebar, rows set sessions and navigation in regular
+  `text.itemTitle` and lane captions (Recent, Earlier) one step down in
+  regular `text.label`, dim (`calmRows`). Only unread work takes the
+  heading weight. (2026-12-14)
+- In Single sidebar, the open row lifts instead of changing weight: the
+  translucent `color.pressed` ink in dark, a raised `color.button` plate
+  with `shadow.ringSm` in light. (2026-12-14)
+- In Single sidebar on desktop, the tab strip and the sidebar's header
+  controls share one row (`paneScale.rowSingleSidebar`), centred 1px below
+  the native traffic lights' midpoint; the inset page's own row is that
+  height less twice its top inset. (2026-12-14)
+- In Single sidebar on desktop, the page, its masks and its split corners
+  take the window curve (`--pane-r: radius.xxl`), and the session strip
+  sits inside that rounded page, also while it loads. (2026-12-14)
+- In Single sidebar, the right panel is part of the document: it shares
+  the page surface and the strip's tab style and resizes by the one
+  divider, with no `PanelGap`. Only a floating (overlay) panel paints a
+  page of its own. (2026-12-14)
+- In Single sidebar on desktop, the update button is a small primary
+  glyph button beside Connect apps in the sidebar footer
+  (`UpdatePill variant="footer"`), not a minibar button. (2026-12-14)
+- In Single sidebar, reply chips and split actions above the composer
+  keep the popup's opaque fill but trade the drop shadow for a crisp
+  inset hairline (`--reply-chip-shadow`). (2026-12-14)
 - A sidebar or panel that opens beside the window's traffic lights clears
   them the way the Sessions sidebar does.
 - Resizing a sidebar or panel keeps its edge under the pointer and never
