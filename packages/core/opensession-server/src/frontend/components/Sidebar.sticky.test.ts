@@ -2,24 +2,19 @@ import { describe, expect, test } from "bun:test";
 import { pinnedClipTargets } from "../hooks/useSidebarStickyHeadings";
 import { sidebarHeader } from "../lib/sidebar-classes";
 
-test("the single sidebar gives lane labels their own caption scale", async () => {
+test("the single sidebar distinguishes section captions from repository headings", async () => {
   const [buttons, styles] = await Promise.all(
     ["SidebarRowButton.tsx", "calm-rows.ts"].map((name) =>
       Bun.file(new URL(`./sidebar/${name}`, import.meta.url)).text(),
     ),
   );
   expect(buttons).toMatch(/header.kind === "lane"\s*\? calmRows.caption/);
-  for (const name of ["group", "caption"]) {
-    const heading = styles.split(`  ${name}: {`)[1]?.split("\n  },")[0];
-    expect(heading).toContain("fontWeight: weight.medium");
-  }
-  expect(
-    styles.match(
-      /fontSize: \{ default: text\.itemTitle, \[media\.desktop\]: text\.body \}/g,
-    ),
-  ).toHaveLength(2);
+  expect(styles).toMatch(/title: \{\s*fontSize: text\.itemTitle,/);
   expect(styles).toMatch(
-    /caption: \{\s*fontSize: \{ default: text\.label, \[media\.desktop\]: text\.itemTitle \}/,
+    /group: \{\s*fontSize: text\.itemTitle,\s*fontWeight: weight\.heading,/,
+  );
+  expect(styles).toMatch(
+    /caption: \{\s*fontSize: \{ default: text\.label, \[media\.desktop\]: text\.meta \},\s*fontWeight: weight\.medium,/,
   );
 });
 

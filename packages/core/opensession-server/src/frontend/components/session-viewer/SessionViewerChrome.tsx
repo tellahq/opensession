@@ -1186,15 +1186,21 @@ export function SessionViewerChrome({
               onCancelRename={() => setRenameDraft(null)}
               canRename={Boolean(onRename)}
               menu={
-                menuInTab && tabMenuSlot
-                  ? createPortal(
-                      // In the tab strip, not the header: its own size.
-                      <ControlScaleReset>{overflowMenu}</ControlScaleReset>,
-                      tabMenuSlot,
-                    )
-                  : reviewInNewRow
-                    ? null
-                    : overflowMenu
+                menuInTab && tabMenuSlot ? (
+                  createPortal(
+                    // In the tab strip, not the header: its own size.
+                    <ControlScaleReset>{overflowMenu}</ControlScaleReset>,
+                    tabMenuSlot,
+                  )
+                ) : (
+                  <>
+                    {/* The tab holds room for the ⋯ until it arrives
+                        (tabStyles.menuSlot). While the menu shows here
+                        instead, mark the slot taken so the room closes. */}
+                    {tabMenuSlot && createPortal(<span hidden />, tabMenuSlot)}
+                    {reviewInNewRow ? null : overflowMenu}
+                  </>
+                )
               }
               menuTrailing={
                 !isPhone && showReview && !reviewInNewRow ? (

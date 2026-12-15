@@ -161,22 +161,44 @@ const SOUND_NOTES: Record<Exclude<NotifSound, "none">, [number, number][]> = {
 // alert path once it has decided to fire). Defaults to the configured sound.
 export function playSound(kind: NotifSound = getNotifSettings().sound): void {
   if (kind === "none") return;
+  playNotes(SOUND_NOTES[kind], 0.14, 0.22);
+}
+
+/** A soft rising major ninth, only when the ship request is sent. */
+export function playShipChime(): void {
+  const settings = getNotifSettings();
+  if (settings.sound === "none" || settings.when === "off") return;
+  playNotes(
+    [
+      [392, 0],
+      [587.33, 0.055],
+      [783.99, 0.105],
+      [987.77, 0.16],
+      [1174.66, 0.22],
+      [1760, 0.31],
+    ],
+    0.055,
+    0.62,
+  );
+}
+
+function playNotes(notes: [number, number][], peak: number, decay: number) {
   armAudio();
   const ctx = audioCtx;
   if (!ctx || ctx.state !== "running") return;
   const now = ctx.currentTime;
-  for (const [freq, offset] of SOUND_NOTES[kind]) {
+  for (const [freq, offset] of notes) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
     osc.frequency.value = freq;
     const t = now + offset;
     gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(0.14, t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+    gain.gain.linearRampToValueAtTime(peak, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t + decay);
     osc.connect(gain).connect(ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.24);
+    osc.stop(t + decay + 0.02);
   }
 }
 

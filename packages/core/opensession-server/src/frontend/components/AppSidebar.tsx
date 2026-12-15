@@ -4,14 +4,8 @@ import {
 } from "../ui/control-scale-scope";
 import { chromeGlyph } from "../ui/control-scale";
 import * as stylex from "@stylexjs/stylex";
-import {
-  useLayoutEffect,
-  useRef,
-  type ComponentProps,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
-import { duration, ease } from "../ui/motion";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { SidebarPage } from "./sidebar/SidebarPage";
 import type { useAppDocumentInteractions } from "../hooks/useAppDocumentInteractions";
 import type { useAppShell } from "../hooks/useAppShell";
 import type { useAppViewState } from "../hooks/useAppViewState";
@@ -32,7 +26,6 @@ import {
 import { sidebarStaysOpen } from "../lib/sidebar-stays-open";
 import {
   conversationExists,
-  sidebarDepthChange,
   sessionToOpen,
   type Place,
 } from "../lib/new-layout-place";
@@ -86,13 +79,6 @@ const styles = stylex.create({
     width: "100%",
   },
   columnDesktop: { position: "relative", width: sidebarColumn.width },
-  listPage: {
-    display: "flex",
-    flexDirection: "column",
-    flex: "1 1 0%",
-    minHeight: 0,
-  },
-  passthrough: { display: "contents" },
   clipPage: { overflowX: "clip" },
   // Collapsed hides the whole left column; on phones the page stack owns
   // the sidebar.
@@ -316,32 +302,6 @@ export function AppSidebar({
   const desktop = !isPhone;
   const calm = useCalmLayout();
   const page = calm && desktop ? places.current : null;
-  const previous = useRef(page);
-  const listRef = useRef<HTMLDivElement>(null);
-  // Animate the existing list, not a keyed copy. Keep the shell still and
-  // never hold an outgoing list's subscriptions or controls during the swap.
-  useLayoutEffect(() => {
-    const direction = sidebarDepthChange(previous.current, page);
-    previous.current = page;
-    const list = listRef.current;
-    if (
-      !direction ||
-      !list ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const animation = list.animate(
-      [
-        { transform: `translateX(${direction * 24}px)`, opacity: 0.25 },
-        { transform: "none", opacity: 1 },
-      ],
-      {
-        duration: duration.base * 1000,
-        easing: `cubic-bezier(${ease.join(",")})`,
-      },
-    );
-    return () => animation.cancel();
-  }, [page]);
   const openSessions = () =>
     places.openSessions(
       (route) =>
@@ -454,10 +414,7 @@ export function AppSidebar({
             <TitleBar onSearch={() => commandMenuRef.current?.open()} />
           </ControlScaleScope>
         </div>
-        <div
-          ref={listRef}
-          {...stylex.props(page ? styles.listPage : styles.passthrough)}
-        >
+        <SidebarPage place={page}>
           {calm && (
             <CalmPlaces
               place={isPhone ? "sessions" : places.current}
@@ -547,7 +504,7 @@ export function AppSidebar({
             }}
             onSetStatus={setSessionLanes}
           />
-        </div>
+        </SidebarPage>
         {calm && (
           <CalmFooter
             connected={connected}

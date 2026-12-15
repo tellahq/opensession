@@ -4,17 +4,18 @@ import { AGENT_NAME } from "../lib/brand";
 import type {
   DirectShip,
   SessionShipInfo,
-  ShipButton,
+  ShipButton as ShipAction,
   WSClientMessage,
 } from "../lib/types";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../ui/sx";
 import { space } from "../ui/tokens.stylex";
 import { Button } from "../ui/button";
+import { ShipButton } from "../ui/ship-button";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { getCurrentUser } from "./UserPicker";
-import { IconPullRequest, IconRocket } from "./icons";
+import { IconPullRequest } from "./icons";
 
 /** The newest ship, and whether the remote has confirmed it. */
 export function latestDirectShip(
@@ -57,7 +58,7 @@ export function ShipActions({
     return () => clearTimeout(timer);
   }, [sent]);
   if (!info?.available || !send) return null;
-  const run = (button: ShipButton) => {
+  const run = (button: ShipAction) => {
     if (!canSend) return;
     send({
       type: "prompt",
@@ -74,29 +75,31 @@ export function ShipActions({
   };
   const busyHint = `${AGENT_NAME} is working. You can ship once the current run finishes.`;
   const buttons = info.buttons.map((button) => {
-    const control = (
-      <Button
-        key={button.id}
-        variant={button.primary ? "primary" : "default"}
-        icon={
-          button.primary ? (
-            info.mode === "direct" ? (
-              <IconRocket size={20} />
-            ) : (
-              <IconPullRequest size={20} />
-            )
-          ) : undefined
-        }
-        disabled={!canSend || sent === button.id}
-        onClick={() => run(button)}
-      >
-        {sent === button.id
-          ? button.primary
-            ? "Shipping…"
-            : "Sent"
-          : button.label}
-      </Button>
-    );
+    const control =
+      button.primary && info.mode === "direct" ? (
+        <ShipButton
+          key={sessionId}
+          variant="primary"
+          target={info.target}
+          disabled={!canSend}
+          busy={sent === button.id}
+          onShip={() => run(button)}
+        />
+      ) : (
+        <Button
+          key={button.id}
+          variant={button.primary ? "primary" : "default"}
+          icon={button.primary ? <IconPullRequest size={20} /> : undefined}
+          disabled={!canSend || sent === button.id}
+          onClick={() => run(button)}
+        >
+          {sent === button.id
+            ? button.primary
+              ? "Shipping…"
+              : "Sent"
+            : button.label}
+        </Button>
+      );
     return canSend ? (
       control
     ) : (
