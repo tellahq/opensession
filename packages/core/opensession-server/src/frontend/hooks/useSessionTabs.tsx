@@ -26,7 +26,14 @@ import type { Route } from "../lib/app-route";
 import { routePath } from "../lib/app-route";
 import { BASE_PATH } from "../lib/base";
 import { blockingOverlayOpen } from "../lib/blocking-overlay";
-import { hasDraft } from "../lib/drafts";
+import {
+  clearDraft,
+  hasDraft,
+  loadDraft,
+  NEW_SESSION_DRAFT_KEY,
+  saveDraft,
+  type ComposerDraft,
+} from "../lib/drafts";
 import {
   isPrReviewSession,
   newSessionSource,
@@ -1170,8 +1177,18 @@ export function useSessionTabs({
     morphOrigin?: NewTabMorphOrigin,
     duplicate = false,
     messageId?: string,
+    /** A draft moved out of the current session's composer. It becomes the
+     *  new tab's draft, or goes back where it came from if no tab opens. */
+    draft?: ComposerDraft,
   ) => {
+    const sourceDraftKey = currentSession
+      ? `session:${currentSession.id}`
+      : NEW_SESSION_DRAFT_KEY;
+    const placeDraft = (key: string) => {
+      if (draft) saveDraft(key, draft);
+    };
     const openSessionlessWorkspaceComposer = () => {
+      placeDraft(NEW_SESSION_DRAFT_KEY);
       if (route.view !== "workspace") return;
       const workspace = workspaces.find((item) => item.id === route.id);
       const prefill: Parameters<typeof openPrefilledSession>[0] = {
@@ -1210,12 +1227,17 @@ export function useSessionTabs({
       openSessionlessWorkspaceComposer();
       return;
     }
-    if (siblingCreateRef.current) return;
+    if (siblingCreateRef.current) {
+      placeDraft(sourceDraftKey);
+      return;
+    }
     // The new session is the tab the + opens. Clear Review (or any other pane)
     // before routing so its persisted workspace suffix cannot keep winning.
     setActiveViewTab(null);
     const optimisticId = newClientSessionId();
     siblingCreateRef.current = optimisticId;
+    // Stored before the tab mounts, so its composer opens holding the draft.
+    placeDraft(`session:${optimisticId}`);
     await (async () => {
       const id = await createNewSessionFrom(
         src,
@@ -1226,6 +1248,12 @@ export function useSessionTabs({
         duplicate,
         messageId,
       );
+      // The server answered with a session it already had: the draft follows
+      // the tab it routed to.
+      if (draft && id !== optimisticId) {
+        saveDraft(`session:${id}`, loadDraft(`session:${optimisticId}`));
+        clearDraft(`session:${optimisticId}`);
+      }
       if (side === "right" && tabOrderKey && activeTabSplit)
         saveTabSplit(tabOrderKey, {
           ...toStoredSplit(activeTabSplit),
@@ -1234,9 +1262,13 @@ export function useSessionTabs({
         });
     })()
       .catch(async (error) => {
+        // The tab is gone, so its draft is too: the moved one goes to the
+        // composer that opens instead, or back to the session it came from.
+        if (draft) clearDraft(`session:${optimisticId}`);
         if (error instanceof MissingWorkspaceSessionSourceError) {
           openSessionlessWorkspaceComposer();
         } else {
+          placeDraft(sourceDraftKey);
           console.error("New session failed:", error);
           // A refusal says why (a stacked tab in a Sandbox, say); anything
           // else stays generic.

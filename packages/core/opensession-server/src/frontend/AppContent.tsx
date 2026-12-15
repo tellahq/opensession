@@ -1286,8 +1286,8 @@ export function AppContent({
     openNewWorkspace: () => openPalette(),
     openNewSessionInRepo,
     openDraft,
-    openNewSessionInWorkspace: (mode, origin) =>
-      handleNewSession(mode, null, origin),
+    openNewSessionInWorkspace: (mode, origin, draft) =>
+      handleNewSession(mode, null, origin, false, undefined, draft),
     duplicateSession: (messageId) =>
       handleNewSession("share", null, undefined, true, messageId),
     startNewChat: (session, prompt) =>

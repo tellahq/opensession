@@ -37,7 +37,11 @@ import {
 import { AGENT_NAME } from "../../lib/brand";
 import { useCalmLayout } from "../../lib/calm-layout";
 import { withQuotes, type Quote } from "../../lib/quotes";
-import { NEW_SESSION_DRAFT_KEY, saveDraft } from "../../lib/drafts";
+import {
+  NEW_SESSION_DRAFT_KEY,
+  saveDraft,
+  type ComposerDraft,
+} from "../../lib/drafts";
 import { messageLink } from "../../lib/message-link";
 import { runFailureText } from "../../lib/run-failure";
 import { closeLightbox } from "../../lib/media-lightbox";
@@ -339,7 +343,11 @@ export interface ReviewRegion {
   noEngine: boolean;
   openCurrentWorkspace: PrPanelProps["onOpenSession"];
   /** Review's "New session": a session sharing this workspace. */
-  openNewSession?: (mode: "share") => Promise<void> | void;
+  openNewSession?: (
+    mode: "share",
+    origin?: undefined,
+    draft?: ComposerDraft,
+  ) => Promise<void> | void;
   setComposerPrefill: Dispatch<SetStateAction<ComposerPrefill>>;
   panelReviewRepos: PrPanelProps["repos"];
   discoveredPrs: PrPanelProps["discoveredPrs"];
@@ -1632,12 +1640,26 @@ export function SessionViewerMainRegion({
                         return handleSend(...args);
                       },
                       onToggleCall: voiceAvailable ? voice.toggle : undefined,
-                      // Typed into the wrong session: the draft, quote and
-                      // attachments become the new-session palette's draft,
-                      // in this session's project. It replaces an unsent
-                      // palette draft, whose text leaving the palette has
-                      // already parked on a workspace.
-                      onMoveToNewSession: (draft) => {
+                      // Typed into the wrong session: the draft, with the
+                      // quote folded into its text, moves to a new tab in
+                      // this workspace or to a new workspace on this
+                      // session's project (the new-session palette's draft,
+                      // replacing an unsent one, whose text leaving the
+                      // palette has already parked on a workspace).
+                      onMoveToNewTab: openNewSession
+                        ? (draft) => {
+                            const text = withQuotes(
+                              quote ? [quote] : [],
+                              draft.text,
+                            );
+                            clearQuote();
+                            void openNewSession("share", undefined, {
+                              ...draft,
+                              text,
+                            });
+                          }
+                        : undefined,
+                      onMoveToNewWorkspace: (draft) => {
                         saveDraft(NEW_SESSION_DRAFT_KEY, {
                           ...draft,
                           text: withQuotes(quote ? [quote] : [], draft.text),

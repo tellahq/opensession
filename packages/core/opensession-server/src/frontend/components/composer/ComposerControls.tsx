@@ -26,6 +26,7 @@ import { ComposerPressButton } from "../../ui/composer-press-button";
 import { PaletteIconButton } from "../../ui/palette-icon-button";
 import {
   IconAtSign,
+  IconBrowserTab,
   IconChecklist,
   IconCrosshair,
   IconNote,
@@ -158,8 +159,10 @@ interface ComposerAddMenuProps {
   isSendDisabled: boolean;
   onAttachFiles: () => void;
   onMentionFile: () => void;
-  /** Moves the draft to a new session; omitted where the host has none. */
-  onMoveToNewSession?: () => void;
+  /** Move the draft to a new tab in this workspace, or to a new workspace;
+   *  each is omitted where the host has no such place. */
+  onMoveToNewTab?: () => void;
+  onMoveToNewWorkspace?: () => void;
   /** Whether there is a draft to move and nothing still uploading. */
   canMoveDraft?: boolean;
   onScheduled: () => void;
@@ -188,7 +191,8 @@ export function ComposerAddMenu({
   isSendDisabled,
   onAttachFiles,
   onMentionFile,
-  onMoveToNewSession,
+  onMoveToNewTab,
+  onMoveToNewWorkspace,
   canMoveDraft,
   onScheduled,
 }: ComposerAddMenuProps) {
@@ -332,18 +336,32 @@ export function ComposerAddMenu({
             </ComposerPressButton>
           )}
           {menuExtra?.({ close: () => setMenu(null) })}
-          {onMoveToNewSession && (
+          {onMoveToNewTab && (
             <ComposerPressButton
               type="button"
               {...stylex.props(popup.item, popup.plainItem)}
-              onPress={onMoveToNewSession}
+              onPress={onMoveToNewTab}
               disabled={!canMoveDraft}
-              title="Start a new session with this message and its attachments"
+              title="Open a new tab in this workspace with this message and its attachments"
+            >
+              <span {...stylex.props(popup.itemGlyph)}>
+                <IconBrowserTab size={20} />
+              </span>
+              <MenuLabel>Move to a new tab</MenuLabel>
+            </ComposerPressButton>
+          )}
+          {onMoveToNewWorkspace && (
+            <ComposerPressButton
+              type="button"
+              {...stylex.props(popup.item, popup.plainItem)}
+              onPress={onMoveToNewWorkspace}
+              disabled={!canMoveDraft}
+              title="Start a new workspace with this message and its attachments"
             >
               <span {...stylex.props(popup.itemGlyph)}>
                 <IconShare size={20} />
               </span>
-              <MenuLabel>Move to a new session</MenuLabel>
+              <MenuLabel>Move to a new workspace</MenuLabel>
             </ComposerPressButton>
           )}
           {sendMenu?.({

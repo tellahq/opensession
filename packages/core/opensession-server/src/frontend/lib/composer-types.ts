@@ -196,9 +196,10 @@ export interface ComposerActions {
   /** Starts the host's voice call, or ends it while `config.call.active`. */
   onToggleCall?: () => void;
   /**
-   * Takes the whole draft (text, images, files and pasted chips) somewhere
-   * else, for a message typed into the wrong session. The composer empties
-   * itself once this returns.
+   * Take the whole draft (text, images, files and pasted chips) to a new tab
+   * in this workspace, or to a new workspace, for a message typed into the
+   * wrong session. The composer empties itself before handing it over.
    */
-  onMoveToNewSession?: (draft: ComposerDraft) => void;
+  onMoveToNewTab?: (draft: ComposerDraft) => void;
+  onMoveToNewWorkspace?: (draft: ComposerDraft) => void;
 }

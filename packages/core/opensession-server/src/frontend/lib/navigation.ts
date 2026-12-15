@@ -1,5 +1,6 @@
 import type { DocsPagePin } from "../../shared/docs/types";
 import type { UnreadChat } from "./unread-chats";
+import type { ComposerDraft } from "./drafts";
 import type { NewSessionPrefill } from "./new-session-link";
 import type { PortalTarget } from "./portals";
 import type { ReviewQueueItem } from "./review-queue";
@@ -78,9 +79,12 @@ export interface NavigationActions {
   openNewWorkspace(): void;
   openNewSessionInRepo(repo: string): void;
   openDraft(): void;
+  /** A new tab in this workspace. With `draft`, the tab opens holding a
+   *  message moved out of the current session's composer. */
   openNewSessionInWorkspace(
     mode: NavigationNewSessionMode,
     origin?: NavigationMorphOrigin,
+    draft?: ComposerDraft,
   ): Promise<void>;
   duplicateSession(messageId?: string): Promise<void>;
   startNewChat(session: UnifiedSession, prompt: string): void;

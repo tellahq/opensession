@@ -27,6 +27,7 @@ import {
   loadDraft,
   onDraftsChanged,
   saveDraft,
+  type ComposerDraft,
 } from "../lib/drafts";
 import { appendDictation } from "../lib/dictation";
 import { afterNextPaint } from "../lib/after-paint";
@@ -474,7 +475,8 @@ export function Composer({
     onNoteModeChange,
     onAskModeExit,
     onToggleCall,
-    onMoveToNewSession,
+    onMoveToNewTab,
+    onMoveToNewWorkspace,
   },
   menuExtra,
   attached,
@@ -873,7 +875,8 @@ export function Composer({
     !!onPstackModeChange ||
     !!menuExtra ||
     !!sendMenu ||
-    !!onMoveToNewSession;
+    !!onMoveToNewTab ||
+    !!onMoveToNewWorkspace;
 
   // Phones get a ChatGPT-style resting state: while the field is empty and
   // unfocused, the composer collapses to a single-row pill ("+ · placeholder ·
@@ -1163,18 +1166,18 @@ export function Composer({
     setMenu(null);
     startMention();
   }
-  // Hands the whole draft to the host and empties the field, the way a send
-  // does, so the message lives in one place only.
-  function moveDraftFromMenu() {
-    if (!onMoveToNewSession) return;
+  // Empties the field the way a send does, then hands the whole draft to the
+  // host, so the message lives in one place only. Clearing comes first: the
+  // host may navigate away synchronously and unmount this composer.
+  function moveDraftFromMenu(handoff: (draft: ComposerDraft) => void) {
     setMenu(null);
     flushTyping();
-    onMoveToNewSession({
+    const draft: ComposerDraft = {
       text: textRef.current,
       images: imgs,
       files: fls,
       pastedTexts,
-    });
+    };
     onTyping?.(false, "");
     if (!isControlled) {
       if (draftKey) clearDraft(draftKey);
@@ -1183,6 +1186,7 @@ export function Composer({
     setPastedTexts([]);
     onImagesChange?.([]);
     onFilesChange?.([]);
+    handoff(draft);
   }
 
   // "@"-mention file autocomplete (shared with the New-session prompt field).
@@ -2289,8 +2293,15 @@ export function Composer({
               isSendDisabled={isSendDisabled}
               onAttachFiles={attachFilesFromMenu}
               onMentionFile={mentionFileFromMenu}
-              onMoveToNewSession={
-                onMoveToNewSession ? moveDraftFromMenu : undefined
+              onMoveToNewTab={
+                onMoveToNewTab
+                  ? () => moveDraftFromMenu(onMoveToNewTab)
+                  : undefined
+              }
+              onMoveToNewWorkspace={
+                onMoveToNewWorkspace
+                  ? () => moveDraftFromMenu(onMoveToNewWorkspace)
+                  : undefined
               }
               canMoveDraft={
                 (!!outgoingText.trim() || imgs.length > 0 || fls.length > 0) &&
