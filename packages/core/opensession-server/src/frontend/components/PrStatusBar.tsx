@@ -1577,7 +1577,9 @@ export function PrStatusBar({
     ) : (
       leading
     );
-    if (status == null) return null;
+    // `leading` may be any falsy node (a `cond && <Chip/>` that came out
+    // false): nothing to stand for, so no action after it either.
+    if (!status) return null;
     // The agent's own review of the PR, its own chip after the action: the
     // score, the findings, or that it is running. It reads like a check, so
     // it opens Review rather than acting; Fix lives in its hover card.
