@@ -435,8 +435,9 @@ and keep the newest wording when a later ruling replaces an older one.
   column as session avatars. Shortcuts live above Sessions only. Inside a
   place, give its list the column with a single return to Sessions. Right-click
   a shortcut or use Show in sidebar in the account menu to choose shortcuts.
-  On desktop, the list fades in from 24px to the right when entering a place
-  and from the left on return. Keep the header and account bar still. Skip
+  On desktop, let Sessions recede to the left as the destination slides in
+  from the right. Reverse the paths on return. Fade the outgoing list early
+  so labels stay distinct. Keep the header and account bar still. Skip
   this motion between peers, on phones and with reduced motion.
   Reveal the Sessions filter and repository add button on heading hover
   or keyboard focus. Keep them visible on touch screens.
