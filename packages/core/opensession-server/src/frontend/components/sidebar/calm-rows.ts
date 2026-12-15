@@ -1,10 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
+import { sidebarColumn } from "../../lib/sidebar.stylex";
 import {
   color,
   media,
   shadow,
   sidebarScale,
-  space,
   text,
   tint,
   weight,
@@ -17,16 +17,16 @@ import {
 
 export const calmRows = stylex.create({
   // The 22px rail plus padding sets both the row and its sticky heading.
-  // Navigation and session rows share a 36px pitch including the 2px gap.
+  // Navigation and session rows share a 35px pitch including the 2px gap.
   density: {
     "--sidebar-row-pad": {
-      default: space.s6,
+      default: sidebarScale.balancedPad,
       ":is([data-density=compact])": sidebarScale.channelPadCompact,
     },
     "--sidebar-line-h": `calc(${sidebarScale.rail} + 2 * ${sidebarScale.rowPadVar})`,
   },
   title: {
-    fontSize: { default: text.itemTitle, [media.desktop]: text.body },
+    fontSize: text.itemTitle,
     fontWeight: {
       default: weight.regular,
       [stylex.when.ancestor(":is([data-finished-unread])", sidebarRowMarker)]:
@@ -40,12 +40,19 @@ export const calmRows = stylex.create({
     },
   },
   group: {
-    fontSize: { default: text.itemTitle, [media.desktop]: text.body },
-    fontWeight: weight.medium,
-    color: color.dim,
+    fontSize: text.itemTitle,
+    fontWeight: weight.heading,
+    color: color.fg,
+  },
+  // Move the leading column only, not the selection plate or trailing controls.
+  nested: {
+    "--sidebar-icon-left": {
+      default: null,
+      [media.desktop]: `calc(${sidebarColumn.iconLeft} + ${sidebarScale.railGap})`,
+    },
   },
   caption: {
-    fontSize: { default: text.label, [media.desktop]: text.itemTitle },
+    fontSize: { default: text.label, [media.desktop]: text.meta },
     fontWeight: weight.medium,
     color: color.dim,
   },

@@ -1114,6 +1114,7 @@ export const media = stylex.defineConsts({
  */
 export const sidebarScale = stylex.defineConsts({
   rowPad: "7px",
+  balancedPad: "5.5px",
   rowPadCompact: "4px",
   toolPad: "5px",
   toolPadCompact: "4px",

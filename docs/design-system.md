@@ -429,8 +429,9 @@ and keep the newest wording when a later ruling replaces an older one.
 - Every sidebar uses the Sessions sidebar's label, title and row sizes,
   and its rows stand 2px apart so a hover pill never touches the open
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
-- In Single sidebar, desktop sessions and navigation share a title column
-  and a 36px pitch. Compact sessions use 30px. Keep phone tap targets intact.
+- In Single sidebar, desktop sessions and navigation share a 35px pitch.
+  Indent the leading column by 7px inside a repository, leaving the row
+  surface full width. Compact sessions use 30px. Keep phone tap targets intact.
   Centre search, counts, new session and Connect apps on the same trailing
   column as session avatars. Shortcuts live above Sessions only. Inside a
   place, give its list the column with a single return to Sessions. Right-click
@@ -441,9 +442,9 @@ and keep the newest wording when a later ruling replaces an older one.
   this motion between peers, on phones and with reduced motion.
   Reveal the Sessions filter and repository add button on heading hover
   or keyboard focus. Keep them visible on touch screens.
-  Use regular 15px session titles on desktop and phone. Use medium weight
-  for 15px repository and section headings and 14px lane captions (Recent,
-  Earlier). Give unread work full contrast and semibold type
+  Use regular 14px titles and semibold 14px repository names on desktop,
+  15px on phones. Section and lane labels use medium 12px on desktop and
+  14px on phones. Give unread work full contrast and semibold type
   once the run ends. Selection lifts the row instead of changing its weight:
   translucent light ink in dark mode, a raised white plate in light mode.
   Centre the tab strip and sidebar controls together, optically 1px below

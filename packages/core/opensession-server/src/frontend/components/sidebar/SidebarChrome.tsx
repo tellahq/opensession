@@ -324,7 +324,7 @@ export function SidebarChrome({
               <span
                 className={
                   calm
-                    ? stylex.props(calmRows.group).className
+                    ? stylex.props(calmRows.caption).className
                     : sidebarWorkspacesTitle({
                         newLayout,
                         hidden: isPhone,
