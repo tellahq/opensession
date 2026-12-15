@@ -2,6 +2,7 @@ import type { SessionSpeed } from "@tellahq/opensession-protocol/session";
 import type { RefObject } from "react";
 import type { FileMention, ModelOption, ProviderAccountOption } from "./api";
 import type { StagingCount } from "./attachments";
+import type { ComposerDraft } from "./drafts";
 import type { FileAttachment } from "./images";
 import type { Quote } from "./quotes";
 import type { SessionUsage } from "./types";
@@ -194,4 +195,10 @@ export interface ComposerActions {
   onAskModeExit?: () => void;
   /** Starts the host's voice call, or ends it while `config.call.active`. */
   onToggleCall?: () => void;
+  /**
+   * Takes the whole draft (text, images, files and pasted chips) somewhere
+   * else, for a message typed into the wrong session. The composer empties
+   * itself once this returns.
+   */
+  onMoveToNewSession?: (draft: ComposerDraft) => void;
 }

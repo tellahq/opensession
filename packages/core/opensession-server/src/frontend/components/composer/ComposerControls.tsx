@@ -31,6 +31,7 @@ import {
   IconNote,
   IconPaperclip,
   IconPlus,
+  IconShare,
 } from "../icons";
 
 export type ComposerMenu = null | "add" | "goal";
@@ -157,6 +158,10 @@ interface ComposerAddMenuProps {
   isSendDisabled: boolean;
   onAttachFiles: () => void;
   onMentionFile: () => void;
+  /** Moves the draft to a new session; omitted where the host has none. */
+  onMoveToNewSession?: () => void;
+  /** Whether there is a draft to move and nothing still uploading. */
+  canMoveDraft?: boolean;
   onScheduled: () => void;
 }
 
@@ -183,6 +188,8 @@ export function ComposerAddMenu({
   isSendDisabled,
   onAttachFiles,
   onMentionFile,
+  onMoveToNewSession,
+  canMoveDraft,
   onScheduled,
 }: ComposerAddMenuProps) {
   return (
@@ -325,6 +332,20 @@ export function ComposerAddMenu({
             </ComposerPressButton>
           )}
           {menuExtra?.({ close: () => setMenu(null) })}
+          {onMoveToNewSession && (
+            <ComposerPressButton
+              type="button"
+              {...stylex.props(popup.item, popup.plainItem)}
+              onPress={onMoveToNewSession}
+              disabled={!canMoveDraft}
+              title="Start a new session with this message and its attachments"
+            >
+              <span {...stylex.props(popup.itemGlyph)}>
+                <IconShare size={20} />
+              </span>
+              <MenuLabel>Move to a new session</MenuLabel>
+            </ComposerPressButton>
+          )}
           {sendMenu?.({
             text: outgoingText,
             disabled: !!(disabled || isSendDisabled),

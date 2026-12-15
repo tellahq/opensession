@@ -474,6 +474,7 @@ export function Composer({
     onNoteModeChange,
     onAskModeExit,
     onToggleCall,
+    onMoveToNewSession,
   },
   menuExtra,
   attached,
@@ -871,7 +872,8 @@ export function Composer({
     !!onNoteModeChange ||
     !!onPstackModeChange ||
     !!menuExtra ||
-    !!sendMenu;
+    !!sendMenu ||
+    !!onMoveToNewSession;
 
   // Phones get a ChatGPT-style resting state: while the field is empty and
   // unfocused, the composer collapses to a single-row pill ("+ · placeholder ·
@@ -1160,6 +1162,27 @@ export function Composer({
   function mentionFileFromMenu() {
     setMenu(null);
     startMention();
+  }
+  // Hands the whole draft to the host and empties the field, the way a send
+  // does, so the message lives in one place only.
+  function moveDraftFromMenu() {
+    if (!onMoveToNewSession) return;
+    setMenu(null);
+    flushTyping();
+    onMoveToNewSession({
+      text: textRef.current,
+      images: imgs,
+      files: fls,
+      pastedTexts,
+    });
+    onTyping?.(false, "");
+    if (!isControlled) {
+      if (draftKey) clearDraft(draftKey);
+      setInnerValue("");
+    }
+    setPastedTexts([]);
+    onImagesChange?.([]);
+    onFilesChange?.([]);
   }
 
   // "@"-mention file autocomplete (shared with the New-session prompt field).
@@ -2266,6 +2289,13 @@ export function Composer({
               isSendDisabled={isSendDisabled}
               onAttachFiles={attachFilesFromMenu}
               onMentionFile={mentionFileFromMenu}
+              onMoveToNewSession={
+                onMoveToNewSession ? moveDraftFromMenu : undefined
+              }
+              canMoveDraft={
+                (!!outgoingText.trim() || imgs.length > 0 || fls.length > 0) &&
+                !isStaging(activeStaging)
+              }
               onScheduled={() => {
                 if (!isControlled) setInnerValue("");
                 setPastedTexts([]);
