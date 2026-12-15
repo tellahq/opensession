@@ -37,6 +37,7 @@ import {
 import { AGENT_NAME } from "../../lib/brand";
 import { useCalmLayout } from "../../lib/calm-layout";
 import { withQuotes, type Quote } from "../../lib/quotes";
+import { NEW_SESSION_DRAFT_KEY, saveDraft } from "../../lib/drafts";
 import { messageLink } from "../../lib/message-link";
 import { runFailureText } from "../../lib/run-failure";
 import { closeLightbox } from "../../lib/media-lightbox";
@@ -1631,6 +1632,23 @@ export function SessionViewerMainRegion({
                         return handleSend(...args);
                       },
                       onToggleCall: voiceAvailable ? voice.toggle : undefined,
+                      // Typed into the wrong session: the draft, quote and
+                      // attachments become the new-session palette's draft,
+                      // in this session's project. It replaces an unsent
+                      // palette draft, whose text leaving the palette has
+                      // already parked on a workspace.
+                      onMoveToNewSession: (draft) => {
+                        saveDraft(NEW_SESSION_DRAFT_KEY, {
+                          ...draft,
+                          text: withQuotes(quote ? [quote] : [], draft.text),
+                        });
+                        clearQuote();
+                        navigation.openPrefilledSession(
+                          session.repo
+                            ? { mode: "code", repo: session.repo }
+                            : { mode: "code" },
+                        );
+                      },
                       onImagesChange: setImages,
                       onFilesChange: setFiles,
                       onAddAttachments: addSessionAttachments,
