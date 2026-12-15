@@ -85,7 +85,10 @@ import {
   noticeText,
 } from "@tellahq/opensession-protocol/notices";
 import { loopExpired, loopTickNote } from "./session-loop";
-import { RESTART_QUEUE_NOTICE_MESSAGE } from "@tellahq/opensession-protocol/session";
+import {
+  MAX_PROMPT_IMAGES,
+  RESTART_QUEUE_NOTICE_MESSAGE,
+} from "@tellahq/opensession-protocol/session";
 import { dropSandboxPreviewRoutes } from "./preview";
 import { activeSandboxFor, restoreSandboxPortals } from "./session-sandbox";
 import { checkpointSessionWorkspace } from "./sandbox/checkpoint";
@@ -126,8 +129,10 @@ import {
   mergedSessionTranscript,
   mergedSessionTranscriptAsync,
   readEngineHandoffTranscriptAsync,
+  trailingUserEntries,
   trailingUserTexts,
 } from "./sessions";
+import { recoverUnansweredPrompts } from "./unanswered-prompts";
 import {
   getSandboxProvider,
   hasRemoteWorkspace,
@@ -191,6 +196,7 @@ import { remoteGuestOsForProvider } from "./sandbox/adapters/bootstrap";
 import { primeWorkspaceSandbox } from "./sandbox/workspace-rpc";
 import { maybeLaunchRunnerRun } from "./runner-session";
 import type { StagedAttachment } from "./prompt-attachments";
+import type { DeferredCopy } from "./session-file-placement";
 import {
   shouldPersistModelSwitch,
   type ImageInput,
@@ -2184,6 +2190,9 @@ export async function maybeLaunchSandboxedRun(
     /** Server-staged file attachments; a remote sandbox gets their bytes in
      *  the spec because it cannot read the server's uploads dir. */
     attachments?: StagedAttachment[];
+    /** Recovered files too large for the spec, copied into the Sandbox once
+     *  it is ready and before the agent starts (recoveredFileLocator). */
+    deferredCopies?: DeferredCopy[];
     mcpServers?: McpScope;
     deniedTools?: Record<string, string>;
     isAutomationSession: boolean;
@@ -2447,9 +2456,25 @@ export async function maybeLaunchSandboxedRun(
     console.log(
       `[sandbox] ${session.id}: running with its workspace in ${sandbox.id} (${sandbox.cwd})`,
     );
+    // The Sandbox exists now, provisioned by this launch or woken: put the
+    // recovered files the prompt already names where it says they are.
+    let launchPrompt = opts.prompt;
+    if (opts.deferredCopies?.length) {
+      const { runDeferredCopies } = await import("./session-file-placement");
+      const failed = await runDeferredCopies(
+        sandbox,
+        opts.deferredCopies,
+        session.sandbox?.provider,
+      );
+      if (failed.length)
+        launchPrompt += `\n\n${wrapContext(
+          `These recovered files could not be copied into this Sandbox, so they are not at the paths named above:\n${failed.map((path) => `- ${path}`).join("\n")}${session.slackOrigin ? "\nFiles from this session's Slack thread can be fetched again with slack_download_file (opensession-slack)." : ""}`,
+          "handoff",
+        )}`;
+    }
     const hosted = runAgentHosted({
       osSessionId: session.id,
-      prompt: opts.prompt,
+      prompt: launchPrompt,
       promptEntryId: opts.promptEntryId,
       startToken: opts.startToken,
       shouldCancel: () => isAgentSessionCancelled(session.id, opts.startToken),
@@ -3284,6 +3309,38 @@ async function runSessionPromptInner(
   // A host on another machine also gets the bytes (see the launchers below).
   const attachments = await stageFileAttachments(sessionId, rawFiles);
   prompt = withUploadsNote(prompt, attachments);
+  // A session whose engine never ran (its opening run failed during setup)
+  // still holds that opening message, attachments included. The fresh engine
+  // this turn starts has never seen it, so carry it over: without it a
+  // "Continue" after a setup failure starts with no task and no file paths.
+  // Recovered attachments ride after the turn's own, so a remote host gets
+  // copies of what fits its payload budget; a larger one (a screen
+  // recording) is copied into a Sandbox, and on a Runner it is reported as
+  // unreachable rather than listed by a path the agent cannot open.
+  let recoveredAttachments: StagedAttachment[] = [];
+  // Recovered files too large to ship, copied in once the Sandbox is ready.
+  let deferredCopies: DeferredCopy[] = [];
+  if (!engineSessionId && !lastProvider) {
+    const unanswered = (await trailingUserEntries(session)).filter(
+      (entry) => entry.id !== durablePromptEntryId,
+    );
+    if (unanswered.length) {
+      const { recoveredFileLocator } = await import("./session-file-placement");
+      const locator = await recoveredFileLocator(session, attachments);
+      const recovered = await recoverUnansweredPrompts(unanswered, {
+        sessionId,
+        slackThread: !!session.slackOrigin,
+        maxImages: MAX_PROMPT_IMAGES - (images?.length ?? 0),
+        locate: locator?.locate,
+      });
+      deferredCopies = locator?.deferred ?? [];
+      if (recovered.note)
+        prompt = `${wrapContext(recovered.note, "handoff")}\n\n${prompt}`;
+      recoveredAttachments = recovered.attachments;
+      if (recovered.images.length)
+        images = [...(images ?? []), ...recovered.images];
+    }
+  }
   // The goal guides the model on every turn, but it is session-level system
   // context, not text the person added to this message. Fence it so the model
   // sees it while transcript projections keep the user bubble unchanged.
@@ -3606,7 +3663,7 @@ async function runSessionPromptInner(
         shouldCancel: () => isAgentSessionCancelled(session.id, startToken),
         engineSessionId: engineSessionId || undefined,
         images,
-        attachments,
+        attachments: [...attachments, ...recoveredAttachments],
         mcpServers: mcpServers ?? "all",
         user,
         reposNote: isAutomationSession
@@ -3629,7 +3686,8 @@ async function runSessionPromptInner(
           humanPrompter: runInputs.humanPrompter,
           steeredBy: runInputs.steeredBy,
           images,
-          attachments,
+          attachments: [...attachments, ...recoveredAttachments],
+          deferredCopies,
           mcpServers: mcpServers ?? "all",
           deniedTools,
           isAutomationSession,

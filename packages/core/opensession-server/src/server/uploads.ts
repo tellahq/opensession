@@ -297,6 +297,25 @@ export async function isWithinUploads(p: string): Promise<boolean> {
   }
 }
 
+/** Whether `p` resolves (realpath) to a regular file inside this session's
+ *  own uploads folder, where its composer, creation and Slack attachments
+ *  are staged. */
+export async function isSessionUploadFile(
+  sessionId: string,
+  p: string,
+): Promise<boolean> {
+  try {
+    const [real, base] = await Promise.all([
+      realpath(p),
+      realpath(`${UPLOADS_DIR}/${sanitizeFilename(sessionId)}`),
+    ]);
+    if (!real.startsWith(base + "/")) return false;
+    return (await stat(real)).isFile();
+  } catch {
+    return false;
+  }
+}
+
 /** Pick a collision-free absolute path under `dir` for the sanitized `wanted`. */
 async function uniqueUploadPath(
   dir: string,

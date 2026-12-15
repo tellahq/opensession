@@ -151,6 +151,33 @@ over 4 MiB. Other attachments up to 50 MiB, such as PDFs and documents, are
 saved to disk and reach the run as file attachments with their paths, the same
 way a web composer upload does.
 
+Agents can fetch Slack attachments themselves with `slack_download_file` on the
+`opensession-slack` server. With no arguments it downloads every file in the
+Slack thread the session was started from and returns the paths; `file_id`
+picks one of them. It reads with the bot token and applies the same 50 MiB
+cap. Only that origin thread, recorded by Slack intake, is read: threads the
+session merely posted to, and any other thread or file, are refused, and are
+read through the Slack MCP server with the person's own connection instead. A Sandbox session gets a copy in its own scratch dir; a Runner
+workspace is reported as unreachable rather than given a host path. If part of
+the search fails (a thread that cannot be read, a page that fails part-way, a
+thread longer than the first 1,000 messages), the files already found are kept
+and the result says what is missing. Downloading attachments, here and on
+intake, needs the bot's `files:read` scope, which the generated manifest does
+not list yet: add it to the Slack app.
+
+When a session's opening run fails during setup, its next run starts a fresh
+engine that never read the opening message. That run receives the message
+again: its text, its saved attachments as the turn's attachments (copied to a
+Sandbox or Runner like any other, within the 16 MiB payload budget), and its
+inline images as the turn's images. A larger file, such as a screen recording,
+is copied into the session's Sandbox scratch dir as soon as that run's launch
+has the Sandbox ready (woken or newly provisioned), before the agent starts,
+and the message names that path. On a Runner it is marked unavailable rather
+than listed by a path the agent cannot open.
+Only files inside the session's own uploads folder are carried; a path the
+message text names anywhere else is not.
+It is told to use `slack_download_file` for any file that is gone.
+
 ## Who can drive it
 
 `ALLOWED_SLACK_USER_ID` is checked in

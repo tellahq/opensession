@@ -554,6 +554,7 @@ function interactiveServerRecord(
             }),
           // Human-gated Slack composition: the tool only opens an editable
           // composer. Posting still requires the signed-in person to press Send.
+          // It also downloads files in the session's own Slack threads.
           "opensession-slack": () => createSlackComposeMcpServer({ sessionId }),
           // Supervised script runs that outlive the turn and the server
           // (script-runs.ts). Interactive only, like Portals: a run outlives
