@@ -143,6 +143,9 @@ const styles = stylex.create({
   // Bubbles have no plate to set them apart, only the air around them.
   placesBubbly: { gap: space.s8 },
   primary: {
+    display: "flex",
+    flexDirection: "column",
+    gap: { default: space.s0, [media.desktop]: space.s2 },
     flexShrink: 0,
     paddingInline: sidebarScale.navXVar,
     paddingBottom: space.s8,

@@ -16,10 +16,10 @@ import {
 
 export const calmRows = stylex.create({
   // The 22px rail plus padding sets both the row and its sticky heading.
-  // The list adds 2px between rows, for a 32px pitch (30px compact).
+  // Match the navigation rows, including the 2px gap (34px pitch).
   density: {
     "--sidebar-row-pad": {
-      default: sidebarScale.channelPad,
+      default: sidebarScale.toolPad,
       ":is([data-density=compact])": sidebarScale.channelPadCompact,
     },
     "--sidebar-line-h": `calc(${sidebarScale.rail} + 2 * ${sidebarScale.rowPadVar})`,

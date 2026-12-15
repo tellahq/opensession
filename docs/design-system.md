@@ -430,7 +430,7 @@ and keep the newest wording when a later ruling replaces an older one.
   and its rows stand 2px apart so a hover pill never touches the open
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
 - In Single sidebar, desktop sessions and navigation share a title column
-  and a 32px pitch. Compact sessions use 30px. Keep phone tap targets intact.
+  and a 34px pitch. Compact sessions use 30px. Keep phone tap targets intact.
   Lane captions (Recent, Earlier) use regular label type, one step below
   the regular item titles. Give unread work full contrast and semibold type
   once the run ends. Selection lifts the row instead of changing its weight:
