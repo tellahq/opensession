@@ -436,12 +436,14 @@ and keep the newest wording when a later ruling replaces an older one.
   Centre the tab strip and sidebar controls together, optically 1px below
   the native traffic lights' midpoint.
   The inset page's row is shorter by twice its top inset.
-  Keep the small update button next to Connect apps. Fade the session list
-  just above the account bar only while more rows remain below. Leave the
-  account bar and the top edge untouched. The desktop page and its
+  Keep the small update button next to Connect apps. Leave 4px above the
+  account controls and 8px below. Only fade the session list at the bottom
+  while more rows remain. The desktop page and its
   masks share the window curve (xxl), including while the strip loads.
   Its right column shares the page surface and tab style. Drag the single
   divider to resize it. Only a floating panel paints a separate page.
+  Both layouts inherit the theme accent wash for your own messages
+  (`color.bubbleUser`); the layout never sets a separate bubble colour.
   Above the composer, reply chips and split actions share an opaque surface
   and a crisp inset edge without a drop shadow.
 - In session summaries, separate saved Assets from chat Screenshots. Omit

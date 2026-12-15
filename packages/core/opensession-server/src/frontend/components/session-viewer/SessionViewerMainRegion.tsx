@@ -231,7 +231,6 @@ const styles = stylex.create({
   },
   calmDocument: {
     "--session-col": `calc(${geometry.settingsColumn} - ${space.s48})`,
-    "--bubble-user": color.blueSoft,
   },
   calmDock: {
     "--session-col": `calc(${geometry.settingsColumn} - ${space.s24} - ${space.s40})`,

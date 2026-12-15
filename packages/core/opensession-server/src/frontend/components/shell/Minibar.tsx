@@ -147,7 +147,9 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s4,
     flexShrink: 0,
-    padding: space.s8,
+    paddingInline: space.s8,
+    paddingTop: space.s4,
+    paddingBottom: space.s8,
   },
   spacer: { minHeight: 0, flex: 1 },
   // A menu row's glyph column is 20px; the minibar draws its glyphs at 24.
