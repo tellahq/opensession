@@ -196,6 +196,9 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   alert: { marginTop: space.s8 },
+  /** On a phone the body is the rows' outdent (`phoneBody`); a box that is
+   *  not a row sits on the large title's gutter instead. */
+  alertPhone: { marginInline: space.s10 },
   tabular: { fontVariantNumeric: "tabular-nums" },
   nav: {
     display: "flex",
@@ -374,7 +377,9 @@ export function SupportQueueList({
 
   const body =
     threads === null && error ? (
-      <InlineAlert xstyle={styles.alert}>{error}</InlineAlert>
+      <InlineAlert xstyle={[styles.alert, isPhone && styles.alertPhone]}>
+        {error}
+      </InlineAlert>
     ) : threads === null || shown === null ? (
       <ListSkeleton
         variant="bare"
@@ -384,7 +389,9 @@ export function SupportQueueList({
         rowClassName={classString(styles.ghostRow)}
       />
     ) : error && threads.length === 0 ? (
-      <InlineAlert xstyle={styles.alert}>{error}</InlineAlert>
+      <InlineAlert xstyle={[styles.alert, isPhone && styles.alertPhone]}>
+        {error}
+      </InlineAlert>
     ) : threads.length === 0 ? (
       // The same empty state Sessions shows with nothing to list.
       <EmptyState xstyle={channelState.sidebarEmpty}>
