@@ -53,6 +53,8 @@ const styles = stylex.create({
   addWrapMinimized: { order: 1 },
   /** The "+" glyph on a phone: 20px in the resting pill, where every circle
    *  is smaller; expanded it keeps its 22px. */
+  /** Positioned: the Move to… menu hangs off it, as Schedule message's does. */
+  moveRoot: { position: "relative", display: "block", width: "100%" },
   glyphPhoneSm: {
     width: { default: null, [media.phone]: space.s20 },
     height: { default: null, [media.phone]: space.s20 },
@@ -336,33 +338,12 @@ export function ComposerAddMenu({
             </ComposerPressButton>
           )}
           {menuExtra?.({ close: () => setMenu(null) })}
-          {onMoveToNewTab && (
-            <ComposerPressButton
-              type="button"
-              {...stylex.props(popup.item, popup.plainItem)}
-              onPress={onMoveToNewTab}
+          {(onMoveToNewTab || onMoveToNewWorkspace) && (
+            <MoveDraftMenuItem
               disabled={!canMoveDraft}
-              title="Open a new tab in this workspace with this message and its attachments"
-            >
-              <span {...stylex.props(popup.itemGlyph)}>
-                <IconBrowserTab size={20} />
-              </span>
-              <MenuLabel>Move to a new tab</MenuLabel>
-            </ComposerPressButton>
-          )}
-          {onMoveToNewWorkspace && (
-            <ComposerPressButton
-              type="button"
-              {...stylex.props(popup.item, popup.plainItem)}
-              onPress={onMoveToNewWorkspace}
-              disabled={!canMoveDraft}
-              title="Start a new workspace with this message and its attachments"
-            >
-              <span {...stylex.props(popup.itemGlyph)}>
-                <IconShare size={20} />
-              </span>
-              <MenuLabel>Move to a new workspace</MenuLabel>
-            </ComposerPressButton>
+              onMoveToNewTab={onMoveToNewTab}
+              onMoveToNewWorkspace={onMoveToNewWorkspace}
+            />
           )}
           {sendMenu?.({
             text: outgoingText,
@@ -386,6 +367,87 @@ export function ComposerAddMenu({
         />
       )}
     </motion.div>
+  );
+}
+
+/**
+ * One "Move to…" row in the "+" menu for a draft typed into the wrong
+ * session. It opens a small menu of where to: a new tab in this workspace, or
+ * a new workspace. Same shape as Schedule message's picks, and hand-built
+ * from press buttons for the same reason: the phone keyboard stays up.
+ */
+function MoveDraftMenuItem({
+  disabled,
+  onMoveToNewTab,
+  onMoveToNewWorkspace,
+}: {
+  disabled: boolean;
+  onMoveToNewTab?: () => void;
+  onMoveToNewWorkspace?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  // With one place to go there is nothing to choose: the row goes there.
+  const only =
+    onMoveToNewTab && onMoveToNewWorkspace
+      ? null
+      : (onMoveToNewTab ?? onMoveToNewWorkspace);
+  return (
+    <div {...stylex.props(styles.moveRoot)}>
+      <ComposerPressButton
+        type="button"
+        {...stylex.props(popup.item, popup.plainItem)}
+        onPress={only ?? (() => setOpen(!open))}
+        disabled={disabled}
+        aria-haspopup={only ? undefined : "menu"}
+        aria-expanded={only ? undefined : open}
+        title="Take this message and its attachments to a new session"
+      >
+        <span {...stylex.props(popup.itemGlyph)}>
+          <IconShare size={20} />
+        </span>
+        <MenuLabel>Move to…</MenuLabel>
+      </ComposerPressButton>
+      {open && !disabled && (
+        <div
+          {...stylex.props(
+            popup.surface,
+            popup.scroll,
+            composer.menu,
+            composer.menuRight,
+          )}
+          role="menu"
+        >
+          {onMoveToNewTab && (
+            <ComposerPressButton
+              type="button"
+              role="menuitem"
+              {...stylex.props(popup.item, popup.plainItem)}
+              onPress={onMoveToNewTab}
+              title="A new tab in this workspace"
+            >
+              <span {...stylex.props(popup.itemGlyph)}>
+                <IconBrowserTab size={20} />
+              </span>
+              <MenuLabel>New tab</MenuLabel>
+            </ComposerPressButton>
+          )}
+          {onMoveToNewWorkspace && (
+            <ComposerPressButton
+              type="button"
+              role="menuitem"
+              {...stylex.props(popup.item, popup.plainItem)}
+              onPress={onMoveToNewWorkspace}
+              title="A new workspace on this project"
+            >
+              <span {...stylex.props(popup.itemGlyph)}>
+                <IconPlus size={20} />
+              </span>
+              <MenuLabel>New workspace</MenuLabel>
+            </ComposerPressButton>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
