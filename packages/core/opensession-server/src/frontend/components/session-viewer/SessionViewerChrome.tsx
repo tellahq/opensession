@@ -19,7 +19,6 @@ import {
 import { viewerPopup } from "../../lib/viewer.stylex";
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import type { useSessionModelWorkflowController } from "../../hooks/useSessionModelWorkflowController";
-import { HuddleButton, huddleTarget } from "../huddle/HuddleButton";
 import type React from "react";
 import { useState } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
@@ -1218,9 +1217,6 @@ export function SessionViewerChrome({
               actions={
                 <>
                   {!isPhone && secondaryActions(false)}
-                  {!session.desk && !isPhone && (
-                    <HuddleButton target={huddleTarget(session)} />
-                  )}
                   {/* The workspace's people, right before Share: whoever else
 					    has it open, then its collaborators faded while away.
 					    Never your own face. */}
