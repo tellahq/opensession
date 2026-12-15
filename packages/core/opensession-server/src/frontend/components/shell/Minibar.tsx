@@ -69,6 +69,7 @@ import { UserAvatar } from "../UserAvatar";
 import { useCurrentUser } from "../UserPicker";
 import { IconPeople, IconConnectApps } from "../icons";
 import { sidebarStyles } from "../../lib/sidebar-classes";
+import { calmRows } from "../sidebar/calm-rows";
 import { SidebarToolRow } from "../sidebar/SidebarRowButton";
 import { SidebarToolRowBody } from "../sidebar/SidebarToolsNav";
 import { lightsUp, muteOf } from "../../lib/channel-mute-model";
@@ -316,6 +317,8 @@ export function CalmPlaces({
       aria-label="Places"
       {...stylex.props(
         sidebarStyles.density,
+        calmRows.density,
+        sidebarStyles.placeRows,
         sidebarStyles.navX,
         styles.primary,
       )}

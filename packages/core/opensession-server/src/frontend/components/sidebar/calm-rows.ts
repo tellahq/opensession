@@ -4,6 +4,7 @@ import {
   media,
   shadow,
   sidebarScale,
+  space,
   text,
   tint,
   weight,
@@ -16,10 +17,10 @@ import {
 
 export const calmRows = stylex.create({
   // The 22px rail plus padding sets both the row and its sticky heading.
-  // Match the navigation rows, including the 2px gap (34px pitch).
+  // Navigation and session rows share a 36px pitch including the 2px gap.
   density: {
     "--sidebar-row-pad": {
-      default: sidebarScale.toolPad,
+      default: space.s6,
       ":is([data-density=compact])": sidebarScale.channelPadCompact,
     },
     "--sidebar-line-h": `calc(${sidebarScale.rail} + 2 * ${sidebarScale.rowPadVar})`,
