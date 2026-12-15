@@ -25,7 +25,6 @@ import { sessionPath, absoluteLink, copyToClipboard } from "../lib/share-link";
 import { copySessionTranscript } from "../lib/transcript-copy";
 import {
   IconCollapse,
-  IconChevronDown,
   IconCopy,
   IconExpand,
   IconFile,
@@ -1031,43 +1030,6 @@ export function SessionTabs({
       </div>
       {/* Desktop: the "+" sits OUTSIDE the scroll so it's pinned and always
 				    visible — never scrolled off when the tabs overflow a narrow pane. */}
-      {calm && orderedMembers.length > 1 && (
-        <span {...stylex.props(t.picker)}>
-          <Menu.Root>
-            <Menu.Trigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  xstyle={[t.controlFixed, t.controlPlace]}
-                  aria-label="All tabs"
-                  title="All tabs"
-                  icon={<IconChevronDown size={20} />}
-                />
-              }
-            />
-            <Menu.Popup align="end" sideOffset={4}>
-              {orderedMembers.map((member) => (
-                <Menu.Item
-                  key={member.id}
-                  aria-current={member.id === activeTopId || undefined}
-                  onClick={() =>
-                    member.kind === "view"
-                      ? onSelectView(member.id)
-                      : onSelect(member.session)
-                  }
-                >
-                  <MenuLabel>
-                    {member.kind === "view"
-                      ? member.view.label
-                      : member.session.title}
-                  </MenuLabel>
-                </Menu.Item>
-              ))}
-            </Menu.Popup>
-          </Menu.Root>
-        </span>
-      )}
       {!isPhone && newTabButton}
       {focusPaneButton}
       {!isPhone && (

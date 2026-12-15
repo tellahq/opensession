@@ -116,12 +116,6 @@ export const tabStyles = stylex.create({
     boxShadow: "none",
   },
   calmActive: { backgroundColor: color.hover },
-  picker: {
-    pointerEvents: "auto",
-    display: "flex",
-    alignItems: "center",
-    flexShrink: 0,
-  },
   calmIdle: { backgroundColor: hover(color.transparent, color.hover) },
   /* ── The strip ──────────────────────────────────────────────────────── */
 
