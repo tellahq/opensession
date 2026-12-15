@@ -436,8 +436,9 @@ and keep the newest wording when a later ruling replaces an older one.
   Centre the tab strip and sidebar controls together, optically 1px below
   the native traffic lights' midpoint.
   The inset page's row is shorter by twice its top inset.
-  Keep the small update button next to Connect apps. Only the account bar
-  fades to the opaque sidebar colour at its bottom edge. The desktop page and its
+  Keep the small update button next to Connect apps. Fade the session list
+  just above the account bar only while more rows remain below. Leave the
+  account bar and the top edge untouched. The desktop page and its
   masks share the window curve (xxl), including while the strip loads.
   Its right column shares the page surface and tab style. Drag the single
   divider to resize it. Only a floating panel paints a separate page.

@@ -120,6 +120,9 @@ function bindStickyHeadings(root: HTMLElement): () => void {
     // is what made a scroll frame over ~80 headers cost as much as it
     // did.
     const rootTop = root.getBoundingClientRect().top;
+    // The last row should be fully readable at rest, even at fractional zoom.
+    const moreBelow =
+      root.scrollHeight - root.clientHeight - root.scrollTop > 1;
     const next: boolean[] = [];
     for (const head of heads) {
       if (!head.sticky) {
@@ -140,6 +143,7 @@ function bindStickyHeadings(root: HTMLElement): () => void {
         rect.top - head.parent.getBoundingClientRect().top > 1.5;
       next.push(pinned && displaced);
     }
+    root.toggleAttribute("data-more-below", moreBelow);
     for (let i = 0; i < heads.length; i++) {
       const head = heads[i]!;
       const stuck = next[i]!;
@@ -180,6 +184,7 @@ function bindStickyHeadings(root: HTMLElement): () => void {
     mutationObserver.disconnect();
     densityObserver.disconnect();
     if (frame) cancelAnimationFrame(frame);
+    root.removeAttribute("data-more-below");
     for (const el of clipped) el.removeAttribute("data-pin-clip");
     for (const el of lined) el.style.removeProperty("--pin-line");
   };

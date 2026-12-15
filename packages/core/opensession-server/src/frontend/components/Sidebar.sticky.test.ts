@@ -40,6 +40,18 @@ const projectBandsSource = await Bun.file(
 ).text();
 
 describe("sidebar sticky headings", () => {
+  test("only a session list with more rows below fades above the account bar", () => {
+    expect(sidebarSource).toContain(
+      "calm && listsSessions && styles.sessionFade",
+    );
+    expect(source).toContain(
+      'root.toggleAttribute("data-more-below", moreBelow)',
+    );
+    expect(sidebarSource).toContain(
+      ":is([data-more-below]):not(body.resizing-sidebar *)",
+    );
+  });
+
   test("keeps the stuck marker across React className updates", () => {
     // React replaces an element's managed className on any sidebar rerender.
     // The scroll position may not change afterward, so an imperative class

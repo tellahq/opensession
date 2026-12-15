@@ -212,6 +212,13 @@ const styles = stylex.create({
     WebkitMaskImage: sidebarScroll.phoneFade,
     maskImage: sidebarScroll.phoneFade,
   },
+  sessionFade: {
+    scrollPaddingBottom: space.s24,
+    maskImage: {
+      default: null,
+      ":is([data-more-below]):not(body.resizing-sidebar *)": `linear-gradient(to bottom, ${color.mask} calc(100% - ${space.s24}), transparent)`,
+    },
+  },
   block: { display: "block", maxWidth: "100%", minWidth: 0, flex: "none" },
   chipRow: {
     marginLeft: space.s16,
@@ -1615,6 +1622,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
         sidebarStyles.density,
         sidebarStyles.navX,
         isPhone && !calm && styles.scrollPhone,
+        calm && listsSessions && styles.sessionFade,
       )}
       ref={sidebarScrollRef}
       onDragOver={handleRepoAutoScroll}
