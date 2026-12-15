@@ -1685,10 +1685,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
             actions={place === "team" ? <TeamViewMenu /> : undefined}
           />
         ) : (
-          <>
-            {projectList}
-            {sidebarChrome}
-          </>
+          sidebarChrome
         ))}
       {/* The scrollport is the right-click target for the sidebar's own menu.
 		    Only the background reaches it, since every row stops the event on its
@@ -1696,7 +1693,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 		    own the long-press gesture there. */}
       <ContextMenu.Root disabled={isPhone}>
         <ContextMenu.Trigger render={scrollport}>
-          {isPhone && projectList}
           {isPhone && sidebarChrome}
 
           <div {...stylex.props(styles.block)}>
@@ -2096,6 +2092,8 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
             />
           )}
 
+          {isPhone && projectList}
+
           {/* Archived closes the sidebar, below every section rather than inside
 			    the workspace list. It is the end of the list, so anything ordered
 			    after the workspaces (Automations and People) used to render past it,
@@ -2139,6 +2137,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
           onCustomize={() => setCustomizeOpen(true)}
         />
       </ContextMenu.Root>
+      {!isPhone && projectList}
       {/* The desktop prompt is a compact footer in the sidebar, like the
 		    “View in the app” prompt, rather than floating over the composer. */}
       {!isPhone && (

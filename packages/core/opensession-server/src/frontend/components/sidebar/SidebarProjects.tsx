@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useNavigation } from "../../hooks/useNavigation";
 import {
   createWorkspaceApi,
@@ -12,6 +12,7 @@ import type { UnifiedSession, Workspace } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Menu } from "../../ui/menu";
+import { Modal } from "../../ui/modal";
 import { OptionSelect } from "../../ui/select";
 import { media, space } from "../../ui/tokens.stylex";
 import {
@@ -33,15 +34,9 @@ const styles = stylex.create({
   },
   head: { display: "flex", alignItems: "center", paddingLeft: space.s16 },
   spacer: { flex: 1 },
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    gap: space.s6,
-    padding: space.s8,
-  },
+  form: { display: "contents" },
   row: { display: "flex", alignItems: "center" },
   label: { minWidth: 0, flex: 1 },
-  actions: { display: "flex", justifyContent: "flex-end", gap: space.s4 },
 });
 
 export function SidebarProjects({
@@ -63,6 +58,7 @@ export function SidebarProjects({
   const [mine, setMine] = useState(false);
   const [folded, setFolded] = useState(new Set<string>());
   const [creating, setCreating] = useState(false);
+  const nameInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [repo, setRepo] = useState("");
   const [saving, setSaving] = useState(false);
@@ -121,75 +117,92 @@ export function SidebarProjects({
             </Menu.Popup>
           </Menu.Root>
         )}
-        <Button
-          variant="ghost"
-          icon={<IconPlus size={22} />}
-          aria-label="New project"
-          aria-expanded={creating}
-          disabled={saving}
-          onClick={() => {
-            setCreating(!creating);
-            setRepo(
-              selected?.repo && repos.includes(selected.repo)
-                ? selected.repo
-                : "",
-            );
-          }}
-        />
-      </div>
-      {creating && (
-        <form
-          {...stylex.props(styles.form)}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setCreating(false);
+        <Modal.Root
+          open={creating}
+          onOpenChange={(open) => {
+            if (saving) return;
+            if (open) {
+              setName("");
+              setRepo(
+                selected?.repo && repos.includes(selected.repo)
+                  ? selected.repo
+                  : "",
+              );
+            }
+            setCreating(open);
           }}
         >
-          <Input
-            autoFocus
-            aria-label="Project name"
-            placeholder="Project name"
-            value={name}
-            maxLength={120}
-            onChange={(e) => setName(e.target.value)}
+          <Modal.Trigger
+            render={
+              <Button
+                variant="ghost"
+                icon={<IconPlus size={22} />}
+                aria-label="New project"
+                disabled={saving}
+              />
+            }
           />
-          <OptionSelect
-            label="Repository"
-            value={repo}
-            onChange={setRepo}
-            options={[
-              { value: "", label: "No repository" },
-              ...repos.map((value) => ({ value, label: repoLabel(value) })),
-            ]}
-          />
-          <div {...stylex.props(styles.actions)}>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={saving}
-              onClick={() => setCreating(false)}
+          <Modal.Content width="sm" initialFocus={nameInput}>
+            <Modal.Header title="New project" />
+            <form
+              {...stylex.props(styles.form)}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
             >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving || !name.trim()}>
-              Create
-            </Button>
-          </div>
-          {selected && owns(selected) && !selected.sidebarProject && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={saving}
-              onClick={() => void save(selected)}
-            >
-              Use current workspace
-            </Button>
-          )}
-        </form>
-      )}
+              <Input
+                ref={nameInput}
+                size="lg"
+                aria-label="Project name"
+                placeholder="Project name"
+                value={name}
+                maxLength={120}
+                disabled={saving}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <OptionSelect
+                label="Repository"
+                size="lg"
+                value={repo}
+                onChange={setRepo}
+                disabled={saving}
+                options={[
+                  { value: "", label: "No repository" },
+                  ...repos.map((value) => ({ value, label: repoLabel(value) })),
+                ]}
+              />
+              {selected && owns(selected) && !selected.sidebarProject && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={saving}
+                  onClick={() => void save(selected)}
+                >
+                  Use current workspace
+                </Button>
+              )}
+              <Modal.Footer>
+                <Button
+                  type="button"
+                  variant="soft"
+                  disabled={saving}
+                  onClick={() => setCreating(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={saving || !name.trim()}
+                >
+                  Create
+                </Button>
+              </Modal.Footer>
+            </form>
+          </Modal.Content>
+        </Modal.Root>
+      </div>
       {projects.size > 0 && (
         <div {...stylex.props(sidebarStyles.list)} data-sidebar-list>
           {[...projects.values()].map(({ workspace, sessions }) => {

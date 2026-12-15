@@ -432,7 +432,8 @@ and keep the newest wording when a later ruling replaces an older one.
 - In Single sidebar, desktop sessions and navigation share a 35px pitch.
   Use one leading column for labels, repository tiles and status marks, even
   in nested groups. Compact sessions use 30px. Keep phone tap targets intact.
-  Projects are named workspaces chosen explicitly for the sidebar. Their
+  Show Projects below Sessions. The + beside Projects opens a small modal
+  without shifting the list. Projects are explicitly chosen workspaces. Their
   sessions use the ordinary session rows and sharing controls, not a coordinator.
   Centre search, counts, new session and Connect apps on the same trailing
   column as session avatars. Shortcuts live above Sessions only. Inside a
