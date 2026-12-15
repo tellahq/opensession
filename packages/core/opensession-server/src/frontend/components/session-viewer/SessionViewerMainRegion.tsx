@@ -76,6 +76,7 @@ import { DeskEmptyState } from "../DeskEmptyState";
 import { DeskLead } from "../DeskLead";
 import { deskLatestExchange } from "../../lib/desk";
 import { TranscriptView } from "../session/TranscriptView";
+import { AutomationBrief } from "../AutomationBrief";
 import { SessionSafetyNotice } from "../SessionSafetyNotice";
 import { AskCard } from "../AskCard";
 import { LocalFilesRequestCard } from "../LocalFilesRequestCard";
@@ -1224,6 +1225,9 @@ export function SessionViewerMainRegion({
                     </LiveRunStatusContext.Provider>
                   )}
                 </AnimatePresence>
+
+                {/* An automation run closes on what it is about. */}
+                {!loading && !isBusy && <AutomationBrief session={session} />}
 
                 {safety && (
                   <SessionSafetyNotice

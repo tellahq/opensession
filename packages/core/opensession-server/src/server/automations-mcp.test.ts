@@ -27,6 +27,26 @@ describe("automation MCP fallback", () => {
     }
   });
 
+  test("gives code runs publish_walkthrough alone, and other modes nothing", () => {
+    for (const mode of ["ask", "scratch"] as const)
+      expect(
+        automationBaselineMcpServers(
+          { id: "auto-sweep", name: "Sweep", mode },
+          "os-sweep-run",
+        ),
+      ).not.toHaveProperty("opensession-walkthrough");
+    const servers = automationBaselineMcpServers(
+      { id: "auto-sweep", name: "Sweep", mode: "code" },
+      "os-sweep-run",
+    );
+    const walkthrough = servers["opensession-walkthrough"] as {
+      instance: { _registeredTools?: Record<string, unknown> };
+    };
+    expect(Object.keys(walkthrough.instance._registeredTools ?? {})).toEqual([
+      "publish_walkthrough",
+    ]);
+  });
+
   test("mounts opensession-web only when the allowlist names it", () => {
     expect(
       automationBaselineMcpServers(

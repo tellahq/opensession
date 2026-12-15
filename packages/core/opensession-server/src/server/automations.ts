@@ -76,6 +76,7 @@ import {
 import { createIncidentMcpServer } from "./incident-mcp";
 import { createPapercutsMcpServer } from "../agents/slack/papercuts-tools";
 import { createReportMcpServer } from "../agents/slack/report-tools";
+import { createWalkthroughMcpServer } from "../agents/slack/walkthrough-tools";
 import { createDatabasesMcpServer } from "../agents/slack/databases-tools";
 import { createRoadmapMcpServer } from "../agents/slack/roadmap-tools";
 import { createWorkflowsMcpServer } from "../agents/slack/workflow-tools";
@@ -1401,10 +1402,23 @@ export async function selfImproveMcpForSession(
  * recovery after the owning server process has unwound. Keep this list at the
  * automation-safe bar: no customer data, identity mutation, or run control. */
 export function automationBaselineMcpServers(
-  a: Pick<Automation, "id" | "name" | "mcpServers" | "repo">,
+  a: Pick<Automation, "id" | "name" | "mcpServers" | "repo"> &
+    Partial<Pick<Automation, "mode">>,
   sessionId: string,
 ): Record<string, unknown> {
   return {
+    // Code runs open PRs, and a PR waiting on someone's review needs a brief
+    // they can follow: the run publishes one onto its own session and PR.
+    // publish_walkthrough only, never the explicit-PR comment tool.
+    ...(automationMode(a.mode) === "code"
+      ? {
+          "opensession-walkthrough": createWalkthroughMcpServer({
+            sessionId,
+            by: `${a.name} (automation)`,
+            automation: true,
+          }),
+        }
+      : {}),
     // Opt-in by naming it in the MCP allowlist. Read-only web access whose
     // address checks refuse private, loopback and metadata hosts on every
     // redirect hop (web-fetch.ts).
