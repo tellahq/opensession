@@ -41,7 +41,7 @@ export function diffAuthors(
   const byId = new Map(rows.map((row) => [row.id, row]));
   const descends = (row: ScopeRow): boolean => {
     const seen = new Set<string>();
-    for (let id = row.parentSessionId; id && !seen.has(id); ) {
+    for (let id = row.parentSessionId; id && !seen.has(id);) {
       if (id === sessionId) return true;
       seen.add(id);
       id = byId.get(id)?.parentSessionId;
@@ -51,8 +51,7 @@ export function diffAuthors(
   const authors = [sessionId];
   let shared = false;
   for (const row of rows) {
-    if (row.id === sessionId || row.archived || !worksIn(row, target))
-      continue;
+    if (row.id === sessionId || row.archived || !worksIn(row, target)) continue;
     if (descends(row)) authors.push(row.id);
     else shared = true;
   }
@@ -67,8 +66,7 @@ export async function sessionDiffScope(
   session: TouchedSessionRef,
   dir: string,
 ): Promise<string[] | undefined> {
-  if (await isSharedCheckoutDir(dir))
-    return sessionTouchedPaths(session, dir);
+  if (await isSharedCheckoutDir(dir)) return sessionTouchedPaths(session, dir);
   // No list (catalog unavailable): show the whole diff, as before scoping.
   const rows = await getCachedSessionsAsync("exclude").catch(() => null);
   if (!rows) return undefined;
