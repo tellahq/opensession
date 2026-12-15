@@ -4,7 +4,14 @@ import {
 } from "../ui/control-scale-scope";
 import { chromeGlyph } from "../ui/control-scale";
 import * as stylex from "@stylexjs/stylex";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { duration, ease } from "../ui/motion";
 import type { useAppDocumentInteractions } from "../hooks/useAppDocumentInteractions";
 import type { useAppShell } from "../hooks/useAppShell";
 import type { useAppViewState } from "../hooks/useAppViewState";
@@ -25,6 +32,7 @@ import {
 import { sidebarStaysOpen } from "../lib/sidebar-stays-open";
 import {
   conversationExists,
+  sidebarDepthChange,
   sessionToOpen,
   type Place,
 } from "../lib/new-layout-place";
@@ -78,6 +86,14 @@ const styles = stylex.create({
     width: "100%",
   },
   columnDesktop: { position: "relative", width: sidebarColumn.width },
+  listPage: {
+    display: "flex",
+    flexDirection: "column",
+    flex: "1 1 0%",
+    minHeight: 0,
+  },
+  passthrough: { display: "contents" },
+  clipPage: { overflowX: "clip" },
   // Collapsed hides the whole left column; on phones the page stack owns
   // the sidebar.
   collapsed: { display: { default: null, [media.desktop]: "none" } },
@@ -299,6 +315,33 @@ export function AppSidebar({
   // backing from the same two variables, so they are set once here.
   const desktop = !isPhone;
   const calm = useCalmLayout();
+  const page = calm && desktop ? places.current : null;
+  const previous = useRef(page);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Animate the existing list, not a keyed copy. Keep the shell still and
+  // never hold an outgoing list's subscriptions or controls during the swap.
+  useLayoutEffect(() => {
+    const direction = sidebarDepthChange(previous.current, page);
+    previous.current = page;
+    const list = listRef.current;
+    if (
+      !direction ||
+      !list ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const animation = list.animate(
+      [
+        { transform: `translateX(${direction * 24}px)`, opacity: 0.25 },
+        { transform: "none", opacity: 1 },
+      ],
+      {
+        duration: duration.base * 1000,
+        easing: `cubic-bezier(${ease.join(",")})`,
+      },
+    );
+    return () => animation.cancel();
+  }, [page]);
   const openSessions = () =>
     places.openSessions(
       (route) =>
@@ -334,6 +377,7 @@ export function AppSidebar({
           "sidebar-container",
           stylex.props(
             styles.column,
+            page && styles.clipPage,
             isPhone ? styles.columnPhone : styles.columnDesktop,
             calm && isPhone && styles.calmPhone,
             sidebarCollapsed && styles.collapsed,
@@ -410,95 +454,100 @@ export function AppSidebar({
             <TitleBar onSearch={() => commandMenuRef.current?.open()} />
           </ControlScaleScope>
         </div>
-        {calm && (
-          <CalmPlaces
-            place={isPhone ? "sessions" : places.current}
-            route={route}
-            onOpenSessions={openSessions}
-            onOpenPlace={places.openPlace}
-          />
-        )}
-        <Sidebar
-          ref={sidebarRef}
-          sessions={sessions}
-          registeredRepos={registeredRepoInfo.map((repo) => repo.id)}
-          directToMainBranches={Object.fromEntries(
-            registeredRepoInfo
-              .filter((repo) => repo.sharedCheckout)
-              .map((repo) => [repo.id, repo.defaultBranch]),
+        <div
+          ref={listRef}
+          {...stylex.props(page ? styles.listPage : styles.passthrough)}
+        >
+          {calm && (
+            <CalmPlaces
+              place={isPhone ? "sessions" : places.current}
+              route={route}
+              onOpenSessions={openSessions}
+              onOpenPlace={places.openPlace}
+            />
           )}
-          sessionsError={sessionsError}
-          sessionsLoading={loading}
-          onRetrySessions={() => void refresh()}
-          workspaceDataReady={!loading && workspacesLoaded}
-          workspaces={workspaces}
-          teamViewing={teamViewing}
-          // Selection is navigation state, not hydrated session data. The
-          // route changes synchronously when a row opens; waiting for detail
-          // hydration makes the old row look selected while the new session
-          // is already loading.
-          selectedId={
-            route.view === "session" ? (listedSession?.id ?? route.id) : null
-          }
-          prsActive={route.view === "prs"}
-          issuesActive={route.view === "issues"}
-          feedActive={route.view === "feed"}
-          connected={connected}
-          tasksActive={route.view === "tasks"}
-          taskCount={taskCount}
-          selectedWorkspaceId={sidebarWorkspaceId}
-          plainActive={route.view === "plain"}
-          supportTinderActive={route.view === "supporttinder"}
-          reportsActive={route.view === "reports"}
-          databasesActive={route.view === "databases"}
-          analyticsActive={route.view === "analytics"}
-          chartmogulActive={route.view === "chartmogul"}
-          mcpAnalyticsActive={route.view === "mcpanalytics"}
-          meetingsActive={route.view === "meetings"}
-          roadmapActive={route.view === "roadmap"}
-          libraryHomeActive={route.view === "library"}
-          showDraftRow={productEmpty && githubConnectionState !== "loading"}
-          draftRowActive={productEmpty && route.view === "prs"}
-          onRenameWorkspace={renameWorkspaceFromSidebar}
-          onDeleteWorkspace={deleteWorkspaceFromSidebar}
-          onToast={showToast}
-          // Only hand the sidebar the top-bar actions slot on the root
-          // page — on a pushed page (session, etc.) the sidebar is still
-          // mounted underneath and would portal its filter button into
-          // the session's top bar.
-          headerActionsEl={mobileDetail || calm ? null : headerActionsEl}
-          catchUpActive={route.view === "catchup"}
-          docsRoute={
-            route.view === "docs"
-              ? { space: route.space, path: route.path }
-              : null
-          }
-          onUnreadChatsChange={setUnreadChats}
-          archivedActive={route.view === "archived"}
-          place={desktop ? places.current : calm ? "sessions" : undefined}
-          toolPage={
-            isLibraryPageRoute(route) ? settingsSectionOf(route) : undefined
-          }
-          channelId={
-            route.view === "channels" ? (route.page ?? route.id) : undefined
-          }
-          supportThreadId={
-            route.view === "plain" || route.view === "support"
-              ? route.threadId
-              : undefined
-          }
-          onArchive={archiveSessionFromSidebar}
-          onArchiveWorkspace={archiveWorkspaceFromSidebar}
-          onRename={async (s, title) => {
-            await (async () => {
-              await renameSessionApi(s.id, title);
-            })().catch(async (e) => {
-              console.error("Rename failed:", e);
-            });
-            refresh();
-          }}
-          onSetStatus={setSessionLanes}
-        />
+          <Sidebar
+            ref={sidebarRef}
+            sessions={sessions}
+            registeredRepos={registeredRepoInfo.map((repo) => repo.id)}
+            directToMainBranches={Object.fromEntries(
+              registeredRepoInfo
+                .filter((repo) => repo.sharedCheckout)
+                .map((repo) => [repo.id, repo.defaultBranch]),
+            )}
+            sessionsError={sessionsError}
+            sessionsLoading={loading}
+            onRetrySessions={() => void refresh()}
+            workspaceDataReady={!loading && workspacesLoaded}
+            workspaces={workspaces}
+            teamViewing={teamViewing}
+            // Selection is navigation state, not hydrated session data. The
+            // route changes synchronously when a row opens; waiting for detail
+            // hydration makes the old row look selected while the new session
+            // is already loading.
+            selectedId={
+              route.view === "session" ? (listedSession?.id ?? route.id) : null
+            }
+            prsActive={route.view === "prs"}
+            issuesActive={route.view === "issues"}
+            feedActive={route.view === "feed"}
+            connected={connected}
+            tasksActive={route.view === "tasks"}
+            taskCount={taskCount}
+            selectedWorkspaceId={sidebarWorkspaceId}
+            plainActive={route.view === "plain"}
+            supportTinderActive={route.view === "supporttinder"}
+            reportsActive={route.view === "reports"}
+            databasesActive={route.view === "databases"}
+            analyticsActive={route.view === "analytics"}
+            chartmogulActive={route.view === "chartmogul"}
+            mcpAnalyticsActive={route.view === "mcpanalytics"}
+            meetingsActive={route.view === "meetings"}
+            roadmapActive={route.view === "roadmap"}
+            libraryHomeActive={route.view === "library"}
+            showDraftRow={productEmpty && githubConnectionState !== "loading"}
+            draftRowActive={productEmpty && route.view === "prs"}
+            onRenameWorkspace={renameWorkspaceFromSidebar}
+            onDeleteWorkspace={deleteWorkspaceFromSidebar}
+            onToast={showToast}
+            // Only hand the sidebar the top-bar actions slot on the root
+            // page — on a pushed page (session, etc.) the sidebar is still
+            // mounted underneath and would portal its filter button into
+            // the session's top bar.
+            headerActionsEl={mobileDetail || calm ? null : headerActionsEl}
+            catchUpActive={route.view === "catchup"}
+            docsRoute={
+              route.view === "docs"
+                ? { space: route.space, path: route.path }
+                : null
+            }
+            onUnreadChatsChange={setUnreadChats}
+            archivedActive={route.view === "archived"}
+            place={desktop ? places.current : calm ? "sessions" : undefined}
+            toolPage={
+              isLibraryPageRoute(route) ? settingsSectionOf(route) : undefined
+            }
+            channelId={
+              route.view === "channels" ? (route.page ?? route.id) : undefined
+            }
+            supportThreadId={
+              route.view === "plain" || route.view === "support"
+                ? route.threadId
+                : undefined
+            }
+            onArchive={archiveSessionFromSidebar}
+            onArchiveWorkspace={archiveWorkspaceFromSidebar}
+            onRename={async (s, title) => {
+              await (async () => {
+                await renameSessionApi(s.id, title);
+              })().catch(async (e) => {
+                console.error("Rename failed:", e);
+              });
+              refresh();
+            }}
+            onSetStatus={setSessionLanes}
+          />
+        </div>
         {calm && (
           <CalmFooter
             connected={connected}

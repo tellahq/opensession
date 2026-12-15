@@ -19,6 +19,13 @@ import { isLibraryPageRoute, type Route } from "./app-route";
 
 export type Place = "sessions" | "channels" | "team" | "support" | "library";
 
+/** Only crossing the Sessions boundary is a push or pop. */
+export function sidebarDepthChange(from: Place | null, to: Place | null) {
+  if (!from || !to || from === to) return 0;
+  if (from === "sessions") return 1;
+  return to === "sessions" ? -1 : 0;
+}
+
 const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   archived: "sessions",
   channels: "channels",

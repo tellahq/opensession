@@ -5,8 +5,18 @@ import {
   workspaceReopens,
   placeOfRoute,
   placeOverride,
+  sidebarDepthChange,
   sessionToOpen,
 } from "./new-layout-place";
+
+test("sidebar motion only signals a change in depth", () => {
+  expect(sidebarDepthChange("sessions", "channels")).toBe(1);
+  expect(sidebarDepthChange("library", "sessions")).toBe(-1);
+  expect(sidebarDepthChange("channels", "support")).toBe(0);
+  expect(sidebarDepthChange("sessions", "sessions")).toBe(0);
+  expect(sidebarDepthChange(null, "team")).toBe(0);
+  expect(sidebarDepthChange("support", null)).toBe(0);
+});
 
 test("a route that names its place ignores where you were", () => {
   expect(placeOfRoute({ view: "feed" }, "sessions")).toBe("team");
