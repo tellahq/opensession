@@ -54,7 +54,7 @@ touches an in-process tool:
 | [`opensession-web`](#opensession-web) | 4 | interactive, goal wake, automation | Needs a session id. Automations get it only when their MCP allowlist names it. |
 | [`opensession-portals`](#opensession-portals) | 9 | interactive | Needs a session id. Not in an Ask session: it runs commands in the checkout. |
 | [`opensession-desktop`](#opensession-desktop) | 8 | interactive | Needs a sandboxed session. |
-| [`opensession-walkthrough`](#opensession-walkthrough) | 2 | interactive | Needs a session id. |
+| [`opensession-walkthrough`](#opensession-walkthrough) | 2 | interactive, automation | Needs a session id. Automation runs get it in code mode only, with publish_walkthrough alone: it writes to the run's own session and PR. |
 | [`opensession-slack`](#opensession-slack) | 1 | interactive | Needs a session id. |
 | [`opensession-scripts`](#opensession-scripts) | 3 | interactive | Needs a session id. Not in an Ask session: it runs commands in the checkout. |
 | [`opensession-gpu`](#opensession-gpu) | 4 | interactive | Needs a session id. |
@@ -905,15 +905,15 @@ List the desktop size and visible windows with their positions, so you can find 
 Publish a walkthrough (video, before/after, writeup) onto the Review tab and the PR.
 
 - **Source** `packages/core/opensession-server/src/agents/slack/walkthrough-tools.ts`
-- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
-- **Runs** interactive
-- **Condition** Needs a session id.
+- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`, `packages/core/opensession-server/src/server/automations.ts`
+- **Runs** interactive, automation
+- **Condition** Needs a session id. Automation runs get it in code mode only, with publish_walkthrough alone: it writes to the run's own session and PR.
 
 ### `publish_walkthrough`
 
 `mcp__opensession-walkthrough__publish_walkthrough` · input: `summary` (string, required), `video` (string), `video_title` (string), `shots` (object[])
 
-Publish a walkthrough of this session's change: a demo video, before/after screenshots, and a short writeup. Publish one for ANY change a human can see, including small visual tweaks. The video is optional, so an after screenshot (better: a before/after pair) is enough for a static visual change, and a recording is for interactions and flows. Capture screenshots at Retina or device-native resolution rather than enlarging a low-resolution image. It renders inline in the session and Review tab, and is mirrored into the GitHub PR description. Record the media first using the repository's own preview/capture workflow and pass absolute file paths; files are copied to durable storage without resizing, so temp paths are fine. Summary: 2-6 sentences of markdown describing what changed and how it was verified.
+Publish a walkthrough of this session's change: a demo video, before/after screenshots, and a short writeup. Publish one for ANY change a human can see, including small visual tweaks. The video is optional, so an after screenshot (better: a before/after pair) is enough for a static visual change, and a recording is for interactions and flows. Capture screenshots at Retina or device-native resolution rather than enlarging a low-resolution image. It renders inline in the session and Review tab, and is mirrored into the GitHub PR description. Record the media first using the repository's own preview/capture workflow and pass absolute file paths; files are copied to durable storage without resizing, so temp paths are fine. Summary: 2-6 sentences of markdown. Open with one plain paragraph a teammate who has not followed the work can act on: what changed for the person using it, then why it matters. No file names, tokens or rule names there. Then how it was verified.
 
 ### `comment_on_pr_with_images`
 

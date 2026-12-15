@@ -1049,6 +1049,12 @@ set:
   pool subscriptions (no personal accounts, tokens, or credential paths), not arbitrary
   filesystem or command access. `opensession-usage` can trigger a usage
   re-poll at most once per 5 minutes per provider for the whole instance.
+- Code-mode runs also receive `opensession-walkthrough` with only
+  `publish_walkthrough`. It writes a walkthrough onto the run's own session
+  and splices it into that session's own PR description, staging media only
+  from `/tmp` or the service home with image or video extensions. The
+  explicit-PR `comment_on_pr_with_images` tool is withheld, so untrusted
+  input cannot point it at another pull request.
 - `opensession-databases` is scoped the way `opensession-report` is: a run only
   sees databases tagged with its own automation id, and the ones it creates
   carry that tag. Every statement is screened before it reaches SQLite

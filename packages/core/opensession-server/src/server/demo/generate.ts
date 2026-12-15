@@ -29,6 +29,7 @@ import {
   DEMO_RENDER_SESSION_ID,
   DEMO_SCRIPT_RENDER_SESSION_ID,
   DEMO_SPACE_MERGED_BRANCH,
+  DEMO_SWEEP_BRANCH,
   DEMO_SPACE_SESSION_ID,
   DEMO_SPACE_STATUSES,
   DEMO_SPACE_WORKSPACE_ID,
@@ -45,6 +46,7 @@ import {
   demoPrInfo,
   demoPrReviewState,
   demoSpaceMergedPrInfo,
+  demoSweepPrInfo,
   demoSessions,
 } from "./fixtures";
 import { encodePng, type PngRect, type Rgb } from "./png";
@@ -155,6 +157,27 @@ function retryStill(build: "before" | "after"): Uint8Array {
       : { x: 640, y: 348, w: 220, h: 36, color: ok };
   rects.push(result);
   return encodePng(960, 540, bg, rects);
+}
+
+/**
+ * A 960x540 empty-page still for the UI sweep's walkthrough: a page title
+ * and an empty-state block that sits just under it before the fix and in
+ * the middle of the page after. Fixture art, so the colours are literal.
+ */
+function emptyStill(build: "before" | "after"): Uint8Array {
+  const bg: Rgb = [244, 244, 246];
+  const card: Rgb = [255, 255, 255];
+  const ink: Rgb = [38, 38, 42];
+  const dim: Rgb = [160, 160, 168];
+  const art: Rgb = [214, 220, 236];
+  const y = build === "before" ? 150 : 230;
+  return encodePng(960, 540, bg, [
+    { x: 60, y: 40, w: 840, h: 460, color: card },
+    { x: 100, y: 80, w: 180, h: 18, color: ink },
+    { x: 440, y, w: 80, h: 60, color: art },
+    { x: 400, y: y + 84, w: 160, h: 12, color: ink },
+    { x: 370, y: y + 108, w: 220, h: 10, color: dim },
+  ]);
 }
 
 async function buildDemoRepo(
@@ -297,6 +320,8 @@ export async function generateDemoData(
   await mkdir(mediaDir, { recursive: true });
   await writeFile(join(mediaDir, "retry-before.png"), retryStill("before"));
   await writeFile(join(mediaDir, "retry-after.png"), retryStill("after"));
+  await writeFile(join(mediaDir, "sweep-before.png"), emptyStill("before"));
+  await writeFile(join(mediaDir, "sweep-after.png"), emptyStill("after"));
 
   // Sessions + their engine transcripts (claude-shape jsonl; the server
   // lazily imports these into transcripts.db on first watch).
@@ -372,6 +397,7 @@ export async function generateDemoData(
         [DEMO_REPO_ID]: {
           [DEMO_BRANCH]: demoPrInfo(now, DEMO_GH_REPO, "bks-demo-pr"),
           [DEMO_SPACE_MERGED_BRANCH]: demoSpaceMergedPrInfo(now, DEMO_GH_REPO),
+          [DEMO_SWEEP_BRANCH]: demoSweepPrInfo(now, DEMO_GH_REPO),
         },
       },
       recentLimits: { [DEMO_REPO_ID]: 500 },

@@ -379,9 +379,13 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     summary: INTERNAL_MCP_CAPABILITIES["opensession-walkthrough"].summary,
     source:
       "packages/core/opensession-server/src/agents/slack/walkthrough-tools.ts",
-    wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
-    runClasses: ["interactive"],
-    condition: "Needs a session id.",
+    wiring: [
+      "packages/core/opensession-server/src/server/interactive-mcp.ts",
+      "packages/core/opensession-server/src/server/automations.ts",
+    ],
+    runClasses: ["interactive", "automation"],
+    condition:
+      "Needs a session id. Automation runs get it in code mode only, with publish_walkthrough alone: it writes to the run's own session and PR.",
     build: () =>
       createWalkthroughMcpServer({ sessionId: SESSION_ID, by: USER }),
   },

@@ -58,6 +58,11 @@ export const DEMO_PR_AUTHOR = "acme-demo-bot";
 /** The demo coordinator's shipped thread, and the PR it merged. */
 export const DEMO_SPACE_MERGED_BRANCH = "demo/todo-empty-state";
 export const DEMO_SPACE_MERGED_PR_NUMBER = 124;
+/** A code automation's run that opened a PR and asked for review, with the
+ *  walkthrough it published: what the chat's automation brief reads. */
+export const DEMO_SWEEP_SESSION_ID = "bks-demo-automation-pr";
+export const DEMO_SWEEP_BRANCH = "auto/ui-sweep-empty-states";
+export const DEMO_SWEEP_PR_NUMBER = 131;
 /** The demo coordinator (server/coordinator.ts): its workspace and session. */
 export const DEMO_SPACE_WORKSPACE_ID = "ws-demo-space";
 export const DEMO_SPACE_SESSION_ID = "bks-demo-space";
@@ -944,6 +949,62 @@ export function demoSessions(opts: {
           "Two moderate advisories, both in dev-only tooling; neither is reachable from production code. Filed follow-up notes and pinned the affected ranges.",
           "demo-auto-a1",
           iso(t0 + 90_000),
+          MODEL_FABLE,
+        ),
+      ],
+    });
+  }
+
+  // 8b. A code automation's run that opened a PR asking the viewer to review it,
+  // with the walkthrough it published (the chat closes on its brief).
+  {
+    const t0 = now - 420 * min;
+    sessions.push({
+      id: DEMO_SWEEP_SESSION_ID,
+      engineSessionId: "ses_demo07b",
+      file: base(DEMO_SWEEP_SESSION_ID, "ses_demo07b", 420, 395, {
+        title: "UI pattern sweep (nightly)",
+        createdBy: "UI pattern sweep (nightly) (automation)",
+        branch: DEMO_SWEEP_BRANCH,
+        worktreeDir,
+        automation: "UI pattern sweep (nightly)",
+        automationId: "auto-demo-ui-sweep",
+        usage: usage(2.12, 51_400, 7_300, 14, iso(now - 395 * min)),
+        walkthrough: {
+          summary: [
+            "Empty lists now rest in the middle of the page instead of near the top, so an empty Todos or Archive page looks finished rather than half loaded. The sweep checks one pattern each night and fixes the pages that drifted from it.",
+            "",
+            "Checked on Todos and Archive at desktop and phone width, dark and light.",
+          ].join("\n"),
+          shots: [
+            {
+              before: `${mediaDir}/sweep-before.png`,
+              after: `${mediaDir}/sweep-after.png`,
+              caption: "Archive, empty",
+            },
+          ],
+          publishedAt: iso(now - 396 * min),
+          publishedBy: "UI pattern sweep (nightly) (automation)",
+        },
+      }),
+      lines: [
+        transcriptLineUser(
+          "Pick one UI pattern, find every page that drifts from it, fix them in one PR and request a review.",
+          "demo-sweep-u1",
+          iso(t0),
+        ),
+        ...tool(
+          "sweep",
+          1,
+          "Bash",
+          { command: "bun scripts/ui-audit.ts --signal empty-rest" },
+          "empty-rest: 2 (budget 0)\n  src/views/Todos.tsx\n  src/views/Archive.tsx",
+          t0 + 60_000,
+        ),
+        transcriptLineAssistantText(
+          "Opened #131: empty Todos and Archive pages now rest in the middle of the page. Review is requested from you.",
+          "demo-sweep-a1",
+          iso(t0 + 25 * min),
           MODEL_FABLE,
         ),
       ],
@@ -2159,6 +2220,30 @@ export function demoAutomations(now: number) {
   const iso8 = (agoMin: number) => iso(now - agoMin * 60_000);
   return [
     {
+      id: "auto-demo-ui-sweep",
+      name: "UI pattern sweep (nightly)",
+      prompt:
+        "Pick one UI pattern, find every page that drifts from it, fix them in one PR and request a review.",
+      // Disabled like the audit below: demo data never starts real runs.
+      schedule: "0 5 * * 1-5",
+      enabled: false,
+      mode: "code" as const,
+      createdBy: "Alex",
+      createdAt: iso8(30_000),
+      lastRunAt: iso8(420),
+      lastRunSessionId: DEMO_SWEEP_SESSION_ID,
+      lastRunStatus: "ok" as const,
+      runs: [
+        {
+          at: iso8(420),
+          sessionId: DEMO_SWEEP_SESSION_ID,
+          trigger: "cron" as const,
+          status: "ok" as const,
+          durationMs: 1_520_000,
+        },
+      ],
+    },
+    {
       id: "auto-demo-nightly-audit",
       name: "Nightly dependency audit",
       prompt:
@@ -2374,6 +2459,25 @@ export function demoPrInfo(now: number, ghRepo: string, sessionId: string) {
     reviewedBy: [],
     assignees: [DEMO_PR_AUTHOR],
     sessionRef: sessionId,
+  };
+}
+
+/** The UI sweep automation's PR: bot-authored, open, asking the viewer. */
+export function demoSweepPrInfo(now: number, ghRepo: string) {
+  return {
+    ...demoPrInfo(now, ghRepo, DEMO_SWEEP_SESSION_ID),
+    url: `https://github.com/${ghRepo || "acme/acme-todo"}/pull/${DEMO_SWEEP_PR_NUMBER}`,
+    number: DEMO_SWEEP_PR_NUMBER,
+    title: "Empty: rest every page empty state at one height",
+    reviewDecision: "",
+    additions: 18,
+    deletions: 11,
+    changedFiles: 3,
+    headRefOid: "demo0000000000000000000000000000000000f3",
+    // The demo browser signs in as "Local User" (person key "local").
+    reviewRequested: ["local"],
+    createdAt: iso(now - 396 * 60_000),
+    updatedAt: iso(now - 395 * 60_000),
   };
 }
 

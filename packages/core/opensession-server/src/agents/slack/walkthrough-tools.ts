@@ -10,8 +10,11 @@
  * media stays private to GitHub readers; no public Open Session media origin or
  * camo-readable capability URL is involved.
  *
- * Wired like opensession-preview: interactive runs only (web sessions +
- * Slack), never automations, and only when a sessionId is in scope.
+ * Interactive runs (web sessions + Slack) get both tools. Code-mode automation
+ * runs get only `publish_walkthrough` (`automation: true`): it writes to the
+ * run's own session and its own PR, so an automation's PR opens with a brief a
+ * reviewer can follow. `comment_on_pr_with_images` takes an explicit PR, so
+ * untrusted automation input never gets it.
  */
 
 import { createSdkMcpServer, tool } from "../../server/inprocess-mcp";
@@ -32,6 +35,8 @@ export interface WalkthroughToolContext {
   sessionId: string;
   /** Attribution for publishedBy (the run's user). */
   by?: string;
+  /** An automation run: publish_walkthrough only (see the header). */
+  automation?: boolean;
 }
 
 function text(s: string) {
@@ -42,12 +47,12 @@ export function createWalkthroughMcpServer(ctx: WalkthroughToolContext) {
   const tools = [
     tool(
       "publish_walkthrough",
-      "Publish a walkthrough of this session's change: a demo video, before/after screenshots, and a short writeup. Publish one for ANY change a human can see, including small visual tweaks. The video is optional, so an after screenshot (better: a before/after pair) is enough for a static visual change, and a recording is for interactions and flows. Capture screenshots at Retina or device-native resolution rather than enlarging a low-resolution image. It renders inline in the session and Review tab, and is mirrored into the GitHub PR description. Record the media first using the repository's own preview/capture workflow and pass absolute file paths; files are copied to durable storage without resizing, so temp paths are fine. Summary: 2-6 sentences of markdown describing what changed and how it was verified.",
+      "Publish a walkthrough of this session's change: a demo video, before/after screenshots, and a short writeup. Publish one for ANY change a human can see, including small visual tweaks. The video is optional, so an after screenshot (better: a before/after pair) is enough for a static visual change, and a recording is for interactions and flows. Capture screenshots at Retina or device-native resolution rather than enlarging a low-resolution image. It renders inline in the session and Review tab, and is mirrored into the GitHub PR description. Record the media first using the repository's own preview/capture workflow and pass absolute file paths; files are copied to durable storage without resizing, so temp paths are fine. Summary: 2-6 sentences of markdown. Open with one plain paragraph a teammate who has not followed the work can act on: what changed for the person using it, then why it matters. No file names, tokens or rule names there. Then how it was verified.",
       {
         summary: z
           .string()
           .describe(
-            "Markdown writeup: what changed, root cause (for fixes), how it was verified. Shown under the video and in the PR body.",
+            "Markdown writeup. First paragraph, in plain words: what changed for the person using it and why it matters (it heads the session as its brief). Then root cause (for fixes) and how it was verified. Shown under the video and in the PR body.",
           ),
         video: z
           .string()
@@ -262,6 +267,8 @@ export function createWalkthroughMcpServer(ctx: WalkthroughToolContext) {
   return createSdkMcpServer({
     name: "opensession-walkthrough",
     version: "1.0.0",
-    tools,
+    tools: ctx.automation
+      ? tools.filter((t) => t.name === "publish_walkthrough")
+      : tools,
   });
 }

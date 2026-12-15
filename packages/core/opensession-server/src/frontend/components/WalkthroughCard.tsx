@@ -194,9 +194,48 @@ export function WalkthroughCard({
   walkthrough: SessionWalkthrough;
 }) {
   const repo = useMarkdownRepo();
+  const summaryHtml = renderMarkdown(walkthrough.summary, { repo });
+
+  return (
+    <div {...stylex.props(styles.card)}>
+      <div {...stylex.props(styles.head)}>
+        <IconPlayRectangle
+          size={20}
+          className={stylex.props(styles.headIcon).className}
+        />
+        <span {...stylex.props(styles.headLabel)}>Walkthrough</span>
+      </div>
+
+      {/* No rule under the header: the card is already one surface, and
+          the gap does the separating. */}
+      <div {...stylex.props(styles.body)}>
+        <section {...stylex.props(styles.summary)}>
+          <h3 {...stylex.props(styles.summaryTitle)}>Summary</h3>
+          <MarkdownBody
+            html={summaryHtml}
+            markdown={{ repo }}
+            // `markdown` is the hook base-markdown.css styles it by.
+            className={`markdown ${stylex.props(markdownStyles.root, styles.summaryText).className}`}
+          />
+        </section>
+        <WalkthroughMedia walkthrough={walkthrough} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A walkthrough's demo video and before/after pairs, in render order, sharing
+ * one lightbox. The Review tab's card and an automation run's brief
+ * (AutomationBrief) both show them.
+ */
+export function WalkthroughMedia({
+  walkthrough,
+}: {
+  walkthrough: SessionWalkthrough;
+}) {
   // The demo's own width over height, once its metadata is in.
   const [demoRatio, setDemoRatio] = React.useState(16 / 9);
-  const summaryHtml = renderMarkdown(walkthrough.summary, { repo });
   // Every piece of media in the card, in render order, so clicking one opens
   // the shared lightbox (Escape/arrows/pinch-zoom/download) browsing
   // demo→before→after across all the pairs.
@@ -232,103 +271,81 @@ export function WalkthroughCard({
     openLightbox(gallery.items, gallery.at.get(key) ?? 0, target);
 
   return (
-    <div {...stylex.props(styles.card)}>
-      <div {...stylex.props(styles.head)}>
-        <IconPlayRectangle
-          size={20}
-          className={stylex.props(styles.headIcon).className}
-        />
-        <span {...stylex.props(styles.headLabel)}>Walkthrough</span>
-      </div>
-
-      {/* No rule under the header: the card is already one surface, and
-          the gap does the separating. */}
-      <div {...stylex.props(styles.body)}>
-        <section {...stylex.props(styles.summary)}>
-          <h3 {...stylex.props(styles.summaryTitle)}>Summary</h3>
-          <MarkdownBody
-            html={summaryHtml}
-            markdown={{ repo }}
-            // `markdown` is the hook base-markdown.css styles it by.
-            className={`markdown ${stylex.props(markdownStyles.root, styles.summaryText).className}`}
+    <>
+      {walkthrough.video && (
+        <figure {...stylex.props(styles.figure)}>
+          <figcaption {...stylex.props(styles.demoCaption)}>
+            <Dot tone="blue" size="sm" />
+            <span {...stylex.props(styles.demoLabel)}>Demo</span>
+            {walkthrough.videoTitle && (
+              <span {...stylex.props(styles.demoTitle)}>
+                {walkthrough.videoTitle}
+              </span>
+            )}
+          </figcaption>
+          <VideoPlayer
+            src={mediaUrl(walkthrough.video)}
+            name={walkthrough.videoTitle || "Demo video"}
+            onAspect={setDemoRatio}
+            onExpand={(video) => open("video", video)}
+            className={stylex.props(styles.video).className}
+            style={{ aspectRatio: String(demoRatio) }}
           />
-        </section>
+        </figure>
+      )}
 
-        {walkthrough.video && (
-          <figure {...stylex.props(styles.figure)}>
-            <figcaption {...stylex.props(styles.demoCaption)}>
-              <Dot tone="blue" size="sm" />
-              <span {...stylex.props(styles.demoLabel)}>Demo</span>
-              {walkthrough.videoTitle && (
-                <span {...stylex.props(styles.demoTitle)}>
-                  {walkthrough.videoTitle}
-                </span>
+      {(walkthrough.shots || []).map((shot, i) => {
+        const paired = Boolean(shot.before && shot.after);
+        return (
+          <section key={i}>
+            {shot.caption && (
+              <h3 {...stylex.props(styles.shotCaption)}>{shot.caption}</h3>
+            )}
+            <div
+              {...stylex.props(
+                styles.shots,
+                paired ? styles.shotsPaired : styles.shotsSingle,
               )}
-            </figcaption>
-            <VideoPlayer
-              src={mediaUrl(walkthrough.video)}
-              name={walkthrough.videoTitle || "Demo video"}
-              onAspect={setDemoRatio}
-              onExpand={(video) => open("video", video)}
-              className={stylex.props(styles.video).className}
-              style={{ aspectRatio: String(demoRatio) }}
-            />
-          </figure>
-        )}
-
-        {(walkthrough.shots || []).map((shot, i) => {
-          const paired = Boolean(shot.before && shot.after);
-          return (
-            <section key={i}>
-              {shot.caption && (
-                <h3 {...stylex.props(styles.shotCaption)}>{shot.caption}</h3>
-              )}
-              <div
-                {...stylex.props(
-                  styles.shots,
-                  paired ? styles.shotsPaired : styles.shotsSingle,
-                )}
-              >
-                {(["before", "after"] as const).map(
-                  (side) =>
-                    shot[side] && (
-                      <figure {...stylex.props(styles.shot)} key={side}>
-                        <MediaButton
-                          className={stylex.props(styles.shotButton).className}
-                          onClick={(event) =>
-                            open(`${i}:${side}`, event.currentTarget)
-                          }
-                        >
-                          {/* The hairline is the edge of the picture, not a
+            >
+              {(["before", "after"] as const).map(
+                (side) =>
+                  shot[side] && (
+                    <figure {...stylex.props(styles.shot)} key={side}>
+                      <MediaButton
+                        className={stylex.props(styles.shotButton).className}
+                        onClick={(event) =>
+                          open(`${i}:${side}`, event.currentTarget)
+                        }
+                      >
+                        {/* The hairline is the edge of the picture, not a
                               frame around a section: a screenshot of a white
                               UI ends nowhere on a white card. The demo video
                               above carries the same one. */}
-                          <span {...stylex.props(styles.shotFrame)}>
-                            <img
-                              {...stylex.props(styles.shotImage)}
-                              src={mediaUrl(shot[side]!)}
-                              alt={`${shot.caption || "change"} · ${side}`}
-                              loading="lazy"
-                            />
-                            <span
-                              {...stylex.props(
-                                walkthroughLabelStyles.label,
-                                walkthroughLabelStyles[side],
-                                styles.shotLabel,
-                              )}
-                            >
-                              {WALKTHROUGH_LABEL_TEXT[side]}
-                            </span>
+                        <span {...stylex.props(styles.shotFrame)}>
+                          <img
+                            {...stylex.props(styles.shotImage)}
+                            src={mediaUrl(shot[side]!)}
+                            alt={`${shot.caption || "change"} · ${side}`}
+                            loading="lazy"
+                          />
+                          <span
+                            {...stylex.props(
+                              walkthroughLabelStyles.label,
+                              walkthroughLabelStyles[side],
+                              styles.shotLabel,
+                            )}
+                          >
+                            {WALKTHROUGH_LABEL_TEXT[side]}
                           </span>
-                        </MediaButton>
-                      </figure>
-                    ),
-                )}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-    </div>
+                        </span>
+                      </MediaButton>
+                    </figure>
+                  ),
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </>
   );
 }
