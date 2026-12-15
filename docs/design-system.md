@@ -430,8 +430,10 @@ and keep the newest wording when a later ruling replaces an older one.
   and its rows stand 2px apart so a hover pill never touches the open
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
 - In Single sidebar, desktop sessions and navigation share a 35px pitch.
-  Indent the leading column by 7px inside a repository, leaving the row
-  surface full width. Compact sessions use 30px. Keep phone tap targets intact.
+  Use one leading column for labels, repository tiles and status marks, even
+  in nested groups. Compact sessions use 30px. Keep phone tap targets intact.
+  Projects are named workspaces chosen explicitly for the sidebar. Their
+  sessions use the ordinary session rows and sharing controls, not a coordinator.
   Centre search, counts, new session and Connect apps on the same trailing
   column as session avatars. Shortcuts live above Sessions only. Inside a
   place, give its list the column with a single return to Sessions. Right-click

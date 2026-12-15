@@ -88,7 +88,9 @@ export interface NavigationActions {
   ): Promise<void>;
   duplicateSession(messageId?: string): Promise<void>;
   startNewChat(session: UnifiedSession, prompt: string): void;
-  openPrefilledSession(prefill: NewSessionPrefill): void;
+  openPrefilledSession(
+    prefill: NewSessionPrefill & { workspaceId?: string },
+  ): void;
 
   openReview(): void;
   /** Open the PR preview in this workspace's Browser tab. `background` adds

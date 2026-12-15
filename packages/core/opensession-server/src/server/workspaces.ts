@@ -123,6 +123,8 @@ export interface Workspace {
    * (coordinator.ts). Nothing sets it any more.
    */
   space?: true;
+  /** Show this workspace as a named group for its owner and collaborators. */
+  sidebarProject?: boolean;
   /** What the workspace's work is for. A coordinating session keeps its
    *  threads pointed at it (coordinator.ts). Absent = no goal set. */
   goal?: string;
@@ -474,6 +476,7 @@ export async function createWorkspace(input: {
   attachedRepos?: AttachedRepo[];
   draft?: WorkspaceDraft;
   goal?: string;
+  sidebarProject?: boolean;
   /** Reuse a caller-supplied id (e.g. migration wrapping an orphan session). */
   id?: string;
   createdAt?: string;
@@ -487,6 +490,7 @@ export async function createWorkspace(input: {
     color: input.color,
     createdBy: input.createdBy || "Anonymous",
     createdAt: input.createdAt || new Date().toISOString(),
+    ...(input.sidebarProject ? { sidebarProject: true } : {}),
     ...(input.key ? { key: input.key } : {}),
     ...(input.prNumber !== undefined ? { prNumber: input.prNumber } : {}),
     ...(input.plainThreadId ? { plainThreadId: input.plainThreadId } : {}),
@@ -767,6 +771,7 @@ export async function updateWorkspace(
       | "worktreeDir"
       | "attachedRepos"
       | "shipMode"
+      | "sidebarProject"
     >
   > & { draft?: WorkspaceDraft | null; goal?: string | null },
   expectedName?: string,
@@ -843,6 +848,9 @@ export async function updateWorkspace(
         ? { attachedRepos: patch.attachedRepos }
         : {}),
       ...(patch.shipMode !== undefined ? { shipMode: patch.shipMode } : {}),
+      ...(patch.sidebarProject !== undefined
+        ? { sidebarProject: patch.sidebarProject || undefined }
+        : {}),
       ...(patch.goal !== undefined
         ? { goal: patch.goal?.trim().slice(0, MAX_GOAL_LENGTH) || undefined }
         : {}),
@@ -889,7 +897,7 @@ export async function discardWorkspaceDraft(
 ): Promise<"cleared" | "deleted" | "missing"> {
   const workspace = await getWorkspace(id);
   if (!workspace) return "missing";
-  if (!hasSessions && !workspace.key) {
+  if (!hasSessions && !workspace.key && !workspace.sidebarProject) {
     return (await deleteWorkspace(id)) ? "deleted" : "missing";
   }
   return (await updateWorkspace(id, { draft: null })) ? "cleared" : "missing";

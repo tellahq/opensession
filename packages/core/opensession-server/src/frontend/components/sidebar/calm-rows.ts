@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { sidebarColumn } from "../../lib/sidebar.stylex";
 import {
   color,
   media,
@@ -43,13 +42,6 @@ export const calmRows = stylex.create({
     fontSize: text.itemTitle,
     fontWeight: weight.heading,
     color: color.fg,
-  },
-  // Move the leading column only, not the selection plate or trailing controls.
-  nested: {
-    "--sidebar-icon-left": {
-      default: null,
-      [media.desktop]: `calc(${sidebarColumn.iconLeft} + ${sidebarScale.railGap})`,
-    },
   },
   caption: {
     fontSize: { default: text.label, [media.desktop]: text.meta },

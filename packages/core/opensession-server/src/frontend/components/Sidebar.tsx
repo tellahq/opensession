@@ -155,6 +155,8 @@ import { useTeamGrouping } from "../lib/team-grouping-pref";
 import { repoLabel } from "../lib/repo-label";
 import { PersonalBand } from "./sidebar/PersonalBand";
 import { ProjectBands } from "./sidebar/ProjectBands";
+import { SidebarProjects } from "./sidebar/SidebarProjects";
+import { projectGroups } from "../lib/sidebar-projects";
 import { SetupWidget } from "./sidebar/SetupWidget";
 import { SidebarChrome } from "./sidebar/SidebarChrome";
 import { SidebarCustomizeDialog } from "./sidebar/SidebarCustomizeDialog";
@@ -777,7 +779,20 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   const needsReviewRows = rowsAtPlacement(placedWsRows, "needs-review");
   const approvedReviewRows = rowsAtPlacement(placedWsRows, "approved-review");
   const awaitingReviewRows = rowsAtPlacement(placedWsRows, "awaiting-review");
-  const focusWsRows = rowsAtPlacement(placedWsRows, "status");
+  const showProjects =
+    calm && !borrowedLens && filter.repo === "all" && !search;
+  const projects = showProjects
+    ? projectGroups(
+        workspaces,
+        wsRows,
+        currentUser,
+        hiddenRowKeys,
+        activeSnoozeKeys,
+      )
+    : null;
+  const focusWsRows = rowsAtPlacement(placedWsRows, "status").filter(
+    (row) => !projects?.get(row.key)?.sessions.length,
+  );
   const snoozedWsRows = sortSnoozedWorkspaceRows(
     rowsAtPlacement(placedWsRows, "snoozed"),
     snoozes,
@@ -916,13 +931,13 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     );
   }
 
-  function renderAutomationSession(session: UnifiedSession) {
+  function renderSessionRow(session: UnifiedSession, selected: boolean) {
     const pin = sessionPinState(session);
     return (
       <SidebarItem
         key={session.id}
         session={session}
-        selected={automationRowSelected(session)}
+        selected={selected}
         unread={session.id !== selectedId && isUnread(session, reads)}
         mention={
           session.id !== selectedId ? mentionFor(session.id)?.by : undefined
@@ -941,6 +956,10 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
         onSetStatus={(status) => onSetStatus([session], status)}
       />
     );
+  }
+
+  function renderAutomationSession(session: UnifiedSession) {
+    return renderSessionRow(session, automationRowSelected(session));
   }
 
   function renderPersonSession(session: UnifiedSession) {
@@ -1008,6 +1027,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     // thing to say then. "Nothing here yet" would not be.
     filter.autoCreated === "hide";
   const workspaceListEmpty =
+    !projects?.size &&
     needsReviewRows.length === 0 &&
     awaitingReviewRows.length === 0 &&
     approvedReviewRows.length === 0 &&
@@ -1573,6 +1593,18 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       )
     : null;
   const listsSessions = !placeGroups;
+  const projectList = listsSessions && projects && (
+    <SidebarProjects
+      projects={projects}
+      currentUser={currentUser}
+      repos={registeredRepos}
+      selected={workspaces.find((w) => w.id === selectedWorkspaceId)}
+      onToast={onToast}
+      renderSession={(session) =>
+        renderSessionRow(session, session.id === selectedId)
+      }
+    />
+  );
   const listsTeam = !place || place === "team";
   const listsAutomations = !place || place === "library";
 
@@ -1653,7 +1685,10 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
             actions={place === "team" ? <TeamViewMenu /> : undefined}
           />
         ) : (
-          sidebarChrome
+          <>
+            {projectList}
+            {sidebarChrome}
+          </>
         ))}
       {/* The scrollport is the right-click target for the sidebar's own menu.
 		    Only the background reaches it, since every row stops the event on its
@@ -1661,6 +1696,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 		    own the long-press gesture there. */}
       <ContextMenu.Root disabled={isPhone}>
         <ContextMenu.Trigger render={scrollport}>
+          {isPhone && projectList}
           {isPhone && sidebarChrome}
 
           <div {...stylex.props(styles.block)}>

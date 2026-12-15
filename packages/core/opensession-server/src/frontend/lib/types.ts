@@ -760,6 +760,7 @@ export interface Workspace {
   collaborators?: Array<{ name: string; by: string; at: string }>;
   /** Legacy "space": its root session coordinates until switched off. */
   space?: true;
+  sidebarProject?: boolean;
   /** What the workspace's work is for; a coordinating session follows it. */
   goal?: string;
   /** Branches its sessions work on besides `branch` (threads, stacked

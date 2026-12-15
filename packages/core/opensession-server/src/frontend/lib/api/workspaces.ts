@@ -110,6 +110,8 @@ export async function fetchWorkspaceState(id: string): Promise<WorkspaceState> {
 export async function createWorkspaceApi(input: {
   name: string;
   repo?: string;
+  user?: string;
+  sidebarProject?: boolean;
   draft?: Workspace["draft"];
 }): Promise<Workspace> {
   const body = await request<{ workspace: Workspace }>("/workspaces", {
@@ -125,6 +127,7 @@ export async function updateWorkspaceApi(
   patch: {
     name?: string;
     repo?: string;
+    sidebarProject?: boolean;
     /** null clears the swatch color. */
     color?: string | null;
     order?: number;

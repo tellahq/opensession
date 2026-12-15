@@ -1,6 +1,43 @@
 import { describe, expect, test } from "bun:test";
 import type { UnifiedSession, Workspace } from "./types";
 import { buildWorkspaceRows } from "./sidebar-workspace-rows";
+import { projectGroups } from "./sidebar-projects";
+
+test("sidebar projects include invited teammates, not unrelated users or worker tabs", () => {
+  const shared = workspace("shared", {
+    sidebarProject: true,
+    createdBy: "Alex",
+    collaborators: [{ name: "Sam", by: "Alex", at: "2026-01-01" }],
+  });
+  const workspaces = [shared, workspace("normal", { createdBy: "Sam" })];
+  const rows = build({
+    workspaces,
+    sessions: [
+      session("first", { workspaceId: "shared", startedBy: "Alex" }),
+      session("second", { workspaceId: "shared", startedBy: "Sam" }),
+      session("worker", { workspaceId: "shared", parentSessionId: "first" }),
+    ],
+  });
+  const key = "workspace:shared";
+  const groups = (
+    name: string,
+    hidden: string[] = [],
+    snoozed: string[] = [],
+  ) => projectGroups(workspaces, rows, name, new Set(hidden), new Set(snoozed));
+  expect(
+    groups("sam")
+      .get(key)
+      ?.sessions.map((s) => s.id),
+  ).toEqual(["first", "second"]);
+  expect(groups("Alex").size).toBe(1);
+  expect(groups("Other").size).toBe(0);
+  expect(groups("Sam", [key]).size).toBe(0);
+  expect(groups("Sam", [], [key]).size).toBe(0);
+  expect(
+    projectGroups(workspaces, [], "Alex", new Set(), new Set()).get(key)
+      ?.sessions,
+  ).toEqual([]);
+});
 
 function session(
   id: string,

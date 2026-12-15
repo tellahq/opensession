@@ -335,7 +335,7 @@ export function ProjectBands({
                 )}
               </SidebarHeaderButton>
               {open ? (
-                <div {...stylex.props(styles.rows, calm && calmRows.nested)}>
+                <div {...stylex.props(styles.rows)}>
                   {renderers.labeledLane({
                     label: "Needs review",
                     name: "needsreview",
@@ -367,7 +367,7 @@ export function ProjectBands({
                 (selectedReviewRows.length > 0 ||
                   selectedRows.length > 0 ||
                   selectedPrs.length > 0) && (
-                  <div {...stylex.props(styles.rows, calm && calmRows.nested)}>
+                  <div {...stylex.props(styles.rows)}>
                     {selectedReviewRows.map(renderers.workspaceRow)}
                     {selectedRows.map(renderers.workspaceRow)}
                     {selectedPrs.map(renderers.prRow)}

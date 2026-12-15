@@ -925,6 +925,7 @@ export async function handleWorkspaceRoutes(
         (workspace) =>
           workspace.id === includeWorkspaceId ||
           activeWorkspaceIds.has(workspace.id) ||
+          workspace.sidebarProject ||
           !!workspace.draft ||
           backsOpenPr(workspace),
       );
@@ -951,6 +952,7 @@ export async function handleWorkspaceRoutes(
       color?: string;
       user?: string;
       draft?: unknown;
+      sidebarProject?: boolean;
     };
     if (!body.name || !body.name.trim())
       return Response.json({ error: "name required" }, { status: 400 });
@@ -971,6 +973,7 @@ export async function handleWorkspaceRoutes(
       repo: body.repo,
       color: body.color,
       createdBy: requestUser(ctx, body.user) || "Anonymous",
+      sidebarProject: body.sidebarProject === true,
       ...(draft ? { draft } : {}),
     });
     return Response.json({ workspace });
@@ -1125,6 +1128,7 @@ export async function handleWorkspaceRoutes(
       order?: number;
       draft?: unknown;
       goal?: unknown;
+      sidebarProject?: boolean;
     };
     if (body.repo === "auto")
       return Response.json(
@@ -1132,6 +1136,17 @@ export async function handleWorkspaceRoutes(
         { status: 400 },
       );
     const { draft: rawDraft } = body;
+    if (typeof body.sidebarProject === "boolean" && ctx.authUser) {
+      const current = await getWorkspace(id);
+      if (
+        current &&
+        current.createdBy.toLowerCase() !== requestUser(ctx).toLowerCase()
+      )
+        return Response.json(
+          { error: "Only the workspace owner can change its project grouping" },
+          { status: 403 },
+        );
+    }
     let draft: WorkspaceDraft | null | undefined;
     if (rawDraft !== undefined) {
       const parsed = parseWorkspaceDraft(rawDraft);
@@ -1146,6 +1161,9 @@ export async function handleWorkspaceRoutes(
         repo: body.repo,
         color: body.color,
         order: body.order,
+        ...(typeof body.sidebarProject === "boolean"
+          ? { sidebarProject: body.sidebarProject }
+          : {}),
         ...(rawDraft !== undefined ? { draft } : {}),
         ...(typeof body.goal === "string" || body.goal === null
           ? { goal: body.goal }
