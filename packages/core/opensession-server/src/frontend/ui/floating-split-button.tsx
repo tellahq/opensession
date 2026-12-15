@@ -31,23 +31,24 @@ export interface FloatingSplitOption {
  * where a menu's rows are too small to pick from.
  */
 export function FloatingSplitButton({
-  icon,
-  label,
-  title,
   disabled,
-  onClick,
   menuLabel,
   options,
+  ...action
 }: {
-  icon?: React.ReactNode;
-  label: React.ReactNode;
-  title?: string;
   disabled?: boolean;
-  onClick: () => void;
   /** Names the chevron and heads the phone sheet ("Ship this change"). */
   menuLabel: string;
   options: FloatingSplitOption[];
-}) {
+} & (
+  | { main: React.ReactElement }
+  | {
+      icon?: React.ReactNode;
+      label: React.ReactNode;
+      title?: string;
+      onClick: () => void;
+    }
+)) {
   const isPhone = useIsPhone();
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const part = (end: "main" | "more") =>
@@ -59,16 +60,20 @@ export function FloatingSplitButton({
   const chevron = <IconChevronDown dense size={16} />;
   return (
     <span {...stylex.props(floatingPill.split)}>
-      <button
-        type="button"
-        {...part("main")}
-        title={title}
-        disabled={disabled}
-        onClick={onClick}
-      >
-        {icon}
-        {label}
-      </button>
+      {"main" in action ? (
+        action.main
+      ) : (
+        <button
+          type="button"
+          {...part("main")}
+          title={action.title}
+          disabled={disabled}
+          onClick={action.onClick}
+        >
+          {action.icon}
+          {action.label}
+        </button>
+      )}
       <span aria-hidden {...stylex.props(floatingPill.splitDivider)} />
       {isPhone ? (
         <>

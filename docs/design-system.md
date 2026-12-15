@@ -525,6 +525,13 @@ and keep the newest wording when a later ruling replaces an older one.
   keep it up; touch screens always show it. An unsent message's edit and delete, an answer's
   file and asset chips, and reactions stay on the page. (2026-12-02)
 
+### Shipping
+
+- Direct Ship uses `ShipButton` in the composer, status bar and Review. Hold
+  to fill, release early to cancel. Only a completed hold sends the request
+  and plays the launch chime. The chevron stays a tap. Verify the timing in
+  a direct session with edits, not by a static source check. (2026-12-15)
+
 ### Popups and overlays
 
 - Owner: `Modal`, `ResponsiveDialog`, `Popover`, `Menu`, `floatingPill`.

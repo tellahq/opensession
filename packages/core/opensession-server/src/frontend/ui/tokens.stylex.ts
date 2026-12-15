@@ -16,6 +16,18 @@
  */
 import * as stylex from "@stylexjs/stylex";
 
+/** The spectral sweep and matching trails during a direct ship. */
+export const launch = stylex.defineConsts({
+  ink: "#152646",
+  gold: "#ffda58",
+  mint: "#55e995",
+  cyan: "#42ddec",
+  blue: "#60a6ff",
+  violet: "#b990ff",
+  wash: "linear-gradient(110deg, #ffe990, #9bffb8 26%, #7df5f8 52%, #9bcaff 77%, #d6baff)",
+  glow: "0 0 16px 3px rgb(102 183 255 / .44), 0 0 6px rgb(92 245 216 / .4)",
+});
+
 /** Surface, ink, edge and status colours. */
 export const color = stylex.defineConsts({
   // Surfaces, L0 to L3.

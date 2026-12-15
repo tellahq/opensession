@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
+import { useHoldToConfirm } from "./use-hold-to-confirm";
 import { Button, type ButtonProps } from "./button";
 import * as stylex from "@stylexjs/stylex";
 import { color, layer, space } from "./tokens.stylex";
@@ -64,32 +65,11 @@ export function HoldToConfirmButton({
   className,
   ...rest
 }: HoldToConfirmButtonProps) {
-  const [holding, setHolding] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const activeRef = useRef(false);
-
-  const cancel = () => {
-    activeRef.current = false;
-    setHolding(false);
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  };
-
-  useEffect(() => cancel, []);
-
-  const start = () => {
-    if (disabled || busy || activeRef.current) return;
-    activeRef.current = true;
-    setHolding(true);
-    timerRef.current = setTimeout(() => {
-      activeRef.current = false;
-      timerRef.current = null;
-      setHolding(false);
-      onConfirm();
-    }, holdMs);
-  };
+  const { button: holding, handlers } = useHoldToConfirm(
+    holdMs,
+    !!disabled || busy,
+    onConfirm,
+  );
 
   const displayLabel = busy
     ? (busyLabel ?? label)
@@ -107,28 +87,7 @@ export function HoldToConfirmButton({
       aria-busy={busy || undefined}
       aria-label={displayLabel}
       data-holding={holding ? "" : undefined}
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        start();
-      }}
-      onPointerUp={cancel}
-      onPointerCancel={cancel}
-      onLostPointerCapture={cancel}
-      onKeyDown={(e) => {
-        if (e.repeat) return;
-        if (e.key === " " || e.key === "Enter") {
-          e.preventDefault();
-          start();
-        }
-      }}
-      onKeyUp={(e) => {
-        if (e.key === " " || e.key === "Enter") {
-          e.preventDefault();
-          cancel();
-        }
-      }}
-      onBlur={cancel}
+      {...handlers}
       skin={styles.host}
       className={className}
     >

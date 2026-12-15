@@ -116,6 +116,7 @@ import { FloatingPillButton } from "../ui/floating-pill-button";
 import { useCalmLayout } from "../lib/calm-layout";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { FloatingSplitButton } from "../ui/floating-split-button";
+import { ShipButton } from "../ui/ship-button";
 import { HeldShortcut } from "../ui/held-shortcut";
 import {
   SplitButton,
@@ -127,7 +128,6 @@ import {
   IconArrowUpShort,
   IconArrowUpRight,
   IconPullRequest,
-  IconRocket,
   IconGitMerge,
   IconUndo,
   IconCopy,
@@ -1140,10 +1140,14 @@ export function PrStatusBar({
     if (directShip)
       return (
         <FloatingSplitButton
-          icon={<IconRocket size={20} />}
-          label="Ship"
-          title={`Push to ${ship?.target ?? "the default branch"} after the checks pass`}
-          onClick={() => promptSession("Shipping", directShip.prompt)}
+          main={
+            <ShipButton
+              key={sessionId}
+              variant="split"
+              target={ship?.target}
+              onShip={() => promptSession("Shipping", directShip.prompt)}
+            />
+          }
           menuLabel="Ship this change"
           options={[
             {
@@ -1341,14 +1345,12 @@ export function PrStatusBar({
         if (floating) return renderFloatingShip();
         if (directShip)
           return (
-            <PrBarButton
+            <ShipButton
+              key={sessionId}
               variant="default"
-              icon={<IconRocket size={20} />}
-              title={`Push to ${ship?.target ?? "the default branch"} after the checks pass`}
-              onClick={() => promptSession("Shipping", directShip.prompt)}
-            >
-              Ship
-            </PrBarButton>
+              target={ship?.target}
+              onShip={() => promptSession("Shipping", directShip.prompt)}
+            />
           );
         return (
           <PrBarButton
