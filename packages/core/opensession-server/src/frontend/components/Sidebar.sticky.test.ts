@@ -36,6 +36,21 @@ test("single sidebar uses weight for finished unread work, not selection", async
   expect(weight).not.toContain("data-selected");
 });
 
+test("heading actions reveal within the same hover media rule that hides them", async () => {
+  const styles = await Bun.file(
+    new URL("./sidebar/calm-rows.ts", import.meta.url),
+  ).text();
+  const action = styles.slice(styles.indexOf("action: {"));
+  expect(action).toMatch(/opacity:\s*\{\s*default: 1,/);
+  const hover = action.match(/\[media\.hover\]:\s*\{([^}]+)\}/)?.[1] ?? "";
+  expect(hover).toContain("default: 0");
+  expect(hover).toContain('":focus-within": 1');
+  expect(hover).toContain(
+    'ancestor(":hover", sidebarWorkspacesHeadMarker)]: 1',
+  );
+  expect(hover).toContain('ancestor(":hover", sidebarHeaderMarker)]: 1');
+});
+
 test("the single sidebar lifts a dark selection without an opaque plate", async () => {
   const styles = await Bun.file(
     new URL("./sidebar/calm-rows.ts", import.meta.url),

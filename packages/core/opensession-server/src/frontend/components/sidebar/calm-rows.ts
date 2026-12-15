@@ -63,12 +63,17 @@ export const calmRows = stylex.create({
     },
   },
   action: {
+    // ui-audit-keep: secondary heading actions stay visible on touch and focus.
+    // Keep the reveal in the same media branch as the resting opacity:
+    // StyleX emits ancestor selectors in :where(), not a stronger selector.
     opacity: {
       default: 1,
-      [media.hover]: 0,
-      ":focus-within": 1,
-      [stylex.when.ancestor(":hover", sidebarHeaderMarker)]: 1,
-      [stylex.when.ancestor(":hover", sidebarWorkspacesHeadMarker)]: 1,
+      [media.hover]: {
+        default: 0,
+        ":focus-within": 1,
+        [stylex.when.ancestor(":hover", sidebarHeaderMarker)]: 1,
+        [stylex.when.ancestor(":hover", sidebarWorkspacesHeadMarker)]: 1,
+      },
     },
   },
 });
