@@ -105,23 +105,21 @@ async function defaultDeps(): Promise<EvidenceDeps> {
     { mergedSessionTranscriptAsync },
     gitDiff,
     worktree,
-    { sessionTouchedPaths },
+    { sessionDiffScope },
     fs,
   ] = await Promise.all([
     import("./session-cache"),
     import("./sessions"),
     import("./git-diff"),
     import("./worktree"),
-    import("./session-touched"),
+    import("./session-diff-scope"),
     import("fs"),
   ]);
   return {
     getSession: (id) => findSession(id),
     transcript: (session) => mergedSessionTranscriptAsync(session),
     diff: async (session, dir, base) => {
-      const ownPaths = (await worktree.isSharedCheckoutDir(dir))
-        ? await sessionTouchedPaths(session, dir)
-        : undefined;
+      const ownPaths = await sessionDiffScope(session, dir);
       const d = await gitDiff.getSessionDiff(
         dir,
         base,

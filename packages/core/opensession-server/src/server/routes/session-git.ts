@@ -19,6 +19,7 @@ import { imageContentType, imageHeaders } from "../image-mime";
 import { workspaceExecFor } from "../sandbox";
 import { findSessionAsync } from "../session-cache";
 import { resolveWorktreeTarget } from "../session-repos";
+import { sessionDiffScope } from "../session-diff-scope";
 import { sessionTouchedPaths } from "../session-touched";
 import { getRepo, isSharedCheckoutDir, sessionRepoId } from "../worktree";
 import { defaultRepo } from "../config";
@@ -79,9 +80,7 @@ export async function handleSessionGitRoutes(
           const target = await resolveWorktreeTarget(session, repoId);
           if (target?.reachable) {
             try {
-              const ownPaths = (await isSharedCheckoutDir(target.dir))
-                ? await sessionTouchedPaths(session, target.dir)
-                : undefined;
+              const ownPaths = await sessionDiffScope(session, target.dir);
               diff = await getSessionDiff(
                 target.dir,
                 target.defaultBranch,

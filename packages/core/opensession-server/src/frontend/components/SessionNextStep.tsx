@@ -83,7 +83,8 @@ export function SessionNextStep({
 }: SessionNextStepProps) {
   // A PR carries its own state, so the worktree diff is only read without one.
   // It is the same request the Changes page makes, refetched as a turn starts
-  // and ends so the count follows the work.
+  // and ends so the count follows the work. In a worktree other chats share,
+  // the server scopes it to this chat's own files (session-diff-scope.ts).
   const noPr = !sessionHasConnectedPr(session);
   const diff = useSessionDiffResource(session.id, {
     enabled: noPr,

@@ -14,9 +14,9 @@ import type { Repo } from "./config";
 import { getSessionDiff, parsePatchFiles, type DiffFile } from "./git-diff";
 import type { PrDetails, PrDiffData } from "./pr-info";
 import { workspaceExecFor, type WorkspaceExec } from "./sandbox/workspace-exec";
-import { sessionTouchedPaths } from "./session-touched";
+import { sessionDiffScope } from "./session-diff-scope";
 import { resolveSessionRepoContext } from "./session-repos";
-import { getRepo, isSharedCheckoutDir } from "./worktree";
+import { getRepo } from "./worktree";
 import { supportsCodeFlow } from "./vendor/calldiff/extract";
 import type {
   CodeFlowAnalysisInput,
@@ -434,9 +434,7 @@ export async function sessionCodeFlow(
     const canonicalRoot = exec.remote
       ? undefined
       : await realpath(context.dir).catch(() => resolve(context.dir));
-    const ownPaths = (await isSharedCheckoutDir(context.dir))
-      ? await sessionTouchedPaths(session, context.dir)
-      : undefined;
+    const ownPaths = await sessionDiffScope(session, context.dir);
     for (let attempt = 0; attempt < 2; attempt++) {
       const diff = await getSessionDiff(
         context.dir,
