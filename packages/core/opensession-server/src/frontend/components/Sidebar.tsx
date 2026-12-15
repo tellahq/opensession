@@ -1107,6 +1107,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     visibleTools,
   } = createSidebarToolsModel({
     navigation,
+    calm,
     feedActive,
     prsActive,
     issuesActive,
@@ -1620,6 +1621,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       {...stylex.props(
         styles.scroll,
         sidebarStyles.density,
+        calm && listsSessions && !isPhone && calmRows.density,
         sidebarStyles.navX,
         isPhone && !calm && styles.scrollPhone,
         calm && listsSessions && styles.sessionFade,

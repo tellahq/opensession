@@ -37,6 +37,7 @@ import {
   geometry,
   media,
   motion,
+  sidebarScale,
   space,
   stroke,
 } from "../../ui/tokens.stylex";
@@ -141,7 +142,11 @@ const styles = stylex.create({
   },
   // Bubbles have no plate to set them apart, only the air around them.
   placesBubbly: { gap: space.s8 },
-  primary: { flexShrink: 0, paddingInline: space.s8, paddingBottom: space.s8 },
+  primary: {
+    flexShrink: 0,
+    paddingInline: sidebarScale.navXVar,
+    paddingBottom: space.s8,
+  },
   footer: {
     display: "flex",
     alignItems: "center",
@@ -306,7 +311,11 @@ export function CalmPlaces({
   return (
     <nav
       aria-label="Places"
-      {...stylex.props(sidebarStyles.density, styles.primary)}
+      {...stylex.props(
+        sidebarStyles.density,
+        sidebarStyles.navX,
+        styles.primary,
+      )}
     >
       {place !== "sessions" && (
         <SidebarToolRow onClick={() => onOpenSessions()}>

@@ -13,6 +13,23 @@ test("the single sidebar gives lane labels their own caption scale", async () =>
   expect(styles).toMatch(/caption: \{\s*fontSize: text\.label,/);
 });
 
+test("single sidebar uses weight for finished unread work, not selection", async () => {
+  const styles = await Bun.file(
+    new URL("./sidebar/calm-rows.ts", import.meta.url),
+  ).text();
+  const title = styles.slice(
+    styles.indexOf("title: {"),
+    styles.indexOf("group: {"),
+  );
+  const weight = title.slice(
+    title.indexOf("fontWeight:"),
+    title.indexOf("color:"),
+  );
+  expect(weight).toContain("default: weight.regular");
+  expect(weight).toMatch(/data-finished-unread[^:]+:\s*weight\.heading/);
+  expect(weight).not.toContain("data-selected");
+});
+
 test("the single sidebar lifts a dark selection without an opaque plate", async () => {
   const styles = await Bun.file(
     new URL("./sidebar/calm-rows.ts", import.meta.url),

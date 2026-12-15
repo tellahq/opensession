@@ -37,6 +37,7 @@ import { SidebarHeaderButton } from "./SidebarRowButton";
 
 interface SidebarToolsModelOptions {
   navigation: NavigationActions;
+  calm: boolean;
   feedActive: boolean;
   prsActive: boolean;
   issuesActive: boolean;
@@ -83,6 +84,7 @@ export function toolGlyph(
 
 export function createSidebarToolsModel({
   navigation,
+  calm,
   feedActive,
   prsActive,
   issuesActive,
@@ -326,7 +328,10 @@ export function createSidebarToolsModel({
         <IconArchive size={20} />
       </span>
       <span
-        className={classString(sidebarStyles.groupName, sidebarStyles.strong)}
+        className={classString(
+          sidebarStyles.groupName,
+          !calm && sidebarStyles.strong,
+        )}
       >
         Archived
       </span>

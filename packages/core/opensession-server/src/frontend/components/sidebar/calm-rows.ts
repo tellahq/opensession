@@ -1,5 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
-import { color, media, shadow, text, weight } from "../../ui/tokens.stylex";
+import {
+  color,
+  media,
+  shadow,
+  sidebarScale,
+  text,
+  tint,
+  weight,
+} from "../../ui/tokens.stylex";
 import {
   sidebarHeaderMarker,
   sidebarRowMarker,
@@ -7,6 +15,15 @@ import {
 } from "../../ui/markers.stylex";
 
 export const calmRows = stylex.create({
+  // The 22px rail plus padding sets both the row and its sticky heading.
+  // The list adds 2px between rows, for a 32px pitch (30px compact).
+  density: {
+    "--sidebar-row-pad": {
+      default: sidebarScale.channelPad,
+      ":is([data-density=compact])": sidebarScale.channelPadCompact,
+    },
+    "--sidebar-line-h": `calc(${sidebarScale.rail} + 2 * ${sidebarScale.rowPadVar})`,
+  },
   title: {
     fontSize: text.itemTitle,
     fontWeight: {
@@ -14,7 +31,12 @@ export const calmRows = stylex.create({
       [stylex.when.ancestor(":is([data-finished-unread])", sidebarRowMarker)]:
         weight.heading,
     },
-    color: color.fg,
+    color: {
+      default: tint.fg85,
+      [stylex.when.ancestor(":is([data-unread])", sidebarRowMarker)]: color.fg,
+      [stylex.when.ancestor(":is([data-selected])", sidebarRowMarker)]:
+        color.fg,
+    },
   },
   group: {
     fontSize: text.itemTitle,

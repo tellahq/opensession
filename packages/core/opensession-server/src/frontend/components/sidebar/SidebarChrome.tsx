@@ -103,7 +103,7 @@ interface SidebarChromeProps {
 }
 
 const styles = stylex.create({
-  caption: { fontWeight: weight.heading },
+  caption: { fontWeight: weight.medium },
   strip: { display: "block", maxWidth: "100%", minWidth: 0, flex: "none" },
   head: {
     display: "flex",
