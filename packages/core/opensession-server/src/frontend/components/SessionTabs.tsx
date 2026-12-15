@@ -55,9 +55,8 @@ import {
   animateEmptyTabOpen,
   prepareEmptyTabOpen,
   settleTabSlide,
-  TAB_SLIDE_LAYOUT,
+  TAB_LAYOUT_INSTANT,
 } from "./session-tabs/empty-tab-morph";
-import { duration } from "../ui/motion";
 import { useTabReorder } from "./session-tabs/useTabReorder";
 import { SessionDraftIndicator } from "./session-tabs/SessionDraftIndicator";
 import { shouldShowTabStrip } from "../lib/split-tabs";
@@ -103,7 +102,7 @@ function ReorderTabItem({
   nextActive,
   draggable,
   dragging,
-  sliding,
+  reordering,
   attached,
   lead,
   tabColor,
@@ -117,8 +116,8 @@ function ReorderTabItem({
   nextActive: boolean;
   draggable: boolean;
   dragging: boolean;
-  /** A tab is opening or closing, and this one slides with it. */
-  sliding: boolean;
+  /** A tab in the strip is being dragged, so this one makes room for it. */
+  reordering: boolean;
   attached?: boolean;
   /** An attached strip's first tab, and whether it stands on a split's
    *  divider (`trailing`) or on the panel's left edge (`leading`). */
@@ -143,7 +142,7 @@ function ReorderTabItem({
       onDragStart={() => onDragStart(tabKey)}
       onDragEnd={() => onDragEnd(tabKey)}
       whileDrag={{ scale: 1.02, zIndex: 3 }}
-      transition={sliding ? TAB_SLIDE_LAYOUT : undefined}
+      transition={reordering ? undefined : TAB_LAYOUT_INSTANT}
       onClickCapture={onClickCapture}
       // `session-tab-reorder`: the phone strip and DETAIL_PANE count tabs by it.
       className={`session-tab-reorder ${
@@ -213,7 +212,7 @@ function TabMenuSlot({ sessionId }: { sessionId: string }) {
     if (!el) return;
     return registerTabMenuSlot(sessionId, el);
   }, [sessionId, el]);
-  return <span ref={setEl} {...stylex.props(t.contents)} />;
+  return <span ref={setEl} {...stylex.props(t.menuSlot)} />;
 }
 
 export function SessionTabs({
@@ -280,17 +279,6 @@ export function SessionTabs({
   // moved the tabs after it and the +, which slide from where they were
   // (empty-tab-morph).
   useLayoutEffect(() => settleTabSlide());
-  // Meanwhile the tabs skip their own layout animation, which would move
-  // them again on another curve. Only for the slide: a drag still uses it.
-  const [tabsSliding, setTabsSliding] = useState(false);
-  useEffect(() => {
-    if (!tabsSliding) return;
-    const timer = setTimeout(
-      () => setTabsSliding(false),
-      duration.large * 1000,
-    );
-    return () => clearTimeout(timer);
-  }, [tabsSliding]);
 
   // A lone unsplit tab has nowhere to move. Split bars remain draggable so their
   // final tab can cross into the other column.
@@ -361,11 +349,20 @@ export function SessionTabs({
   //
   // The target is absolute and measured in layout terms. Clicking a tab that
   // is cut off at an edge focuses it, and the browser scrolls it in by itself
-  // first; a smooth scroll relative to that offset landed short. Reorder's
-  // layout animation then slides the tabs back from where they were, so a
-  // tab's on-screen rect is not where it sits either. The open tab also grows
-  // once its ⋯ menu mounts, so it is revealed again as its size settles.
+  // first; a smooth scroll relative to that offset landed short. The open
+  // tab can still change size as it settles (its ⋯ room closes when the menu
+  // shows elsewhere), so it is revealed again as its size settles.
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Switching sessions remounts the page beside the strip, and for a moment
+  // inside that commit the strip has the row to itself, nothing overflows and
+  // the browser drops its scroll to the start. Put it back before paint, so
+  // the strip stays where it was and only moves if the new tab needs it.
+  const scrollLeft = useRef(0);
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (box && box.scrollLeft !== scrollLeft.current)
+      box.scrollLeft = scrollLeft.current;
+  }, [activeTopId]);
   useEffect(() => {
     const box = scrollRef.current;
     const group = groupRef.current;
@@ -473,10 +470,7 @@ export function SessionTabs({
     button: HTMLButtonElement,
     session: UnifiedSession,
   ) {
-    if (!reducedMotion && !isPhone) {
-      setTabsSliding(true);
-      animateEmptyTabClose(button);
-    }
+    if (!reducedMotion && !isPhone) animateEmptyTabClose(button);
     onClose(session);
   }
 
@@ -509,10 +503,7 @@ export function SessionTabs({
               const rect = animate
                 ? event.currentTarget.getBoundingClientRect()
                 : null;
-              if (animate) {
-                setTabsSliding(true);
-                prepareEmptyTabOpen(event.currentTarget);
-              }
+              if (animate) prepareEmptyTabOpen(event.currentTarget);
               onNewSession(
                 "share",
                 rect
@@ -630,6 +621,9 @@ export function SessionTabs({
           attached && !calm && !trailing && t.scrollAttachedLead,
         )}
         ref={scrollRef}
+        onScroll={(event) => {
+          scrollLeft.current = event.currentTarget.scrollLeft;
+        }}
       >
         <Reorder.Group
           as="div"
@@ -669,7 +663,7 @@ export function SessionTabs({
                   nextActive={calm || nextActive}
                   draggable={tabDragEnabled && editKey !== key}
                   dragging={dropSlot?.key === key}
-                  sliding={tabsSliding}
+                  reordering={!!dropSlot}
                   attached={attached && !calm}
                   lead={lead}
                   onPointerDown={handleItemPointerDown}
@@ -809,7 +803,7 @@ export function SessionTabs({
                 nextActive={calm || nextActive}
                 draggable={tabDragEnabled && editKey !== key}
                 dragging={dropSlot?.key === key}
-                sliding={tabsSliding}
+                reordering={!!dropSlot}
                 attached={attached && !calm}
                 lead={lead}
                 tabColor={hex}

@@ -671,6 +671,15 @@ export const tabStyles = stylex.create({
   /** The inline rename field gives way inside the tab's cap. */
   rename: { minWidth: 0 },
   contents: { display: "contents" },
+  /** Where the open tab's ⋯ lands. The session page portals it in after it
+   *  mounts, a frame or more after the tab turns active, so the slot holds
+   *  the ⋯'s width until then: the tab takes its final size at once instead
+   *  of growing again and pushing the tabs after it a second time. */
+  menuSlot: {
+    display: "inline-flex",
+    alignItems: "center",
+    minWidth: { default: null, ":empty": controlHeight.sm },
+  },
 
   /* ── Per-tab close, and the trailing controls ─────────────────────── */
 

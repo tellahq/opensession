@@ -34,12 +34,14 @@ function release(animations: Animation[], done?: () => void): void {
 // ── The tabs after it, and the + ──────────────────────────────────────────
 
 /**
- * The layout transition the strip's tabs take while a tab opens or closes:
- * none, because `settleTabSlide` already slides them. Motion's own layout
- * animation would move them a second time, on the main thread and on its
- * own longer curve, so they trail the + and it runs into them.
+ * The layout transition the strip's tabs take unless one is being dragged:
+ * none. Motion's layout animation is for the drag, where the tabs make room
+ * for the one under the pointer. Anywhere else it misreads the strip: a tab
+ * that opens or closes is already slid by `settleTabSlide`, and switching
+ * tabs scrolls the strip and resizes the open tab, which Motion animated as
+ * every tab sliding and the two tabs squashing on a spring.
  */
-export const TAB_SLIDE_LAYOUT = { layout: { duration: 0 } } as const;
+export const TAB_LAYOUT_INSTANT = { layout: { duration: 0 } } as const;
 
 const MOVERS = "[data-tab-key], [data-tab-new], [data-tab-history]";
 
