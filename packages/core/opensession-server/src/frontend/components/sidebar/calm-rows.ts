@@ -41,12 +41,12 @@ export const calmRows = stylex.create({
   },
   group: {
     fontSize: { default: text.itemTitle, [media.desktop]: text.body },
-    fontWeight: weight.regular,
+    fontWeight: weight.medium,
     color: color.dim,
   },
   caption: {
     fontSize: { default: text.label, [media.desktop]: text.itemTitle },
-    fontWeight: weight.regular,
+    fontWeight: weight.medium,
     color: color.dim,
   },
   // A solid dark plate can be darker than the window material behind it.

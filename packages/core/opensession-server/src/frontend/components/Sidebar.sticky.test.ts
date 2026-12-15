@@ -9,6 +9,10 @@ test("the single sidebar gives lane labels their own caption scale", async () =>
     ),
   );
   expect(buttons).toMatch(/header.kind === "lane"\s*\? calmRows.caption/);
+  for (const name of ["group", "caption"]) {
+    const heading = styles.split(`  ${name}: {`)[1]?.split("\n  },")[0];
+    expect(heading).toContain("fontWeight: weight.medium");
+  }
   expect(
     styles.match(
       /fontSize: \{ default: text\.itemTitle, \[media\.desktop\]: text\.body \}/g,

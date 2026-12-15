@@ -433,8 +433,9 @@ and keep the newest wording when a later ruling replaces an older one.
   and a 36px pitch. Compact sessions use 30px. Keep phone tap targets intact.
   Reveal the Sessions filter and repository add button on heading hover
   or keyboard focus. Keep them visible on touch screens.
-  Use 15px regular titles and 14px lane captions (Recent, Earlier) on both
-  desktop and phone. Give unread work full contrast and semibold type
+  Use regular 15px session titles on desktop and phone. Use medium weight
+  for 15px repository and section headings and 14px lane captions (Recent,
+  Earlier). Give unread work full contrast and semibold type
   once the run ends. Selection lifts the row instead of changing its weight:
   translucent light ink in dark mode, a raised white plate in light mode.
   Centre the tab strip and sidebar controls together, optically 1px below

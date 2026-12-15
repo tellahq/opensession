@@ -103,7 +103,6 @@ interface SidebarChromeProps {
 }
 
 const styles = stylex.create({
-  caption: { fontWeight: weight.medium },
   strip: { display: "block", maxWidth: "100%", minWidth: 0, flex: "none" },
   head: {
     display: "flex",
@@ -325,7 +324,7 @@ export function SidebarChrome({
               <span
                 className={
                   calm
-                    ? stylex.props(calmRows.group, styles.caption).className
+                    ? stylex.props(calmRows.group).className
                     : sidebarWorkspacesTitle({
                         newLayout,
                         hidden: isPhone,
