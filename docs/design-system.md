@@ -431,8 +431,8 @@ and keep the newest wording when a later ruling replaces an older one.
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
 - In Single sidebar, desktop sessions and navigation share a title column
   and a 36px pitch. Compact sessions use 30px. Keep phone tap targets intact.
-  Lane captions (Recent, Earlier) use regular label type, one step below
-  the regular item titles. Give unread work full contrast and semibold type
+  Use 15px regular titles and 14px lane captions (Recent, Earlier) on both
+  desktop and phone. Give unread work full contrast and semibold type
   once the run ends. Selection lifts the row instead of changing its weight:
   translucent light ink in dark mode, a raised white plate in light mode.
   Centre the tab strip and sidebar controls together, optically 1px below

@@ -26,7 +26,7 @@ export const calmRows = stylex.create({
     "--sidebar-line-h": `calc(${sidebarScale.rail} + 2 * ${sidebarScale.rowPadVar})`,
   },
   title: {
-    fontSize: text.itemTitle,
+    fontSize: { default: text.itemTitle, [media.desktop]: text.body },
     fontWeight: {
       default: weight.regular,
       [stylex.when.ancestor(":is([data-finished-unread])", sidebarRowMarker)]:
@@ -40,12 +40,12 @@ export const calmRows = stylex.create({
     },
   },
   group: {
-    fontSize: text.itemTitle,
+    fontSize: { default: text.itemTitle, [media.desktop]: text.body },
     fontWeight: weight.regular,
     color: color.dim,
   },
   caption: {
-    fontSize: text.label,
+    fontSize: { default: text.label, [media.desktop]: text.itemTitle },
     fontWeight: weight.regular,
     color: color.dim,
   },

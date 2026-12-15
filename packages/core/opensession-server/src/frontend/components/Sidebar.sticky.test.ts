@@ -9,8 +9,14 @@ test("the single sidebar gives lane labels their own caption scale", async () =>
     ),
   );
   expect(buttons).toMatch(/header.kind === "lane"\s*\? calmRows.caption/);
-  expect(styles).toMatch(/title: \{\s*fontSize: text\.itemTitle,/);
-  expect(styles).toMatch(/caption: \{\s*fontSize: text\.label,/);
+  expect(
+    styles.match(
+      /fontSize: \{ default: text\.itemTitle, \[media\.desktop\]: text\.body \}/g,
+    ),
+  ).toHaveLength(2);
+  expect(styles).toMatch(
+    /caption: \{\s*fontSize: \{ default: text\.label, \[media\.desktop\]: text\.itemTitle \}/,
+  );
 });
 
 test("single sidebar uses weight for finished unread work, not selection", async () => {
