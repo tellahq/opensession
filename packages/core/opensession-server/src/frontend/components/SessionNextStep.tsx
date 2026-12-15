@@ -123,17 +123,18 @@ export function SessionNextStep({
     `${refreshTick ?? 0}:${running ? 1 : 0}`,
   );
   const landed = noPr && !count && !!ship && !!totals && !running;
-  const shipped = landed && ship && (
-    <Tooltip label="Open changes" side="top">
-      <FloatingPillButton kind="chip" onClick={onOpenChanges}>
-        <span {...stylex.props(styles.shipped)}>
-          <IconRocket size={20} />
-        </span>
-        <span>Shipped</span>
-        <span {...stylex.props(styles.faint)}>{ship.sha.slice(0, 7)}</span>
-      </FloatingPillButton>
-    </Tooltip>
-  );
+  const shipped =
+    landed && ship ? (
+      <Tooltip label="Open changes" side="top">
+        <FloatingPillButton kind="chip" onClick={onOpenChanges}>
+          <span {...stylex.props(styles.shipped)}>
+            <IconRocket size={20} />
+          </span>
+          <span>Shipped</span>
+          <span {...stylex.props(styles.faint)}>{ship.sha.slice(0, 7)}</span>
+        </FloatingPillButton>
+      </Tooltip>
+    ) : null;
 
   return (
     <>
