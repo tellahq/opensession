@@ -148,6 +148,8 @@ const styles = stylex.create({
     gap: space.s4,
     flexShrink: 0,
     padding: space.s8,
+    // Settle the window tint behind the account controls, not the list.
+    backgroundImage: `linear-gradient(to bottom, ${color.transparent}, ${color.sidebar})`,
   },
   spacer: { minHeight: 0, flex: 1 },
   // A menu row's glyph column is 20px; the minibar draws its glyphs at 24.
