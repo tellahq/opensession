@@ -1815,7 +1815,7 @@ export function Composer({
   }
 
   const effectiveModel = model || defaultModel;
-  const boxRadius = minimized ? 999 : calm ? radius.popup : composerRadius();
+  const boxRadius = minimized ? 999 : composerRadius();
   // Note mode paints the `before:` layer, one message at a time. Ask mode
   // leaves the box its ordinary colour: it lasts the session's whole life
   // (a read-only thread an agent started is in it from the first message),
