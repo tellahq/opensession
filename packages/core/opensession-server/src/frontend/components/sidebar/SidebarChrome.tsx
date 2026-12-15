@@ -243,7 +243,7 @@ export function SidebarChrome({
       <div
         // In the new layout this row is fixed chrome above the scrollport,
         // so nothing pins against it.
-        className={sidebarWorkspacesBand({ borrowedLens, newLayout })}
+        className={sidebarWorkspacesBand({ borrowedLens, newLayout, calm })}
         data-sticky-head
       >
         <div

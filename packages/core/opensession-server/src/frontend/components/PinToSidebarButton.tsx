@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { useIsPhone } from "../hooks/useIsPhone";
+import { useCalmLayout } from "../lib/calm-layout";
 import {
   parseMinibarItems,
   setMinibarItemShown,
@@ -38,8 +39,9 @@ export function PinToSidebarButton({
   compact?: boolean;
 }) {
   const isPhone = useIsPhone();
+  const single = useCalmLayout();
   const iconOnly = isPhone || compact;
-  const minibar = parseMinibarItems(useMinibarItems());
+  const minibar = parseMinibarItems(useMinibarItems(single));
   const [toolShown, setToolShown] = useState(
     () => !readHiddenSidebarTools().has(page),
   );
@@ -50,10 +52,10 @@ export function PinToSidebarButton({
       ),
     [page],
   );
-  const pinned = isPhone ? toolShown : minibar.has(page);
+  const pinned = isPhone && !single ? toolShown : minibar.has(page);
   const toggle = () => {
-    if (isPhone) setSidebarToolVisible(page, !pinned);
-    else setMinibarItemShown(page, !pinned);
+    if (isPhone && !single) setSidebarToolVisible(page, !pinned);
+    else setMinibarItemShown(page, !pinned, single);
     toast(pinned ? "Removed from your sidebar" : "Added to your sidebar");
   };
   return (

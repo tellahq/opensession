@@ -67,7 +67,7 @@ import { OrganizationSwitcher } from "../OrganizationSwitcher";
 import { UsageLimitsTile } from "./UsageLimits";
 import { UserAvatar } from "../UserAvatar";
 import { useCurrentUser } from "../UserPicker";
-import { IconPeople, IconConnectApps } from "../icons";
+import { IconChevronLeft, IconConnectApps } from "../icons";
 import { sidebarStyles } from "../../lib/sidebar-classes";
 import { calmRows } from "../sidebar/calm-rows";
 import { SidebarToolRow } from "../sidebar/SidebarRowButton";
@@ -146,17 +146,23 @@ const styles = stylex.create({
   primary: {
     display: "flex",
     flexDirection: "column",
+    maxHeight: "40%",
+    overflowY: "auto",
+    scrollbarWidth: "none",
     gap: { default: space.s0, [media.desktop]: space.s2 },
     flexShrink: 0,
-    paddingInline: sidebarScale.navXVar,
+    paddingLeft: sidebarScale.navXVar,
+    paddingRight: sidebarScale.navXDesktop,
     paddingBottom: space.s8,
   },
+  returnRow: { display: "flex", alignItems: "center" },
+  empty: { paddingBottom: space.s0 },
   footer: {
     display: "flex",
     alignItems: "center",
     gap: space.s4,
     flexShrink: 0,
-    paddingInline: space.s8,
+    paddingLeft: space.s8,
     paddingTop: space.s4,
     paddingBottom: space.s8,
   },
@@ -292,9 +298,43 @@ type PlaceActions = Pick<
   "onOpenPlace" | "onOpenSessions" | "place" | "route"
 >;
 
-const primary = MINIBAR_ITEMS.filter(
-  (item) => item.place && item.place !== "team",
-);
+function useOpenShortcut(onOpenPlace: PlaceActions["onOpenPlace"]) {
+  const navigation = useNavigation();
+  return (item: MinibarItem) => {
+    const open = () => item.open(navigation);
+    if (item.place && item.place !== "sessions") onOpenPlace(item.place, open);
+    else open();
+  };
+}
+
+function SidebarChoices() {
+  const shown = parseMinibarItems(useMinibarItems(true));
+  return (
+    <MinibarItemToggles
+      shown={shown}
+      onToggle={(id, on) => setMinibarItemShown(id, on, true)}
+    />
+  );
+}
+
+function ShortcutMenu({
+  onOpenPlace,
+  current,
+}: Pick<PlaceActions, "onOpenPlace"> & { current?: Place }) {
+  const open = useOpenShortcut(onOpenPlace);
+  return (
+    <>
+      {MINIBAR_ITEMS.filter(
+        (item) => !current || (item.place && item.place !== current),
+      ).map((item) => (
+        <Menu.Item key={item.id} onClick={() => open(item)}>
+          <span className={MENU_ICON_SLOT}>{menuGlyph(item.icon)}</span>
+          <MenuLabel>{item.label}</MenuLabel>
+        </Menu.Item>
+      ))}
+    </>
+  );
+}
 
 export function CalmPlaces({
   place,
@@ -312,52 +352,81 @@ export function CalmPlaces({
   const unread = useSlackConversations().payload?.conversations.filter(
     (c) => c.unread && !staysHidden(c, hidden) && lightsUp(muteOf(mutes, c.id)),
   ).length;
+  const open = useOpenShortcut(onOpenPlace);
+  const shown = parseMinibarItems(useMinibarItems(true));
+  const home = place === "sessions";
   return (
-    <nav
-      aria-label="Places"
-      {...stylex.props(
-        sidebarStyles.density,
-        calmRows.density,
-        sidebarStyles.placeRows,
-        sidebarStyles.navX,
-        styles.primary,
-      )}
-    >
-      {place !== "sessions" && (
-        <SidebarToolRow onClick={() => onOpenSessions()}>
-          <SidebarToolRowBody
-            icon={<IconMessages size={22} />}
-            label="Sessions"
-            active={false}
-            count={navigation.unreadChats.length}
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        render={
+          <nav
+            aria-label="Places"
+            {...stylex.props(
+              sidebarStyles.density,
+              calmRows.density,
+              sidebarStyles.placeRows,
+              sidebarStyles.navX,
+              styles.primary,
+              home && !shown.size && styles.empty,
+            )}
           />
-        </SidebarToolRow>
-      )}
-      {primary.map((item) => {
-        const destination = item.place;
-        if (!destination || destination === "sessions") return null;
-        const active = destination === place;
-        return (
-          <SidebarToolRow
-            key={item.id}
-            active={active}
-            aria-current={active ? "page" : undefined}
-            onPointerEnter={active ? undefined : item.warm}
-            onClick={() =>
-              onOpenPlace(destination, () => item.open(navigation))
-            }
-          >
-            <SidebarToolRowBody
-              icon={item.icon}
-              label={item.label}
-              active={active}
-              count={item.id === "channels" ? unread : undefined}
-              countLabel={`${unread} unread conversations`}
-            />
-          </SidebarToolRow>
-        );
-      })}
-    </nav>
+        }
+      >
+        {home ? (
+          MINIBAR_ITEMS.filter((item) => shown.has(item.id)).map((item) => {
+            const active = item.onPage?.(route) ?? false;
+            return (
+              <SidebarToolRow
+                key={item.id}
+                active={active}
+                aria-current={active ? "page" : undefined}
+                onPointerEnter={item.warm}
+                onClick={() => open(item)}
+              >
+                <SidebarToolRowBody
+                  icon={item.icon}
+                  label={item.label}
+                  active={active}
+                  count={item.id === "channels" ? unread : undefined}
+                  countLabel={`${unread} unread conversations`}
+                />
+              </SidebarToolRow>
+            );
+          })
+        ) : (
+          <div {...stylex.props(styles.returnRow)}>
+            <SidebarToolRow
+              onClick={() => onOpenSessions()}
+              aria-label="Back to Sessions"
+            >
+              <SidebarToolRowBody
+                icon={<IconChevronLeft size={22} />}
+                label="Sessions"
+                active={false}
+                count={navigation.unreadChats.length}
+              />
+            </SidebarToolRow>
+            <Menu.Root>
+              <Menu.Trigger
+                render={
+                  <Button
+                    variant="ghost"
+                    icon={<IconDotsHorizontal size={20} />}
+                    aria-label="Switch place"
+                  />
+                }
+              />
+              <Menu.Popup align="end">
+                <ShortcutMenu current={place} onOpenPlace={onOpenPlace} />
+              </Menu.Popup>
+            </Menu.Root>
+          </div>
+        )}
+      </ContextMenu.Trigger>
+      <ContextMenu.Popup>
+        <SidebarChoices />
+      </ContextMenu.Popup>
+    </ContextMenu.Root>
   );
 }
 
@@ -372,7 +441,7 @@ export function CalmFooter({
   const navigation = useNavigation();
   const user = useCurrentUser();
   return (
-    <div {...stylex.props(styles.footer)}>
+    <div {...stylex.props(styles.footer, sidebarStyles.trailingInset)}>
       <OrganizationSwitcher
         connected={connected}
         onOpenSettings={navigation.openSettings}
@@ -380,12 +449,6 @@ export function CalmFooter({
         account={<UserAvatar name={user} size={24} />}
         places={
           <>
-            <Menu.Item
-              onClick={() => onOpenPlace("team", () => navigation.openFeed())}
-            >
-              <IconPeople size={20} className={MENU_ICON} />
-              <MenuLabel>Team</MenuLabel>
-            </Menu.Item>
             <Menu.SubmenuRoot>
               <Menu.SubmenuTrigger>
                 <IconDotsHorizontal size={20} className={MENU_ICON} />
@@ -393,17 +456,17 @@ export function CalmFooter({
                 <MenuSubmenuArrow />
               </Menu.SubmenuTrigger>
               <Menu.Popup>
-                {MINIBAR_ITEMS.filter((item) => !item.place).map((item) => (
-                  <Menu.Item
-                    key={item.id}
-                    onClick={() => item.open(navigation)}
-                  >
-                    <span className={MENU_ICON_SLOT}>
-                      {menuGlyph(item.icon)}
-                    </span>
-                    <MenuLabel>{item.label}</MenuLabel>
-                  </Menu.Item>
-                ))}
+                <ShortcutMenu onOpenPlace={onOpenPlace} />
+              </Menu.Popup>
+            </Menu.SubmenuRoot>
+            <Menu.SubmenuRoot>
+              <Menu.SubmenuTrigger>
+                <IconSliders size={20} className={MENU_ICON} />
+                <MenuLabel>Show in sidebar</MenuLabel>
+                <MenuSubmenuArrow />
+              </Menu.SubmenuTrigger>
+              <Menu.Popup>
+                <SidebarChoices />
               </Menu.Popup>
             </Menu.SubmenuRoot>
             <Menu.Separator />
@@ -461,10 +524,10 @@ function setItemShown(
  */
 function MinibarItemToggles({
   shown,
-  supportIsPage,
+  onToggle,
 }: {
   shown: ReadonlySet<string>;
-  supportIsPage: boolean;
+  onToggle: (id: MinibarItemId, on: boolean) => void;
 }) {
   const items = MINIBAR_ITEMS;
   const places = items.filter((item) => item.place);
@@ -473,7 +536,7 @@ function MinibarItemToggles({
     <Menu.CheckboxItem
       key={item.id}
       checked={shown.has(item.id)}
-      onCheckedChange={(on) => setItemShown(item.id, on, supportIsPage)}
+      onCheckedChange={(on) => onToggle(item.id, on)}
     >
       <span className={MENU_ICON_SLOT}>{menuGlyph(item.icon)}</span>
       <MenuLabel>{item.label}</MenuLabel>
@@ -538,6 +601,8 @@ export function Minibar({
 }) {
   const navigation = useNavigation();
   const supportIsPage = useSupportIsPage();
+  const toggle = (id: MinibarItemId, on: boolean) =>
+    setItemShown(id, on, supportIsPage);
   const minibarIcons = useMinibarIconsPref();
   // Calm style keeps the minibar flat whatever the icons setting says.
   const iconStyle = useMaterialPref() === "calm" ? "flat" : minibarIcons;
@@ -673,10 +738,7 @@ export function Minibar({
                   <MenuSubmenuArrow />
                 </Menu.SubmenuTrigger>
                 <Menu.Popup>
-                  <MinibarItemToggles
-                    shown={shown}
-                    supportIsPage={supportIsPage}
-                  />
+                  <MinibarItemToggles shown={shown} onToggle={toggle} />
                 </Menu.Popup>
               </Menu.SubmenuRoot>
             </Menu.Popup>
@@ -694,7 +756,7 @@ export function Minibar({
         />
       </ContextMenu.Trigger>
       <ContextMenu.Popup>
-        <MinibarItemToggles shown={shown} supportIsPage={supportIsPage} />
+        <MinibarItemToggles shown={shown} onToggle={toggle} />
       </ContextMenu.Popup>
     </ContextMenu.Root>
   );

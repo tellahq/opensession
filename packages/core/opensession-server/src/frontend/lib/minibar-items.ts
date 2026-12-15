@@ -27,6 +27,13 @@ export const MINIBAR_ITEM_IDS = [
 
 export type MinibarItemId = (typeof MINIBAR_ITEM_IDS)[number];
 
+/** Single sidebar starts with just three shortcuts above Sessions. */
+export const DEFAULT_SIDEBAR_SHORTCUTS: readonly MinibarItemId[] = [
+  "channels",
+  "support",
+  "library",
+];
+
 /** Every place besides Sessions, and no single page. */
 export const DEFAULT_MINIBAR_ITEMS: readonly MinibarItemId[] = [
   "channels",

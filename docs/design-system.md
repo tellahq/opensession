@@ -431,6 +431,10 @@ and keep the newest wording when a later ruling replaces an older one.
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
 - In Single sidebar, desktop sessions and navigation share a title column
   and a 36px pitch. Compact sessions use 30px. Keep phone tap targets intact.
+  Centre search, counts, new session and Connect apps on the same trailing
+  column as session avatars. Shortcuts live above Sessions only. Inside a
+  place, give its list the column with a single return to Sessions. Right-click
+  a shortcut or use Show in sidebar in the account menu to choose shortcuts.
   Reveal the Sessions filter and repository add button on heading hover
   or keyboard focus. Keep them visible on touch screens.
   Use regular 15px session titles on desktop and phone. Use medium weight
@@ -592,7 +596,8 @@ and keep the newest wording when a later ruling replaces an older one.
   range (`onZoom`). (2026-12-01)
 - A Library page that can have a place of its own heads itself with
   `PinToSidebarButton` (Add to sidebar), which pins it to the minibar on
-  desktop and the tools list on a phone. (2026-12-01)
+  desktop and the tools list on a phone. Single sidebar pins to its own
+  shortcuts on both. (2026-12-01)
 - A summary figure is a `StatTile` wherever it shows, a list page's
   overview strip as much as a dashboard, so every figure wears the same
   card (the composer's material under Glass). A row of tiles that opens

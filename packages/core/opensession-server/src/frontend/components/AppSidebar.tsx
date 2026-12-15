@@ -43,13 +43,16 @@ import { ServerHealthMonitor } from "./ServerHealthMonitor";
 import { Button } from "../ui/button";
 import {
   color,
+  controlHeight,
   geometry,
   layer,
   media,
   motion,
+  sidebarScale,
   space,
 } from "../ui/tokens.stylex";
 import { sidebarColumn } from "../lib/sidebar.stylex";
+import { paneScale } from "../lib/shell.stylex";
 
 const styles = stylex.create({
   column: {
@@ -100,6 +103,12 @@ const styles = stylex.create({
     paddingLeft: {
       default: sidebarColumn.brandPad,
       ":is(html.wco *)": sidebarColumn.brandPadWco,
+    },
+  },
+  calmBrand: {
+    paddingRight: {
+      default: space.s8,
+      [media.desktop]: `calc(${sidebarScale.navXDesktop} + (${controlHeight.md} - ${paneScale.chromeControl}) / 2)`,
     },
   },
   calmPhone: {
@@ -353,6 +362,7 @@ export function AppSidebar({
               // The minibar already covers its own width of the traffic
               // lights, so this row clears only what is left of them.
               desktop && !calm && styles.brandNewLayout,
+              calm && styles.calmBrand,
               // Gated in JS rather than by width: the brand row is a
               // desktop affordance, and the top bar carries the brand on
               // phones.

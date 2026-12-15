@@ -876,6 +876,11 @@ export const sidebarStyles = stylex.create({
     paddingLeft: space.s16,
     paddingRight: scale.chipEdge,
   },
+  // The right-hand column centres 32px controls 26px from the edge
+  // (44px controls 30px from the edge on phones).
+  trailingInset: {
+    paddingRight: { default: space.s8, [media.desktop]: scale.navXDesktop },
+  },
   workspacesBandBorrowed: {
     paddingTop: { default: space.s16, [media.desktop]: space.s0 },
     paddingInline: space.s8,
@@ -1671,6 +1676,7 @@ export function sidebarBandHeading(): string {
 }
 
 export interface SidebarWorkspacesBandOptions {
+  calm: boolean;
   /** Someone else's sidebar: this row is the lens bar, a filled strip on
    *  the rows' 8px inset, with air on phones to clear the floating top
    *  bar's fade. */
@@ -1690,6 +1696,7 @@ export function sidebarWorkspacesBand(
 ): string {
   return sx(
     sidebarStyles.workspacesBand,
+    options.calm && sidebarStyles.trailingInset,
     options.borrowedLens && sidebarStyles.workspacesBandBorrowed,
     sidebarStyles.stickyBand,
     options.newLayout && sidebarStyles.placeTitleGap,

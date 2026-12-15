@@ -1,9 +1,20 @@
 import { expect, test } from "bun:test";
 import {
   decodeMinibarItems,
+  DEFAULT_SIDEBAR_SHORTCUTS,
   encodeMinibarItems,
   normalizeMinibarItems,
 } from "./minibar-items";
+
+test("Single sidebar shortcuts start without Team and allow an empty list", () => {
+  expect(normalizeMinibarItems(DEFAULT_SIDEBAR_SHORTCUTS)).toBe(
+    "channels,support,library",
+  );
+  expect(normalizeMinibarItems(["-"])).toBe("");
+  expect(normalizeMinibarItems(["meetings", "channels"])).toBe(
+    "channels,meetings",
+  );
+});
 
 test("a choice stored before Team existed gets Team", () => {
   expect(decodeMinibarItems("channels,support,library")).toBe(
