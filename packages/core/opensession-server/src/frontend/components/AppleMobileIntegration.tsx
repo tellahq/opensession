@@ -9,7 +9,7 @@ import {
 import { Button } from "../ui/button";
 import { Modal } from "../ui/modal";
 import { SettingsField, SettingsSection } from "../ui/settings";
-import { InlineAlert, LoadingState } from "../ui/state";
+import { InlineAlert, ListSkeleton } from "../ui/state";
 import { Dot } from "../ui/status";
 import { Switch } from "../ui/switch";
 import { toast } from "../ui/toast";
@@ -437,7 +437,12 @@ export function AppleMobileIntegration({ teamNames }: { teamNames: string[] }) {
     return failed ? (
       <InlineAlert>Couldn&rsquo;t load Apple mobile setup.</InlineAlert>
     ) : (
-      <LoadingState placement="row">Loading Apple mobile…</LoadingState>
+      <ListSkeleton
+        variant="rows"
+        rows={1}
+        lines={2}
+        label="Loading Apple mobile"
+      />
     );
   }
 

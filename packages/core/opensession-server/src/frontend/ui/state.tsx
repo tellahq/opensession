@@ -16,6 +16,7 @@ import { Spinner } from "./spinner";
 import { sx, type LayoutStyles, type Styles } from "./sx";
 import {
   color,
+  controlHeight,
   corner,
   geometry,
   leading,
@@ -428,6 +429,18 @@ const styles = stylex.create({
   // sits on the edge the section labels and the title share.
   pageList: { marginInline: `calc(-1 * ${space.s12})` },
   pageRow: { paddingInline: space.s12 },
+  // A row led by a face (a message's avatar): the tile holds the column the
+  // face takes, so the text does not slide right when the rows land.
+  ghostRowLead: { display: "flex", gap: space.s8 },
+  ghostLead: {
+    flexShrink: 0,
+    width: controlHeight.lg,
+    height: controlHeight.lg,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+  },
+  ghostLeadText: { flex: 1, minWidth: 0 },
   ghostRowDivided: {
     borderTopWidth: geometry.hairline,
     borderTopStyle: "solid",
@@ -921,6 +934,7 @@ export function ListSkeleton({
   rows = 6,
   variant = "cards",
   lines = 1,
+  lead = false,
   placement,
   rowClassName,
   label = "Loading",
@@ -939,6 +953,9 @@ export function ListSkeleton({
   /** Rows that carry a second line (a subject under a name) stand in with
    *  two bars. Cards always have two. */
   lines?: 1 | 2;
+  /** Rows led by a face (a message's avatar) stand in with a tile before
+   *  their bars, so the text lands where the bars were. Not with `cards`. */
+  lead?: boolean;
   /** `page`: the list sits in a page's column (Issues, Archived, Feed) and
    *  takes the page lists' outdent, so no caller re-derives it. */
   placement?: "page";
@@ -949,6 +966,21 @@ export function ListSkeleton({
   const cards = variant === "cards";
   const divided = variant === "rows";
   const page = placement === "page";
+  const bars = (i: number) => (
+    <>
+      <SkeletonBar width={SKELETON_WIDTHS[i % SKELETON_WIDTHS.length]} />
+      {cards ? (
+        <SkeletonBar width="26%" line="supporting" />
+      ) : (
+        lines === 2 && (
+          <SkeletonBar
+            width={SKELETON_WIDTHS[(i + 3) % SKELETON_WIDTHS.length]}
+            line="supporting"
+          />
+        )
+      )}
+    </>
+  );
   return (
     <Skeleton
       label={label}
@@ -971,21 +1003,19 @@ export function ListSkeleton({
             [
               cards ? styles.ghostCard : styles.ghostRow,
               page && !cards && styles.pageRow,
+              lead && !cards && styles.ghostRowLead,
               divided && i > 0 && styles.ghostRowDivided,
             ],
             rowClassName,
           )}
         >
-          <SkeletonBar width={SKELETON_WIDTHS[i % SKELETON_WIDTHS.length]} />
-          {cards ? (
-            <SkeletonBar width="26%" line="supporting" />
+          {lead && !cards ? (
+            <>
+              <div {...stylex.props(styles.ghostLead)} />
+              <div {...stylex.props(styles.ghostLeadText)}>{bars(i)}</div>
+            </>
           ) : (
-            lines === 2 && (
-              <SkeletonBar
-                width={SKELETON_WIDTHS[(i + 3) % SKELETON_WIDTHS.length]}
-                line="supporting"
-              />
-            )
+            bars(i)
           )}
         </div>
       ))}

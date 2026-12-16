@@ -398,8 +398,12 @@ and keep the newest wording when a later ruling replaces an older one.
   fixed number of skeleton rows, and content that would draw empty and
   then grow (a diff before its highlighter) waits to draw whole.
   (2026-12-02)
-- Guard: `content-loading-mark` counts a `LoadingState` labelled
-  "Loading…" or with no label, where a skeleton would say what is coming.
+- A ghost of rows led by a face (channel messages) keeps the face's
+  column with `ListSkeleton lead`, so the text lands where the bars were.
+  (2026-12-07)
+- Guard: `content-loading-mark` (budget 0) counts a `LoadingState`
+  labelled "Loading…" or with no label, where a skeleton would say what is
+  coming.
 
 ### Window, panes and corners
 

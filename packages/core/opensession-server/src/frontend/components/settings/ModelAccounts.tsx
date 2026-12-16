@@ -2070,7 +2070,12 @@ function AddClaudeApiAccountForm({
                     )}
                   </InlineAlert>
                 ) : (
-                  <LoadingState placement="row">Loading…</LoadingState>
+                  <ListSkeleton
+                    variant="bare"
+                    rows={3}
+                    lines={2}
+                    label="Loading workload identity settings"
+                  />
                 )}
               </div>
               <Field label="Organization ID">

@@ -96,7 +96,7 @@ import {
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { useConfirm } from "../../ui/confirm";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import {
   copyConversationLink,
@@ -521,7 +521,13 @@ function MessageList({
           )}
           {intro}
           {state.loading && !state.messages.length ? (
-            <LoadingState />
+            <ListSkeleton
+              variant="bare"
+              lines={2}
+              lead
+              rows={6}
+              label="Loading messages"
+            />
           ) : state.error && !state.messages.length ? (
             <InlineAlert
               appearance="plain"
@@ -1134,7 +1140,13 @@ function ChannelsPlace({
         {error}
       </InlineAlert>
     ) : (
-      <LoadingState xstyle={styles.mAuto} />
+      <ListSkeleton
+        variant="bare"
+        lines={2}
+        lead
+        rows={6}
+        label="Loading channels"
+      />
     );
   }
 
