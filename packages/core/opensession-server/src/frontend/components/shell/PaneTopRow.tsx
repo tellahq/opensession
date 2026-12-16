@@ -30,6 +30,9 @@ const styles = stylex.create({
       ":is(:not(:empty) + *)": "none",
     },
   },
+  /** A strip still loading holds the row's height, so the page under it
+   *  starts where it will stay once the tabs land. */
+  pendingStrip: { height: geometry.desktopHeaderHeight },
 });
 
 /**
@@ -107,7 +110,9 @@ export function PaneTopRow({
           data-pane-top-row-tabs
         >
           {/* A pending strip still has to read as not `:empty`. */}
-          {strip || <span aria-hidden="true" />}
+          {strip || (
+            <span aria-hidden="true" {...stylex.props(styles.pendingStrip)} />
+          )}
         </div>
       )}
       {children}

@@ -398,6 +398,13 @@ and keep the newest wording when a later ruling replaces an older one.
   fixed number of skeleton rows, and content that would draw empty and
   then grow (a diff before its highlighter) waits to draw whole.
   (2026-12-02)
+- The app draws its own frame as soon as it can run: the launch logo covers
+  only the bundle and the first-run check (remembered once setup is done),
+  never the wait for sessions. Opening a session whose details are still on
+  their way shows that session's ghosts over an empty composer
+  (`SessionSkeleton`), not a spinner, and the viewer keeps the same ghosts
+  up until the transcript lands. A tab strip still loading holds the row's
+  height. (2026-12-16)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 

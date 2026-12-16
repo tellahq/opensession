@@ -31,6 +31,7 @@ import { TRANSCRIPT_SYNC_SPOT } from "../../lib/session-viewer-classes";
 import type { LiveTurnStore } from "../../lib/live-turn-store";
 import { useRunClock } from "../../hooks/useRunClock";
 import { useBusyRowYields } from "./live-run-status";
+import { sessionGhostsJustShown } from "../../lib/session-ghosts";
 
 const styles = stylex.create({
   /** The column steps aside with the workspace summary card, as the
@@ -143,7 +144,9 @@ export function ConversationLoading() {
   // Held back for a beat: most transcripts arrive fast enough that a
   // placeholder would flash and go, which is more distracting than the empty
   // canvas it replaced. Only a load slow enough to notice gets stood in for.
-  const [visible, setVisible] = useState(false);
+  // Ghosts that were already up (the app's session skeleton) stay up.
+  const [visible, setVisible] = useState(sessionGhostsJustShown);
+  const [instant] = useState(visible);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const shown = setTimeout(() => setVisible(true), 180);
@@ -158,11 +161,11 @@ export function ConversationLoading() {
   // opacity, which the ghosts' own breathing animation would overwrite.
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={instant ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ type: "tween", duration: duration.base, ease }}
     >
-      <TranscriptSkeleton label="Loading transcript" />
+      <TranscriptSkeleton label="Loading transcript" shown={instant} />
       {slow && (
         <motion.div
           role="status"

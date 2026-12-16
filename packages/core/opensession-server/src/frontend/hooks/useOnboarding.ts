@@ -33,6 +33,48 @@ export function shouldRecheckOnboarding(
   return state === "failed" || authGatesOut(previous);
 }
 
+// A finished setup rarely comes undone, so a browser that has seen it finish
+// draws the app at once and checks again behind it, rather than holding a
+// "Preparing" screen for a round trip on every launch. Keyed by the base path:
+// two instances on one origin keep their own answer.
+const COMPLETE_KEY = `opensession-onboarding-complete:${BASE_PATH}`;
+
+function rememberedComplete(): boolean {
+  try {
+    return localStorage.getItem(COMPLETE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberComplete(complete: boolean) {
+  try {
+    if (complete) localStorage.setItem(COMPLETE_KEY, "1");
+    else localStorage.removeItem(COMPLETE_KEY);
+  } catch {
+    // Private mode or a full quota: the next launch checks first, as before.
+  }
+}
+
+/** What a check shows while it runs: a remembered finish keeps the app up. */
+export function stateWhileChecking(
+  current: OnboardingState,
+  remembered: boolean,
+): OnboardingState {
+  return remembered && current !== "required" ? "complete" : "loading";
+}
+
+/** Where a check lands. A failed check leaves a remembered finish standing:
+ *  the app reports its own connection trouble, and a server that is down
+ *  does not mean setup has to be done again. */
+export function settledState(
+  completed: boolean | null,
+  remembered: boolean,
+): OnboardingState {
+  if (completed === null) return remembered ? "complete" : "failed";
+  return completed ? "complete" : "required";
+}
+
 async function request(init?: RequestInit): Promise<boolean> {
   const response = await fetch(`${BASE_PATH}/api/setup/onboarding`, init);
   const method = init?.method?.toUpperCase() ?? "GET";
@@ -43,7 +85,9 @@ async function request(init?: RequestInit): Promise<boolean> {
  * server across browsers and users, and only the final onboarding action can
  * move it to complete. */
 export function useOnboarding() {
-  const [state, setRenderedState] = useState<OnboardingState>("loading");
+  const [state, setRenderedState] = useState<OnboardingState>(() =>
+    rememberedComplete() ? "complete" : "loading",
+  );
   // The sign-in effect reads the latest state without re-running on it.
   const stateRef = useRef(state);
   const setState = (next: OnboardingState) => {
@@ -54,16 +98,18 @@ export function useOnboarding() {
 
   async function refetch() {
     const id = ++latestRequest.current;
-    setState("loading");
-    let next: OnboardingState;
+    setState(stateWhileChecking(stateRef.current, rememberedComplete()));
+    let completed: boolean | null;
     try {
-      next = (await request()) ? "complete" : "required";
+      completed = await request();
     } catch {
-      next = "failed";
+      completed = null;
     }
     // Only the newest check may settle the gate: an older one may have been
     // sent before sign-in finished.
-    if (id === latestRequest.current) setState(next);
+    if (id !== latestRequest.current) return;
+    if (completed !== null) rememberComplete(completed);
+    setState(settledState(completed, rememberedComplete()));
   }
 
   useEffect(() => {
@@ -90,6 +136,7 @@ export function useOnboarding() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ completed: true }),
     });
+    rememberComplete(true);
     setState("complete");
   }
 

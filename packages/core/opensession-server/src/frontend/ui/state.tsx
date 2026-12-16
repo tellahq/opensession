@@ -829,20 +829,27 @@ export function LoadingState({
  * Two elements, and they cannot be collapsed into one: the fade and the breath
  * both animate opacity, so the delay sits on the outside and the pulse on the
  * inside. `className` styles the inner box — the one that IS the ghost.
+ *
+ * `shown` skips the hold-back for ghosts that take over from the same ghosts
+ * already on screen, which would otherwise blink out and fade back in.
  */
 export function Skeleton({
   label = "Loading",
+  shown = false,
   className,
   style,
   children,
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & { label?: string }) {
+}: React.ComponentPropsWithoutRef<"div"> & {
+  label?: string;
+  shown?: boolean;
+}) {
   return (
     <div
       role="status"
       aria-live="polite"
       aria-label={label}
-      {...stylex.props(styles.ghostFrame)}
+      {...stylex.props(!shown && styles.ghostFrame)}
       {...props}
     >
       <div {...sx(styles.ghost, className, style)}>{children}</div>
@@ -1023,7 +1030,10 @@ export function TranscriptSkeleton({
   style,
   label = "Loading conversation",
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & { label?: string }) {
+}: React.ComponentPropsWithoutRef<"div"> & {
+  label?: string;
+  shown?: boolean;
+}) {
   return (
     <Skeleton label={label} {...props} {...sx(styles.column, className, style)}>
       {TRANSCRIPT_GHOST_TURNS.map(({ bubble, lines }) => (

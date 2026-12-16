@@ -21,6 +21,10 @@ export const composerBox = stylex.defineConsts({
   insetExpanded: "15px",
   insetExpandedPhone: "13px",
   insetMinimized: "5px",
+  /** The empty box's resting height (the expanded box on a desktop, the
+   *  pill on a phone), for the ghost that stands in while a session opens. */
+  restingHeight: "104px",
+  restingHeightPhone: "50px",
   /** A mode's tint over the box, set by the host as `--composer-wash`. */
   wash: "var(--composer-wash)",
   /** The placeholder on the note fill: the faint ink warmed toward yellow. */

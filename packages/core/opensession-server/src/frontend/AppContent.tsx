@@ -158,7 +158,7 @@ import { Button } from "./ui/button";
 import { appBodyProps } from "./lib/app-body";
 import { sidebarStaysOpen } from "./lib/sidebar-stays-open";
 import { EmptyState, LoadingState } from "./ui/state";
-import { PageLoader } from "./ui/page-loader";
+import { SessionSkeleton } from "./components/session-viewer/SessionSkeleton";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
 import { TopBar, TopBarTitle } from "./ui/top-bar";
@@ -534,6 +534,7 @@ export function AppContent({
     sessions,
     optimisticSession,
     loading,
+    shellReady: forceFirstMile || onboarding.state !== "loading",
     restoredSessionId,
     forgetLastSession,
     navigate,
@@ -1736,25 +1737,12 @@ export function AppContent({
                               </EmptyState>
                             );
                           }
-                          // Opening an existing session is the common wait
-                          // and it is short: a bare accent arc, centred in
-                          // the pane, says enough. While the launch logo is
-                          // still up it already says it, so nothing joins it.
-                          if (isLoading && route.id !== pendingSessionId) {
-                            if (splashUp) return null;
-                            return (
-                              <div
-                                role="status"
-                                aria-label="Loading session"
-                                {...stylex.props(styles.sessionLoading)}
-                              >
-                                <PageLoader
-                                  weight={3}
-                                  xstyle={styles.sessionLoader}
-                                />
-                              </div>
-                            );
-                          }
+                          // Opening an existing session draws the session
+                          // at once: its conversation's ghosts over an empty
+                          // composer, the same ghosts the viewer shows while
+                          // the transcript follows.
+                          if (isLoading && route.id !== pendingSessionId)
+                            return <SessionSkeleton />;
                           const title = !isLoading
                             ? "Session not found"
                             : pendingNewWorkspace
