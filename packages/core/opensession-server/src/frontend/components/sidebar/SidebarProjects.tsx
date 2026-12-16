@@ -184,14 +184,6 @@ export function SidebarProjects({
               )}
               <Modal.Footer>
                 <Button
-                  type="button"
-                  variant="soft"
-                  disabled={saving}
-                  onClick={() => setCreating(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
                   type="submit"
                   variant="primary"
                   disabled={saving || !name.trim()}
