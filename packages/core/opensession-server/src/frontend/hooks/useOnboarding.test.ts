@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
   onboardingResponseCompleted,
+  settledState,
   shouldRecheckOnboarding,
+  stateWhileChecking,
 } from "./useOnboarding";
 
 describe("onboarding response compatibility", () => {
@@ -62,5 +64,22 @@ describe("onboarding recheck after sign-in", () => {
   test("does not recheck while still signed out", () => {
     expect(shouldRecheckOnboarding(null, signedOut, "failed")).toBe(false);
     expect(shouldRecheckOnboarding(signedIn, null, "failed")).toBe(false);
+  });
+});
+
+describe("remembered setup", () => {
+  test("keeps the app up while a remembered finish is rechecked", () => {
+    expect(stateWhileChecking("complete", true)).toBe("complete");
+    expect(stateWhileChecking("loading", true)).toBe("complete");
+    expect(stateWhileChecking("complete", false)).toBe("loading");
+    // A server that asked for setup is not overruled by an old memory.
+    expect(stateWhileChecking("required", true)).toBe("loading");
+  });
+
+  test("a failed check does not undo a remembered finish", () => {
+    expect(settledState(null, true)).toBe("complete");
+    expect(settledState(null, false)).toBe("failed");
+    expect(settledState(false, true)).toBe("required");
+    expect(settledState(true, false)).toBe("complete");
   });
 });

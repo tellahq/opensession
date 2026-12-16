@@ -855,20 +855,6 @@ export const appContentStyles = stylex.create({
     flexDirection: "column",
   },
   fill: { flex: 1 },
-  /** Opening a session: the pane, with the arc in its middle. */
-  sessionLoading: {
-    display: "flex",
-    flex: 1,
-    minHeight: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  /** Opening a session: a bare accent arc, a size up from the page's. */
-  sessionLoader: {
-    width: space.s32,
-    height: space.s32,
-    color: color.accent,
-  },
   fillShrink: { flex: 1, minHeight: 0 },
   /** With nothing to open, the page IS the new-session card. */
   inlinePalette: {

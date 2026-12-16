@@ -15,6 +15,9 @@ interface UseActiveSessionOptions {
   sessions: UnifiedSession[];
   optimisticSession: UnifiedSession | null;
   loading: boolean;
+  /** The app can draw its own frame: the first-run check has settled (or is
+   *  remembered), so what is still loading can stand in as skeletons. */
+  shellReady: boolean;
   restoredSessionId: string | undefined;
   forgetLastSession: ReturnType<typeof useAppRoute>["forgetLastSession"];
   navigate: ReturnType<typeof useAppRoute>["navigate"];
@@ -26,6 +29,7 @@ export function useActiveSession({
   sessions,
   optimisticSession,
   loading,
+  shellReady,
   restoredSessionId,
   forgetLastSession,
   navigate,
@@ -66,24 +70,26 @@ export function useActiveSession({
     navigate,
   ]);
   const shellLoading = loading && !currentSession;
+  // The launch logo only covers the wait for the bundle and the first-run
+  // check. The session list and the open session stand in as skeletons in
+  // the app's own frame, so they do not hold the logo up.
+  const handOver = shellReady || !shellLoading;
   // Whether the launch splash's logo still holds the screen. Anything that
-  // would stand in for the same wait (the session loader) stays out until it
-  // is gone, so the window never shows the logo and a spinner at once.
+  // would stand in for the same wait (the "Preparing" label) stays out until
+  // it is gone, so the window never shows the logo and a loader at once.
   const [splashUp, setSplashUp] = useState(
     () =>
       typeof document !== "undefined" &&
       document.getElementById("splash") !== null,
   );
 
-  // Tear down the launch splash (rendered in index.html) once there is
-  // something to draw. Mounting is not that moment: React mounts as soon as the
-  // bundle parses, which needs no data, and the app is transparent all the way
-  // down (html, body and #root under the desktop shell's window material), so
-  // handing the screen over then leaves an empty window rather than a bare one.
-  // The desktop shell feels this most, having no service worker to serve the
-  // shell or the list from cache, and it shows the window material through the
-  // gap: measured at 1.5s on loopback and 9s on a slow poll. The cap keeps a
-  // server that never answers from parking anyone behind a splash for good.
+  // Tear down the launch splash (rendered in index.html) once the app's frame
+  // can draw: the sidebar, the page and the open session, with skeletons for
+  // what has not arrived. Mounting alone is not that moment while the
+  // first-run check is open, since the gate would leave an empty window (the
+  // app is transparent all the way down under the desktop shell's window
+  // material). The cap keeps a server that never answers from parking anyone
+  // behind a splash for good.
   useEffect(() => {
     const splash = document.getElementById("splash");
     let removal: ReturnType<typeof setTimeout> | undefined;
@@ -95,7 +101,7 @@ export function useActiveSession({
         setSplashUp(false);
       }, SPLASH_EXIT_MS);
     };
-    if (!shellLoading) {
+    if (handOver) {
       // The window is only handed over when there is something in it: the
       // desktop shell's vibrancy is gated on this class, and a transparent
       // window with an empty app in it reads as no window at all. The cap
@@ -110,13 +116,13 @@ export function useActiveSession({
       clearTimeout(cap);
       clearTimeout(removal);
     };
-  }, [shellLoading]);
+  }, [handOver]);
 
   useEffect(() => {
-    if (shellLoading) return;
+    if (!handOver) return;
     const timer = setTimeout(() => setLaunchComplete(true), SPLASH_EXIT_MS);
     return () => clearTimeout(timer);
-  }, [shellLoading, setLaunchComplete]);
+  }, [handOver, setLaunchComplete]);
 
   return { listedSession, currentSession, shellLoading, splashUp };
 }
