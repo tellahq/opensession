@@ -167,11 +167,12 @@ The UI is StyleX primitives and feature styles on closed scales; read
   borderless, and a card that still carries a normal fill has nothing to
   trade.
 - Round generously, and scale the radius with the box. `radius` in
-  `ui/tokens.stylex.ts` runs `xs` 2, `sm` 4, `md` 7, `lg` 14, `xl` 18, `xxl`
-  22, plus the named chrome corners `control` (12) and `popup` (16) — each of
-  them authored as `calc(<n>px * var(--rf))`, so a browser with `corner-shape`
-  support renders them 1.35x larger. A small control keeps a small corner; a
-  card takes `radius.xl`, and a container that holds cards takes `radius.xxl`. Never write an arbitrary radius, and never
+  `ui/tokens.stylex.ts` has three steps: `sm` 6 (a small thing in a row),
+  `control` 12 (a control, a row in a popup) and `card` 18 (anything that
+  holds rows), plus named shapes (`window`, `pill`, `capsule`, `avatar`,
+  `sheet`, `composer`). Each is authored as `calc(<n>px * var(--rf))`, so a
+  browser with `corner-shape` support renders them 1.35x larger. Never add a
+  step between them, never write an arbitrary radius, and never
   give one surface two different corners.
 - Keep nested corners concentric: an inner radius plus the padding around it
   should equal the outer radius. A child rounded as hard as its parent pinches

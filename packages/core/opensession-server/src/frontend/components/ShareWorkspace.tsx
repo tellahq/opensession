@@ -131,7 +131,7 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     lineHeight: leading.tight,
     fontWeight: weight.title,
     color: color.fg,

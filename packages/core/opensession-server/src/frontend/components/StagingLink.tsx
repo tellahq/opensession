@@ -374,7 +374,7 @@ const styles = stylex.create({
     height: controlHeight.sm,
     flexShrink: 0,
     placeItems: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     textDecorationLine: "none",
     transitionProperty: "background-color, scale",

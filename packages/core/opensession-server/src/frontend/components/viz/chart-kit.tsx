@@ -69,7 +69,7 @@ const styles = stylex.create({
     pointerEvents: "none",
     position: "absolute",
     zIndex: layer.sticky,
-    borderRadius: radius.popup,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popup,
     paddingInline: space.s12,

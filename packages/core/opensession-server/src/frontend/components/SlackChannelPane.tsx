@@ -358,7 +358,7 @@ const styles = stylex.create({
     width: channelScale.paneAvatar,
     height: channelScale.paneAvatar,
     flexShrink: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
   initial: {
@@ -387,7 +387,7 @@ const styles = stylex.create({
     alignItems: "flex-start",
     gap: space.s10,
     textAlign: "left",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     padding: 0,
     fontSize: text.meta,

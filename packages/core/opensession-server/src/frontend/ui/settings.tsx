@@ -283,7 +283,7 @@ export function SettingsGroupLabel({
  *
  * It is `Card`'s surface with three changes: the corner, the fill and the
  * outline. A settings group is a CONTAINER of rows rather than a single card,
- * and the scale gives a container the largest step: `radius.xxl` (22px × --rf),
+ * and the scale gives a container the largest step: `radius.card` (22px × --rf),
  * the same corner the phone sheet's section list already carries.
  *
  * The fill is `settings-plate`, not `raised`: a page of these is a column of
@@ -847,7 +847,7 @@ const styles = stylex.create({
     paddingInline: space.s20,
   },
   shrinkable: { minWidth: 0 },
-  partTitle: { fontSize: text.sectionTitle },
+  partTitle: { fontSize: text.title },
   pageTitle: {
     margin: space.s0,
     fontSize: text.pageTitle,
@@ -909,7 +909,7 @@ const styles = stylex.create({
     gap: space.s6,
   },
   surface: {
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     borderWidth: geometry.hairline,
     borderStyle: "solid",
@@ -931,7 +931,7 @@ const styles = stylex.create({
     borderColor: color.line,
     backgroundColor: color.button,
   },
-  surfaceControlShadow: { boxShadow: shadow.xs },
+  surfaceControlShadow: { boxShadow: shadow.sm },
   skeletonControl: { minHeight: firstMile.skeletonCard },
   // As a Library page the plate goes: its rows sit on the page like every
   // other list there (Pull requests, Issues), divided by the same inset
@@ -957,7 +957,9 @@ const styles = stylex.create({
     columnGap: space.s16,
     rowGap: space.s10,
     paddingInline: space.s20,
-    paddingBlock: space.s16,
+    // 12, not 16: a setting is one line to scan, as a macOS grouped form
+    // draws it, and 16 made a card of five switches a page tall.
+    paddingBlock: space.s12,
   },
   rowTile: { columnGap: space.s12, rowGap: space.s12 },
   rowText: {
@@ -973,7 +975,7 @@ const styles = stylex.create({
   // First run: a row's title steps up to the dialog title (body on a
   // phone).
   titleOnboarding: {
-    fontSize: { default: text.dialogTitle, [media.phone]: text.body },
+    fontSize: { default: text.title, [media.phone]: text.body },
   },
   rowDescription: {
     marginTop: space.s4,
@@ -990,7 +992,7 @@ const styles = stylex.create({
     gap: space.s12,
     minHeight: { default: null, [media.phone]: controlHeight.touch },
     paddingInline: space.s20,
-    paddingBlock: space.s16,
+    paddingBlock: space.s12,
     borderWidth: 0,
     // No fill on hover, as macOS System Settings draws it: the chevron and
     // the value beside it darken instead (linkRowMarker).

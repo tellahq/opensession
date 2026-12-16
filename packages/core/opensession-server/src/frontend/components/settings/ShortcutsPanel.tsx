@@ -531,7 +531,7 @@ const styles = stylex.create({
     minWidth: space.s24,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
     borderColor: color.lineStrong,

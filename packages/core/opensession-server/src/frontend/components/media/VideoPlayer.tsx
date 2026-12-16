@@ -798,7 +798,7 @@ const styles = stylex.create({
    *  The clip is the radius the squircle draws (the radius before its `--rf`
    *  stretch), so the two agree where both apply. */
   cornersLg: {
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     clipPath: video.inlineClip,
   },
@@ -808,7 +808,7 @@ const styles = stylex.create({
     clipPath: video.mediaClip,
   },
   cornersXxl: {
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     clipPath: video.viewerClip,
   },
@@ -1081,7 +1081,7 @@ const styles = stylex.create({
     display: "block",
     width: video.previewWidth,
     objectFit: "cover",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.mask,
     boxShadow: video.previewEdge,

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { IconCheck } from "../icons";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { setCalmLayout, useCalmLayout } from "../../lib/calm-layout";
 import {
@@ -189,11 +188,9 @@ function ThemeCard({ option }: { option: ThemePref }) {
 
 function AccentSwatch({
   theme,
-  active,
   tone,
 }: {
   theme: AccentTheme;
-  active: boolean;
   tone: "light" | "dark";
 }) {
   const option = getAccentThemeOption(theme);
@@ -212,9 +209,8 @@ function AccentSwatch({
         {...stylex.props(accentSwatchMarker, styles.accentSwatch)}
         style={style}
       >
-        <span {...stylex.props(styles.swatchDisc)}>
-          {active && <IconCheck size={20} strokeWidth={2.4} />}
-        </span>
+        {/* The chosen accent is marked by its ring alone, no check. */}
+        <span {...stylex.props(styles.swatchDisc)} />
       </RadioTile>
     </Tooltip>
   );
@@ -291,7 +287,6 @@ export function AppearanceSection() {
               <AccentSwatch
                 key={option.value}
                 theme={option.value}
-                active={accent === option.value}
                 tone={tone}
               />
             ))}
@@ -408,8 +403,8 @@ const styles = stylex.create({
     height: "56%",
     flexDirection: "column",
     gap: space.s8,
-    borderTopLeftRadius: radius.md,
-    borderTopRightRadius: radius.md,
+    borderTopLeftRadius: radius.sm,
+    borderTopRightRadius: radius.sm,
     backgroundColor: "var(--mk-panel)",
     paddingInline: space.s12,
     paddingBlock: space.s12,
@@ -418,21 +413,21 @@ const styles = stylex.create({
   mockLine68: {
     height: space.s6,
     width: "68%",
-    borderRadius: radius.xs,
+    borderRadius: radius.sm,
     backgroundColor: "var(--mk-line)",
     ["cornerShape"]: corner.squircle,
   },
   mockLine84: {
     height: space.s6,
     width: "84%",
-    borderRadius: radius.xs,
+    borderRadius: radius.sm,
     backgroundColor: "var(--mk-line)",
     ["cornerShape"]: corner.squircle,
   },
   mockLine56: {
     height: space.s6,
     width: "56%",
-    borderRadius: radius.xs,
+    borderRadius: radius.sm,
     backgroundColor: "var(--mk-line)",
     ["cornerShape"]: corner.squircle,
   },
@@ -518,7 +513,7 @@ const styles = stylex.create({
     cursor: "pointer",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     padding: space.s4,
     outlineStyle: "none",
     ["cornerShape"]: corner.squircle,
@@ -533,7 +528,11 @@ const styles = stylex.create({
     ["cornerShape"]: "round",
     borderStyle: "solid",
     borderWidth: stroke.hairline,
-    borderColor: color.line,
+    borderColor: {
+      default: color.line,
+      [stylex.when.ancestor(":is([data-checked])", accentSwatchMarker)]:
+        "transparent",
+    },
     backgroundImage:
       "linear-gradient(135deg,color-mix(in srgb,var(--swatch) 97%,white),color-mix(in srgb,var(--swatch) 94%,black))",
     color: "var(--swatch-ink)",

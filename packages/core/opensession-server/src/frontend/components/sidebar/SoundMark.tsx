@@ -19,7 +19,7 @@ const styles = stylex.create({
     flexShrink: 0,
     cursor: "pointer",
     alignItems: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     color: {
       default: color.dim,

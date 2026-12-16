@@ -188,7 +188,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s4,
     alignSelf: "flex-end",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     padding: space.s6,

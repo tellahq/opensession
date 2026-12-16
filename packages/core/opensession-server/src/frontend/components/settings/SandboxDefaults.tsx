@@ -568,7 +568,7 @@ const styles = stylex.create({
     display: "inline-flex",
     alignItems: "center",
     gap: space.s4,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
     borderColor: color.dividerSoft,

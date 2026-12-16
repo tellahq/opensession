@@ -126,7 +126,7 @@ const styles = stylex.create({
     flex: "none",
     alignItems: "center",
     gap: space.s8,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     paddingBlock: space.s6,
     paddingRight: space.s6,
     paddingLeft: space.s12,
@@ -165,7 +165,7 @@ const styles = stylex.create({
   panel: {
     zIndex: layer.shellOverlay,
     flex: "none",
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     padding: space.s8,
   },
   panelDesktop: { marginInline: space.s8, marginBottom: space.s8 },

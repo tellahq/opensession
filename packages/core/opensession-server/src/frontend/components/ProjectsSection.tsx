@@ -209,7 +209,7 @@ const styles = stylex.create({
   sample: {
     maxHeight: prScale.projectSampleMax,
     overflow: "auto",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderStyle: "solid",
     borderWidth: stroke.hairline,

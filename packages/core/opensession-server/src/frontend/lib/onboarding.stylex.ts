@@ -106,7 +106,7 @@ export const video = stylex.defineConsts({
   focusRing: "inset 0 0 0 2px var(--accent)",
   seekFocusRing: "0 0 0 2px var(--accent)",
   /** The box's corner as a clip: the radius the squircle draws. */
-  inlineClip: "inset(0 round calc(calc(14px * var(--rf)) / var(--rf)))",
+  inlineClip: "inset(0 round calc(calc(12px * var(--rf)) / var(--rf)))",
   /** Before play: a soft shade over the poster that lifts under the
    *  pointer, and the play button, a 64px disc of dark glass (48px in a
    *  narrow player) with its glyph drawn at 30px, growing a little under
@@ -143,7 +143,7 @@ export const video = stylex.defineConsts({
   /** The corner clips of the transcript's 12px media corner and the media
    *  viewer's 22px one, as `inlineClip` is of the 14px one. */
   mediaClip: "inset(0 round calc(calc(12px * var(--rf)) / var(--rf)))",
-  viewerClip: "inset(0 round calc(calc(22px * var(--rf)) / var(--rf)))",
+  viewerClip: "inset(0 round calc(calc(18px * var(--rf)) / var(--rf)))",
   /** A box in the video's own shape (`--video-ratio`), no taller than the
    *  transcript's 480px media cap (400px on a phone), or than the media
    *  viewer's stage (a size container). */

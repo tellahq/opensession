@@ -848,7 +848,7 @@ const runImages = stylex.create({
   },
   link: {
     flexShrink: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
   },
   thumb: {
     display: "block",
@@ -1573,7 +1573,7 @@ const styles = stylex.create({
     paddingLeft: space.s8,
   },
   recap: {
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     borderLeftStyle: "solid",
     borderLeftWidth: stroke.double,

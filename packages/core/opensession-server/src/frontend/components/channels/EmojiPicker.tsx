@@ -549,7 +549,7 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     textAlign: "left",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     padding: 0,
     fontSize: text.pageTitle,

@@ -587,7 +587,7 @@ const styles = stylex.create({
   },
   issuesHeading: {
     margin: 0,
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     letterSpacing: tracking.tight,
     color: color.fg,

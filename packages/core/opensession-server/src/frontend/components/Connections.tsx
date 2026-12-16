@@ -125,7 +125,7 @@ const styles = stylex.create({
     color: color.faint,
   },
   transport: {
-    borderRadius: radius.xs,
+    borderRadius: radius.sm,
     backgroundColor: color.active,
     paddingInline: space.s6,
     paddingBlock: stroke.hairline,

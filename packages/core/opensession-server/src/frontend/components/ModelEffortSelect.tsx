@@ -498,7 +498,7 @@ const styles = stylex.create({
     minHeight: picker.asideMinHeight,
     width: picker.asideWidth,
     flexShrink: 0,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.hover,
   },
@@ -569,7 +569,7 @@ const styles = stylex.create({
   /** A top model lifted off the list while it is dragged. */
   reorderItem: {
     position: "relative",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
   reorderDragging: {

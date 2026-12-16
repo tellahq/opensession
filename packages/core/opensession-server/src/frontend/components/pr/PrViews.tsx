@@ -284,7 +284,7 @@ const styles = stylex.create({
     outlineColor: color.divider,
   },
   emptyCard: {
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     borderStyle: "dashed",
     borderWidth: stroke.hairline,
@@ -298,7 +298,7 @@ const styles = stylex.create({
   },
   emptyComments: {
     borderRadius: {
-      default: radius.xl,
+      default: radius.card,
       [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
     },
     borderStyle: {
@@ -335,7 +335,7 @@ const styles = stylex.create({
   },
   card: {
     minWidth: 0,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
@@ -346,7 +346,7 @@ const styles = stylex.create({
   /** On a phone the description reads as a section of the page. */
   descriptionCard: {
     borderRadius: {
-      default: radius.xl,
+      default: radius.card,
       [media.phone]: 0,
       [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
     },
@@ -369,7 +369,7 @@ const styles = stylex.create({
   },
   commentCard: {
     borderRadius: {
-      default: radius.xl,
+      default: radius.card,
       [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
     },
     borderWidth: {

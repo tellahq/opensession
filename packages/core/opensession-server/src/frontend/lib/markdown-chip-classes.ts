@@ -88,7 +88,7 @@ export const chipStyles = stylex.create({
   /* A scratch asset named in an answer. */
   asset: {
     borderWidth: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: {
       default: color.accentSoft,
@@ -111,7 +111,7 @@ export const chipStyles = stylex.create({
     },
     borderWidth: 0,
     color: color.fg,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     transitionProperty: "background, scale",
     transitionDuration: motion.micro,
@@ -136,7 +136,7 @@ export const chipStyles = stylex.create({
     backgroundColor: { default: mdColor.accent12, ":hover": mdColor.accent20 },
     color: color.accentInk,
     borderWidth: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     transitionProperty: "background",
     transitionDuration: motion.micro,
@@ -165,7 +165,7 @@ export const chipStyles = stylex.create({
       [YELLOW]: color.yellow,
     },
     borderWidth: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     fontWeight: weight.strong,
     fontVariantNumeric: "tabular-nums",
@@ -284,7 +284,7 @@ export const chipStyles = stylex.create({
     fontFamily: font.mono,
     fontSize: prose.code,
     padding: mdSize.codePad,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: {
       default: mdColor.chipWash,
@@ -362,7 +362,7 @@ export const composerTintStyles = stylex.create({
       default: mdColor.cmpCode,
       [LIGHT]: mdColor.cmpCodeLight,
     },
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     color: { default: mdColor.cmpCodeInk, [LIGHT]: mdColor.chipInkLight },
   },

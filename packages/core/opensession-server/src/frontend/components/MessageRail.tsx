@@ -580,7 +580,7 @@ const railStyles = stylex.create({
       [media.desktop]: { default: "none", [media.hover]: "block" },
     },
     cursor: "pointer",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderWidth: 0,
     backgroundColor: color.transparent,

@@ -689,7 +689,7 @@ const styles = stylex.create({
       [media.phone]: controlHeight.touch,
     },
     paddingInline: space.s8,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     color: color.dim,
     backgroundColor: {
       default: null,

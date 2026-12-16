@@ -780,7 +780,7 @@ const styles = stylex.create({
   /** ListRow's plain look, which the step row family composes on. */
   plainRow: {
     gap: space.s10,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     paddingInline: space.s8,
     paddingBlock: space.s6,
     minHeight: { default: null, [media.phone]: controlHeight.touch },

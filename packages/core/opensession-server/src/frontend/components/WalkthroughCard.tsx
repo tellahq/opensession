@@ -55,13 +55,13 @@ const mediaUrl = (path: string) => `/media?path=${encodeURIComponent(path)}`;
 const styles = stylex.create({
   card: {
     marginBottom: space.s16,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
     borderColor: tint.line60,
     backgroundColor: color.page,
     padding: space.s16,
-    boxShadow: shadow.xs,
+    boxShadow: shadow.sm,
     ["cornerShape"]: corner.squircle,
   },
   head: {
@@ -152,7 +152,7 @@ const styles = stylex.create({
     alignItems: "flex-start",
     justifyContent: "center",
     overflow: "hidden",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
     borderColor: color.line,

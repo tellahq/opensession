@@ -237,7 +237,7 @@ const styles = stylex.create({
     display: "flex",
     width: "100%",
     maxWidth: channelScale.fileCardMaxWidth,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     borderWidth: stroke.hairline,
     borderStyle: "solid",

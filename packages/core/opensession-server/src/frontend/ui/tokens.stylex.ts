@@ -60,6 +60,8 @@ export const color = stylex.defineConsts({
   selected: "var(--selected)",
   /** Opaque track surface: switches, meters, neutral badges. */
   active: "var(--bg-active)",
+  /** A switch's track while it is off (base-theme.css). */
+  switchTrack: "var(--switch-track)",
   /** The well code and logs sit in, and its ink. */
   codeWell: "var(--code-well)",
   codeWellInk: "var(--code-well-ink)",
@@ -200,23 +202,20 @@ export const space = stylex.defineConsts({
 });
 
 /**
- * Corner radii, chosen by the size of the box. Each scales with `--rf`, so a
- * browser with `corner-shape: squircle` draws them 1.35x larger. `pill` is a
- * true circle at the ends and opts out of the squircle; there is no other
- * escape. A child inside a rounded parent takes parent radius minus padding.
+ * Corner radii, chosen by the size of the box. Three steps and the special
+ * shapes, nothing in between: `sm` (6) for a small thing inside a row (a
+ * badge, inline code, a keycap, a chip), `control` (12) for anything you
+ * press or type into and a row inside a popup, `card` (18) for anything that
+ * holds rows (a card, a popup, a dialog, a tooltip's plate). A popup's 6px
+ * padding keeps its lit row concentric: 18 - 6 = 12. Each scales with `--rf`,
+ * so a browser with `corner-shape: squircle` draws them 1.35x larger. `pill`
+ * is a true circle at the ends and opts out of the squircle; there is no
+ * other escape.
  */
 export const radius = stylex.defineConsts({
-  xs: "calc(2px * var(--rf))",
-  sm: "calc(4px * var(--rf))",
-  md: "calc(7px * var(--rf))",
+  sm: "calc(6px * var(--rf))",
   control: "calc(12px * var(--rf))",
-  lg: "calc(14px * var(--rf))",
-  popup: "calc(16px * var(--rf))",
-  /** A row inside a popup: the popup's corner minus its 6px padding, so the
-   *  lit row's corner runs concentric with the popup's. */
-  popupRow: "calc(10px * var(--rf))",
-  xl: "calc(18px * var(--rf))",
-  xxl: "calc(22px * var(--rf))",
+  card: "calc(18px * var(--rf))",
   /** A window-sized modal (Settings): rounder than a dialog, as a macOS
    *  window is. */
   window: "calc(30px * var(--rf))",
@@ -232,9 +231,6 @@ export const radius = stylex.defineConsts({
   capsule: "999px",
   /** The composer's own corner (base-theme.css). */
   composer: "var(--composer-radius)",
-  /** The new layout's tab and pane corners: round, unscaled. */
-  tab: "8px",
-  pane: "10px",
 });
 
 /**
@@ -256,8 +252,9 @@ export const text = stylex.defineConsts({
   label: "var(--type-label)",
   itemTitle: "var(--type-item-title)",
   body: "var(--type-body)",
-  dialogTitle: "var(--type-dialog-title)",
-  sectionTitle: "var(--type-section-title)",
+  /** One heading step between body and a page title: a dialog's, a sheet's
+   *  and a section's inside a page. */
+  title: "var(--type-title)",
   pageTitle: "var(--type-page-title)",
   /** A place's own page (ui/page.tsx), whose title is its only heading. */
   pageDisplay: "var(--type-page-display)",
@@ -454,7 +451,10 @@ export const shadow = stylex.defineConsts({
   haloAccent: "0 0 0 3px var(--accent-soft)",
   /** A lane lit up as a drop target. */
   dropRing: "inset 0 0 0 1px var(--accent, #6b8afd)",
-  xs: "0 1px 2px -1px color-mix(in srgb, black 5%, transparent), 0 2px 5px -3px color-mix(in srgb, black 7%, transparent)",
+  /** Three elevations and nothing between: `sm` rests on the page (a
+   *  toolbar button, a pill), `md` floats over it (a menu, a popover, a
+   *  hover card), `lg` sits over everything (a dialog, a palette, a card
+   *  you are dragging). Each has a `ring*` twin that draws its own edge. */
   sm: "0 1px 3px -1px color-mix(in srgb, black 6%, transparent), 0 4px 10px -4px color-mix(in srgb, black 9%, transparent)",
   ringSm:
     "0 1px 3px -1px color-mix(in srgb, black 6%, transparent), 0 4px 10px -4px color-mix(in srgb, black 9%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 80%, transparent)",
@@ -488,9 +488,6 @@ export const shadow = stylex.defineConsts({
   ringForced: "var(--smooth-ring-width, 1px) solid CanvasText",
   /** A floating control in the phone top bar. */
   headerControl: "var(--mobile-header-control-shadow)",
-  /** A card lifted off the page while you handle it (the swipe decks). */
-  lifted:
-    "0 3px 10px -3px color-mix(in srgb, black 4%, transparent), 0 20px 56px -16px color-mix(in srgb, black 12%, transparent)",
   ringForcedOffset: "calc(-1 * var(--smooth-ring-width, 1px))",
 });
 

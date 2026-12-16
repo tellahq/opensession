@@ -109,7 +109,7 @@ export const reportsStyles = stylex.create({
    */
   columnTitle: {
     margin: 0,
-    fontSize: { default: text.itemTitle, [media.phone]: text.sectionTitle },
+    fontSize: { default: text.itemTitle, [media.phone]: text.title },
     fontWeight: weight.strong,
     color: color.fg,
   },
@@ -144,7 +144,7 @@ export const reportsStyles = stylex.create({
     paddingBottom: space.s14,
     paddingRight: space.s12,
     paddingLeft: space.s10,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
   },
   /** The name and the time share the row's first line. */
   rowHead: {

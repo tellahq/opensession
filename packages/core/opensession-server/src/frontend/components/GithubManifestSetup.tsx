@@ -79,7 +79,7 @@ const styles = stylex.create({
     display: "block",
     height: "auto",
     width: "100%",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
     borderColor: githubGuide.ring,
@@ -124,7 +124,7 @@ const styles = stylex.create({
     gap: space.s16,
   },
   title: {
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     color: color.fg,
   },

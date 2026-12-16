@@ -20,7 +20,7 @@ const onSide = (s: string) => `:is([data-side=${s}])`;
 
 const styles = stylex.create({
   surface: {
-    borderRadius: radius.popup,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     outline: {
       default: "none",

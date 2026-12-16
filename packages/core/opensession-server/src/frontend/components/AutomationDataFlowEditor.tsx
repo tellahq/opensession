@@ -524,7 +524,7 @@ const styles = stylex.create({
     gap: space.s6,
   },
   automationDataFlowEditorMuted4: {
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     borderStyle: "dashed",
     borderWidth: stroke.hairline,
     borderColor: color.line,
@@ -535,7 +535,7 @@ const styles = stylex.create({
     ["cornerShape"]: corner.squircle,
   },
   automationDataFlowEditorChip: {
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     padding: space.s12,
     ["cornerShape"]: corner.squircle,

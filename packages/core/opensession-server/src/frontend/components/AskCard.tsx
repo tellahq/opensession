@@ -701,7 +701,7 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
   },
   /** Multi-select: a rounded square. */
-  markMulti: { borderRadius: radius.md, ["cornerShape"]: corner.squircle },
+  markMulti: { borderRadius: radius.sm, ["cornerShape"]: corner.squircle },
   /** Single-select: a true circle. */
   markSingle: { borderRadius: radius.pill },
   markOn: {

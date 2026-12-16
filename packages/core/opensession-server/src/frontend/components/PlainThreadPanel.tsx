@@ -1418,7 +1418,7 @@ export function PlainEntryRow({
         <UserAvatar
           name={author.name || "?"}
           size={36}
-          style={{ borderRadius: radius.md }}
+          style={{ borderRadius: radius.sm }}
         />
       </span>
       <div {...stylex.props(styles.entryMain)}>
@@ -1658,7 +1658,7 @@ const styles = stylex.create({
   attachment: {
     display: "block",
     overflow: "hidden",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     textDecoration: "none",
   },
@@ -1805,7 +1805,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: space.s4,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s16,
     paddingBlock: space.s12,

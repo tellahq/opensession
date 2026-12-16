@@ -468,7 +468,7 @@ const styles = stylex.create({
   },
   logs: {
     marginTop: space.s4,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     backgroundColor: color.page,
     paddingInline: space.s10,
     paddingBlock: space.s8,

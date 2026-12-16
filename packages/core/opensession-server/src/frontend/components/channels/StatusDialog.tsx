@@ -228,7 +228,7 @@ const styles = stylex.create({
   title: {
     margin: 0,
     flex: "1 1 0%",
-    fontSize: type.dialogTitle,
+    fontSize: type.title,
     fontWeight: weight.bold,
     color: color.fg,
   },
@@ -249,7 +249,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s12,
     textAlign: "left",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     padding: space.s8,
     minHeight: { default: null, [media.phone]: controlHeight.touch },

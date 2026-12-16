@@ -80,7 +80,7 @@ import { useCurrentUser } from "./UserPicker";
 const styles = stylex.create({
   columnTitle: {
     margin: 0,
-    fontSize: { default: text.itemTitle, [media.phone]: text.sectionTitle },
+    fontSize: { default: text.itemTitle, [media.phone]: text.title },
     fontWeight: weight.strong,
     color: color.fg,
   },

@@ -385,7 +385,7 @@ const styles = stylex.create({
   cardTitle: {
     marginInline: `-${space.s6}`,
     marginBlock: `-${space.s4}`,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderStyle: "solid",
     borderWidth: 0,
@@ -403,7 +403,7 @@ const styles = stylex.create({
   /** ListRow's plain look, which the step row family composes on. */
   plainRow: {
     gap: space.s10,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     paddingInline: space.s8,
     paddingBlock: space.s6,
     minHeight: { default: null, [media.phone]: controlHeight.touch },
@@ -442,7 +442,7 @@ const styles = stylex.create({
   startedRow: {
     alignItems: "center",
     gap: space.s12,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     fontFamily: "var(--sans)",
   },
   fact: {

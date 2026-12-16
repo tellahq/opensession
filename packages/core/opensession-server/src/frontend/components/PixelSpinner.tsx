@@ -83,7 +83,7 @@ const styles = stylex.create({
   pixel: {
     width: pixelSpinner.pixel,
     height: pixelSpinner.pixel,
-    borderRadius: radius.xs,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: tint.current34,
     transitionProperty: "background,box-shadow,opacity",

@@ -36,7 +36,7 @@ export const walkthroughLabelStyles = stylex.create({
     fontSize: text.meta,
     fontWeight: weight.strong,
     lineHeight: leading.box16,
-    boxShadow: shadow.xs,
+    boxShadow: shadow.sm,
     ["cornerShape"]: corner.squircle,
   },
   before: { color: color.red, backgroundImage: transcriptColor.redWash },

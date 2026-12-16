@@ -127,7 +127,7 @@ const styles = stylex.create({
     minWidth: space.s16,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.hover,
     paddingInline: space.s6,
@@ -149,7 +149,7 @@ const styles = stylex.create({
     cursor: "pointer",
     alignItems: "center",
     gap: space.s12,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     borderStyle: "none",
     backgroundColor: {

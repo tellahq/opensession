@@ -63,29 +63,25 @@ Styling is StyleX: a `stylex.create` in the component, every value from `ui/toke
 | `text.label` | 13 / 14 | Control labels, helper copy |
 | `text.itemTitle` | 14 / 15 | Scannable row titles |
 | `text.body` | 15 / 17 | Reading prose |
-| `text.dialogTitle` | 17 / 19 | Modal / sheet / overlay headings |
-| `text.sectionTitle` | 19 / 24 | Section headings inside a page |
+| `text.title` | 17 / 19 | Dialog, sheet and section headings |
 | `text.pageTitle` | 24 / 28 | Page title (pair with `weight.title`) |
 | `text.stat` | 28 / 34 | Metric display figures |
 | `text.inputPhone` | 16 / 17 | Phone text inputs (prevents iOS zoom) |
 
 ### Radii (`radius.*`; set `["cornerShape"]: corner.squircle` beside it)
-- `radius.sm` (4) — badges, compact tags
-- `radius.md` (7) — inline code, small chips
-- `radius.xs` (2) — keycaps, hairline chips
-- `radius.control` (12) — inputs, selects, selectable list rows
-- `radius.lg` (14) — segmented tracks, medium panels, tooltips
-- `radius.popup` (16) — floating popovers, menus, PiP/hover cards
-- `radius.xl` (18) — cards (`Card`)
-- `radius.xxl` (22) — card containers (`SettingCard`, dialogs)
+Three steps, nothing in between:
+- `radius.sm` (6): badges, inline code, keycaps, small chips
+- `radius.control` (12): inputs, selects, list rows, segmented tracks, a row inside a popup
+- `radius.card` (18): anything that holds rows: cards, `SettingCard`, popovers, menus, dialogs
+- `radius.window` (30): the Settings window only
 - `radius.capsule`: squircle pill. `radius.pill` without the squircle: true pill or circle (labelled `Button`, avatars, dots). Small icon-only buttons are `radius.control` squircles, as icon-only `Button` is.
-- Keep nested corners concentric: `inner radius + padding ≈ outer radius`.
+- Keep nested corners concentric: `inner radius + padding ≈ outer radius` (a popup's 6px padding: 12 + 6 = 18).
 
 ### Shadows (`shadow.*`)
-- `shadow.xs` — controls resting in the page (toolbar buttons, filter chips)
-- `shadow.sm` — compact floating controls (pills, segmented knob)
-- `shadow.md` / `shadow.ringMd` — menus, popovers, floating cards
-- `shadow.lg` / `shadow.ringLg` — modals, palettes, large overlays
+Three elevations:
+- `shadow.sm` / `shadow.ringSm`: resting on the page (toolbar buttons, filter chips, pills)
+- `shadow.md` / `shadow.ringMd`: floating over it (menus, popovers, hover cards)
+- `shadow.lg` / `shadow.ringLg`: over everything (modals, palettes, a card being dragged)
 - The `shadow.ring*` steps already include a 1px hairline ring in `--smooth-ring-color`. **Never add a border on top of a `shadow.ring*` element.**
 
 ---

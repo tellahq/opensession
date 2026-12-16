@@ -15,7 +15,7 @@ import {
 const styles = stylex.create({
   block: {
     marginBlock: space.s12,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.codeWell,
     paddingInline: space.s16,

@@ -34,7 +34,7 @@ const styles = stylex.create({
     maxWidth: docsScale.suggestMaxWidth,
     flexDirection: "column",
     overflow: "hidden",
-    borderRadius: radius.popup,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popupGlass,
     backdropFilter: "var(--popup-blur)",

@@ -279,7 +279,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     overflow: "hidden",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: color.panel,
     ["cornerShape"]: corner.squircle,
   },

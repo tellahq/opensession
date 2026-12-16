@@ -109,7 +109,7 @@ const rowRight = (rest: string, restPhone: string, hover: string) => ({
  */
 export const sidebarStyles = stylex.create({
   headerDragging: {
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     backgroundColor: color.hover,
     opacity: bandDragScale.ghostOpacity,
     boxShadow: bandDragScale.ghostRing,
@@ -555,7 +555,7 @@ export const sidebarStyles = stylex.create({
     height: scale.rowActionVar,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     fontSize: scale.chipGlyph,
     lineHeight: leading.none,
@@ -602,7 +602,7 @@ export const sidebarStyles = stylex.create({
     cursor: "pointer",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
   time: {
@@ -886,7 +886,7 @@ export const sidebarStyles = stylex.create({
     paddingInline: space.s8,
   },
   placeTitle: {
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.heading,
     color: color.fg,
   },
@@ -904,7 +904,7 @@ export const sidebarStyles = stylex.create({
     },
   },
   workspacesTitlePlace: {
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     color: color.fg,
   },
   hidden: { display: "none" },
@@ -999,7 +999,7 @@ export const sidebarStyles = stylex.create({
       width: sidebarCog.wash,
       height: sidebarCog.wash,
       translate: "-50% -50%",
-      borderRadius: radius.md,
+      borderRadius: radius.sm,
       ["cornerShape"]: corner.squircle,
       backgroundColor: {
         default: null,

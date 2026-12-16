@@ -66,7 +66,7 @@ const styles = stylex.create({
     flexDirection: "column",
     alignItems: "center",
     gap: space.s14,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     borderWidth: 1,
     borderStyle: "solid",

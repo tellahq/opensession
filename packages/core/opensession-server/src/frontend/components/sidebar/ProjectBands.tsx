@@ -96,7 +96,7 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     marginBlock: { default: null, [media.phone]: `calc(-1 * ${space.s8})` },
     marginRight: { default: null, [media.phone]: `calc(-1 * ${space.s8})` },

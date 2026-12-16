@@ -1504,7 +1504,7 @@ const styles = stylex.create({
   // z-index step for hover previews opened from inside the card.
   positioner: { zIndex: layer.frameHole },
   /** The card's corner, a step rounder than a menu's. */
-  cardCorner: { borderRadius: radius.xl },
+  cardCorner: { borderRadius: radius.card },
   invisible: { visibility: "hidden" },
   hidden: { display: "none" },
   clearRequest: { color: color.dim },
@@ -1518,7 +1518,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     overflow: "hidden",
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.raised,
     paddingBlock: space.s0,
@@ -1680,7 +1680,7 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: space.s8,
     overflow: "hidden",
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     backgroundColor: color.raised,
     paddingBlock: space.s8,
     ["cornerShape"]: corner.squircle,

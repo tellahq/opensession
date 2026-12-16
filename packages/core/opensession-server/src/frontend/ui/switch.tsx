@@ -36,7 +36,10 @@ const styles = stylex.create({
     display: "inline-flex",
     flexShrink: 0,
     borderRadius: radius.pill,
-    backgroundColor: { default: color.active, [CHECKED]: color.accentControl },
+    backgroundColor: {
+      default: color.switchTrack,
+      [CHECKED]: color.accentControl,
+    },
     backgroundImage: { default: null, [CHECKED]: material.discGloss },
     boxShadow: { default: null, [CHECKED]: material.plateRim },
     transitionProperty: "color, background-color, border-color",

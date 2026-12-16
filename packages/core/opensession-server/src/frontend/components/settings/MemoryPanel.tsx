@@ -1759,7 +1759,7 @@ const styles = stylex.create({
       [media.phone]: "block",
     },
     paddingInline: space.s20,
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     color: color.fg,
   },

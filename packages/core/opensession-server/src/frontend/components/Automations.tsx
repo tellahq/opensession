@@ -2426,7 +2426,7 @@ const styles = stylex.create({
     color: color.faint,
   },
   automationsChip: {
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     paddingInline: space.s14,
     paddingBlock: space.s12,
@@ -2630,7 +2630,7 @@ const styles = stylex.create({
   },
   mcpPickerChip: {
     overflow: "hidden",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     ["cornerShape"]: corner.squircle,
   },
@@ -2734,7 +2734,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: space.s10,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     paddingInline: space.s12,
     paddingBlock: space.s10,

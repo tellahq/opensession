@@ -34,7 +34,7 @@ export const popup = stylex.create({
   surface: {
     minWidth: geometry.popupMinWidth,
     overflow: "hidden",
-    borderRadius: radius.popup,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popupGlass,
     backdropFilter: "var(--popup-blur)",
@@ -86,7 +86,7 @@ export const popup = stylex.create({
     userSelect: "none",
     alignItems: "center",
     gap: space.s8,
-    borderRadius: radius.popupRow,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
     paddingBlock: space.s4,

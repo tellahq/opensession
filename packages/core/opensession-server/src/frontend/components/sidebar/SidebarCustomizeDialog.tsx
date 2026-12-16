@@ -39,7 +39,7 @@ const styles = stylex.create({
     color: color.faint,
   },
   plate: {
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: {
       default: color.panel,
@@ -125,7 +125,7 @@ const styles = stylex.create({
     margin: space.s0,
     minWidth: 0,
     flex: "1 1 0%",
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     lineHeight: leading.tight,
     letterSpacing: tracking.tight,

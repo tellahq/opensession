@@ -75,7 +75,7 @@ const styles = stylex.create({
     outline: "none",
     // A 22px base rather than the scale's `xl`: an overlay this size carries
     // a rounder corner than the controls inside it.
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     // --dialog-ring, not --popup-ring: a shell on a scrim needs a firmer
     // hairline than a menu over the page (base.css). In light the two
@@ -173,10 +173,10 @@ const styles = stylex.create({
       default: geometry.dialogMaxHeight,
       [media.phone]: geometry.sheetMaxHeight,
     },
-    borderTopLeftRadius: { default: radius.xxl, [media.phone]: radius.sheet },
-    borderTopRightRadius: { default: radius.xxl, [media.phone]: radius.sheet },
-    borderBottomLeftRadius: { default: radius.xxl, [media.phone]: 0 },
-    borderBottomRightRadius: { default: radius.xxl, [media.phone]: 0 },
+    borderTopLeftRadius: { default: radius.card, [media.phone]: radius.sheet },
+    borderTopRightRadius: { default: radius.card, [media.phone]: radius.sheet },
+    borderBottomLeftRadius: { default: radius.card, [media.phone]: 0 },
+    borderBottomRightRadius: { default: radius.card, [media.phone]: 0 },
     paddingBottom: {
       default: space.s24,
       [media.phone]: geometry.sheetPadBottom,

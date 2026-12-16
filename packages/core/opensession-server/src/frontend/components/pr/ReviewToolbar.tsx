@@ -111,7 +111,7 @@ const styles = stylex.create({
     borderRadius: {
       default: null,
       [media.desktop]: {
-        default: radius.lg,
+        default: radius.control,
         [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
       },
     },

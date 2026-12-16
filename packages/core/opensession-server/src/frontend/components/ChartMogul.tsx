@@ -310,7 +310,7 @@ const styles = stylex.create({
   wide: { gridColumn: { default: null, [pageMedia.lg]: "span 2 / span 2" } },
   headline: { textAlign: "right" },
   headlineValue: {
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     color: color.fg,
     fontVariantNumeric: "tabular-nums",

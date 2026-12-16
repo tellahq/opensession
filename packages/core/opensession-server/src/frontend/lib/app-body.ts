@@ -8,7 +8,7 @@ import { paneScale } from "./shell.stylex";
 const styles = stylex.create({
   // Keep the panel, its masks and split corners on the same window curve.
   singleSidebar: {
-    "--pane-r": radius.xxl,
+    "--pane-r": radius.card,
     "--desktop-header-h": paneScale.rowSingleSidebar,
   },
 });

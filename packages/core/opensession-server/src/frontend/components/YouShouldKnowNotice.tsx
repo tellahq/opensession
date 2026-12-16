@@ -63,7 +63,7 @@ const styles = stylex.create({
     width: "100%",
     maxWidth: geometry.card,
     alignSelf: "flex-start",
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     paddingInline: space.s16,

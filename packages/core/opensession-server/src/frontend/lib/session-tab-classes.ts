@@ -466,7 +466,7 @@ export const tabStyles = stylex.create({
       insetBlock: 0,
       left: 0,
       width: space.s2,
-      borderRadius: radius.xs,
+      borderRadius: radius.sm,
       backgroundColor: color.accent,
     },
   },

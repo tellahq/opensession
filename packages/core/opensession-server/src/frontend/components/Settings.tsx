@@ -867,7 +867,7 @@ const styles = stylex.create({
       ":focus": color.settingsCard,
       ":disabled": color.hover,
     },
-    boxShadow: shadow.xs,
+    boxShadow: shadow.sm,
     backdropFilter: blur.md,
     WebkitBackdropFilter: blur.md,
   },

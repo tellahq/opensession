@@ -689,7 +689,7 @@ const styles = stylex.create({
     margin: 0,
     marginTop: space.s40,
     marginBottom: space.s12,
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     color: color.fg,
   },
@@ -715,7 +715,7 @@ const styles = stylex.create({
     display: "flex",
     height: gallery.swatchHeight,
     alignItems: "flex-end",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     padding: space.s12,
   },
@@ -848,7 +848,7 @@ const styles = stylex.create({
   },
   dialogTitle: {
     margin: 0,
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     color: color.fg,
   },
@@ -907,7 +907,7 @@ const styles = stylex.create({
   overlayPreview: {
     width: "100%",
     height: "100%",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.accentSoft,
   },
@@ -1026,13 +1026,8 @@ const typeSample = stylex.create({
     letterSpacing: tracking.title,
     color: color.fg,
   },
-  sectionTitle: {
-    fontSize: text.sectionTitle,
-    fontWeight: weight.title,
-    color: color.fg,
-  },
   dialogTitle: {
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     color: color.fg,
   },
@@ -1050,8 +1045,7 @@ const TYPE_SAMPLE: Record<TypeToken, stylex.StyleXStyles> = {
   "text.stat": typeSample.stat,
   "text.pageDisplay": typeSample.pageDisplay,
   "text.pageTitle": typeSample.pageTitle,
-  "text.sectionTitle": typeSample.sectionTitle,
-  "text.dialogTitle": typeSample.dialogTitle,
+  "text.title": typeSample.dialogTitle,
   "text.body": typeSample.body,
   "text.itemTitle": typeSample.itemTitle,
   "text.label": typeSample.label,
@@ -1059,29 +1053,23 @@ const TYPE_SAMPLE: Record<TypeToken, stylex.StyleXStyles> = {
 };
 
 const shadowSwatch = stylex.create({
-  xs: {
+  sm: {
     borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     ...edge,
     borderColor: color.line,
     backgroundColor: color.button,
-    boxShadow: shadow.xs,
-  },
-  sm: {
-    borderRadius: radius.popup,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: color.popup,
     boxShadow: shadow.sm,
   },
   ringMd: {
-    borderRadius: radius.popup,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popup,
     "--smooth-ring-color": color.popupRing,
     boxShadow: shadow.ringMd,
   },
   ringLg: {
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popup,
     "--smooth-ring-color": color.dialogRing,
@@ -1090,7 +1078,6 @@ const shadowSwatch = stylex.create({
 });
 
 const SHADOW_SWATCH: Record<ShadowToken, stylex.StyleXStyles> = {
-  "shadow.xs": shadowSwatch.xs,
   "shadow.sm": shadowSwatch.sm,
   "shadow.ringMd": shadowSwatch.ringMd,
   "shadow.ringLg": shadowSwatch.ringLg,
@@ -1098,24 +1085,16 @@ const SHADOW_SWATCH: Record<ShadowToken, stylex.StyleXStyles> = {
 
 const radiusSwatch = stylex.create({
   sm: { borderRadius: radius.sm, ["cornerShape"]: corner.squircle },
-  md: { borderRadius: radius.md, ["cornerShape"]: corner.squircle },
   control: { borderRadius: radius.control, ["cornerShape"]: corner.squircle },
-  lg: { borderRadius: radius.lg, ["cornerShape"]: corner.squircle },
-  popup: { borderRadius: radius.popup, ["cornerShape"]: corner.squircle },
-  xl: { borderRadius: radius.xl, ["cornerShape"]: corner.squircle },
-  xxl: { borderRadius: radius.xxl, ["cornerShape"]: corner.squircle },
+  card: { borderRadius: radius.card, ["cornerShape"]: corner.squircle },
   capsule: { borderRadius: radius.capsule, ["cornerShape"]: corner.squircle },
   pill: { borderRadius: radius.pill },
 });
 
 const RADIUS_SWATCH: Record<RadiusToken, stylex.StyleXStyles> = {
   "radius.sm": radiusSwatch.sm,
-  "radius.md": radiusSwatch.md,
   "radius.control": radiusSwatch.control,
-  "radius.lg": radiusSwatch.lg,
-  "radius.popup": radiusSwatch.popup,
-  "radius.xl": radiusSwatch.xl,
-  "radius.xxl": radiusSwatch.xxl,
+  "radius.card": radiusSwatch.card,
   "radius.capsule": radiusSwatch.capsule,
   "radius.pill": radiusSwatch.pill,
 };

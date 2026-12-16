@@ -28,7 +28,7 @@ const styles = stylex.create({
     minHeight: docsScale.imageMissingMinHeight,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     paddingInline: space.s16,
@@ -40,7 +40,7 @@ const styles = stylex.create({
     display: "block",
     height: "auto",
     width: "100%",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
   },
   /** The grab bars on the image's sides. */

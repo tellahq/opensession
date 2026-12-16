@@ -77,7 +77,7 @@ const styles = stylex.create({
   // documented carve-out and it belongs there, not here. This primitive stays
   // borderless.
   card: {
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
   },

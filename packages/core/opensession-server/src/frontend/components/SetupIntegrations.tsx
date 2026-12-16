@@ -323,7 +323,7 @@ const styles = stylex.create({
   personal: { marginTop: space.s24, paddingInline: space.s20 },
   personalTitle: {
     marginBottom: space.s12,
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     color: color.fg,
   },

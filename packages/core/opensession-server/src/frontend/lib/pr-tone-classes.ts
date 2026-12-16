@@ -301,7 +301,7 @@ const chip = stylex.create({
   row: {
     minHeight: prScale.chipRow,
     cursor: "inherit",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
     fontSize: text.label,
@@ -454,7 +454,7 @@ export const markStyles = stylex.create({
     width: controlHeight.sm,
     height: controlHeight.sm,
     placeItems: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     textDecorationLine: "none",
   },

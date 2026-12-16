@@ -327,7 +327,7 @@ const styles = stylex.create({
     margin: 0,
     minWidth: 0,
     flex: 1,
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     lineHeight: leading.tight,
     fontWeight: weight.strong,
     color: color.fg,

@@ -96,7 +96,7 @@ const styles = stylex.create({
   },
   subject: {
     margin: 0,
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     color: color.fg,
   },

@@ -35,7 +35,7 @@ const styles = stylex.create({
     display: "flex",
     minWidth: 0,
     alignItems: "flex-start",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     transitionProperty: COLOR_TRANSITION,
     transitionDuration: motion.micro,

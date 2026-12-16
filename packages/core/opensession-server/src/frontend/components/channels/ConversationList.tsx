@@ -1218,7 +1218,7 @@ const styles = stylex.create({
       default: space.s16,
       [media.desktop]: sidebarScale.groupGapVar,
     },
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
   },
   /** A conversation dragged over a group that takes it. */
   dropping: { backgroundColor: color.selected },
@@ -1230,7 +1230,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s4,
     textAlign: "left",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     paddingBlock: 0,
     paddingInline: channelScale.railPad,

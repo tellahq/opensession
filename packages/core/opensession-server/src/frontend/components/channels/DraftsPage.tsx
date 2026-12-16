@@ -362,7 +362,7 @@ const styles = stylex.create({
     textAlign: "left",
     marginInline: `calc(-1 * ${space.s12})`,
     width: channelScale.draftRowWidth,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s12,
     paddingBlock: space.s10,

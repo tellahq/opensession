@@ -566,7 +566,7 @@ const styles = stylex.create({
     flexShrink: 0,
     placeItems: { default: null, [media.phone]: "center" },
     cursor: "pointer",
-    borderRadius: { default: radius.md, [media.phone]: radius.capsule },
+    borderRadius: { default: radius.sm, [media.phone]: radius.capsule },
     ["cornerShape"]: corner.squircle,
     paddingInline: { default: space.s8, [media.phone]: space.s10 },
     paddingBlock: space.s4,

@@ -412,6 +412,6 @@ const styles = stylex.create({
     paddingInline: space.s14,
     fontSize: text.body,
     color: color.faint,
-    boxShadow: shadow.xs,
+    boxShadow: shadow.sm,
   },
 });

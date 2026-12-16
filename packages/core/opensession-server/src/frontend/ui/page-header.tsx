@@ -53,7 +53,7 @@ const styles = stylex.create({
     gap: space.s8,
   },
   largeCount: {
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.regular,
     fontVariantNumeric: "tabular-nums",
     color: color.faint,

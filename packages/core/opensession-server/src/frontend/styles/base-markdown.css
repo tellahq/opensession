@@ -56,7 +56,7 @@
   line-height: 1.375;
   color: var(--tooltip-fg);
   background: var(--tooltip-bg);
-  border-radius: calc(7px * var(--rf));
+  border-radius: calc(6px * var(--rf));
   corner-shape: var(--cs);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
   white-space: pre-line;

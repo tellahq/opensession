@@ -11,7 +11,7 @@ const styles = stylex.create({
     cursor: "zoom-in",
     borderWidth: 0,
     borderStyle: "none",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.transparent,
     padding: space.s0,

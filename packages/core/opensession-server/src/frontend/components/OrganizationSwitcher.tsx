@@ -77,7 +77,7 @@ const styles = stylex.create({
   markBoxTopbar: { width: controlHeight.xl, height: controlHeight.xl },
   markFill: { width: "100%", height: "100%", objectFit: "cover" },
   markFillMinibar: {
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
   markFillTopbar: {
@@ -143,7 +143,7 @@ const styles = stylex.create({
   headMark: {
     width: controlHeight.md,
     height: controlHeight.md,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     objectFit: "cover",
     ["cornerShape"]: corner.squircle,
   },

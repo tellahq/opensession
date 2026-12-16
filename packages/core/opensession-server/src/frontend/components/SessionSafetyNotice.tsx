@@ -20,7 +20,7 @@ const styles = stylex.create({
     marginBlock: { default: space.s16, [media.phone]: space.s12 },
     width: "100%",
     maxWidth: geometry.sessionColumn,
-    borderRadius: { default: radius.xxl, [media.phone]: radius.xl },
+    borderRadius: { default: radius.card, [media.phone]: radius.card },
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.yellowSoft,
     padding: space.s16,

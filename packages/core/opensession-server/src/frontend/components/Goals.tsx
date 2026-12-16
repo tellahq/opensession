@@ -1129,7 +1129,7 @@ const styles = stylex.create({
     color: color.dim,
   },
   goalsChip: {
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
     borderColor: color.line,

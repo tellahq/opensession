@@ -60,7 +60,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     gap: space.s4,
-    borderRadius: radius.popup,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popup,
     paddingBlock: space.s4,

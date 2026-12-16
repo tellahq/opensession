@@ -67,7 +67,7 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     lineHeight: leading.tight,
     color: color.fg,

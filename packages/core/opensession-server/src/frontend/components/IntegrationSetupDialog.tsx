@@ -84,7 +84,7 @@ const styles = stylex.create({
     lineHeight: leading.relaxed,
   },
   note: {
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     padding: space.s12,
     lineHeight: leading.relaxed,

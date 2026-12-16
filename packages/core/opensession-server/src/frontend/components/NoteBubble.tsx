@@ -39,7 +39,7 @@ const styles = stylex.create({
     marginBottom: space.s24,
     width: "100%",
     maxWidth: geometry.sessionColumn,
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s16,
     paddingBlock: space.s14,

@@ -80,7 +80,7 @@ export function PeopleSearchResults({
                 name={person.realName || person.name}
                 image={person.image}
                 size={32}
-                style={{ borderRadius: radius.md }}
+                style={{ borderRadius: radius.sm }}
               />
               {status?.presence && (
                 <Dot
@@ -126,7 +126,7 @@ const styles = stylex.create({
     },
     paddingInline: space.s8,
     paddingBlock: space.s6,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: {
       default: null,

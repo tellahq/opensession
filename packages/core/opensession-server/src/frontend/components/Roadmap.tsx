@@ -117,7 +117,7 @@ const styles = stylex.create({
   },
   sectionHead: { alignItems: "center", minHeight: controlHeight.md },
   sectionCount: {
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.regular,
     color: color.faint,
     fontVariantNumeric: "tabular-nums",

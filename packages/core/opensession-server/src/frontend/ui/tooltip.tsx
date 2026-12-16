@@ -61,7 +61,7 @@ const styles = stylex.create({
     transitionTimingFunction: motion.easeOut,
     scale: { default: null, [STARTING]: motion.tooltipScale },
     opacity: { default: null, [STARTING]: 0, [ENDING]: 0 },
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.tooltip,
     paddingInline: space.s8,

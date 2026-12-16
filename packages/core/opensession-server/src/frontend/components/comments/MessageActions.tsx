@@ -235,7 +235,7 @@ const styles = stylex.create({
     minHeight: 0,
     justifyContent: "center",
     padding: 0,
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
   },
   reactionMenu: { minWidth: 0 },
   faint: { color: color.faint },

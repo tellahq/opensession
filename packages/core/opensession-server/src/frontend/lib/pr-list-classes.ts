@@ -41,7 +41,7 @@ export const prListStyles = stylex.create({
     alignItems: "baseline",
     gap: space.s8,
     paddingInline: space.s12,
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     letterSpacing: tracking.tight,
     color: color.fg,

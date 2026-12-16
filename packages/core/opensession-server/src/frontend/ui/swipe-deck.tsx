@@ -203,10 +203,10 @@ const styles = stylex.create({
     touchAction: "pan-y",
     flexDirection: "column",
     overflow: "hidden",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
-    boxShadow: shadow.lifted,
+    boxShadow: shadow.lg,
   },
   // The red/green word that fades in as a drag leans toward a decision.
   stamp: {
@@ -214,7 +214,7 @@ const styles = stylex.create({
     position: "absolute",
     top: geometry.stampTop,
     zIndex: layer.sticky,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderWidth: geometry.stampBorder,
     borderStyle: "solid",
@@ -237,7 +237,7 @@ const styles = stylex.create({
   },
   peek: {
     position: "absolute",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     opacity: opacity.peek,

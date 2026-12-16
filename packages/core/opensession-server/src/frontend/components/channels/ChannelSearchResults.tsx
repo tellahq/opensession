@@ -135,7 +135,7 @@ const styles = stylex.create({
     minHeight: { default: null, [media.phone]: controlHeight.touch },
     paddingInline: space.s8,
     paddingBlock: space.s8,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: {
       default: null,

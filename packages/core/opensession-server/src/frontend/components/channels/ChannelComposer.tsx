@@ -991,7 +991,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: space.s2,
-    borderRadius: radius.popup,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     padding: space.s4,
@@ -1003,7 +1003,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s8,
     textAlign: "left",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
     paddingBlock: space.s6,
@@ -1026,7 +1026,7 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
-  emojiChar: { fontSize: text.dialogTitle },
+  emojiChar: { fontSize: text.title },
   customEmoji: {
     display: "block",
     width: channelScale.emojiPickerImage,
@@ -1040,7 +1040,7 @@ const styles = stylex.create({
   box: {
     display: "flex",
     flexDirection: "column",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: {
       default: corner.squircle,
       [media.phone]: { default: corner.squircle, ":is(.app *)": "round" },

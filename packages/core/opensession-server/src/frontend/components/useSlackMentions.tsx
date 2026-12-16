@@ -269,7 +269,7 @@ const styles = stylex.create({
   popup: {
     position: "fixed",
     overflowY: "auto",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popupGlass,
     backdropFilter: "var(--popup-blur)",

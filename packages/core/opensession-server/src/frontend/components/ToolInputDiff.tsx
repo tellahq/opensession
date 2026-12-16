@@ -46,7 +46,7 @@ const styles = stylex.create({
   well: {
     maxHeight: reviewSize.toolDiffMax,
     overflow: "auto",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: reviewColor.codeWell,
     fontSize: text.label,

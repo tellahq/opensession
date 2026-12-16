@@ -673,7 +673,7 @@ const styles = stylex.create({
    *  own default, since a later style replaces a property whole. */
   surface: {
     borderRadius: {
-      default: radius.xl,
+      default: radius.card,
       [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
     },
     backgroundColor: {
@@ -793,7 +793,7 @@ const styles = stylex.create({
     minWidth: 0,
     alignItems: "center",
     textAlign: "left",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
     paddingBlock: space.s6,

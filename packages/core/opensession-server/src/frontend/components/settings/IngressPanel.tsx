@@ -1447,7 +1447,7 @@ const styles = stylex.create({
   codeWell: {
     position: "relative",
     overflow: "hidden",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
     borderColor: "var(--code-well-line)",
@@ -1658,7 +1658,7 @@ const styles = stylex.create({
     },
   },
   details: {
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     padding: space.s12,
     fontSize: text.meta,
@@ -1724,7 +1724,7 @@ const styles = stylex.create({
   },
   wizardTitle: {
     margin: 0,
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     color: color.fg,
   },

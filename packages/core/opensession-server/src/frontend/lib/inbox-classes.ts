@@ -54,7 +54,7 @@ const styles = stylex.create({
   },
   popupTitle: {
     marginRight: "auto",
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     color: color.fg,
   },
@@ -145,7 +145,7 @@ const styles = stylex.create({
     gap: space.s12,
     borderRadius: {
       default: radius.control,
-      [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: radius.popupRow,
+      [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: radius.control,
     },
     ["cornerShape"]: corner.squircle,
     paddingBlock: {

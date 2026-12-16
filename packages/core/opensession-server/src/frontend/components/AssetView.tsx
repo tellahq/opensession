@@ -1403,7 +1403,7 @@ const styles = stylex.create({
   k983_1: {
     margin: space.s12,
     overflow: "hidden",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: color.page,
     color: color.fg,
     ["cornerShape"]: corner.squircle,

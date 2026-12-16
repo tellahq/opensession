@@ -42,7 +42,7 @@ export const section = stylex.create({
     display: "grid",
     gap: geometry.hairline,
     overflow: "hidden",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     padding: space.s4,

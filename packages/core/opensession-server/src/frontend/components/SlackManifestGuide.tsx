@@ -24,7 +24,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: space.s12,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     padding: space.s12,
     ["cornerShape"]: corner.squircle,

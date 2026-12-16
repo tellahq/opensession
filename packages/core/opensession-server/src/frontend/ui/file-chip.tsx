@@ -34,7 +34,7 @@ export const fileChip = stylex.create({
     maxWidth: geometry.fileChipMaxWidth,
     alignItems: "center",
     gap: space.s8,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     // Held by its fill, not an outline: a hard edge on a grey card reads as
     // a form field. The hairline stays so the card keeps its size.

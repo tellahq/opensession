@@ -245,7 +245,7 @@ const styles = stylex.create({
     borderRadius: radius.pill,
   },
   fabLift: {
-    boxShadow: { default: shadow.xs, [media.phone]: shadow.md },
+    boxShadow: { default: shadow.sm, [media.phone]: shadow.md },
   },
   // A strip of chrome's own size for every control in it (ui/control-scale),
   // merged last so it holds over the size and the caller's placement.
@@ -438,7 +438,7 @@ const styles = stylex.create({
     borderColor: color.transparent,
     color: color.onAccent,
     backgroundImage: material.plateGloss,
-    boxShadow: `${material.plateRim}, ${shadow.xs}, ${material.accentGlow}`,
+    boxShadow: `${material.plateRim}, ${shadow.sm}, ${material.accentGlow}`,
   },
   // A plate with no hairline: the quiet neutral button. The step is
   // RELATIVE (ink over whatever is behind it), so it holds its shape on a
@@ -621,7 +621,7 @@ const styles = stylex.create({
     borderColor: color.transparent,
     color: color.onScrim,
     backgroundImage: material.plateGloss,
-    boxShadow: `${material.plateRim}, ${shadow.xs}, ${material.redGlow}`,
+    boxShadow: `${material.plateRim}, ${shadow.sm}, ${material.redGlow}`,
     filter: {
       default: null,
       ":hover": { default: null, [media.hover]: "brightness(110%)" },
@@ -632,7 +632,7 @@ const styles = stylex.create({
     borderColor: color.transparent,
     color: color.onScrim,
     backgroundImage: material.plateGloss,
-    boxShadow: `${material.plateRim}, ${shadow.xs}`,
+    boxShadow: `${material.plateRim}, ${shadow.sm}`,
     filter: {
       default: null,
       ":hover": { default: null, [media.hover]: "brightness(110%)" },
@@ -643,7 +643,7 @@ const styles = stylex.create({
     borderColor: color.transparent,
     color: color.onScrim,
     backgroundImage: material.plateGloss,
-    boxShadow: `${material.plateRim}, ${shadow.xs}`,
+    boxShadow: `${material.plateRim}, ${shadow.sm}`,
     filter: {
       default: null,
       ":hover": { default: null, [media.hover]: "brightness(110%)" },

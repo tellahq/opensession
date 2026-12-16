@@ -907,7 +907,7 @@ const styles = stylex.create({
     position: "absolute",
     overflowY: "auto",
     overscrollBehavior: "contain",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popup,
     padding: space.s12,

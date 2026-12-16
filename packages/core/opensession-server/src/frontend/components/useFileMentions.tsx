@@ -142,7 +142,7 @@ const styles = stylex.create({
   popup: {
     position: "fixed",
     overflowY: "auto",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popupGlass,
     backdropFilter: mentionGeometry.blur,
@@ -182,9 +182,9 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  emoji: { fontSize: text.dialogTitle, lineHeight: leading.none },
+  emoji: { fontSize: text.title, lineHeight: leading.none },
   plate: {
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.active,
     color: color.dim,

@@ -738,11 +738,11 @@ function Day({
 
 const styles = stylex.create({
   // Concentric corners, as in ui/segmented: the options' `radius.control`
-  // (12) plus this 2px padding is `radius.lg`.
+  // (12) plus this 2px padding is `radius.control`.
   track: {
     display: "inline-flex",
     alignItems: "center",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.hover,
     padding: space.s2,
@@ -881,12 +881,12 @@ const styles = stylex.create({
     ["cornerShape"]: corner.squircle,
   },
   bandOpen: {
-    borderStartStartRadius: radius.md,
-    borderEndStartRadius: radius.md,
+    borderStartStartRadius: radius.sm,
+    borderEndStartRadius: radius.sm,
   },
   bandClose: {
-    borderStartEndRadius: radius.md,
-    borderEndEndRadius: radius.md,
+    borderStartEndRadius: radius.sm,
+    borderEndEndRadius: radius.sm,
   },
   day: {
     position: "relative",
@@ -895,7 +895,7 @@ const styles = stylex.create({
     width: "100%",
     cursor: { default: "pointer", ":disabled": "default" },
     placeItems: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     fontSize: { default: text.label, [media.phone]: text.itemTitle },
     fontVariantNumeric: "tabular-nums",

@@ -60,7 +60,7 @@ export const prScale = stylex.defineConsts({
   /** Where the file tree pins under the compact review toolbar. */
   fileTreeTop: "60px",
   /** The phone overview's title (Tailwind's `text-lg`, off the type roles:
-   *  a fold candidate onto `text.dialogTitle`). */
+   *  a fold candidate onto `text.title`). */
   phoneTitle: "1.125rem",
   /** The branch arrow's drop onto the mono baseline. */
   arrowDrop: "-1px",

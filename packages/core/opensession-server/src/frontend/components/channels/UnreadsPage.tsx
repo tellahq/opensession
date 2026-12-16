@@ -320,7 +320,7 @@ const styles = stylex.create({
     minWidth: 0,
     alignItems: "flex-start",
     textAlign: "left",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s16,
     paddingBlock: space.s8,

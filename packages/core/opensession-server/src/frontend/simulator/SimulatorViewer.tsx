@@ -414,7 +414,7 @@ const styles = stylex.create({
     minHeight: 0,
     flex: 1,
     overflow: "hidden",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.page,
   },

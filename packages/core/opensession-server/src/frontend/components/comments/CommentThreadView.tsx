@@ -569,7 +569,7 @@ const styles = stylex.create({
   image: {
     maxHeight: reviewSize.commentImageMax,
     maxWidth: "100%",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     objectFit: "contain",
   },

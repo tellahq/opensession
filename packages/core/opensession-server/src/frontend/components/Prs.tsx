@@ -274,7 +274,7 @@ const styles = stylex.create({
     },
     alignItems: "stretch",
     gap: { default: space.s12, [media.narrow]: space.s8 },
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     padding: 0,
     textAlign: "left",

@@ -54,7 +54,7 @@ const styles = stylex.create({
   mark: {
     width: organizationSize.dialogMark,
     height: organizationSize.dialogMark,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     objectFit: "cover",
     ["cornerShape"]: corner.squircle,
   },

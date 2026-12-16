@@ -751,7 +751,7 @@ const styles = stylex.create({
   setupCard: {
     marginInline: space.s16,
     marginBottom: space.s16,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.raised,
     padding: space.s16,
     ["cornerShape"]: corner.squircle,

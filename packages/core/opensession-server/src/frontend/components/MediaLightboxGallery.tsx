@@ -1582,7 +1582,7 @@ const styles = stylex.create({
     cursor: "text",
     flexDirection: "column",
     gap: space.s4,
-    borderRadius: radius.popup,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: tint.black55,
     padding: space.s6,

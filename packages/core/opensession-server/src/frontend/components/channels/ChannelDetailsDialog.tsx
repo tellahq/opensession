@@ -380,7 +380,7 @@ function MemberList({ details }: { details: ChannelDetails }) {
                   name={member.name}
                   image={member.image}
                   size={32}
-                  style={{ borderRadius: radius.md }}
+                  style={{ borderRadius: radius.sm }}
                 />
                 {status?.presence && (
                   <Dot
@@ -518,7 +518,7 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.bold,
     color: color.fg,
   },
@@ -535,7 +535,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: space.s4,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     paddingInline: space.s16,
@@ -636,7 +636,7 @@ const styles = stylex.create({
     },
     alignItems: "center",
     gap: space.s8,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s4,
     fontSize: text.body,
@@ -651,7 +651,7 @@ const styles = stylex.create({
     width: space.s20,
     height: space.s20,
     flexShrink: 0,
-    borderRadius: radius.xs,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
   bookmarkTitle: {

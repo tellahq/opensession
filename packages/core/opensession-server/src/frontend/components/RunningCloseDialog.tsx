@@ -14,7 +14,7 @@ const styles = stylex.create({
   content: { gap: space.s20 },
   title: {
     margin: 0,
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     letterSpacing: tracking.tight,
     color: color.fg,

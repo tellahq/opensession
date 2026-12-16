@@ -339,7 +339,7 @@ const styles = stylex.create({
   files: { display: "flex", flexDirection: "column", gap: space.s8 },
   file: {
     overflow: "hidden",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
   },

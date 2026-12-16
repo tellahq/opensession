@@ -288,7 +288,7 @@ const styles = stylex.create({
     alignItems: "center",
     textAlign: "left",
     marginBlock: space.s2,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     paddingTop: space.s4,
     paddingBottom: space.s4,

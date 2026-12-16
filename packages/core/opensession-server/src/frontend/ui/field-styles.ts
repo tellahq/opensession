@@ -116,7 +116,7 @@ export const field = stylex.create({
   inline: {
     width: "auto",
     marginBlock: `calc(-1 * ${space.s2})`,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     paddingInline: space.s4,
     paddingBlock: geometry.hairline,
     font: "inherit",
@@ -150,7 +150,7 @@ export const field = stylex.create({
     },
     boxShadow: {
       default: null,
-      ":enabled:hover": { default: null, [media.hover]: shadow.xs },
+      ":enabled:hover": { default: null, [media.hover]: shadow.sm },
     },
   },
   triggerWithIcon: { gridTemplateColumns: "auto minmax(0, 1fr) auto" },

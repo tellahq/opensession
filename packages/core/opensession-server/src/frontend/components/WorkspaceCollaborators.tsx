@@ -381,7 +381,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     gap: space.s8,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
     paddingBlock: space.s8,

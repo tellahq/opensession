@@ -448,7 +448,7 @@ const truncate = {
 const styles = stylex.create({
   /** Phone: one inset card of one-line answers. */
   rail: {
-    borderRadius: { default: null, [media.phone]: radius.xl },
+    borderRadius: { default: null, [media.phone]: radius.card },
     ["cornerShape"]: corner.squircle,
     backgroundColor: { default: null, [media.phone]: color.panel },
     paddingInline: { default: null, [media.phone]: space.s8 },

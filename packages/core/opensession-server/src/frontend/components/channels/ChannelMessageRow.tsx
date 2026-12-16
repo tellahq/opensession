@@ -559,7 +559,7 @@ export function ChannelMessageRow({
                 name={message.userName}
                 image={message.avatarUrl}
                 size={36}
-                style={{ borderRadius: radius.md }}
+                style={{ borderRadius: radius.sm }}
               />
             </PersonPopover>
           ) : head ? (
@@ -568,7 +568,7 @@ export function ChannelMessageRow({
               image={message.avatarUrl}
               size={36}
               xstyle={styles.avatar}
-              style={{ borderRadius: radius.md }}
+              style={{ borderRadius: radius.sm }}
             />
           ) : (
             <Tooltip label={fullDate(message.ts)}>
@@ -711,7 +711,7 @@ export function ChannelMessageRow({
                       name={user.name}
                       image={user.avatarUrl}
                       size={24}
-                      style={{ borderRadius: radius.md }}
+                      style={{ borderRadius: radius.sm }}
                     />
                   ))}
                 </span>
@@ -879,7 +879,7 @@ function HuddleCard({
               name={person.name}
               image={person.avatarUrl}
               size={24}
-              style={{ borderRadius: radius.md }}
+              style={{ borderRadius: radius.sm }}
             />
           ))}
           {more > 0 && (
@@ -1009,7 +1009,7 @@ const styles = stylex.create({
     width: "fit-content",
     maxWidth: channelScale.pictureMaxWidth,
     overflow: "hidden",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     borderWidth: stroke.hairline,
     borderStyle: "solid",
@@ -1068,7 +1068,7 @@ const styles = stylex.create({
     display: "flex",
     width: "auto",
     minWidth: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     padding: 0,
     opacity: {
@@ -1104,7 +1104,7 @@ const styles = stylex.create({
     minWidth: 0,
     alignItems: "flex-start",
     textAlign: "left",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     padding: 0,
     textDecoration: {
@@ -1171,7 +1171,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s8,
     textAlign: "left",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderWidth: stroke.hairline,
     borderStyle: "solid",
@@ -1203,7 +1203,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s12,
     padding: space.s12,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderWidth: stroke.hairline,
     borderStyle: "solid",
@@ -1216,7 +1216,7 @@ const styles = stylex.create({
     justifyContent: "center",
     width: space.s32,
     height: space.s32,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.hover,
     color: color.dim,
@@ -1286,7 +1286,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     gap: space.s2,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popupGlass,
     // Blurred only while it shows. A backdrop filter makes its own GPU
@@ -1335,7 +1335,7 @@ const styles = stylex.create({
     height: controlHeight.md,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     fontSize: text.itemTitle,
   },
   /** A quick reaction: a square glyph, larger on a phone. Passed as the
@@ -1346,7 +1346,7 @@ const styles = stylex.create({
     justifyContent: "center",
     paddingInline: 0,
     paddingBlock: 0,
-    fontSize: { default: text.itemTitle, [media.phone]: text.sectionTitle },
+    fontSize: { default: text.itemTitle, [media.phone]: text.title },
   },
 });
 

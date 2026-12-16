@@ -46,7 +46,7 @@ const styles = stylex.create({
     paddingBottom: space.s12,
     paddingLeft: space.s12,
     backgroundColor: "color-mix(in srgb, var(--callout) 6%, transparent)",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
   },
   note: {
@@ -88,7 +88,7 @@ const styles = stylex.create({
       default: richBlock.calloutTile,
       [media.phone]: richBlock.calloutTilePhone,
     },
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     color: color.onTone,
     backgroundImage: calloutRamp.plate,

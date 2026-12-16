@@ -54,7 +54,7 @@ export function StageVideo({
 const styles = stylex.create({
   box: { flexShrink: 0, width: video.viewerWidth },
   lifted: {
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     boxShadow: shadow.ringMd,
   },

@@ -34,7 +34,7 @@ export const channelPage = stylex.create({
     alignItems: "center",
     gap: space.s8,
     textAlign: "left",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s6,
     paddingBlock: space.s4,
@@ -74,13 +74,13 @@ export const channelPage = stylex.create({
   card: {
     display: "flex",
     flexDirection: "column",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     padding: space.s4,
   },
   /** A message row inside the card. */
-  cardRow: { borderRadius: radius.lg, ["cornerShape"]: corner.squircle },
+  cardRow: { borderRadius: radius.control, ["cornerShape"]: corner.squircle },
   truncate: {
     overflow: "hidden",
     textOverflow: "ellipsis",

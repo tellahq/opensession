@@ -113,7 +113,7 @@ const styles = stylex.create({
   // Stands in for a card: borrows SettingCard's surface so the page's rhythm
   // survives the emptiness.
   card: {
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.settingsPlate,
     paddingInline: space.s20,
@@ -162,7 +162,7 @@ const styles = stylex.create({
     width: geometry.emptySheetWidth,
     height: geometry.emptySheetHeight,
     padding: geometry.emptySheetPad,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popup,
     boxShadow: shadow.ringSm,
@@ -211,7 +211,7 @@ const styles = stylex.create({
     width: geometry.emptyBubbleWidth,
     paddingBlock: space.s10,
     paddingInline: space.s12,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     boxShadow: shadow.ringSm,
     animationName: { default: rise, [media.reducedMotion]: "none" },
@@ -233,7 +233,7 @@ const styles = stylex.create({
     left: 0,
     top: 0,
     backgroundColor: color.popup,
-    borderBottomLeftRadius: radius.xs,
+    borderBottomLeftRadius: radius.sm,
     transformOrigin: "0% 100%",
     transform: {
       default: "rotate(-4deg)",
@@ -253,7 +253,7 @@ const styles = stylex.create({
     backgroundImage: `linear-gradient(${color.accentSoft}, ${color.accentSoft})`,
     boxShadow: shadow.ringMd,
     color: color.accentInk,
-    borderBottomRightRadius: radius.xs,
+    borderBottomRightRadius: radius.sm,
     transformOrigin: "100% 100%",
     animationDelay: motion.micro,
     transform: {
@@ -282,7 +282,7 @@ const styles = stylex.create({
   sheetColumn: {
     flexShrink: 0,
     width: space.s4,
-    borderRadius: radius.xs,
+    borderRadius: radius.sm,
     backgroundColor: color.hover,
     transformOrigin: "50% 100%",
     animationName: { default: growBar, [media.reducedMotion]: "none" },
@@ -402,7 +402,7 @@ const styles = stylex.create({
   barFigure: {
     marginTop: space.s8,
     height: space.s24,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
   },
   barWidth: (width: string) => ({ width }),
 
@@ -445,7 +445,7 @@ const styles = stylex.create({
   bubble: (height: string, width: string) => ({ height, width }),
   bubbleBar: {
     alignSelf: "flex-end",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
   },
 
   plain: {
@@ -503,7 +503,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "flex-start",
     gap: space.s8,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderWidth: geometry.hairline,
     borderStyle: "solid",

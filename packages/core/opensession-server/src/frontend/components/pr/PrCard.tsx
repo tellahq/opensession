@@ -39,7 +39,7 @@ export function PrCard({
 
 const styles = stylex.create({
   card: {
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
   },

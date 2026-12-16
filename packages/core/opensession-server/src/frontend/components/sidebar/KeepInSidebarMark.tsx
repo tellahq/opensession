@@ -70,7 +70,7 @@ const styles = stylex.create({
     // icon beside the title sits.
     paddingRight: space.s8,
     paddingBottom: space.s2,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     color: {
       default: color.faint,

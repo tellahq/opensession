@@ -231,7 +231,7 @@ const styles = stylex.create({
     minWidth: 0,
     flex: 1,
     overflowY: "auto",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     paddingInline: space.s24,

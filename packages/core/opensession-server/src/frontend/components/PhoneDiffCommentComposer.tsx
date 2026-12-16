@@ -238,7 +238,7 @@ const styles = stylex.create({
   },
   code: {
     overflowX: "auto",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     backgroundColor: color.panel,
     padding: space.s8,
     fontSize: text.meta,

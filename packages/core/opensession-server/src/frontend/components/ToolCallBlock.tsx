@@ -1304,7 +1304,7 @@ const styles = stylex.create({
   imageFlush: { marginBlock: 0 },
   plan: {
     overflow: "hidden",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     padding: space.s6,

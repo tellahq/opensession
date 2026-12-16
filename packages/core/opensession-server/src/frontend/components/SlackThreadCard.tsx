@@ -40,7 +40,7 @@ const styles = stylex.create({
     maxWidth: geometry.bubbleCardMaxWidth,
     marginBottom: space.s6,
     padding: space.s4,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: color.panel,
   },
   head: {

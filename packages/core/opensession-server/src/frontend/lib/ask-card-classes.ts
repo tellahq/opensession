@@ -27,7 +27,7 @@ export const askCardStyles = stylex.create({
     maxWidth: geometry.sessionColumn,
     flexDirection: "column",
     gap: space.s20,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: color.raised,
     padding: space.s16,
     ["cornerShape"]: corner.squircle,

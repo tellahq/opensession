@@ -696,7 +696,7 @@ const cells = stylex.create({
   block: {
     width: space.s8,
     height: space.s8,
-    borderRadius: radius.xs,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
   titleLine: {
@@ -799,7 +799,7 @@ const page = stylex.create({
   },
   title: {
     margin: 0,
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     letterSpacing: tracking.tight,
   },

@@ -281,7 +281,7 @@ const styles = stylex.create({
     },
     overflow: "hidden",
     borderRadius: {
-      default: radius.xl,
+      default: radius.card,
       [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
     },
     ["cornerShape"]: corner.squircle,

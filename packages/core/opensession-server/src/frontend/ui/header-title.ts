@@ -35,7 +35,7 @@ export const headerTitle = stylex.create({
     marginInline: `calc(-1 * ${space.s6})`,
     marginBlock: `calc(-1 * ${geometry.titleBoxBleed})`,
     height: geometry.titleBox,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s6,
     paddingBlock: geometry.hairline,

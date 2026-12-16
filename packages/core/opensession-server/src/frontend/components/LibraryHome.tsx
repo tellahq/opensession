@@ -788,7 +788,7 @@ const styles = stylex.create({
     flexDirection: "column",
     minWidth: 0,
     borderWidth: 0,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.transparent,
     padding: 0,
@@ -796,7 +796,7 @@ const styles = stylex.create({
     cursor: "pointer",
   },
   figureValue: {
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     fontVariantNumeric: "tabular-nums",
     letterSpacing: tracking.tight,
@@ -827,7 +827,7 @@ const styles = stylex.create({
     gap: space.s2,
     minHeight: { default: null, [media.phone]: controlHeight.touch },
     borderWidth: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: {
       default: color.transparent,

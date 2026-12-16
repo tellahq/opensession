@@ -48,8 +48,7 @@ export type TypeToken =
   | "text.stat"
   | "text.pageDisplay"
   | "text.pageTitle"
-  | "text.sectionTitle"
-  | "text.dialogTitle"
+  | "text.title"
   | "text.body"
   | "text.itemTitle"
   | "text.label"
@@ -59,12 +58,7 @@ export const TYPE_SPECIMENS: readonly TypeSpecimen[] = [
   { token: "text.stat", sizes: "28 / 34", sample: "1,428" },
   { token: "text.pageDisplay", sizes: "30 / 32", sample: "Notifications" },
   { token: "text.pageTitle", sizes: "24 / 28", sample: "Design system" },
-  { token: "text.sectionTitle", sizes: "19 / 24", sample: "Section heading" },
-  {
-    token: "text.dialogTitle",
-    sizes: "17 / 19",
-    sample: "Dialog or sheet title",
-  },
+  { token: "text.title", sizes: "17 / 19", sample: "Dialog or section title" },
   {
     token: "text.body",
     sizes: "15 / 17",
@@ -80,7 +74,7 @@ export const TYPE_SPECIMENS: readonly TypeSpecimen[] = [
     sizes: "13 / 14",
     sample: "Control label and supporting metadata",
   },
-  { token: "text.meta", sizes: "11 / 13", sample: "2m ago · 4 checks passed" },
+  { token: "text.meta", sizes: "12 / 13", sample: "2m ago · 4 checks passed" },
 ];
 
 export interface RadiusSpecimen {
@@ -90,39 +84,26 @@ export interface RadiusSpecimen {
 
 export type RadiusToken =
   | "radius.sm"
-  | "radius.md"
   | "radius.control"
-  | "radius.lg"
-  | "radius.popup"
-  | "radius.xl"
-  | "radius.xxl"
+  | "radius.card"
   | "radius.capsule"
   | "radius.pill";
 
 export const RADIUS_SPECIMENS: readonly RadiusSpecimen[] = [
-  { token: "radius.sm", px: "4px" },
-  { token: "radius.md", px: "7px" },
+  { token: "radius.sm", px: "6px" },
   { token: "radius.control", px: "12px" },
-  { token: "radius.lg", px: "14px" },
-  { token: "radius.popup", px: "16px" },
-  { token: "radius.xl", px: "18px" },
-  { token: "radius.xxl", px: "22px" },
+  { token: "radius.card", px: "18px" },
   { token: "radius.capsule", px: "squircle pill" },
   { token: "radius.pill", px: "true pill" },
 ];
 
-export type ShadowToken =
-  | "shadow.xs"
-  | "shadow.sm"
-  | "shadow.ringMd"
-  | "shadow.ringLg";
+export type ShadowToken = "shadow.sm" | "shadow.ringMd" | "shadow.ringLg";
 
 export const SHADOW_SPECIMENS: readonly {
   readonly token: ShadowToken;
   readonly role: string;
 }[] = [
-  { token: "shadow.xs", role: "Controls in the page" },
-  { token: "shadow.sm", role: "Compact floating pills" },
+  { token: "shadow.sm", role: "Resting on the page: controls, pills" },
   { token: "shadow.ringMd", role: "Menus, popovers, hover cards" },
   { token: "shadow.ringLg", role: "Dialogs & command palette" },
 ];

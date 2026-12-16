@@ -36,7 +36,7 @@ const styles = stylex.create({
   },
   // No position of the button's own, so a separate class is safe.
   back: { position: "absolute", left: space.s12 },
-  pageTitle: { fontSize: text.sectionTitle },
+  pageTitle: { fontSize: text.title },
   check: { marginLeft: "auto", color: color.dim },
 });
 

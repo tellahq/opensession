@@ -126,7 +126,7 @@ const styles = stylex.create({
     cursor: "pointer",
     alignItems: "center",
     gap: space.s6,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     borderStyle: "none",
     paddingInline: space.s8,

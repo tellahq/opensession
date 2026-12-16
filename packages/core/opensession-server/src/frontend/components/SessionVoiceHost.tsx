@@ -34,7 +34,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     gap: space.s8,
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: tint.panel95,
     padding: space.s12,

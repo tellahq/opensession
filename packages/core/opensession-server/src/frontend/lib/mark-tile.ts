@@ -35,10 +35,10 @@ const styles = stylex.create({
   // tile's class over a primitive with its own corner (a SkeletonBar standing
   // in for a tile) wins on StyleX's longhand priority, not stylesheet order.
   sm: {
-    borderTopLeftRadius: radius.md,
-    borderTopRightRadius: radius.md,
-    borderBottomLeftRadius: radius.md,
-    borderBottomRightRadius: radius.md,
+    borderTopLeftRadius: radius.sm,
+    borderTopRightRadius: radius.sm,
+    borderBottomLeftRadius: radius.sm,
+    borderBottomRightRadius: radius.sm,
   },
   md: {
     borderTopLeftRadius: radius.control,
@@ -47,10 +47,10 @@ const styles = stylex.create({
     borderBottomRightRadius: radius.control,
   },
   lg: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
+    borderTopLeftRadius: radius.control,
+    borderTopRightRadius: radius.control,
+    borderBottomLeftRadius: radius.control,
+    borderBottomRightRadius: radius.control,
   },
 });
 

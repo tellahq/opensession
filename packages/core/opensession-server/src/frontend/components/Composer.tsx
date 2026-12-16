@@ -333,7 +333,7 @@ const styles = stylex.create({
     animationIterationCount: "infinite",
   },
   escKey: {
-    borderRadius: radius.xs,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderStyle: "solid",
     borderWidth: stroke.hairline,

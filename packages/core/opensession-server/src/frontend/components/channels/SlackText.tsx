@@ -372,7 +372,7 @@ const styles = stylex.create({
   pre: {
     margin: 0,
     overflowX: "auto",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderWidth: stroke.hairline,
     borderStyle: "solid",

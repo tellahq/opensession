@@ -142,14 +142,14 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
   },
   tileEdge: {
     pointerEvents: "none",
     position: "absolute",
     inset: 0,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
   },
   tileDark: {

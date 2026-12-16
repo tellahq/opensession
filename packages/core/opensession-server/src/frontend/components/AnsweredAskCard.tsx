@@ -170,7 +170,7 @@ const styles = stylex.create({
   receipt: {
     maxWidth: msgScale.bubbleMax,
     alignSelf: "flex-end",
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     backgroundColor: color.panel,
     padding: space.s16,
     ["cornerShape"]: corner.squircle,
@@ -226,7 +226,7 @@ const styles = stylex.create({
     minHeight: controlHeight.lg,
     alignItems: "flex-start",
     gap: space.s10,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     paddingInline: space.s10,
     paddingBlock: space.s8,
     ["cornerShape"]: corner.squircle,

@@ -75,7 +75,7 @@ export const wsSummary = stylex.create({
     "--popup-glass": summaryCard.glass,
     "--popup-blur": summaryCard.glassBlur,
     "--smooth-ring-color": summaryCard.ring,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popupGlass,
     backdropFilter: "var(--popup-blur)",
@@ -94,7 +94,7 @@ export const wsSummary = stylex.create({
    * the column stood empty below the card.
    *
    * This is broader and taller than the compact menus that use
-   * `radius.popup`, so its corner takes one small step up. The inner PR band
+   * `radius.card`, so its corner takes one small step up. The inner PR band
    * inherits that step below, keeping the two surfaces visually concentric.
    *
    * Its 8px top and bottom padding keeps the first plate close to the card

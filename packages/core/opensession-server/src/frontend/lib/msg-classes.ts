@@ -155,7 +155,7 @@ export const msgStyles = stylex.create({
     maxWidth: msgScale.bubbleMax,
     alignSelf: "flex-end",
     borderRadius: {
-      default: radius.xl,
+      default: radius.card,
       ":is([data-single-line])": radius.capsule,
     },
     backgroundColor: color.bubbleUser,
@@ -202,7 +202,7 @@ export const msgStyles = stylex.create({
       height: { default: null, [STREAMING]: mdSize.caretHeight },
       marginLeft: { default: null, [STREAMING]: mdSize.px3 },
       verticalAlign: { default: null, [STREAMING]: mdSize.caretDrop },
-      borderRadius: { default: null, [STREAMING]: radius.xs },
+      borderRadius: { default: null, [STREAMING]: radius.sm },
       ["cornerShape"]: { default: null, [STREAMING]: corner.squircle },
       backgroundColor: { default: null, [STREAMING]: color.accent },
       animationName: { default: null, [STREAMING]: caretPulse },

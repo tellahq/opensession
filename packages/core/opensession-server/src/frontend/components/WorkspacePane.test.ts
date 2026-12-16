@@ -117,7 +117,7 @@ test("reviews with and without a PR share the review toolbar", () => {
   expect(reviewToolbarSource).toContain(
     'overflow: { default: null, [media.desktop]: "hidden" }',
   );
-  expect(reviewToolbarSource).toContain("default: radius.lg");
+  expect(reviewToolbarSource).toContain("default: radius.control");
   expect(reviewToolbarSource).toContain("default: shadow.ringSm");
   expect(reviewToolbarSource).not.toContain("borderStyle");
   expect(prPanelSource).toContain("{phoneLayout ? (");

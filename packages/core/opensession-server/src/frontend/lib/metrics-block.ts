@@ -49,7 +49,7 @@ const styles = stylex.create({
     paddingInline: space.s12,
     paddingBottom: richBlock.metricPadBottom,
     backgroundColor: color.panel,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
   },
   value: {

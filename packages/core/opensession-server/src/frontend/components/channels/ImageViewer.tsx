@@ -101,7 +101,7 @@ export function ImageViewer({
           image={message.avatarUrl}
           size={32}
           xstyle={styles.shrink0}
-          style={{ borderRadius: radius.md }}
+          style={{ borderRadius: radius.sm }}
         />
         <div {...stylex.props(styles.who)}>
           <span {...stylex.props(styles.truncate, styles.name)}>

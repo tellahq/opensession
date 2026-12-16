@@ -165,7 +165,7 @@ const styles = stylex.create({
     top: 0,
     right: 0,
     width: docsScale.outlineWidth,
-    borderRadius: radius.popup,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.popupGlass,
     padding: space.s4,

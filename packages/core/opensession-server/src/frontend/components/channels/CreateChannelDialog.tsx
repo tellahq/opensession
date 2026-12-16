@@ -148,7 +148,7 @@ const styles = stylex.create({
   title: {
     margin: 0,
     flex: "1 1 0%",
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.bold,
     color: color.fg,
   },

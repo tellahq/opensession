@@ -142,7 +142,7 @@ const styles = stylex.create({
     aspectRatio: "16 / 9",
     width: huddleScale.ownPreviewWidth,
     flexShrink: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
   ownNote: {
@@ -156,7 +156,7 @@ const styles = stylex.create({
   previewVideo: {
     aspectRatio: "16 / 9",
     width: "100%",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
   /** Inside the preview's corner rather than hanging off it: the dock is a
@@ -185,7 +185,7 @@ const styles = stylex.create({
   largeVideo: {
     maxHeight: huddleScale.largeVideoMaxHeight,
     width: "100%",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
 });

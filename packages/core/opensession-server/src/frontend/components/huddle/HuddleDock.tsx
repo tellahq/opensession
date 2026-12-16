@@ -373,7 +373,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: space.s8,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     borderWidth: stroke.hairline,
     borderStyle: "solid",

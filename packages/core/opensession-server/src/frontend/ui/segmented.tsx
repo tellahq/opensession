@@ -73,7 +73,7 @@ const styles = stylex.create({
   buttonLine: { lineHeight: leading.normal },
   track: {
     display: "inline-flex",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.hover,
     padding: space.s2,

@@ -60,7 +60,7 @@ export const toolStyles = stylex.create({
    *  down to the body and to shiki's gutter (base-markdown.css). */
   codeWell: {
     overflowX: "auto",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     borderStyle: "solid",
     borderWidth: stroke.hairline,
     borderColor: transcriptColor.codeWellLine,

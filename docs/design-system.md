@@ -44,15 +44,17 @@ its odd values. A rule in a document does not stop that. A type does.
    desk's pop, and `stylex.keyframes` beside the component that runs them.
    Every spinner is the `Spinner` primitive, one turn a second, reduced
    motion included.
-   Radius is the `--rf` scale (`radius.xs` to `radius.xxl`, `control`,
-   `popup`) plus named shapes: `radius.capsule` (a squircled pill),
-   `composer`, `sheet`, the new layout's round, unscaled `tab`, and `pane`,
-   the workspace panel's corner (`--pane-r`, matched to the macOS window's).
+   Radius is three `--rf` steps, `radius.sm` (6, a small thing in a row),
+   `radius.control` (12, a control or a popup row) and `radius.card` (18,
+   anything that holds rows: card, popup, dialog), plus named shapes:
+   `radius.window`, `radius.capsule` (a squircled pill), `pill`, `avatar`,
+   `composer`, `sheet`, and the workspace panel's corner `--pane-r`
+   (matched to the macOS window's).
    A rounded element sets `["cornerShape"]: corner.squircle` beside it.
    A translucent hue is a `tint` step, not a hand-written `color-mix`
    (`tint.red10`). A tone chip that has to stay solid takes `color.tone*`
    and deepens with `color.toneHover`. Shadows are the `shadow` tiers
-   (`xs` to `lg`, the `ring*` forms) or a named one (`shadow.halo*`, a dot's
+   (`sm`, `md`, `lg` and their `ring*` forms) or a named one (`shadow.halo*`, a dot's
    or a focused field's 3px ring, `glowBlue`, `headerControl`).
    Column widths are named measures in `geometry`: `pageNarrow` (760, a
    conversation or a PR), `page` (860), `pageWide` (920, a feed or a list),
@@ -111,8 +113,9 @@ property, like the side panel plate) keep working unchanged.
 3. **Radius aliases.** `rounded` became `rounded-xs`, `rounded-row` became
    `rounded-control`, `rounded-panel` became `rounded-lg`, and the two
    surfaces on `rounded-section` / `rounded-3xl` (the first-run and sign-in
-   cards) take `rounded-2xl`; in StyleX those are `radius.xs`, `control`,
-   `lg` and `xxl`.
+   cards) take `rounded-2xl`; in StyleX those are now `radius.sm`,
+   `control`, `control` and `card` (the scale shrank to three steps on
+   2026-12-16).
 4. **Caret opacity.** The menu chevron takes the same 0.6 as every muted glyph.
 5. **One of each, decided toward fewer variants (2026-11-28).**
    - Accent: light fills clear 4.5:1 under a 13px label (a test holds them
@@ -403,7 +406,7 @@ and keep the newest wording when a later ruling replaces an older one.
 
 ### Window, panes and corners
 
-- Owner: `--pane-r` / `radius.pane`, the radius scale, `radius.capsule`.
+- Owner: `--pane-r`, the radius scale, `radius.capsule`.
 - Content inside the window follows the window's corner: an inner corner is
   the outer one less the gap, so the curves stay parallel. Every corner of
   one surface is the same continuous corner. (2026-12-01)

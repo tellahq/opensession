@@ -65,7 +65,7 @@ export const card = stylex.create({
   /** What needs you: a question, a failed run, queued prompts. */
   callout: {
     marginTop: space.s8,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.accentSoft,
     paddingInline: space.s8,

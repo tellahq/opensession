@@ -111,7 +111,7 @@ export function YouMenu({
         name={person.name}
         image={person.avatarUrl}
         size={row ? 28 : 24}
-        style={{ borderRadius: radius.md }}
+        style={{ borderRadius: radius.sm }}
       />
       <Dot
         size="sm"
@@ -171,7 +171,7 @@ export function YouMenu({
               image={person.avatarUrl}
               size={36}
               xstyle={styles.shrink0}
-              style={{ borderRadius: radius.lg }}
+              style={{ borderRadius: radius.control }}
             />
             <div {...stylex.props(styles.names)}>
               <span {...stylex.props(styles.truncate, styles.name)}>
@@ -277,7 +277,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s12,
     textAlign: "left",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
     paddingBlock: space.s6,

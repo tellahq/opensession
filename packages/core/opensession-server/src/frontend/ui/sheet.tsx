@@ -70,7 +70,7 @@ const styles = stylex.create({
     width: geometry.sheetDialogWidth,
     maxWidth: geometry.sheetDialogMaxWidth,
     translate: "-50% -50%",
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: color.raised,
     boxShadow: shadow.ringLg,
   },

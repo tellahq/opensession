@@ -3502,7 +3502,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: space.s12,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     backgroundColor: color.page,
     paddingInline: space.s16,
     paddingBlock: space.s12,
@@ -3515,7 +3515,7 @@ const styles = stylex.create({
     // Supporting copy: selectable, as base.css makes .text-supporting.
     WebkitUserSelect: "text",
     userSelect: "text",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     backgroundColor: color.page,
     paddingInline: space.s16,
     paddingBlock: space.s12,
@@ -3536,7 +3536,7 @@ const styles = stylex.create({
   deviceCode: {
     lineHeight: leading.title,
     // Over DeviceCode's own value (settingsMedia.over).
-    fontSize: { default: null, [settingsMedia.over]: text.sectionTitle },
+    fontSize: { default: null, [settingsMedia.over]: text.title },
   },
   loginError: {
     whiteSpace: "pre-wrap",

@@ -43,7 +43,7 @@ const styles = stylex.create({
   glyph: { color: color.fg },
   title: {
     marginTop: space.s16,
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     color: color.fg,
   },

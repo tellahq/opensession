@@ -1517,7 +1517,7 @@ const styles = stylex.create({
     // Supporting copy: selectable, as base.css makes .text-supporting.
     WebkitUserSelect: "text",
     userSelect: "text",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     padding: space.s12,
     fontSize: text.label,
@@ -1673,7 +1673,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     gap: space.s12,
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     padding: space.s12,
     ["cornerShape"]: corner.squircle,
@@ -1696,7 +1696,7 @@ const styles = stylex.create({
     // Supporting copy: selectable, as base.css makes .text-supporting.
     WebkitUserSelect: "text",
     userSelect: "text",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     backgroundColor: color.page,
     padding: space.s12,
     fontSize: text.label,

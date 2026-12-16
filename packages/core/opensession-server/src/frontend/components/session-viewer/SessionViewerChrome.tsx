@@ -420,7 +420,7 @@ const styles = stylex.create({
     display: "flex",
     minHeight: controlHeight.touch,
     alignItems: "center",
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.panel,
     paddingInline: space.s20,

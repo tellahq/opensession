@@ -29,7 +29,7 @@ export const dialogText = stylex.create({
     margin: space.s0,
     minWidth: 0,
     textWrap: "balance",
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.strong,
     lineHeight: leading.tight,
     letterSpacing: tracking.tight,

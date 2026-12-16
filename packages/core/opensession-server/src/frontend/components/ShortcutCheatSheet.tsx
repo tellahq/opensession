@@ -275,7 +275,7 @@ const styles = stylex.create({
     minWidth: space.s24,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderStyle: "solid",
     borderWidth: stroke.hairline,

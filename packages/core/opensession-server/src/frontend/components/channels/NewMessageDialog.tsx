@@ -178,7 +178,7 @@ export function NewMessageDialog({
                 image={person.image}
                 size={32}
                 xstyle={styles.shrink0}
-                style={{ borderRadius: radius.md }}
+                style={{ borderRadius: radius.sm }}
               />
               <span {...stylex.props(styles.truncate, styles.name)}>
                 {person.realName || person.name}
@@ -216,7 +216,7 @@ const styles = stylex.create({
   title: {
     margin: 0,
     flex: "1 1 0%",
-    fontSize: text.dialogTitle,
+    fontSize: text.title,
     fontWeight: weight.bold,
     color: color.fg,
   },
@@ -230,7 +230,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s6,
     textAlign: "left",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: {
       default: color.hover,
@@ -270,7 +270,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s12,
     textAlign: "left",
-    borderRadius: radius.lg,
+    borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
     paddingBlock: space.s6,

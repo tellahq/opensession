@@ -44,7 +44,7 @@ export const databasesStyles = stylex.create({
     minWidth: 0,
     flex: 1,
     overflowWrap: "break-word",
-    fontSize: text.sectionTitle,
+    fontSize: text.title,
     fontWeight: weight.title,
     lineHeight: leading.tight,
     color: color.fg,

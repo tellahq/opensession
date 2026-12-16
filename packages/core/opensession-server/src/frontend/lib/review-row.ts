@@ -25,7 +25,7 @@ export const reviewRow = stylex.create({
     gap: space.s10,
     textAlign: "left",
     minHeight: { default: null, [media.phone]: controlHeight.touch },
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
     paddingBlock: space.s6,

@@ -317,7 +317,7 @@ const styles = stylex.create({
     fontWeight: weight.strong,
     color: color.fg,
   },
-  sheetTitle: { fontSize: text.dialogTitle },
+  sheetTitle: { fontSize: text.title },
   paneTitle: { fontSize: text.itemTitle },
   // SheetBody's scroller, with the pane's own padding.
   sheetBody: {
@@ -340,7 +340,7 @@ const styles = stylex.create({
     width: reviewSize.commentsPaneWidth,
     flexDirection: "column",
     overflow: "hidden",
-    borderRadius: radius.xxl,
+    borderRadius: radius.card,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.page,
     boxShadow: shadow.ringMd,

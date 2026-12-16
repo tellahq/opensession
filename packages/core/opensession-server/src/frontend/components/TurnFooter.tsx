@@ -263,7 +263,7 @@ const styles = stylex.create({
   moreChip: {
     minWidth: null,
     flexShrink: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
   },
   faint: { color: color.faint },

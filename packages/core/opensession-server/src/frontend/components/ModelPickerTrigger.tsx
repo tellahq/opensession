@@ -57,7 +57,7 @@ const styles = stylex.create({
     maxWidth: "100%",
     cursor: "pointer",
     alignItems: "center",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     borderWidth: 0,
     borderStyle: "solid",

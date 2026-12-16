@@ -141,7 +141,7 @@ const styles = stylex.create({
     },
     borderWidth: 0,
     borderStyle: "none",
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     ["cornerShape"]: corner.squircle,
     backgroundColor: {
       default: "transparent",

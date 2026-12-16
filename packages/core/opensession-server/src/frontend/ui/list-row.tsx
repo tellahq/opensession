@@ -42,14 +42,14 @@ const styles = stylex.create({
   // centres its parts instead of hanging them from the top.
   center: { alignItems: "center" },
   plain: {
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     paddingInline: space.s8,
     paddingBlock: space.s6,
   },
   // A card row stands on its own fill; under the pointer the wash replaces
   // it, as on a plain row.
   card: {
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: {
       default: color.panel,
       ":hover": { default: color.panel, [media.hover]: color.hover },
