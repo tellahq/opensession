@@ -392,6 +392,10 @@ and keep the newest wording when a later ruling replaces an older one.
   which carries the page lists' outdent; a transcript waits as
   `TranscriptSkeleton`. A page keeps its header while it waits.
   (2026-12-02)
+- A pane's content waits in its own shape too, never a centred ring: a
+  support ticket as `TranscriptSkeleton`, a channel's messages and a diff
+  as bare `ListSkeleton` rows, one settings row still arriving in a card
+  that has drawn as `SettingRowSkeleton` (`ui/settings.tsx`). (2026-12-16)
 - Nothing moves while a page loads: a picture reserves its box from the
   size carried in its URL (`lib/media-size.ts`), a region that has shown
   before holds the height it had last time (`useRememberedHeight`), not a

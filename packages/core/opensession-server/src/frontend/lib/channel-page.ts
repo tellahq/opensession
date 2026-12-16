@@ -93,7 +93,6 @@ export const channelPage = stylex.create({
  * a part of a Channels page, passed as the state primitive's `xstyle`.
  */
 export const channelState = stylex.create({
-  pad8: { paddingBlock: space.s8 },
   pad24: { paddingBlock: space.s24 },
   pad48: { paddingBlock: space.s48 },
   /** An error inside a message card, on the card's inner edge. */
