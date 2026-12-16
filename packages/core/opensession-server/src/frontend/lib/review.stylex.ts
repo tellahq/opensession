@@ -87,8 +87,6 @@ export const reviewSize = stylex.defineConsts({
   /** A pinned file header sits a hairline under its offset, so its top
    *  edge tucks under the toolbar's divider. */
   fileHeaderTop: "calc(var(--review-file-header-top, 0px) - 1px)",
-  /** The empty Changes panel holds at least this much height. */
-  changesEmptyMin: "280px",
   /** A file's actions menu, wide enough for its longer rows. */
   menuWide: "240px",
   pillDockBottom: "max(12px, env(safe-area-inset-bottom))",

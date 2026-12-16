@@ -351,8 +351,15 @@ and keep the newest wording when a later ruling replaces an older one.
   would be louder than the content it stands in for, use the small one.
 - When the empty state is the outcome (a change shipped, everything read),
   say the outcome in the state itself rather than adding a card under it.
-- Guard: `state-restyle` counts a state that patches its own frame with a
-  className. A missing frame is a new placement in `ui/state.tsx`.
+- A state alone in a pane beside the page (the side panel's Changes and
+  Assets tabs, a database's table, the session pane while a session opens
+  or fails) is `placement="pane"`: the block's look, centred in the pane
+  at one minimum height (`geometry.paneEmptyMinHeight`) and one inset, so
+  every tab holds its state at the same place. A state under a pane's own
+  tabs or heading stays `block`. (2026-12-14)
+- Guard: `state-restyle` (budget 0) counts a state that patches its own
+  frame with a className, directly or through a spread `stylex.props(…)`.
+  A missing frame is a new placement in `ui/state.tsx`.
 
 ### Loading
 
@@ -389,9 +396,10 @@ and keep the newest wording when a later ruling replaces an older one.
   unfolds its output, not a card in the transcript. Its words are plain
   (Done, Failed, Took too long), not exit codes or limits. (2026-12-01)
 - A list in a page's column waits as `ListSkeleton placement="page"`,
-  which carries the page lists' outdent; a transcript waits as
-  `TranscriptSkeleton`. A page keeps its header while it waits.
-  (2026-12-02)
+  which carries the page lists' outdent; a list in a sidebar as
+  `placement="sidebar"`, in the Sessions sidebar's row geometry; a
+  transcript waits as `TranscriptSkeleton`. A page keeps its header while
+  it waits. (2026-12-02; sidebar 2026-12-14)
 - Nothing moves while a page loads: a picture reserves its box from the
   size carried in its URL (`lib/media-size.ts`), a region that has shown
   before holds the height it had last time (`useRememberedHeight`), not a

@@ -243,17 +243,9 @@ const styles = stylex.create({
       [media.desktop]: sidebarScale.listTop,
     },
   },
-  // Longhands, so they outrank the skeleton's own padding shorthands.
-  skeleton: { paddingTop: space.s8, paddingBottom: space.s8 },
   // Held at the list's remembered height until it settles (the height is
   // inline); the rows past it are clipped rather than pushing below.
   listReserved: { overflow: "hidden", flexShrink: 0 },
-  skeletonRow: {
-    paddingLeft: { default: space.s10, [media.phone]: space.s8 },
-    paddingRight: { default: space.s10, [media.phone]: space.s8 },
-    paddingTop: { default: space.s8, [media.phone]: space.s12 },
-    paddingBottom: { default: space.s8, [media.phone]: space.s12 },
-  },
   // An empty state inset into the rail. Longhands, so they outrank the
   // state's own padding block and gap.
   // The air is padding, not margin: a margin on the list's last child
@@ -1812,8 +1804,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     variant="bare"
                     rows={8}
                     label="Loading sessions"
-                    className={stylex.props(styles.skeleton).className}
-                    rowClassName={stylex.props(styles.skeletonRow).className}
+                    placement="sidebar"
                   />
                 )}
                 {/* A list that failed to fetch is an empty list with a reason, not a

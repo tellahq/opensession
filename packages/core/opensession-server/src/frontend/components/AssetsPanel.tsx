@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { geometry, space } from "../ui/tokens.stylex";
+import { space } from "../ui/tokens.stylex";
 /**
  * Assets tab — the session's scratch folder of agent-produced artifacts
  * (HTML/JS visualizations, reports, diagrams, sample data; see
@@ -80,7 +80,7 @@ export function AssetsPanel({
       <EmptyState
         icon={<IconFile size={22} />}
         title="No assets yet"
-        xstyle={styles.empty}
+        placement="pane"
       >
         Ask the agent to save a visualization, report, or demo page here. It
         writes files with opensession-assets' write_asset and they preview live
@@ -132,11 +132,6 @@ export function AssetsPanel({
 }
 
 const styles = stylex.create({
-  empty: {
-    height: "100%",
-    minHeight: geometry.paneEmptyMinHeight,
-    paddingInline: space.s24,
-  },
   panel: {
     display: "flex",
     height: "100%",

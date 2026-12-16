@@ -645,7 +645,7 @@ export function Databases({
 
               {mode === "rows" &&
                 (tables.length === 0 ? (
-                  <EmptyState title="No tables yet" xstyle={styles.fillPane}>
+                  <EmptyState title="No tables yet" placement="pane">
                     A session can add some with execute_sql, or a schema at
                     create time.
                   </EmptyState>
@@ -656,7 +656,7 @@ export function Databases({
                 ) : page === null ? (
                   <ListSkeleton variant="rows" rows={8} label="Loading rows" />
                 ) : page.rows.length === 0 ? (
-                  <EmptyState title="No rows" xstyle={styles.fillPane}>
+                  <EmptyState title="No rows" placement="pane">
                     This table is empty.
                   </EmptyState>
                 ) : (
@@ -800,7 +800,6 @@ export function Databases({
 }
 
 const styles = stylex.create({
-  fillPane: { flex: 1, paddingInline: space.s32 },
   emptyBody: {
     display: "flex",
     minHeight: 0,

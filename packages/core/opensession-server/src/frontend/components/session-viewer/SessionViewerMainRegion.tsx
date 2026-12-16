@@ -1439,7 +1439,7 @@ export function SessionViewerMainRegion({
               style={summaryStepStyle}
             >
               {noEngine ? (
-                <EmptyState placement="row" {...stylex.props(styles.column)}>
+                <EmptyState placement="row" xstyle={styles.column}>
                   No engine session to resume
                 </EmptyState>
               ) : (

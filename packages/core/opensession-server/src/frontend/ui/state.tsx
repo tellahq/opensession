@@ -68,7 +68,13 @@ import {
 
 /** Where the state sits — decides padding, alignment and whether it draws its
  * own surface. Never the meaning: the same state reads the same everywhere. */
-export type StatePlacement = "block" | "card" | "row" | "page" | "popup";
+export type StatePlacement =
+  | "block"
+  | "pane"
+  | "card"
+  | "row"
+  | "page"
+  | "popup";
 
 /** A tone's ink at a fixed strength over whatever is behind it. */
 const ink = (c: string, pct: number) =>
@@ -108,6 +114,23 @@ const styles = stylex.create({
     justifyContent: "center",
     gap: space.s8,
     paddingBlock: space.s40,
+    textAlign: "center",
+  },
+  // Fills a pane (a side panel tab, the session pane, a database's table):
+  // the block's look, centred in the whole pane at one minimum height and
+  // one inset, so every tab of the side panel holds its state at the same
+  // place.
+  pane: {
+    display: "flex",
+    flexGrow: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s8,
+    height: "100%",
+    minHeight: geometry.paneEmptyMinHeight,
+    paddingBlock: space.s40,
+    paddingInline: space.s24,
     textAlign: "center",
   },
   // Stands in for a card: borrows SettingCard's surface so the page's rhythm
@@ -428,6 +451,13 @@ const styles = stylex.create({
   // sits on the edge the section labels and the title share.
   pageList: { marginInline: `calc(-1 * ${space.s12})` },
   pageRow: { paddingInline: space.s12 },
+  // A list in a sidebar: the Sessions sidebar's row geometry, so every
+  // sidebar waits in rows the size of the ones that are coming.
+  sidebarList: { paddingBlock: space.s8 },
+  sidebarRow: {
+    paddingInline: { default: space.s10, [media.phone]: space.s8 },
+    paddingBlock: { default: space.s8, [media.phone]: space.s12 },
+  },
   ghostRowDivided: {
     borderTopWidth: geometry.hairline,
     borderTopStyle: "solid",
@@ -565,6 +595,7 @@ const styles = stylex.create({
 
 const placements = {
   block: styles.block,
+  pane: styles.pane,
   card: styles.card,
   row: styles.row,
   page: styles.page,
@@ -741,7 +772,7 @@ export function EmptyState({
         {action && <div {...stylex.props(styles.actionPage)}>{action}</div>}
       </div>
     );
-  const block = placement === "block";
+  const block = placement === "block" || placement === "pane";
   return (
     <div {...props} {...sx([placements[placement], xstyle], className, style)}>
       {block && icon && <span {...stylex.props(styles.emptyIcon)}>{icon}</span>}
@@ -774,8 +805,9 @@ export function LoadingState({
 }: React.ComponentPropsWithoutRef<"div"> & {
   placement?: StatePlacement;
   spinner?: boolean;
-  /** The label keeps to the host's column, so a long one wraps instead of
-   *  widening it (a repository's name while it is being added). */
+  /** The state and its label keep to the host's column, so a long one
+   *  wraps instead of widening it (a repository's name while it is being
+   *  added). */
   fit?: boolean;
   /** StyleX merged last in the primitive's own stylex.props call, so it wins
    *  by argument order. Never pass StyleX through `className`. */
@@ -788,13 +820,17 @@ export function LoadingState({
   // as a sentence with a mark in front of it. A `row` or a `card` is a small
   // thing working inside a page that has already arrived, so it keeps the ring
   // on the label's line, where bars would be illegible anyway.
-  const block = placement === "block";
+  const block = placement === "block" || placement === "pane";
   return (
     <div
       role="status"
       aria-live="polite"
       {...props}
-      {...sx([placements[placement], xstyle], className, style)}
+      {...sx(
+        [placements[placement], fit && styles.loadingLabelFit, xstyle],
+        className,
+        style,
+      )}
     >
       {block && spinner && (
         <PageLoader className={stylex.props(styles.dim).className} />
@@ -940,8 +976,10 @@ export function ListSkeleton({
    *  two bars. Cards always have two. */
   lines?: 1 | 2;
   /** `page`: the list sits in a page's column (Issues, Archived, Feed) and
-   *  takes the page lists' outdent, so no caller re-derives it. */
-  placement?: "page";
+   *  takes the page lists' outdent, so no caller re-derives it. `sidebar`:
+   *  the list sits in a sidebar (Sessions, Channels) and takes the
+   *  sidebar's row geometry. */
+  placement?: "page" | "sidebar";
   /** Match the geometry of the row this stands in for. */
   rowClassName?: string;
   label?: string;
@@ -949,6 +987,7 @@ export function ListSkeleton({
   const cards = variant === "cards";
   const divided = variant === "rows";
   const page = placement === "page";
+  const sidebar = placement === "sidebar";
   return (
     <Skeleton
       label={label}
@@ -959,6 +998,7 @@ export function ListSkeleton({
           cards && styles.cardsGap,
           !cards && !divided && styles.bareGap,
           page && styles.pageList,
+          sidebar && styles.sidebarList,
         ],
         className,
         style,
@@ -971,6 +1011,7 @@ export function ListSkeleton({
             [
               cards ? styles.ghostCard : styles.ghostRow,
               page && !cards && styles.pageRow,
+              sidebar && !cards && styles.sidebarRow,
               divided && i > 0 && styles.ghostRowDivided,
             ],
             rowClassName,
