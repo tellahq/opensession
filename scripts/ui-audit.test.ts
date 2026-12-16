@@ -6,7 +6,7 @@ import {
   countHoverReveals,
   countStateRestyles,
   countContentLoadingMarks,
-  countDialogCloseIcons,
+  countCustomDialogClose,
   countChartsOutsideKit,
   countStatsOutsideKit,
   countHandLargeTitles,
@@ -35,15 +35,15 @@ test("design-system drift stays under budget", () => {
   }
 });
 
-test("dialog close icons do not replace text exits", () => {
+test("dialog close icons use the shared ghost button", () => {
   expect(
-    countDialogCloseIcons(
+    countCustomDialogClose(
       '<BaseDialog.Close aria-label="Close"><IconX size={20} /></BaseDialog.Close>',
     ),
   ).toBe(1);
   expect(
-    countDialogCloseIcons(
-      "<Modal.Close>Cancel</Modal.Close><button><IconX /></button>",
+    countCustomDialogClose(
+      "<Modal.Close render={<ModalCloseButton />} /><Modal.Close>Cancel</Modal.Close><button><IconX /></button>",
     ),
   ).toBe(0);
 });

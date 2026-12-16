@@ -464,8 +464,8 @@ function jsxElements(
   return out;
 }
 
-/** Dialog dismissals use text. Tab and attachment close icons are unrelated. */
-export function countDialogCloseIcons(source: string): number {
+/** A bare icon inside a close primitive bypasses the shared ghost button. */
+export function countCustomDialogClose(source: string): number {
   if (!source.includes("IconX")) return 0;
   return ["Modal.Close", "BaseDialog.Close"]
     .flatMap((name) => jsxElements(source, name))
@@ -595,11 +595,10 @@ const SIGNALS: Signal[] = [
     },
   },
   {
-    id: "dialog-close-icon",
-    instead:
-      "use the dialog footer’s Cancel or Done, or the plain Close action in Modal.Header",
+    id: "custom-dialog-close",
+    instead: "render ModalCloseButton for a flat × with the standard hit area",
     exempt: ["styles/"],
-    count: countDialogCloseIcons,
+    count: countCustomDialogClose,
   },
   {
     id: "hand-styled-trigger",

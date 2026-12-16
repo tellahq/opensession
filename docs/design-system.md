@@ -554,9 +554,9 @@ and keep the newest wording when a later ruling replaces an older one.
 - A bar floating over content (a message's hover bar, the composer inside
   the panel) takes the popup's paper, blur and ring, so a tinted theme
   tints it; never the flat panel grey with a hard border. (2026-12-02)
-- Keep dialog headers free of raised close icons. A `Modal.Footer` supplies
-  a way out (Cancel, Done or equivalent). Without a footer, `Modal.Header`
-  offers a plain Close action. Guard: `dialog-close-icon`.
+- Keep the × in dialog headers even when the footer has Cancel or Done.
+  Use `ModalCloseButton`: a plain ghost icon, without a shadow, gloss or
+  raised plate. Guard: `custom-dialog-close`.
 - A palette (the command menu, the new-session card) takes the sheet's
   rounder corner and draws no hairline seams: the field and its filters sit
   on the glass, the header grows a divider only once results scroll under

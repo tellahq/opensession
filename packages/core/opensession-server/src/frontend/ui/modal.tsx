@@ -2,7 +2,7 @@ import * as React from "react";
 import { ControlScaleReset } from "./control-scale-scope";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { IconChevronLeft } from "../components/icons";
+import { IconChevronLeft, IconX } from "../components/icons";
 import { Button } from "./button";
 import { cn } from "./cn";
 import { dialogText, SELECTABLE } from "./dialog-styles";
@@ -73,10 +73,6 @@ const styles = stylex.create({
     display: { default: "flex", [HIDDEN]: "none" },
     flexDirection: "column",
     outline: "none",
-    "--dialog-dismiss": {
-      default: "block",
-      ":has([data-modal-actions])": "none",
-    },
     // A 22px base rather than the scale's `xl`: an overlay this size carries
     // a rounder corner than the controls inside it.
     borderRadius: radius.xxl,
@@ -310,12 +306,10 @@ const styles = stylex.create({
   // pulling this line back 2px more leaves it just under the sticky bar's
   // painted edge rather than behind it.
   description: { marginTop: `calc(-1 * ${space.s2})` },
-  // A footer supplies the dismissal action, including when a separate
-  // component renders the form. Keep a text exit for header-only dialogs.
   dismiss: {
-    display: "var(--dialog-dismiss)",
     marginTop: `calc(-1 * ${space.s4})`,
-    marginRight: `calc(-1 * ${space.s6})`,
+    marginInlineEnd: `calc(-1 * ${space.s6})`,
+    flexShrink: 0,
   },
   footer: {
     marginTop: space.s8,
@@ -570,8 +564,7 @@ function useScrolledUnder(node: HTMLElement | null): boolean {
 }
 
 /**
- * Title and optional description. Only dialogs without an action footer
- * show a Close action next to the title.
+ * Title with a close icon beside it and an optional description below.
  *
  * The TITLE ROW is a top bar, not a heading that scrolls away. A tall dialog
  * scrolls inside its own shell, so that row sticks to the top of it and bleeds
@@ -623,9 +616,9 @@ function Header({
         <BaseDialog.Title {...stylex.props(dialogText.title, styles.title)}>
           {title}
         </BaseDialog.Title>
-        <div {...stylex.props(styles.dismiss)}>
-          <BaseDialog.Close render={<Button variant="ghost">Close</Button>} />
-        </div>
+        <BaseDialog.Close
+          render={<ModalCloseButton xstyle={styles.dismiss} />}
+        />
       </div>
       {/* `font-normal` is load-bearing, not decoration: base.css runs the app
 			    at weight 500, so a description that merely drops `font-medium`
@@ -658,21 +651,22 @@ function Footer({
   className?: string;
   children: React.ReactNode;
 }) {
+  return <div {...sx(styles.footer, className)}>{children}</div>;
+}
+
+/** Shared by dialog headers and the standalone Settings window. */
+export function ModalCloseButton(props: React.ComponentProps<typeof Button>) {
   return (
-    <div data-modal-actions="" {...sx(styles.footer, className)}>
-      {children}
-    </div>
+    <Button
+      {...props}
+      type="button"
+      variant="ghost"
+      aria-label="Close"
+      icon={<IconX size={20} />}
+    />
   );
 }
 
-/** Settings has its own window, outside Base UI's dialog tree. */
-export function ModalCloseButton({ onClick }: { onClick: () => void }) {
-  return (
-    <Button variant="ghost" onClick={onClick}>
-      Close
-    </Button>
-  );
-}
 export function ModalBackButton({
   label,
   onClick,

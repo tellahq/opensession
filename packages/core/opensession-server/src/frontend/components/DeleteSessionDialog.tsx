@@ -42,13 +42,6 @@ export function DeleteSessionDialog({
           }
         />
         <Modal.Footer>
-          <Modal.Close
-            render={
-              <Button size="lg" variant="ghost" disabled={deleting}>
-                Cancel
-              </Button>
-            }
-          />
           <Button
             type="button"
             size="lg"

@@ -120,7 +120,6 @@ export function GoalModal({
             </Button>
           )}
           <div {...stylex.props(styles.footerSpacer)} />
-          <Modal.Close render={<Button variant="ghost">Cancel</Button>} />
           <Button
             variant="primary"
             onClick={() => onSubmit(text.trim() || null)}
