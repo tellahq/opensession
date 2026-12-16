@@ -464,6 +464,14 @@ function jsxElements(
   return out;
 }
 
+/** Dialog dismissals use text. Tab and attachment close icons are unrelated. */
+export function countDialogCloseIcons(source: string): number {
+  if (!source.includes("IconX")) return 0;
+  return ["Modal.Close", "BaseDialog.Close"]
+    .flatMap((name) => jsxElements(source, name))
+    .filter(({ children }) => children && /<IconX\b/.test(children)).length;
+}
+
 const STATE_PRIMITIVES = ["EmptyState", "LoadingState", "ListSkeleton"];
 
 /**
@@ -585,6 +593,13 @@ const SIGNALS: Signal[] = [
       const code = stripComments(source);
       return occurrences(code, /":focus(?:-within)?":\s*color\.accent\b/g);
     },
+  },
+  {
+    id: "dialog-close-icon",
+    instead:
+      "use the dialog footer’s Cancel or Done, or the plain Close action in Modal.Header",
+    exempt: ["styles/"],
+    count: countDialogCloseIcons,
   },
   {
     id: "hand-styled-trigger",

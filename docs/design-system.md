@@ -554,7 +554,9 @@ and keep the newest wording when a later ruling replaces an older one.
 - A bar floating over content (a message's hover bar, the composer inside
   the panel) takes the popup's paper, blur and ring, so a tinted theme
   tints it; never the flat panel grey with a hard border. (2026-12-02)
-- A dialog's close is the round grey glass bubble.
+- Keep dialog headers free of raised close icons. A `Modal.Footer` supplies
+  a way out (Cancel, Done or equivalent). Without a footer, `Modal.Header`
+  offers a plain Close action. Guard: `dialog-close-icon`.
 - A palette (the command menu, the new-session card) takes the sheet's
   rounder corner and draws no hairline seams: the field and its filters sit
   on the glass, the header grows a divider only once results scroll under
@@ -568,8 +570,8 @@ and keep the newest wording when a later ruling replaces an older one.
 - Menu, select and combobox rows are 32px on desktop and the 44px touch
   height on a phone (`ui/popup-styles.ts`), so a menu never reads
   cramped beside the sidebar it opens over. (2026-12-02)
-- A sub-page in the Settings window goes back with a round button in the
-  window's top-left corner, the close button's twin, with a breadcrumb
+- A sub-page in the Settings window goes back with a ghost button in the
+  window's top-left corner, with a breadcrumb
   beside it, on a bar that stays put while the page scrolls
   (`SettingsHeader pageBack`). The page draws no Back row of its own; the
   phone sheet and a Library page keep their header's Back. (2026-12-02)

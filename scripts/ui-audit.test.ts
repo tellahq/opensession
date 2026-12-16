@@ -6,6 +6,7 @@ import {
   countHoverReveals,
   countStateRestyles,
   countContentLoadingMarks,
+  countDialogCloseIcons,
   countChartsOutsideKit,
   countStatsOutsideKit,
   countHandLargeTitles,
@@ -32,6 +33,19 @@ test("design-system drift stays under budget", () => {
       `${id}: ${count} exceeds ${budget}. See bun scripts/ui-audit.ts --files ${id}`,
     ).toBeLessThanOrEqual(budget);
   }
+});
+
+test("dialog close icons do not replace text exits", () => {
+  expect(
+    countDialogCloseIcons(
+      '<BaseDialog.Close aria-label="Close"><IconX size={20} /></BaseDialog.Close>',
+    ),
+  ).toBe(1);
+  expect(
+    countDialogCloseIcons(
+      "<Modal.Close>Cancel</Modal.Close><button><IconX /></button>",
+    ),
+  ).toBe(0);
 });
 
 test("utility-class counts utilities in class strings, not declared hooks", () => {

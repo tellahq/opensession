@@ -2,15 +2,14 @@ import * as React from "react";
 import { ControlScaleReset } from "./control-scale-scope";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { IconChevronLeft, IconX } from "../components/icons";
+import { IconChevronLeft } from "../components/icons";
+import { Button } from "./button";
 import { cn } from "./cn";
 import { dialogText, SELECTABLE } from "./dialog-styles";
-import { focusStyles } from "./focus-styles";
 import { sx, type Styles } from "./sx";
 import {
   blur,
   color,
-  controlHeight,
   corner,
   geometry,
   layer,
@@ -20,19 +19,6 @@ import {
   shadow,
   space,
 } from "./tokens.stylex";
-
-/** The close bubble, in the send button's terms (styles/base-material.css
- *  `--glass-plate-gloss` / `--glass-plate-rim`): light pooled well down from
- *  the top, a bright rim on the upper edge and a shade along the lower one,
- *  but on grey frosted glass instead of the accent. Spelled here because
- *  StyleX only takes values it can see in this file or in a .stylex.ts one,
- *  and because the close is a bubble with or without the Glass look. */
-const BUBBLE_GLOSS =
-  "linear-gradient(to bottom, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06) 55%, rgb(0 0 0 / 0.05))";
-const BUBBLE_RIM =
-  "inset 0 1px 0.5px rgb(255 255 255 / 0.5), inset 0 -1px 2px rgb(0 0 0 / 0.1), 0 0 0 0.5px rgb(0 0 0 / 0.06)";
-const BUBBLE_LIFT = "0 2px 6px -2px rgb(0 0 0 / 0.18)";
-const BUBBLE_GLASS = "blur(12px) saturate(1.6)";
 
 const STARTING = ":is([data-starting-style])";
 const ENDING = ":is([data-ending-style])";
@@ -87,6 +73,10 @@ const styles = stylex.create({
     display: { default: "flex", [HIDDEN]: "none" },
     flexDirection: "column",
     outline: "none",
+    "--dialog-dismiss": {
+      default: "block",
+      ":has([data-modal-actions])": "none",
+    },
     // A 22px base rather than the scale's `xl`: an overlay this size carries
     // a rounder corner than the controls inside it.
     borderRadius: radius.xxl,
@@ -320,57 +310,13 @@ const styles = stylex.create({
   // pulling this line back 2px more leaves it just under the sticky bar's
   // painted edge rather than behind it.
   description: { marginTop: `calc(-1 * ${space.s2})` },
-  // A 32px squircle (a circle on a phone) with an invisible 4px apron, so the corner target is
-  // bigger than the glyph's wash. On a phone the apron grows to the 44px
-  // touch target without moving the glyph.
-  close: {
-    position: "relative",
-    marginRight: `calc(-1 * ${space.s6})`,
+  // A footer supplies the dismissal action, including when a separate
+  // component renders the form. Keep a text exit for header-only dialogs.
+  dismiss: {
+    display: "var(--dialog-dismiss)",
     marginTop: `calc(-1 * ${space.s4})`,
-    display: "flex",
-    width: controlHeight.md,
-    height: controlHeight.md,
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    // Round, like the send button it answers to: a bubble, not a toolbar
-    // squircle.
-    borderRadius: radius.pill,
-    borderStyle: "none",
-    padding: space.s0,
-    color: {
-      default: color.dim,
-      ":hover": { default: null, [media.hover]: color.fg },
-    },
-    // Grey frosted glass: a tone of whatever it sits on, blurred, under the
-    // send button's gloss and rim and a soft lift.
-    backgroundColor: {
-      default: `color-mix(in srgb, ${color.fg} 9%, transparent)`,
-      ":hover": {
-        default: null,
-        [media.hover]: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
-      },
-    },
-    backgroundImage: BUBBLE_GLOSS,
-    boxShadow: `${BUBBLE_RIM}, ${BUBBLE_LIFT}`,
-    backdropFilter: BUBBLE_GLASS,
-    WebkitBackdropFilter: BUBBLE_GLASS,
-    transitionProperty:
-      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
-    "::after": {
-      content: "''",
-      position: "absolute",
-      inset: {
-        default: `calc(-1 * ${space.s4})`,
-        [media.phone]: geometry.touchBleed,
-      },
-    },
+    marginRight: `calc(-1 * ${space.s6})`,
   },
-  // The close bubble's margins pull it into a header's right edge; the back
-  // bubble is placed by its bar instead.
-  back: { marginRight: space.s0, marginTop: space.s0 },
   footer: {
     marginTop: space.s8,
     display: "flex",
@@ -384,7 +330,7 @@ const styles = stylex.create({
 /**
  * Centered modal dialog on Base UI parts, styled with StyleX tokens. The
  * shared standard for confirm/edit dialogs: a soft squircle shell, a
- * title/description header with a top-right close, a body, and a
+ * title/description header, a body, and a
  * right-aligned footer of actions.
  *
  * Like ui/menu.tsx (and unlike ui/tooltip.tsx) this animates with CSS
@@ -624,8 +570,8 @@ function useScrolledUnder(node: HTMLElement | null): boolean {
 }
 
 /**
- * Title with a close (✕) beside it, and the description on its own full-width
- * line underneath: the standard dialog header.
+ * Title and optional description. Only dialogs without an action footer
+ * show a Close action next to the title.
  *
  * The TITLE ROW is a top bar, not a heading that scrolls away. A tall dialog
  * scrolls inside its own shell, so that row sticks to the top of it and bleeds
@@ -636,13 +582,12 @@ function useScrolledUnder(node: HTMLElement | null): boolean {
  *
  * The description is NOT in the bar. It scrolls away with the content it
  * describes: it is read once, on arrival, and a bar is for what you still need
- * on the twentieth field, which is the title you are in and the way out.
+ * on the twentieth field, which is the title you are in.
  *
- * Two things it deliberately does NOT do. It carries no tinted icon badge: the
+ * It carries no tinted icon badge: the
  * glyph repeated what the title already said, and the 54px it indented the
  * column with is what wrapped a one-sentence description onto three lines in a
- * 28rem dialog. And the ✕ shares a row with the title only, not with the
- * description, so a long title is the only thing it can ever shorten.
+ * 28rem dialog.
  *
  * The description is `text-supporting` at normal weight — the same treatment
  * `SettingsHeader` gives its own, so a dialog and a settings page open on one
@@ -678,12 +623,9 @@ function Header({
         <BaseDialog.Title {...stylex.props(dialogText.title, styles.title)}>
           {title}
         </BaseDialog.Title>
-        <BaseDialog.Close
-          aria-label="Close"
-          {...stylex.props(styles.close, focusStyles.ring)}
-        >
-          <IconX size={20} />
-        </BaseDialog.Close>
+        <div {...stylex.props(styles.dismiss)}>
+          <BaseDialog.Close render={<Button variant="ghost">Close</Button>} />
+        </div>
       </div>
       {/* `font-normal` is load-bearing, not decoration: base.css runs the app
 			    at weight 500, so a description that merely drops `font-medium`
@@ -716,27 +658,21 @@ function Footer({
   className?: string;
   children: React.ReactNode;
 }) {
-  return <div {...sx(styles.footer, className)}>{children}</div>;
-}
-
-/** The dialog ✕ for a surface that is a modal but not a Base UI dialog (the
- *  desktop Settings window): the same glyph, box and hover as the header's. */
-export function ModalCloseButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      type="button"
-      aria-label="Close"
-      title="Close"
-      onClick={onClick}
-      {...stylex.props(styles.close, focusStyles.ring)}
-    >
-      <IconX size={20} />
-    </button>
+    <div data-modal-actions="" {...sx(styles.footer, className)}>
+      {children}
+    </div>
   );
 }
 
-/** The close button's twin for a window's way back: the same round glass
- *  bubble with a chevron, for the corner opposite the X. */
+/** Settings has its own window, outside Base UI's dialog tree. */
+export function ModalCloseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="ghost" onClick={onClick}>
+      Close
+    </Button>
+  );
+}
 export function ModalBackButton({
   label,
   onClick,
@@ -746,15 +682,14 @@ export function ModalBackButton({
   onClick: () => void;
 }) {
   return (
-    <button
+    <Button
       type="button"
       aria-label={`Back to ${label}`}
       title={`Back to ${label}`}
       onClick={onClick}
-      {...stylex.props(styles.close, styles.back, focusStyles.ring)}
-    >
-      <IconChevronLeft size={20} />
-    </button>
+      variant="ghost"
+      icon={<IconChevronLeft size={20} />}
+    />
   );
 }
 
