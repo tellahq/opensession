@@ -52,6 +52,9 @@ const ROUTES: [string, string][] = [
   ["automations", "/automations"],
   // A Library list drawn as page rows, with no static guard of its own.
   ["roadmap", "/roadmap"],
+  // A phone list that heads a place without being a Page: its large title
+  // has no static guard.
+  ["channels", "/channels"],
 ];
 const VIEWPORTS: [string, number, number][] = [
   ["desktop", 1440, 900],
