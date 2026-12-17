@@ -29,7 +29,7 @@ import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { AGENT_NAME } from "../lib/brand";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { Badge } from "../ui/badge";
 import { UnderlineTabs } from "../ui/tabs";
 import { CodeFlow } from "./CodeFlow";
@@ -483,7 +483,8 @@ export function DiffPanel({
     />
   );
 
-  if (loading) return <LoadingState>Loading diff…</LoadingState>;
+  if (loading)
+    return <ListSkeleton variant="bare" rows={8} label="Loading diff" />;
   if (error) return <InlineAlert xstyle={styles.alert}>{error}</InlineAlert>;
   if (!repos || !repos.length) return emptyState;
 
