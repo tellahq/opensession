@@ -318,14 +318,23 @@ export interface PageHeaderRowProps {
 /** A page's head on a phone: the large title with the action beside it,
  *  then the controls under it. */
 function PhoneHead({
+  leading,
   title,
   count,
   controls,
   action,
-}: Pick<PageHeaderRowProps, "title" | "count" | "controls" | "action">) {
+}: Pick<
+  PageHeaderRowProps,
+  "leading" | "title" | "count" | "controls" | "action"
+>) {
   return (
     <>
-      <PageLargeHead title={title} count={count} action={action} />
+      <PageLargeHead
+        leading={leading}
+        title={title}
+        count={count}
+        action={action}
+      />
       {controls && (
         <div {...stylex.props(styles.phoneControls)}>{controls}</div>
       )}
@@ -335,8 +344,9 @@ function PhoneHead({
 
 /** A page's header row: `Page` draws it above its content on desktop, and a
  *  Settings panel shown as a page draws it as its own first row. On a phone
- *  that panel's row is the same large title every `Page` opens with, and its
- *  Back is the app bar's, so `leading` is left out there. */
+ *  that panel's row is the same large title every `Page` opens with, with
+ *  `leading` before it; a caller leaves `leading` out there when the app
+ *  bar's Back already steps out to the same place. */
 export function PageHeaderRow({
   title,
   leading,
@@ -352,6 +362,7 @@ export function PageHeaderRow({
   if (isPhone)
     return (
       <PhoneHead
+        leading={leading}
         title={title}
         count={count}
         controls={controls}
