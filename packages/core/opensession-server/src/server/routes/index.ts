@@ -77,6 +77,7 @@ import { handleRoadmapRoutes } from "./roadmap";
 import { handleSearchRoutes } from "./search";
 import { handleSetupRoutes } from "./setup";
 import { handleOs1UpdateRoutes } from "./os1-update";
+import { handleSparkleFeedRoutes } from "./sparkle-feeds";
 import { handleInstanceSettingsRoutes } from "./instance-settings";
 import { handleLiveActivityRoutes } from "./live-activities";
 import { handleIngressRoutes } from "./ingress";
@@ -103,6 +104,7 @@ export const routeHandlers: RouteHandler[] = [
   handleScriptRoutes,
   handleBuildRoutes,
   handleOs1UpdateRoutes,
+  handleSparkleFeedRoutes,
   handleLiveActivityRoutes,
   handleIngressRoutes,
   // Before the generic session routes: /api/sessions/:id/assets* and

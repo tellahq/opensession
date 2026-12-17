@@ -647,6 +647,8 @@ const server: import("bun").Server<WSClientData> = hotServe({
       const openOs1Update =
         (path.startsWith("/api/packages/clients/mac/") ||
           path.startsWith("/api/packages/clients/chrome/") ||
+          // Sparkle feeds for native Mac builds (routes/sparkle-feeds.ts).
+          path.startsWith("/api/packages/clients/sparkle/") ||
           // v0.4.0 and earlier point Squirrel at this legacy prefix.
           path.startsWith("/api/os1-mac/") ||
           path.startsWith("/api/os1-chrome/")) &&
