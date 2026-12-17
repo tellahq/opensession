@@ -42,3 +42,4 @@ Each feature file uses the same four H2 sections. `Sub-features` names the behav
 - [Archived sessions](./archived-sessions.md) covers the archived index, search, filters, restoration, and empty results.
 - [Roadmap](./roadmap.md) covers the direction, initiatives by horizon, ideas and their evidence, and starting sessions from them.
 - [Settings](./settings.md) covers direct section routes, settings navigation, search, and persisted preferences or instance configuration.
+- [Databases](./databases.md) covers the database list and detail views, creation, persisted metadata, table browsing, read-only queries, and phone navigation.
