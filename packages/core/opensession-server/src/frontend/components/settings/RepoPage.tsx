@@ -189,7 +189,12 @@ export function RepoPage({
     <SettingsPanel>
       {!asPage && !windowBack && back}
       <SettingsHeader
-        pageBack={{ label: "Repositories", onClick: onBack, current: label }}
+        pageBack={{
+          label: "Repositories",
+          onClick: onBack,
+          current: label,
+          routed: true,
+        }}
         title={
           <span {...stylex.props(styles.repoLead)}>
             <RepoTileButton

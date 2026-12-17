@@ -139,13 +139,18 @@ function sameConversation(remembered: Route | null | undefined, route: Route) {
 }
 
 /** Owns the logical route and the metadata carried by browser history entries. */
-/** The list an open database or report sits under, which Back steps out
- *  to on a phone; undefined for any other route. */
+/** The list an open item of a Library page (a database, a report, a goal,
+ *  an automation, a repository) sits under, which Back steps out to on a
+ *  phone; undefined for any other route. */
 function listOf(route: Route): Route | undefined {
   if (route.view === "databases" && route.databaseId)
     return { view: "databases" };
   if (route.view === "reports" && (route.automationId || route.reportId))
     return { view: "reports" };
+  if ((route.view === "goals" || route.view === "automations") && route.id)
+    return { view: route.view };
+  if (route.view === "settings" && route.section === "repos" && route.repo)
+    return { view: "settings", section: "repos" };
   return undefined;
 }
 
@@ -474,9 +479,9 @@ export class AppRouteController {
       else list();
       return;
     }
-    // An open database or report is the same: one level under its list. Its
-    // selection replaces the history entry rather than pushing one, so the
-    // list is put back in place instead of popped to.
+    // An open database, report, goal, automation or repository is the same:
+    // one level under its list. The list is put back in place rather than
+    // popped to, so Back lands on it however the item was opened.
     const listRoute = listOf(this.route);
     if (listRoute) {
       this.navigate(listRoute, { replace: true });

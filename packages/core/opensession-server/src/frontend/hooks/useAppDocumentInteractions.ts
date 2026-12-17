@@ -90,13 +90,12 @@ export function useAppDocumentInteractions({
     return unsub;
   }, [setTabColors]);
 
-  // Settings (and the tool surfaces it hosts) render as a full page on
-  // desktop, but as a bottom sheet over the root list on phones. Desktop takes
-  // the tool surfaces back: Automations, Goals and Security are pages of the
-  // app there, listed in Library, and Settings is not involved. So are
-  // Repositories, Skills and Memory.
+  // Settings renders as a full page on desktop, but as a bottom sheet over
+  // the root list on phones. What Library lists (Automations, Goals,
+  // Security, Repositories, Skills and Memory) is a page of the app at both
+  // widths, headed like every other page, and Settings is not involved.
   const isPhone = useIsPhone();
-  const toolPage = !isPhone && isLibraryPageRoute(route);
+  const toolPage = isLibraryPageRoute(route);
   const settingsActive = isSettingsRoute(route) && !toolPage;
   const borrowedSidebar = sidebarFilter.person !== "me";
 
