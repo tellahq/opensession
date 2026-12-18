@@ -439,6 +439,8 @@ and keep the newest wording when a later ruling replaces an older one.
 - Every sidebar uses the Sessions sidebar's label, title and row sizes,
   and its rows stand 2px apart so a hover pill never touches the open
   row. Another sidebar that differs is drift, not a variant. (2026-12-03)
+  Guard: `lib/sidebar-row-scale.test.ts` holds one row scale for every
+  place's list and the title type on the row itself.
 - In Single sidebar, desktop sessions and navigation share a 35px pitch.
   Use one leading column for labels, repository tiles and status marks, even
   in nested groups. Compact sessions use 30px. Keep phone tap targets intact.
