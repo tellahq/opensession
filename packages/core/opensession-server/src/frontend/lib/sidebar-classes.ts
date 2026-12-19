@@ -243,16 +243,6 @@ export const sidebarStyles = stylex.create({
   // See SIDEBAR_PLACE_DENSITY_VARS. Replaces density's tool pad outright
   // (StyleX merges by property), so it holds at both densities.
   placeRows: { "--sidebar-tool-pad": scale.rowPadVar },
-  // See SIDEBAR_CHANNEL_DENSITY_VARS. Replaces density's tool pad the same way.
-  channelRows: {
-    "--sidebar-tool-pad": {
-      default: scale.channelPad,
-      [media.desktop]: {
-        default: null,
-        ":is([data-density=compact])": scale.channelPadCompact,
-      },
-    },
-  },
   rail: {
     position: "relative",
     display: "flex",
@@ -462,6 +452,11 @@ export const sidebarStyles = stylex.create({
       [media.phone]: scale.rowInsetPhone,
     },
     textAlign: "left",
+    // The row title's type, set on the row itself: a row is a button, and a
+    // label inside it that sets no size of its own (a docs page's name)
+    // otherwise falls back to the browser's 13.33px button text.
+    fontSize: { default: text.body, [media.desktop]: text.itemTitle },
+    fontWeight: weight.medium,
     color: color.fg,
   },
   rowRail: { display: "flex", alignItems: "center", gap: scale.railGap },
@@ -1115,21 +1110,12 @@ export const SIDEBAR_DENSITY_VARS = sx(sidebarStyles.density);
  * Channels' conversations). Those rows wear the tool row's class, but here
  * they are the place's content rather than a utility strip above it, so they
  * take the full line the session rows in Sessions do: 36px, 30px compact.
- * Every place's sidebar then steps down its column at one rhythm.
+ * Every place's sidebar then steps down its column at one rhythm; a place
+ * does not get a tighter or looser scale of its own.
  */
 export const SIDEBAR_PLACE_DENSITY_VARS = sx(
   sidebarStyles.density,
   sidebarStyles.placeRows,
-);
-
-/**
- * Channels' own list is Slack's sidebar, which people scan by the dozen, so
- * its rows sit tighter than a session row: 30px, 28px compact, as in Slack.
- * Phones keep the tool row's 46px tap box.
- */
-export const SIDEBAR_CHANNEL_DENSITY_VARS = sx(
-  sidebarStyles.density,
-  sidebarStyles.channelRows,
 );
 
 /**
