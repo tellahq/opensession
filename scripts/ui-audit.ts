@@ -528,6 +528,20 @@ export function countStatsOutsideKit(source: string): number {
   );
 }
 
+/**
+ * An empty state written by hand: a plain `p`, `div` or `span` whose words
+ * open with "No …" or "Nothing …". `EmptyState` (ui/state.tsx) says it in
+ * one voice at the placement's height and inset; a hand-made line picks its
+ * own padding, ink and alignment, which is how the same absence came to
+ * read differently from page to page.
+ */
+export function countHandEmptyLines(source: string): number {
+  return occurrences(
+    stripComments(source),
+    /<(?:p|div|span)\b[^<>]*>\s*(?:No|Nothing)\b[^<>{}]*<\//g,
+  );
+}
+
 export function countContentLoadingMarks(source: string): number {
   let n = 0;
   for (const { children } of jsxElements(source, "LoadingState"))
@@ -713,6 +727,13 @@ const SIGNALS: Signal[] = [
       "a skeleton in the content's shape (ListSkeleton, Skeleton, TranscriptSkeleton in ui/state.tsx); LoadingState is for work in progress, labelled Checking…, Preparing…",
     exempt: ["ui/", "components/DesignSystemGallery.tsx"],
     count: countContentLoadingMarks,
+  },
+  {
+    id: "hand-empty-line",
+    instead:
+      "EmptyState from ui/state.tsx at its placement (list for a page list's section, block for a region or card, row inside a card's rows)",
+    exempt: ["ui/", "components/DesignSystemGallery.tsx"],
+    count: countHandEmptyLines,
   },
   {
     id: "chart-outside-kit",
