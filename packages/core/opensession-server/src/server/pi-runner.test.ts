@@ -381,9 +381,9 @@ describe("assistant transcript output", () => {
 
 describe("parsePiModel", () => {
   test("splits pi/<provider>/<model>", () => {
-    expect(parsePiModel("pi/anthropic/claude-opus-5-5")).toEqual({
+    expect(parsePiModel("pi/anthropic/claude-opus-5-6")).toEqual({
       providerID: "anthropic",
-      modelID: "claude-opus-5-5",
+      modelID: "claude-opus-5-6",
     });
   });
 
@@ -395,19 +395,19 @@ describe("parsePiModel", () => {
   });
 
   test("rejects non-pi ids and malformed remainders", () => {
-    expect(parsePiModel("anthropic/claude-opus-5-5")).toBeNull();
-    expect(parsePiModel("claude-opus-5-5")).toBeNull();
+    expect(parsePiModel("anthropic/claude-opus-5-6")).toBeNull();
+    expect(parsePiModel("claude-opus-5-6")).toBeNull();
     expect(parsePiModel("pi/anthropic")).toBeNull();
     expect(parsePiModel("pi/anthropic/")).toBeNull();
-    expect(parsePiModel("pi//claude-opus-5-5")).toBeNull();
+    expect(parsePiModel("pi//claude-opus-5-6")).toBeNull();
   });
 });
 
 describe("resolvePiRoutedModel", () => {
   test("routes plain models to their provider and model", () => {
-    expect(resolvePiRoutedModel("pi/anthropic/claude-opus-5-5")).toEqual({
+    expect(resolvePiRoutedModel("pi/anthropic/claude-opus-5-6")).toEqual({
       providerID: "anthropic",
-      modelID: "claude-opus-5-5",
+      modelID: "claude-opus-5-6",
     });
   });
 

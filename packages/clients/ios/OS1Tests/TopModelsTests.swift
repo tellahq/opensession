@@ -8,8 +8,8 @@ final class TopModelsTests: XCTestCase {
 
     func testDecodeOrderDropsBlanksAndRepeats() {
         XCTAssertEqual(
-            TopModels.decodeOrder(" gpt-6.2-sol, ,claude-opus-5-5,gpt-6.2-sol,,claude-fable-5-2 "),
-            ["gpt-6.2-sol", "claude-opus-5-5", "claude-fable-5-2"]
+            TopModels.decodeOrder(" gpt-6.2-sol, ,claude-opus-5-6,gpt-6.2-sol,,claude-fable-5-2 "),
+            ["gpt-6.2-sol", "claude-opus-5-6", "claude-fable-5-2"]
         )
         XCTAssertEqual(TopModels.decodeOrder(""), [])
         XCTAssertEqual(TopModels.decodeOrder(nil), [])
@@ -25,7 +25,7 @@ final class TopModelsTests: XCTestCase {
     private let catalog = [
         "pi/anthropic/claude-haiku-5-5",
         "pi/anthropic/claude-sonnet-5-5",
-        "pi/anthropic/claude-opus-5-5",
+        "pi/anthropic/claude-opus-5-6",
         "pi/anthropic/claude-fable-5-2",
         "pi/openai/gpt-6.2-sol",
         "pi/openai/gpt-6.3-astra",
@@ -45,23 +45,23 @@ final class TopModelsTests: XCTestCase {
     func testSavedOrderReordersButNeverChangesWhichFive() {
         let split = TopModels.split(
             catalog.map { option($0) },
-            order: ["gpt-6.2-sol", "claude-haiku-5-5", "claude-opus-5-5"]
+            order: ["gpt-6.2-sol", "claude-haiku-5-5", "claude-opus-5-6"]
         )
         XCTAssertEqual(
             split.top.map { TopModels.tail($0.id) },
-            ["gpt-6.2-sol", "claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "gpt-6.3-astra"]
+            ["gpt-6.2-sol", "claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-5-5", "gpt-6.3-astra"]
         )
         XCTAssertTrue(split.more.contains { $0.id == "pi/anthropic/claude-haiku-5-5" })
     }
 
     func testMissingCuratedModelsFillFromTheCatalog() {
         let split = TopModels.split(
-            ["pi/anthropic/claude-haiku-5-5", "pi/anthropic/claude-opus-5-5", "pi/xai/grok-5"]
+            ["pi/anthropic/claude-haiku-5-5", "pi/anthropic/claude-opus-5-6", "pi/xai/grok-5"]
                 .map { option($0) }
         )
         XCTAssertEqual(
             split.top.map(\.id),
-            ["pi/anthropic/claude-opus-5-5", "pi/anthropic/claude-haiku-5-5", "pi/xai/grok-5"]
+            ["pi/anthropic/claude-opus-5-6", "pi/anthropic/claude-haiku-5-5", "pi/xai/grok-5"]
         )
         XCTAssertTrue(split.more.isEmpty)
     }
@@ -88,17 +88,17 @@ final class TopModelsTests: XCTestCase {
         )
         XCTAssertEqual(
             split.top.map { TopModels.tail($0.id) },
-            ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "gpt-6.3-astra", "gemini-4-neon"]
+            ["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-5", "gpt-6.3-astra", "gemini-4-neon"]
         )
         XCTAssertTrue(split.more.contains { $0.id == "pi/openai/gpt-6.2-sol" })
     }
 
     func testRecentPicksReplaceTheCuratedFiveInAStableOrder() {
-        let recent = ["grok-5", "claude-haiku-5-5", "gpt-6.1-terra", "claude-opus-5-5", "gpt-6.2-sol", "claude-fable-5-2"]
+        let recent = ["grok-5", "claude-haiku-5-5", "gpt-6.1-terra", "claude-opus-5-6", "gpt-6.2-sol", "claude-fable-5-2"]
         let split = TopModels.split(catalog.map { option($0) }, recent: recent)
         XCTAssertEqual(
             split.top.map { TopModels.tail($0.id) },
-            ["claude-opus-5-5", "gpt-6.2-sol", "claude-haiku-5-5", "gpt-6.1-terra", "grok-5"]
+            ["claude-opus-5-6", "gpt-6.2-sol", "claude-haiku-5-5", "gpt-6.1-terra", "grok-5"]
         )
         let again = TopModels.split(
             catalog.map { option($0) }, recent: TopModels.addRecent(recent, "pi/xai/grok-5")

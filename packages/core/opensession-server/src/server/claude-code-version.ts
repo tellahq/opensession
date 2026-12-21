@@ -16,10 +16,10 @@
 import { audit } from "./audit";
 import { configuredPaths } from "./config";
 
-/** Oldest Claude Code CLI this release supports (Claude Haiku 5.5 needs it).
+/** Oldest Claude Code CLI this release supports (Claude Opus 5.6 needs it).
  * The Mac app's own server runs a fixed version instead of updating: keep
  * `packages/clients/mac/src/local-tools-pins.json` at or above this. */
-export const MIN_CLAUDE_CODE_VERSION = "2.1.293";
+export const MIN_CLAUDE_CODE_VERSION = "2.1.354";
 
 const VERSION_TIMEOUT_MS = 15_000;
 const UPDATE_TIMEOUT_MS = 5 * 60_000;

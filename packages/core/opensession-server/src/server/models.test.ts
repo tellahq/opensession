@@ -50,36 +50,37 @@ afterEach(async () => {
 
 describe("Pi-only model routing", () => {
   test("maps native model ids to Pi", async () => {
-    expect(toPiModel("claude-opus-5-5")).toBe("pi/anthropic/claude-opus-5-5");
+    expect(toPiModel("claude-opus-5-6")).toBe("pi/anthropic/claude-opus-5-6");
     expect(toPiModel("gpt-6.2-astra")).toBe("pi/openai/gpt-6.2-astra");
     expect(toPiModel("gpt-6.2-sol")).toBe("pi/openai/gpt-6.2-sol");
   });
 
   test("upgrades old Opus selections without changing historical labels", async () => {
-    for (const old of ["claude-opus-5", "claude-opus-4-8"]) {
+    for (const old of ["claude-opus-5-5", "claude-opus-5", "claude-opus-4-8"]) {
       for (const prefix of [
         "",
         "anthropic/",
         "pi/anthropic/",
         "claude/anthropic/",
       ]) {
-        expect(toPiModel(prefix + old)).toBe("pi/anthropic/claude-opus-5-5");
+        expect(toPiModel(prefix + old)).toBe("pi/anthropic/claude-opus-5-6");
       }
     }
-    for (const alias of ["opus", "opus5", "opus5.5"]) {
-      expect(resolveModel(alias)?.id).toBe("claude-opus-5-5");
+    for (const alias of ["opus", "opus5", "opus5.5", "opus5.6"]) {
+      expect(resolveModel(alias)?.id).toBe("claude-opus-5-6");
     }
     expect(modelLabel("claude-opus-5")).toBe("Claude Opus 5");
     expect(modelLabel("claude-opus-5-5")).toBe("Claude Opus 5.5");
-    expect(modelEfforts("pi/anthropic/claude-opus-5-5")).toEqual([
+    expect(modelLabel("claude-opus-5-6")).toBe("Claude Opus 5.6");
+    expect(modelEfforts("pi/anthropic/claude-opus-5-6")).toEqual([
       "low",
       "medium",
       "high",
       "xhigh",
       "max",
     ]);
-    expect(contextWindowFor("pi/anthropic/claude-opus-5-5")).toBe(1_000_000);
-    expect(fallbackTier("pi/anthropic/claude-opus-5-5")).toBe(3);
+    expect(contextWindowFor("pi/anthropic/claude-opus-5-6")).toBe(1_000_000);
+    expect(fallbackTier("pi/anthropic/claude-opus-5-6")).toBe(3);
   });
 
   test("upgrades old Sonnet selections without changing historical labels", async () => {
@@ -216,7 +217,7 @@ describe("Pi-only model routing", () => {
   });
 
   test("resolves provider paths and Pi ids", async () => {
-    expect(resolveModel("pi/anthropic/claude-opus-5-5")?.provider).toBe("pi");
+    expect(resolveModel("pi/anthropic/claude-opus-5-6")?.provider).toBe("pi");
     expect(resolveModel("wafer/glm-5.2")?.id).toBe("pi/wafer/glm-5.2");
   });
 
@@ -261,7 +262,7 @@ describe("Pi-only model routing", () => {
   });
 
   test("selects the account pool from Pi's upstream provider", async () => {
-    expect(accountProviderForModel("pi/anthropic/claude-opus-5-5")).toBe(
+    expect(accountProviderForModel("pi/anthropic/claude-opus-5-6")).toBe(
       "claude",
     );
     expect(accountProviderForModel("pi/openai/gpt-6.2-sol")).toBe("codex");
@@ -269,8 +270,8 @@ describe("Pi-only model routing", () => {
   });
 
   test("keeps engine keys provider-neutral", async () => {
-    expect(modelEngineKey("pi/anthropic/claude-opus-5-5")).toBe(
-      "claude-opus-5-5",
+    expect(modelEngineKey("pi/anthropic/claude-opus-5-6")).toBe(
+      "claude-opus-5-6",
     );
   });
 
@@ -291,13 +292,13 @@ describe("Pi-only model routing", () => {
       "claude-fable-5-2",
       "pi/anthropic/claude-fable-5-2",
     ]) {
-      for (const preferred of ["pi/openai/gpt-6.2-sol", "claude-opus-5-5"]) {
+      for (const preferred of ["pi/openai/gpt-6.2-sol", "claude-opus-5-6"]) {
         expect(nextFallbackModel(primary, new Set(), preferred)).toEqual({
-          id: "pi/anthropic/claude-opus-5-5",
+          id: "pi/anthropic/claude-opus-5-6",
           mode: "auto",
         });
         expect(fallbackPlan(primary, preferred).slice(0, 3)).toEqual([
-          { id: "pi/anthropic/claude-opus-5-5", mode: "auto" },
+          { id: "pi/anthropic/claude-opus-5-6", mode: "auto" },
           { id: "pi/openai/gpt-6.3-astra", mode: "auto" },
           { id: "pi/openai/gpt-6.2-sol", mode: "auto" },
         ]);
@@ -307,7 +308,7 @@ describe("Pi-only model routing", () => {
 
   test("keeps Astra first off other top-tier models", async () => {
     expect(
-      nextFallbackModel("pi/openai/gpt-6.2-sol", new Set(), "claude-opus-5-5"),
+      nextFallbackModel("pi/openai/gpt-6.2-sol", new Set(), "claude-opus-5-6"),
     ).toEqual({ id: "pi/openai/gpt-6.3-astra", mode: "auto" });
   });
 
@@ -315,8 +316,8 @@ describe("Pi-only model routing", () => {
     expect(
       nextFallbackModel(
         "pi/anthropic/claude-fable-5-2",
-        new Set(["pi/anthropic/claude-opus-5-5"]),
-        "claude-opus-5-5",
+        new Set(["pi/anthropic/claude-opus-5-6"]),
+        "claude-opus-5-6",
       ),
     ).toEqual({ id: "pi/openai/gpt-6.3-astra", mode: "auto" });
   });
@@ -447,6 +448,7 @@ describe("Pi-only model routing", () => {
           "pi/openai/gpt-5.6-sol",
           "pi/openai/gpt-5.6-luna",
           "pi/openai/gpt-6.2-sol",
+          "pi/anthropic/claude-opus-5-5",
           "pi/anthropic/claude-opus-5",
           "pi/anthropic/claude-opus-4-8",
         ],
@@ -462,9 +464,12 @@ describe("Pi-only model routing", () => {
     ).toHaveLength(1);
     expect(
       KNOWN_MODELS.filter(
-        (model) => model.id === "pi/anthropic/claude-opus-5-5",
+        (model) => model.id === "pi/anthropic/claude-opus-5-6",
       ),
     ).toHaveLength(1);
+    expect(
+      KNOWN_MODELS.some((model) => model.id === "pi/anthropic/claude-opus-5-5"),
+    ).toBe(false);
     expect(
       KNOWN_MODELS.some((model) => model.id === "pi/anthropic/claude-opus-5"),
     ).toBe(false);
@@ -490,7 +495,7 @@ test("interactive fallback is on by default and a session can opt out", async ()
 
 test("retired preset ids resolve to the model they led", async () => {
   expect(resolveModel("pi/dial/high")?.id).toBe("gpt-6.2-sol");
-  expect(resolveModel("dial/opus-fable")?.id).toBe("claude-opus-5-5");
+  expect(resolveModel("dial/opus-fable")?.id).toBe("claude-opus-5-6");
   expect(toPiModel("pi/orchestrator/fable")).toBe(
     "pi/anthropic/claude-fable-5-2",
   );

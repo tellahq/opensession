@@ -288,7 +288,7 @@ runs switch models automatically. The selected default is stored in
 is used, then `claude-fable-5-2`.
 
 Interactive auto-fallback is on by default. Its preferred model comes from
-`OPENSESSION_FALLBACK_MODEL`, defaulting to `claude-opus-5`; set the variable to
+`OPENSESSION_FALLBACK_MODEL`, defaulting to `claude-opus-5-6`; set the variable to
 `none` to disable fallback. Environment changes require a service restart.
 Haiku-backed runs and derived one-shots instead cross providers to
 `gpt-5.6-luna` when the Claude pool is exhausted or unavailable. Override that

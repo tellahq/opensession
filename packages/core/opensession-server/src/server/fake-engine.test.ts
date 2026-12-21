@@ -196,11 +196,11 @@ describe("fake engine through runAgent", () => {
     expect(events[1]).toMatchObject({
       type: "model_switch",
       fromModel: "pi/anthropic/claude-fable-5-2",
-      toModel: "pi/anthropic/claude-opus-5-5",
+      toModel: "pi/anthropic/claude-opus-5-6",
     });
     expect(fake.calls).toHaveLength(2);
     expect(fake.calls[0].model).toBe("pi/anthropic/claude-fable-5-2");
-    expect(fake.calls[1].model).toBe("pi/anthropic/claude-opus-5-5");
+    expect(fake.calls[1].model).toBe("pi/anthropic/claude-opus-5-6");
     // Fable and Opus share the Anthropic family, so Opus resumes the partial
     // Pi session instead of starting fresh.
     expect(fake.calls[1].sessionId).toBe("pi_partial");
@@ -314,7 +314,7 @@ describe("fake engine through runAgent", () => {
         cwd: "/tmp",
         mcpServers: [],
         model: "claude-sonnet-5-5",
-        fallbackModel: "claude-opus-5-5",
+        fallbackModel: "claude-opus-5-6",
         journal: { osSessionId: "bks-test-claude-terminal", kind: "prompt" },
       }),
     );
@@ -349,7 +349,7 @@ describe("fake engine through runAgent", () => {
         cwd: "/tmp",
         mcpServers: [],
         model: "gpt-5.6-sol",
-        fallbackModel: "claude-opus-5-5",
+        fallbackModel: "claude-opus-5-6",
       }),
     );
     expect(fake.calls).toHaveLength(1);
@@ -374,7 +374,7 @@ describe("fake engine through runAgent", () => {
         cwd: "/tmp",
         mcpServers: [],
         model: "gpt-6.2-sol",
-        fallbackModel: "claude-opus-5-5",
+        fallbackModel: "claude-opus-5-6",
         journal: { osSessionId: "bks-test-transient-journal", kind: "prompt" },
       }),
     );
@@ -411,13 +411,13 @@ describe("fake engine through runAgent", () => {
         prompt: "pi turn",
         cwd: "/tmp",
         mcpServers: [],
-        model: "pi/anthropic/claude-opus-5-5",
+        model: "pi/anthropic/claude-opus-5-6",
         fallbackModel: "none",
       }),
     );
     expect(types(events)).toEqual(["init", "text_chunk", "done"]);
     expect(fake.calls).toHaveLength(1);
-    expect(fake.calls[0].model).toBe("pi/anthropic/claude-opus-5-5");
+    expect(fake.calls[0].model).toBe("pi/anthropic/claude-opus-5-6");
   });
 
   test("script exhaustion fails loud instead of hanging", async () => {

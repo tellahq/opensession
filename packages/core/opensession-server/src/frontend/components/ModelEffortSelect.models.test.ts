@@ -36,19 +36,19 @@ describe("model picker groups", () => {
     expect(legacy).toHaveLength(0);
   });
 
-  test("shows Opus 5.5 as the current Opus and orders it before Sonnet", () => {
+  test("shows Opus 5.6 as the current Opus and orders it before Sonnet", () => {
     const { primary, legacy } = splitModelOptions([
-      model("claude-opus-5", "claude"),
       model("claude-opus-5-5", "claude"),
+      model("claude-opus-5-6", "claude"),
     ]);
-    expect(primary.map((entry) => entry.id)).toEqual(["claude-opus-5-5"]);
-    expect(legacy.map((entry) => entry.id)).toEqual(["claude-opus-5"]);
+    expect(primary.map((entry) => entry.id)).toEqual(["claude-opus-5-6"]);
+    expect(legacy.map((entry) => entry.id)).toEqual(["claude-opus-5-5"]);
     expect(
       splitModelOptions([
         model("pi/anthropic/claude-sonnet-5", "pi"),
-        model("pi/anthropic/claude-opus-5-5", "pi"),
+        model("pi/anthropic/claude-opus-5-6", "pi"),
       ]).primary.map((entry) => entry.id),
-    ).toEqual(["pi/anthropic/claude-opus-5-5", "pi/anthropic/claude-sonnet-5"]);
+    ).toEqual(["pi/anthropic/claude-opus-5-6", "pi/anthropic/claude-sonnet-5"]);
   });
 
   test("shows Fable 5.2 as the current Fable", () => {
@@ -62,7 +62,7 @@ describe("model picker groups", () => {
 
   test("lists Mythos 5.2 and 5.1 after Fable", () => {
     const { primary, legacy } = splitModelOptions([
-      model("pi/anthropic/claude-opus-5-5", "pi"),
+      model("pi/anthropic/claude-opus-5-6", "pi"),
       model("pi/anthropic/claude-mythos-5-1", "pi"),
       model("pi/anthropic/claude-mythos-5-2", "pi"),
       model("pi/anthropic/claude-fable-5-2", "pi"),
@@ -71,7 +71,7 @@ describe("model picker groups", () => {
       "pi/anthropic/claude-fable-5-2",
       "pi/anthropic/claude-mythos-5-2",
       "pi/anthropic/claude-mythos-5-1",
-      "pi/anthropic/claude-opus-5-5",
+      "pi/anthropic/claude-opus-5-6",
     ]);
     expect(legacy).toEqual([]);
   });
@@ -113,7 +113,7 @@ describe("top-level models", () => {
         "claude-fable-5-2",
         "claude-mythos-5-2",
         "claude-mythos-5-1",
-        "claude-opus-5-5",
+        "claude-opus-5-6",
         "claude-sonnet-5-5",
         "claude-haiku-5-5",
         "gpt-6.3-astra",
@@ -131,7 +131,7 @@ describe("top-level models", () => {
     const { top, more } = pickTopModels(primary);
     expect(ids(top)).toEqual([
       "pi/anthropic/claude-fable-5-2",
-      "pi/anthropic/claude-opus-5-5",
+      "pi/anthropic/claude-opus-5-6",
       "pi/anthropic/claude-sonnet-5-5",
       "pi/openai/gpt-6.3-astra",
       "pi/openai/gpt-6.2-sol",
@@ -148,12 +148,12 @@ describe("top-level models", () => {
 
   test("fills missing picks from the catalog order", () => {
     const { top, more } = pickTopModels([
-      model("pi/anthropic/claude-opus-5-5", "pi"),
+      model("pi/anthropic/claude-opus-5-6", "pi"),
       model("pi/xai/grok-5", "pi"),
       model("pi/meta/llama-5", "pi"),
     ]);
     expect(ids(top)).toEqual([
-      "pi/anthropic/claude-opus-5-5",
+      "pi/anthropic/claude-opus-5-6",
       "pi/xai/grok-5",
       "pi/meta/llama-5",
     ]);
@@ -165,7 +165,7 @@ describe("dragged top-model order", () => {
   const ids = (list: { id: string }[]) => list.map((entry) => entry.id);
   const top = [
     "pi/anthropic/claude-fable-5-2",
-    "pi/anthropic/claude-opus-5-5",
+    "pi/anthropic/claude-opus-5-6",
     "pi/anthropic/claude-sonnet-5-5",
     "pi/openai/gpt-6.3-astra",
     "pi/openai/gpt-6.2-sol",
@@ -176,11 +176,11 @@ describe("dragged top-model order", () => {
     const picked = pickTopModels(top, [
       "gpt-6.2-sol",
       "gpt-6-luna",
-      "claude-opus-5-5",
+      "claude-opus-5-6",
     ]);
     expect(ids(picked.top)).toEqual([
       "pi/openai/gpt-6.2-sol",
-      "pi/anthropic/claude-opus-5-5",
+      "pi/anthropic/claude-opus-5-6",
       "pi/anthropic/claude-fable-5-2",
       "pi/anthropic/claude-sonnet-5-5",
       "pi/openai/gpt-6.3-astra",
@@ -207,7 +207,7 @@ describe("recent models in the top five", () => {
   const ids = (list: { id: string }[]) => list.map((entry) => entry.id);
   const catalog = [
     "pi/anthropic/claude-fable-5-2",
-    "pi/anthropic/claude-opus-5-5",
+    "pi/anthropic/claude-opus-5-6",
     "pi/anthropic/claude-sonnet-5-5",
     "pi/anthropic/claude-haiku-5-5",
     "pi/openai/gpt-6.3-astra",
@@ -220,7 +220,7 @@ describe("recent models in the top five", () => {
     const { top, more } = pickTopModels(catalog, [], ["gemini-4-neon"]);
     expect(ids(top)).toEqual([
       "pi/anthropic/claude-fable-5-2",
-      "pi/anthropic/claude-opus-5-5",
+      "pi/anthropic/claude-opus-5-6",
       "pi/anthropic/claude-sonnet-5-5",
       "pi/openai/gpt-6.3-astra",
       "pi/google/gemini-4-neon",
@@ -229,10 +229,10 @@ describe("recent models in the top five", () => {
   });
 
   test("a recent pick of a curated model keeps every curated slot", () => {
-    const { top } = pickTopModels(catalog, [], ["claude-opus-5-5"]);
+    const { top } = pickTopModels(catalog, [], ["claude-opus-5-6"]);
     expect(ids(top)).toEqual([
       "pi/anthropic/claude-fable-5-2",
-      "pi/anthropic/claude-opus-5-5",
+      "pi/anthropic/claude-opus-5-6",
       "pi/anthropic/claude-sonnet-5-5",
       "pi/openai/gpt-6.3-astra",
       "pi/openai/gpt-6.2-sol",
@@ -244,13 +244,13 @@ describe("recent models in the top five", () => {
       "gemini-4-carbon",
       "claude-haiku-5-5",
       "gemini-4-neon",
-      "claude-opus-5-5",
+      "claude-opus-5-6",
       "gpt-6.2-sol",
       "claude-fable-5-2",
     ];
     const { top } = pickTopModels(catalog, [], recent);
     expect(ids(top)).toEqual([
-      "pi/anthropic/claude-opus-5-5",
+      "pi/anthropic/claude-opus-5-6",
       "pi/openai/gpt-6.2-sol",
       "pi/anthropic/claude-haiku-5-5",
       "pi/google/gemini-4-neon",

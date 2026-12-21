@@ -988,17 +988,17 @@ describe("buildPiAnthropicModels", () => {
     });
   });
 
-  test("registers Opus 5.5 with its published limits and pricing", async () => {
-    const [opus] = buildPiAnthropicModels([], "claude-opus-5-5");
+  test("registers Opus 5.6 with its published limits and pricing", async () => {
+    const [opus] = buildPiAnthropicModels([], "claude-opus-5-6");
     expect(opus).toMatchObject({
-      id: "claude-opus-5-5",
-      name: "Claude Opus 5.5",
+      id: "claude-opus-5-6",
+      name: "Claude Opus 5.6",
       reasoning: true,
       contextWindow: 1_000_000,
       maxTokens: 128_000,
       cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
     });
-    expect(buildPiAnthropicModels([opus!], "claude-opus-5-5")).toHaveLength(1);
+    expect(buildPiAnthropicModels([opus!], "claude-opus-5-6")).toHaveLength(1);
   });
 
   test("registers Sonnet 5.5 with its published limits and pricing", async () => {

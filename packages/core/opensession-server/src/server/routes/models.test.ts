@@ -13,7 +13,7 @@ import * as pi from "../pi-config";
 let store: SessionKernelStore;
 let previousStore: SessionKernelStore | undefined;
 let configured = new Set(["anthropic", "openai"]);
-let preferred = "pi/anthropic/claude-opus-5-5";
+let preferred = "pi/anthropic/claude-opus-5-6";
 const restores: Array<() => void> = [];
 const catalogUsers: Array<string | undefined> = [];
 beforeEach(async () => {
@@ -21,7 +21,7 @@ beforeEach(async () => {
   previousStore = __setSessionKernelStoreForTest(store);
   __resetWorkspaceProjectionForTest();
   configured = new Set(["anthropic", "openai"]);
-  preferred = "pi/anthropic/claude-opus-5-5";
+  preferred = "pi/anthropic/claude-opus-5-6";
   const mocks = [
     spyOn(pi, "piEngineEnabled").mockReturnValue(true),
     spyOn(catalog, "configuredModelProviders").mockImplementation((user) => {
@@ -64,15 +64,15 @@ async function modelCatalog(
 }
 
 test("the catalog lists plain models only and keeps the default", async () => {
-  preferred = "pi/anthropic/claude-opus-5-5";
+  preferred = "pi/anthropic/claude-opus-5-6";
   const result = await modelCatalog();
   const ids = result.models.map((model) => model.id);
-  expect(ids).toContain("pi/anthropic/claude-opus-5-5");
+  expect(ids).toContain("pi/anthropic/claude-opus-5-6");
   expect(ids.every((id) => /^pi\/[^/]+\/.+/.test(id))).toBe(true);
   expect(
     ids.some((id) => /^pi\/(?:dial|orchestrator|workspace-preset)\//.test(id)),
   ).toBe(false);
-  expect(result.default).toBe("pi/anthropic/claude-opus-5-5");
+  expect(result.default).toBe("pi/anthropic/claude-opus-5-6");
   expect(new Set(ids).size).toBe(ids.length);
 });
 

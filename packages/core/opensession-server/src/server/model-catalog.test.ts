@@ -44,8 +44,8 @@ describe("model catalog provider availability", () => {
     expect(chooseConfiguredDefaultModel("gpt-6.2-sol", openaiOnly, [])).toBe(
       "pi/openai/gpt-6.2-sol",
     );
-    expect(chooseConfiguredDefaultModel("claude-opus-5-5", both, [])).toBe(
-      "pi/anthropic/claude-opus-5-5",
+    expect(chooseConfiguredDefaultModel("claude-opus-5-6", both, [])).toBe(
+      "pi/anthropic/claude-opus-5-6",
     );
   });
 
@@ -64,7 +64,7 @@ describe("model catalog provider availability", () => {
       chooseConfiguredDefaultModel("claude-fable-5-2", apiOnly, fallbacks),
     ).toBe("pi/anthropic/claude-mythos-5-2");
     expect(
-      modelFitsConfiguredProviders("pi/anthropic/claude-opus-5-5", apiOnly),
+      modelFitsConfiguredProviders("pi/anthropic/claude-opus-5-6", apiOnly),
     ).toBe(false);
     // A subscription cannot serve Mythos.
     expect(

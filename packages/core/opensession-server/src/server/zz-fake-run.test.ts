@@ -583,7 +583,7 @@ describe("fake-engine session runs (consumer loop end-to-end)", () => {
 
     const data = sessionJson(sid);
     expect(data.model).toBe("gpt-6.2-sol");
-    expect(data.lastEngineModel).toBe("pi/anthropic/claude-opus-5-5");
+    expect(data.lastEngineModel).toBe("pi/anthropic/claude-opus-5-6");
     expect(data.modelHistory).toBeUndefined();
   });
 

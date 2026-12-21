@@ -147,7 +147,7 @@ async function waitForLastRunError(id: string): Promise<{ message: string }> {
   throw new Error(`lastRunError was not persisted for ${id}`);
 }
 
-const MODEL = "pi/anthropic/claude-opus-5-5";
+const MODEL = "pi/anthropic/claude-opus-5-6";
 const fixed = { model: MODEL, accountId: "team", subscriptionPolicy: "fixed" };
 
 describe("fixed-subscription session runs", () => {

@@ -16,7 +16,7 @@ const RETIRED_PRESET_MODELS = new Map<string, string>([
   ["dial/high", "pi/openai/gpt-6.2-sol"],
   ["dial/medium", "pi/openai/gpt-6.2-sol"],
   ["dial/low", "pi/openai/gpt-6-luna"],
-  ["dial/opus-fable", "pi/anthropic/claude-opus-5-5"],
+  ["dial/opus-fable", "pi/anthropic/claude-opus-5-6"],
   ["orchestrator/fable", "pi/anthropic/claude-fable-5-2"],
   ["orchestrator/fable-sol", "pi/anthropic/claude-fable-5-2"],
   ["orchestrator/sol", "pi/openai/gpt-6.2-sol"],

@@ -403,7 +403,7 @@ credentials its setup page marks as required. Common operator-facing variables:
 | `OPENSESSION_PI_CONFIG`                          | `~/.opensession/pi.json`              | Pi engine config path override (primarily a test/verification seam)             |
 | `OPENSESSION_MODEL_PROVIDERS_CONFIG`             | `~/.opensession/model-providers.json` | provider API-key config path override (primarily a test/verification seam)      |
 | `OPENSESSION_MODEL`                              | `claude-fable-5-2`                    | default model, below the persisted UI override                                  |
-| `OPENSESSION_FALLBACK_MODEL`                     | `claude-opus-5`                       | global fallback model; `none` disables                                          |
+| `OPENSESSION_FALLBACK_MODEL`                     | `claude-opus-5-6`                     | global fallback model; `none` disables                                          |
 | `OPENSESSION_HAIKU_FALLBACK_MODEL`               | `gpt-5.6-luna`                        | OpenAI fallback for exhausted Haiku runs and derived one-shots; `none` disables |
 | `OPENSESSION_MCP_CONFIG`                         | `<checkout>/mcp-config.json`          | MCP config path override                                                        |
 | `SUGGEST_BRANCH_MODEL`, `DRAFT_AUTOMATION_MODEL` | `claude-haiku-5-5`                    | per-feature cheap-task models                                                   |

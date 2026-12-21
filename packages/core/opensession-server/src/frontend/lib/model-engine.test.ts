@@ -22,7 +22,7 @@ describe("Pi model ids", () => {
       "pi/anthropic/claude-opus-5",
     );
     expect(engineModelId("pi", "dial/opus-fable")).toBe(
-      "pi/anthropic/claude-opus-5-5",
+      "pi/anthropic/claude-opus-5-6",
     );
     expect(baseModelId("pi/dial/high")).toBe("pi/openai/gpt-6.2-sol");
   });

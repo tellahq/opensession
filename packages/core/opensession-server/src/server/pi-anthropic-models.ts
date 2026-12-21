@@ -55,6 +55,13 @@ const RELEASE_METADATA: Record<string, ReleaseMetadata> = {
     cost: FABLE_5_1_COST,
     ...FABLE_FAMILY_SURFACE,
   },
+  // https://platform.claude.com/docs/en/models/opus-5-6/overview
+  "claude-opus-5-6": {
+    name: "Claude Opus 5.6",
+    cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+    contextWindow: 1_000_000,
+    maxTokens: 128_000,
+  },
   // https://platform.claude.com/docs/en/models/opus-5-5/overview
   "claude-opus-5-5": {
     name: "Claude Opus 5.5",

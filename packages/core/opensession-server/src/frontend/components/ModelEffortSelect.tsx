@@ -85,7 +85,7 @@ const PRIMARY_MODEL_IDS = [
   "claude-fable-5-2",
   "claude-mythos-5-2",
   "claude-mythos-5-1",
-  "claude-opus-5-5",
+  "claude-opus-5-6",
   "claude-sonnet-5-5",
   "claude-haiku-5-5",
   "gpt-6.3-astra",
@@ -105,7 +105,7 @@ export const TOP_MODEL_COUNT = 5;
  * "More models". */
 const TOP_MODEL_TAILS = [
   "claude-fable-5-2",
-  "claude-opus-5-5",
+  "claude-opus-5-6",
   "claude-sonnet-5-5",
   "gpt-6.3-astra",
   "gpt-6.2-sol",
@@ -294,6 +294,7 @@ const MODEL_TAIL_ORDER = [
   "claude-fable-5-2",
   "claude-mythos-5-2",
   "claude-mythos-5-1",
+  "claude-opus-5-6",
   "claude-opus-5-5",
   "claude-opus-4-8",
   "claude-sonnet-5-5",

@@ -37,7 +37,7 @@ function mockKey() {
 
 const session = {
   id: "session",
-  model: "claude-opus-5-5",
+  model: "claude-opus-5-6",
   effort: "high",
   startedBy: "alice",
 };
@@ -100,7 +100,7 @@ test("helper rejects incomplete provider replies rather than claiming a complete
 
 test("conversation target resolves the session's stored model and effort like dispatch", async () => {
   expect(await sessionConversationModel(session)).toEqual({
-    model: "pi/anthropic/claude-opus-5-5",
+    model: "pi/anthropic/claude-opus-5-6",
     effort: "high",
   });
   expect(
@@ -112,10 +112,10 @@ test("conversation target resolves the session's stored model and effort like di
   // Unknown effort strings never reach the one-shot options.
   expect(
     await sessionConversationModel({
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       effort: "turbo",
     }),
-  ).toEqual({ model: "pi/anthropic/claude-opus-5-5" });
+  ).toEqual({ model: "pi/anthropic/claude-opus-5-6" });
 });
 
 test("conversation target routes a retired preset to its model with the session's effort", async () => {
@@ -145,7 +145,7 @@ test("conversation target runs one tool-less one-shot on the session model witho
       return {
         text: "The change bounds retries.",
         error: null,
-        model: "pi/anthropic/claude-opus-5-5",
+        model: "pi/anthropic/claude-opus-5-6",
       };
     },
   );
@@ -159,11 +159,11 @@ test("conversation target runs one tool-less one-shot on the session model witho
     ),
   ).toEqual({
     text: "The change bounds retries.",
-    model: "pi/anthropic/claude-opus-5-5",
+    model: "pi/anthropic/claude-opus-5-6",
   });
   expect(prompt).toContain("Why was the retry bounded?");
   expect(prompt).toContain("Thread excerpt");
-  expect(opts?.model).toBe("pi/anthropic/claude-opus-5-5");
+  expect(opts?.model).toBe("pi/anthropic/claude-opus-5-6");
   expect(opts?.effort).toBe("high");
   expect(opts?.user).toBe("bob");
   expect(opts?.label).toBe("session-voice-conversation");

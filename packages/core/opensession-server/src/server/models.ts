@@ -164,8 +164,9 @@ export function normalizeModelEffort(
 const RETIRED_CLAUDE_REROUTE: Record<string, string> = {
   "claude-fable-5": "claude-fable-5-2",
   "claude-fable-5-1": "claude-fable-5-2",
-  "claude-opus-5": "claude-opus-5-5",
-  "claude-opus-4-8": "claude-opus-5-5",
+  "claude-opus-5-5": "claude-opus-5-6",
+  "claude-opus-5": "claude-opus-5-6",
+  "claude-opus-4-8": "claude-opus-5-6",
   "claude-sonnet-5": "claude-sonnet-5-5",
   "claude-sonnet-4-6": "claude-sonnet-5-5",
   "claude-haiku-4-5": "claude-haiku-5-5",
@@ -184,7 +185,7 @@ export const DEFAULT_BRIDGE_PICKER_MODELS = [
   "claude-fable-5-2",
   "claude-mythos-5-2",
   "claude-mythos-5-1",
-  "claude-opus-5-5",
+  "claude-opus-5-6",
   "claude-sonnet-5-5",
   "claude-haiku-5-5",
   "gpt-6.3-astra",
@@ -230,10 +231,18 @@ export const KNOWN_MODELS: ModelInfo[] = [
     aliases: ["mythos5.1"],
   },
   {
+    id: "claude-opus-5-6",
+    provider: "claude",
+    label: "Claude Opus 5.6",
+    aliases: ["opus", "opus5.6"],
+  },
+  // Keep retired Opus ids for historical labels; dispatch upgrades them to
+  // Opus 5.6 through RETIRED_CLAUDE_REROUTE.
+  {
     id: "claude-opus-5-5",
     provider: "claude",
     label: "Claude Opus 5.5",
-    aliases: ["opus", "opus5.5"],
+    aliases: ["opus5.5"],
   },
   {
     id: "claude-opus-5",
@@ -241,7 +250,6 @@ export const KNOWN_MODELS: ModelInfo[] = [
     label: "Claude Opus 5",
     aliases: ["opus5"],
   },
-  // Keep retired Opus ids for historical labels; dispatch upgrades them.
   {
     id: "claude-opus-4-8",
     provider: "claude",
@@ -400,7 +408,7 @@ const RETIRED_PRESET_MODELS: Record<string, string> = {
   "dial/high": "gpt-6.2-sol",
   "dial/medium": "gpt-6.2-sol",
   "dial/low": "gpt-6-luna",
-  "dial/opus-fable": "claude-opus-5-5",
+  "dial/opus-fable": "claude-opus-5-6",
   "orchestrator/fable": "claude-fable-5-2",
   "orchestrator/fable-sol": "claude-fable-5-2",
   "orchestrator/sol": "gpt-6.2-sol",
@@ -586,6 +594,7 @@ const FALLBACK_TIER: Record<string, number> = {
   "gpt-6-astra": 3,
   "gpt-6.1-sol": 3,
   "gpt-6-sol": 3,
+  "claude-opus-5-6": 3,
   "claude-opus-5-5": 3,
   "claude-opus-5": 3,
   "gpt-6.1-terra": 3,
@@ -617,7 +626,7 @@ const FALLBACK_DESTINATIONS = [
   "gpt-6.3-astra",
   "gpt-6.2-sol",
   // Prefer Opus before Terra/Luna once Sol is unavailable.
-  "claude-opus-5-5",
+  "claude-opus-5-6",
   // Terra/Luna remain automatic top-tier fallbacks after Opus.
   "gpt-6.1-terra",
   "gpt-6-luna",
@@ -631,8 +640,8 @@ const FALLBACK_DESTINATIONS = [
 /** Leaving the Fable/Mythos credit pool goes to Opus first, then the usual
  *  OpenAI chain. Other models keep FALLBACK_DESTINATIONS order. */
 const FABLE_FALLBACK_DESTINATIONS = [
-  "claude-opus-5-5",
-  ...FALLBACK_DESTINATIONS.filter((id) => id !== "claude-opus-5-5"),
+  "claude-opus-5-6",
+  ...FALLBACK_DESTINATIONS.filter((id) => id !== "claude-opus-5-6"),
 ];
 
 function fallbackDestinations(currentModel: string): readonly string[] {
@@ -814,7 +823,7 @@ export async function setInteractiveDefaultModel(
 export const DEFAULT_FALLBACK_MODEL: string | undefined = (() => {
   const v = (process.env.OPENSESSION_FALLBACK_MODEL || "").trim().toLowerCase();
   if (v === "none") return undefined;
-  return v || "claude-opus-5-5";
+  return v || "claude-opus-5-6";
 })();
 
 /** Haiku is primarily used for fast/cheap work. When its Claude pool is dry,
@@ -1239,6 +1248,7 @@ const CONTEXT_WINDOWS: Record<string, number> = {
   "claude-fable-5-1": 1_000_000,
   "claude-mythos-5-2": 1_000_000,
   "claude-mythos-5-1": 1_000_000,
+  "claude-opus-5-6": 1_000_000,
   "claude-opus-5-5": 1_000_000,
   "claude-opus-5": 1_000_000,
   "claude-opus-4-8": 1_000_000,

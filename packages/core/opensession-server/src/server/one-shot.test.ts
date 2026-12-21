@@ -13,8 +13,8 @@ describe("oneShot", () => {
       "pi/anthropic/claude-haiku-5-5",
     );
     expect(oneShotModel("pi/openai/gpt-6-luna")).toBe("pi/openai/gpt-6-luna");
-    expect(oneShotModel("pi/anthropic/claude-opus-5-5")).toBe(
-      "pi/anthropic/claude-opus-5-5",
+    expect(oneShotModel("pi/anthropic/claude-opus-5-6")).toBe(
+      "pi/anthropic/claude-opus-5-6",
     );
   });
 
@@ -80,14 +80,14 @@ describe("oneShot", () => {
       oneShotFallbackModels("pi/openai/gpt-6.2-astra", "usage limit reached", [
         "gpt-6.2-astra",
         "gpt-6.2-sol",
-        "claude-opus-5-5",
+        "claude-opus-5-6",
       ]),
-    ).toEqual(["pi/anthropic/claude-opus-5-5"]);
+    ).toEqual(["pi/anthropic/claude-opus-5-6"]);
     expect(
       oneShotFallbackModels(
         "pi/anthropic/claude-fable-5-2",
         "usage limit reached",
-        ["claude-opus-5-5", "gpt-6.2-astra", "gpt-6.2-astra"],
+        ["claude-opus-5-6", "gpt-6.2-astra", "gpt-6.2-astra"],
       ),
     ).toEqual(["pi/openai/gpt-6.2-astra"]);
   });

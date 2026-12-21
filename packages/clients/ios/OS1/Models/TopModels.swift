@@ -16,7 +16,7 @@ enum TopModels {
     /// together when a model ships or retires.
     static let curatedTails = [
         "claude-fable-5-2",
-        "claude-opus-5-5",
+        "claude-opus-5-6",
         "claude-sonnet-5-5",
         "gpt-6.3-astra",
         "gpt-6.2-sol",
@@ -35,7 +35,7 @@ enum TopModels {
     /// Kept beyond the five shown so a smaller catalog still fills the top.
     static let recentLimit = 12
 
-    /// Stored form ("claude-opus-5-5,gpt-6.2-sol") to tails, trimmed, with
+    /// Stored form ("claude-opus-5-6,gpt-6.2-sol") to tails, trimmed, with
     /// blanks and repeats dropped and the first occurrence's place kept. The
     /// web's `decodeTopModelOrder`.
     static func decodeOrder(_ raw: String?) -> [String] {

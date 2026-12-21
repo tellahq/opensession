@@ -132,7 +132,7 @@ The tool-less router then returns one of three routes:
 
 - `spam`: leave an internal skip note and do not start an automation run.
 - `basic`: run the automation with the configured basic-ticket model, default
-  `claude-opus-5`.
+  `claude-opus-5-6`.
 - `full`: use the automation's own model.
 
 Router errors or unparseable output fail open to `full`. Edit the router prompt
