@@ -1107,6 +1107,22 @@ export const websocketHandlers: WebSocketHandler<WSClientData> = {
           break;
         }
 
+        case "canvas_cursor": {
+          // Where this person points on the canvas they share. Never stored;
+          // a null place takes the cursor away.
+          const sessionId = ws.data?.watchingSessionId;
+          if (!sessionId || msg.sessionId !== sessionId) break;
+          if (!ws.data.user || ws.data.presenceSuppressed === true) break;
+          const at = Array.isArray(msg.at) ? msg.at.map(Number) : null;
+          if (at && (at.length !== 2 || !at.every(Number.isFinite))) break;
+          broadcastToSession(
+            sessionId,
+            { type: "canvas_cursor", sessionId, user: ws.data.user, at },
+            ws,
+          );
+          break;
+        }
+
         case "watch": {
           const sessionId = msg.sessionId;
           const data = ws.data;

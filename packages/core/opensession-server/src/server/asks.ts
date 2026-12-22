@@ -6,6 +6,7 @@
  * whole time, so whoever answers first (web or Slack) wins.
  */
 
+import { publishSessionRow } from "./session-row-events";
 import { rm } from "fs/promises";
 import { readTextIfExists } from "./shared/async-fs";
 import { personaName } from "./config";
@@ -767,6 +768,7 @@ export async function offerAskCard(
     if (pendingAsks.get(sessionId)?.questionId === questionId) {
       await pendingAsks.delete(sessionId);
     }
+    publishSessionRow(sessionId);
     broadcastToSession(sessionId, {
       type: "ask_resolved",
       sessionId,
@@ -797,6 +799,8 @@ export async function offerAskCard(
     questions,
     resolve: (a) => settle(a, true),
   });
+  // No run moves here, so nothing else tells the lists it waits for you.
+  publishSessionRow(sessionId);
   broadcastToSession(sessionId, {
     type: "ask_question",
     sessionId,

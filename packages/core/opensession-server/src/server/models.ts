@@ -16,6 +16,7 @@ import {
   GLM_5_3_MODEL_ID,
   type ModelProviderConfig,
 } from "./model-providers";
+import { demoDatasetDir } from "./demo/account/dataset";
 import { stateDir } from "./paths";
 import { piEngineEnabled, piPickerModels } from "./pi-config";
 import {
@@ -904,7 +905,8 @@ export function interactiveFallbackModel(
   primaryModel?: string,
   autoFallback?: boolean,
 ): string | undefined {
-  if (autoFallback === false) return "none";
+  // A demo has one model, and no accounts for another.
+  if (autoFallback === false || demoDatasetDir()) return "none";
   if (!getModelFallbackAuto()) return undefined;
   return automaticFallbackModel(primaryModel);
 }

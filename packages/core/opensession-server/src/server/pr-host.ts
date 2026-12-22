@@ -13,6 +13,8 @@
  */
 import { githubInstallationCredential } from "./github-app";
 import type { Repo } from "./config";
+import { demoDatasetDir } from "./demo/account/dataset";
+import { demoPrHost } from "./demo/account/pr-host";
 import {
   resolveGithubCredential,
   serviceGithubCredential,
@@ -532,6 +534,8 @@ const codestoragePrHost: PrHost = {
 
 /** The PR host for a registered repo. Default (and everything today): GitHub. */
 export function prHostFor(repo: Repo): PrHost {
+  // A demo account keeps its pull requests beside its own repositories.
+  if (demoDatasetDir()) return demoPrHost;
   return repo.host === "codestorage" ? codestoragePrHost : githubPrHost;
 }
 

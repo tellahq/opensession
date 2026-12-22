@@ -10,6 +10,7 @@
  * Live state parks on globalThis (same keys as before the extraction) so hot
  * reloads keep it.
  */
+import { demoDatasetDir } from "./demo/account/dataset";
 import { readFile } from "fs/promises";
 import { statePath } from "./paths";
 import { githubLoginToPersonKey, githubLoginFor } from "./shared/user-mappings";
@@ -120,7 +121,7 @@ function prRepos() {
       // GitHub-API-backed repos share gh's rate-limit backoff; code.storage
       // tokens are self-signed (no shared quota), so the sweep's
       // ghRateLimited() gates must not freeze those rows.
-      ghBacked: repo.host !== "codestorage",
+      ghBacked: repo.host !== "codestorage" && !demoDatasetDir(),
     }));
 }
 
@@ -1003,7 +1004,8 @@ async function refreshPrCacheInner(): Promise<Set<string>> {
           freshRepos.add(repo.id);
           continue;
         }
-        if (refreshAge < MIN_FULL_REFRESH_MS) {
+        // A demo's pull requests are on this disk and cost nothing to read.
+        if (refreshAge < MIN_FULL_REFRESH_MS && !demoDatasetDir()) {
           next.set(repo.id, stale);
           continue;
         }

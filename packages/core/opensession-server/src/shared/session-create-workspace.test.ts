@@ -102,3 +102,23 @@ describe("space workspaces", () => {
     expect(canJoinCreateWorkspace(space, { mode: "ask" })).toBe(false);
   });
 });
+
+describe("project folders", () => {
+  const folder = { sidebarProject: true };
+
+  test("file a session with its own checkout, whatever its repository", () => {
+    expect(
+      canJoinCreateWorkspace(folder, {
+        repo: "acme-app",
+        mode: "code",
+        ownCheckout: true,
+      }),
+    ).toBe(true);
+  });
+
+  test("keep the boundary for a session that would share a checkout", () => {
+    expect(
+      canJoinCreateWorkspace(folder, { repo: "acme-app", mode: "code" }),
+    ).toBe(false);
+  });
+});

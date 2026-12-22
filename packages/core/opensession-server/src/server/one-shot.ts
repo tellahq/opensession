@@ -8,6 +8,7 @@
  */
 import { mkdir, rm } from "node:fs/promises";
 import { audit } from "./audit";
+import { demoDatasetDir } from "./demo/account/dataset";
 import { cancelPiRun, parsePiModel, PI_STATE_DIR, runPi } from "./pi-runner";
 import {
   configuredHaikuFallbackModel,
@@ -152,7 +153,8 @@ export async function oneShotDetailed(
 ): Promise<OneShotResult> {
   const primaryModel = oneShotModel(opts.model);
   const primary = await runOneShotAttempt(prompt, opts);
-  if (primary.text || opts.noFallback) return primary;
+  // A demo account has nothing to fall back to.
+  if (primary.text || opts.noFallback || demoDatasetDir()) return primary;
   if (process.env.NODE_ENV === "test") return primary;
 
   const chain = oneShotFallbackModels(
@@ -198,6 +200,11 @@ async function runOneShotAttempt(
 
   const model = oneShotModel(opts.model);
   const label = opts.label || "oneshot";
+  // A demo account has no model accounts: it answers these from its script.
+  if (demoDatasetDir()) {
+    const { demoOneShot } = await import("./demo/account/agent");
+    return { text: await demoOneShot(label, prompt), error: null };
+  }
   if (!model || !parsePiModel(model)) {
     console.warn(
       `[oneshot:${label}] model "${opts.model || ""}" does not resolve to Pi; skipping`,

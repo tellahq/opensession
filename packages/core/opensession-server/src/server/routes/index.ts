@@ -8,6 +8,7 @@
 
 import type { RouteHandler } from "./context";
 import { handleAuthRoutes } from "./auth";
+import { handleDemoModelRoutes } from "./demo-model";
 import { handleMediaRoutes } from "./media";
 import { handleStaticAssetsRoutes } from "./static-assets";
 import { handlePlainRoutes } from "./plain";
@@ -25,6 +26,7 @@ import { handleScriptRoutes } from "./scripts";
 import { handleBuildRoutes } from "./builds";
 import { handleSessionAssetsRoutes } from "./session-assets";
 import { handleCommentThreadRoutes } from "./comment-threads";
+import { handleCanvasRoutes } from "./canvas";
 import { handleCoordinatorRoutes } from "./coordinator";
 import { handleSessionContextRoutes } from "./session-context";
 import { handleSessionVoiceRoutes } from "./session-voice";
@@ -88,6 +90,7 @@ export const routeHandlers: RouteHandler[] = [
   // First: the sign-in endpoints are exempt from the auth gate (which runs
   // before dispatch in opensession.ts) and must never be shadowed.
   handleAuthRoutes,
+  handleDemoModelRoutes,
   handleMediaRoutes,
   handleStaticAssetsRoutes,
   handlePlainRoutes,
@@ -112,6 +115,7 @@ export const routeHandlers: RouteHandler[] = [
   // swallowed by broader matches.
   handleSessionAssetsRoutes,
   handleCommentThreadRoutes,
+  handleCanvasRoutes,
   handleCoordinatorRoutes,
   handleSessionContextRoutes,
   handleSessionVoiceRoutes,

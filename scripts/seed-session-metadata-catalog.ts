@@ -58,6 +58,14 @@ function value(name: string): string | undefined {
 }
 
 async function main(): Promise<void> {
+  // A demo account is written here, before a server reads its configuration.
+  const { demoDatasetDir } =
+    await import("../packages/core/opensession-server/src/server/demo/account/dataset");
+  if (demoDatasetDir()) {
+    const { buildDemoAccount } =
+      await import("../packages/core/opensession-server/src/server/demo/account/seed");
+    await buildDemoAccount();
+  }
   await startSessionKernelActor();
   try {
     const summary = await seedSessionCatalogsFromFiles({

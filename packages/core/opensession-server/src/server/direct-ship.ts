@@ -205,6 +205,16 @@ export async function findNewDirectShip(
     recorded: input.recorded,
   });
   if (!push) return null;
+  // The branch was cut from that very commit: a sibling pushed it, and this
+  // worktree has added nothing yet.
+  const branchLog = await gitOut(deps, input.dir, [
+    "reflog",
+    "show",
+    "--format=%H",
+    `refs/heads/${input.branch}`,
+    "--",
+  ]);
+  if (branchLog?.split("\n").at(-1)?.trim() === push.sha) return null;
   const revList = await gitOut(deps, input.dir, [
     "rev-list",
     "--reverse",
