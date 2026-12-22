@@ -55,6 +55,7 @@ import { writeJsonAtomicAsync } from "./shared/atomic-write";
 import { fetchWithTimeout } from "./shared/fetch-with-timeout";
 import {
   githubGitCredentialEnv,
+  githubOwnMachineEnv,
   withOwnerCredentials,
 } from "./github-git-credential";
 import {
@@ -1140,6 +1141,8 @@ function readProjectedGithubAuth(): ProjectedGithubAuth {
 function githubProcessEnv(
   auth: Record<string, string>,
 ): Record<string, string> {
+  if (auth.GH_TOKEN && auth.GH_TOKEN === knownGithubCliAccount()?.token)
+    return githubOwnMachineEnv(auth.GH_TOKEN);
   // Empty authority still rewrites GitHub SSH remotes to non-interactive HTTPS.
   // A missing projected token must fail closed, never inherit a host key.
   return {
@@ -1387,7 +1390,7 @@ export function soleGithubAccount(): GithubCredential | null {
       ? {
           kind: "user",
           principal: `user:${own.login.toLowerCase()}`,
-          env: githubGitCredentialEnv(own.token),
+          env: githubOwnMachineEnv(own.token),
         }
       : null;
   }

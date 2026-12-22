@@ -8,6 +8,7 @@ import {
   githubServiceReadOnlyEnv,
 } from "./github-app";
 import {
+  githubUserRunEnv,
   resolveGithubCredential,
   serviceGithubCredential,
   soleGithubAccount,
@@ -75,7 +76,16 @@ test("a server one person runs acts as their gh login", async () => {
   const service = await resolveGithubCredential(serviceGithubCredential, {
     repo: "acme/app",
   });
-  expect(service.env.GH_TOKEN).toBe("gho_stored");
+  // Git keeps the person's own SSH keys and helpers: no rewrite to HTTPS.
+  for (const env of [
+    service.env,
+    soleGithubAccount()!.env,
+    githubUserRunEnv("Ada"),
+  ]) {
+    expect(env.GH_TOKEN).toBe("gho_stored");
+    expect(env.GIT_CONFIG_COUNT).toBe("1");
+    expect(JSON.stringify(env)).not.toContain("insteadOf");
+  }
 });
 
 test("runs GitHub starts never hold the person's login", async () => {

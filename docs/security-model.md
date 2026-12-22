@@ -511,7 +511,8 @@ as that user in the folders they are given. What it adds:
   GitHub as the account the machine's `gh` is signed in to, for pull requests
   and for the turns you start. It only works together with
   `OPENSESSION_LOOPBACK_HOSTS_ONLY=1`, so a server others can reach never
-  borrows it. The token stays in memory, and runs started by GitHub events or
+  borrows it. Git keeps the SSH keys and helpers already set up on the machine
+  and uses the login only when those have no answer. The token stays in memory, and runs started by GitHub events or
   automations never hold it.
 - **Its own state.** State, ports and the gateway ownership lock are separate
   from a command-line install on the same machine.
