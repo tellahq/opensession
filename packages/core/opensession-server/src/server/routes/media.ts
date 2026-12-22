@@ -62,14 +62,17 @@ export async function handleMediaRoutes(
       ".svg": "image/svg+xml",
     };
     const ext = mediaPath.slice(mediaPath.lastIndexOf(".")).toLowerCase();
+    const uploaded = await isWithinUploads(mediaPath);
+    // The state dir, and the uploads in it, may live outside the home the
+    // server runs with (OPENSESSION_STATE_DIR).
     const scoped =
+      uploaded ||
       mediaPath.startsWith("/tmp/") ||
       (!!HOME && mediaPath.startsWith(`${HOME}/`));
     // Non-media extensions are servable ONLY from the composer-uploads dir
     // (as a download) — anything wider would make this a read-any-file-on-
     // the-box endpoint (tokens live in dotfiles and json configs).
-    const isUploadDownload =
-      !mediaTypes[ext] && (await isWithinUploads(mediaPath));
+    const isUploadDownload = !mediaTypes[ext] && uploaded;
     if (
       !mediaPath.startsWith("/") ||
       mediaPath.includes("..") ||

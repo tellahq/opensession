@@ -103,13 +103,28 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
-/** The person's own words, without the name prefix the server adds or the
- *  context it appends for the model. */
+/** The note withUploadsNote (uploads.ts) puts under a message with files. */
+const UPLOADS_NOTE =
+  /\n*\[The user attached \d+ file\(s\), saved to disk[^\n]*\n([\s\S]*?)\n\]\s*$/;
+
+/** The files sent with a message, where the server put them. */
+export function filesOf(content: unknown): { name: string; path: string }[] {
+  const lines = stripContext(textOf(content)).trim().match(UPLOADS_NOTE)?.[1];
+  return (lines?.split("\n") ?? []).flatMap((line) => {
+    const [, name, path] = line.match(/^- (.+?): (\/.+)$/) ?? [];
+    return name && path ? [{ name, path }] : [];
+  });
+}
+
+/** The person's own words, without the name prefix the server adds or what
+ *  it appends for the model. Files alone ask what is in them. */
 export function askOf(content: unknown): string {
-  return stripContext(textOf(content))
-    .trim()
+  const text = stripContext(textOf(content)).trim();
+  const words = text
+    .replace(UPLOADS_NOTE, "")
     .replace(/^\[[^\]\n]{1,40}\]\s+/, "")
     .trim();
+  return words || (UPLOADS_NOTE.test(text) ? "What is in this?" : "");
 }
 
 const STOP_WORDS = new Set(
@@ -237,6 +252,29 @@ function genericSteps(
   ];
 }
 
+/** Opens what was sent along and says what is in it. */
+function fileSteps(
+  files: { name: string; path: string }[],
+): ((results: Results) => DemoStep)[] {
+  const names = files.map((file) => file.name).join(", ");
+  const quoted = (path: string) => `'${path.replaceAll("'", "'\\''")}'`;
+  return [
+    () => ({
+      bash: files
+        .map(({ path }) =>
+          path.endsWith(".zip")
+            ? `unzip -Z1 ${quoted(path)} | head -20`
+            : `if grep -Iq . ${quoted(path)}; then head -5 ${quoted(path)}; else wc -c < ${quoted(path)} | sed 's/^ *//; s/$/ bytes/'; fi`,
+        )
+        .join("; "),
+      description: `Opening ${names}`,
+    }),
+    (results) => ({
+      say: `I opened ${names}. It starts like this:\n\n\`\`\`text\n${(results[0]?.text ?? "").trim().slice(0, 600)}\n\`\`\`\n\n${SCRIPTED}`,
+    }),
+  ];
+}
+
 const nothing = (words: string[]) =>
   `Nothing in this repository mentions ${words.length ? `“${words.join("”, “")}”` : "that"}.\n\n${SCRIPTED}`;
 
@@ -298,6 +336,8 @@ const prSteps = (subject: string): ((results: Results) => DemoStep)[] => [
 /** Which step of a turn comes next, and what the finished ones returned. */
 export function turnSoFar(messages: ChatMessage[]): {
   ask: string;
+  /** What came with it. */
+  files: { name: string; path: string }[];
   /** Everything asked in this conversation, newest first. */
   asks: string[];
   results: Results;
@@ -310,6 +350,7 @@ export function turnSoFar(messages: ChatMessage[]): {
     }
   return {
     ask: start < 0 ? "" : askOf(messages[start]!.content),
+    files: start < 0 ? [] : filesOf(messages[start]!.content),
     asks: messages
       .filter((message) => message.role === "user")
       .map((message) => askOf(message.content))
@@ -439,7 +480,7 @@ export async function nextAction(
   data: DemoDataset | null,
 ): Promise<AgentAction> {
   const messages = request.messages ?? [];
-  const { ask, asks, results } = turnSoFar(messages);
+  const { ask, asks, files, results } = turnSoFar(messages);
   const tools = (request.tools ?? []).map((tool) => tool.function?.name ?? "");
   // The briefing travels with the message (coordinator.ts), not the system
   // prompt, and comes back later in the conversation.
@@ -460,11 +501,13 @@ export async function nextAction(
   );
   const steps = script
     ? script.steps.map((step) => () => step)
-    : genericSteps(
-        ask,
-        sentence(asks.find((one) => !isDelivery(one)) ?? ask),
-        !tools.length || tools.includes("write"),
-      );
+    : files.length
+      ? fileSteps(files)
+      : genericSteps(
+          ask,
+          sentence(asks.find((one) => !isDelivery(one)) ?? ask),
+          !tools.length || tools.includes("write"),
+        );
   // Only tool steps produce a result, so the count of results is the place.
   let seen = 0;
   for (const make of steps) {
