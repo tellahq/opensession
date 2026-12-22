@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { canJoinCreateWorkspace } from "./session-create-workspace";
+import {
+  canJoinCreateWorkspace,
+  hasOwnCheckout,
+} from "./session-create-workspace";
 
 const codeWorkspace = {
   repo: "acme-app",
@@ -113,6 +116,15 @@ describe("project folders", () => {
         mode: "code",
         ownCheckout: true,
       }),
+    ).toBe(true);
+  });
+
+  test("only a coordinator that writes no code stays out of the checkout", () => {
+    const coordinator = true;
+    expect(hasOwnCheckout({ mode: "ask", coordinator })).toBe(true);
+    expect(hasOwnCheckout({ mode: "code", coordinator })).toBe(false);
+    expect(
+      hasOwnCheckout({ mode: "code", coordinator, isolatedWorktree: true }),
     ).toBe(true);
   });
 

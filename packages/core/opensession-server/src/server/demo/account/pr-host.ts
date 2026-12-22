@@ -217,7 +217,8 @@ const CHECK_SECONDS = [8, 19, 5];
 
 /**
  * Brings the records up to date with what was pushed: a new branch gets its
- * pull request, a new head on a known one starts its checks again.
+ * pull request, a new head on an open one starts its checks again, and work
+ * pushed after a merged or closed one gets the next.
  */
 async function sync(repo: string): Promise<DemoPrRecord[]> {
   const branches = await heads(repo);
@@ -227,7 +228,9 @@ async function sync(repo: string): Promise<DemoPrRecord[]> {
     const mine = records.filter((record) => record.repo === repo);
     for (const [branch, head] of branches) {
       if (branch === "main") continue;
-      const known = mine.find((record) => record.branch === branch);
+      const known = mine
+        .filter((record) => record.branch === branch)
+        .sort(openFirst)[0];
       if (known?.state === "OPEN" && known.checkedHead !== head) {
         const first = !known.checkedHead;
         known.checkedHead = head;
@@ -248,12 +251,16 @@ async function sync(repo: string): Promise<DemoPrRecord[]> {
         }
         continue;
       }
-      if (known || !main) continue;
+      const landed = known?.merge?.head;
+      if (!main || (known && head === (landed ?? known.checkedHead))) continue;
       const log = await demoGit(demoOrigin(repo), [
         "log",
         "--reverse",
         "--format=%an%x09%s",
-        `main..${branch}`,
+        head,
+        "^main",
+        // A squash leaves these off main, but they have landed.
+        ...(landed ? [`^${landed}`] : []),
       ]);
       const commits = log.split("\n").filter(Boolean);
       if (!commits.length) continue;
@@ -341,7 +348,10 @@ async function sides(
 ): Promise<{ base: string; head: string } | null> {
   if (record.merge) return record.merge;
   const origin = demoOrigin(record.repo);
-  const head = (await heads(record.repo)).get(record.branch);
+  // A closed one stays as it was, whatever the branch does next.
+  const head =
+    (record.state === "CLOSED" && record.checkedHead) ||
+    (await heads(record.repo)).get(record.branch);
   if (!head) return null;
   const base = (await demoGit(origin, ["merge-base", "main", head])).trim();
   return { base, head };

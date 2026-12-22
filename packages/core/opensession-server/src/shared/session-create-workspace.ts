@@ -1,3 +1,17 @@
+/** Whether a session works in no checkout its workspace owns: it asked for one
+ *  of its own, or it hands work out and only reads. A coordinator that writes
+ *  code is a code session like any other. */
+export function hasOwnCheckout(session: {
+  mode: "code" | "ask" | "scratch";
+  isolatedWorktree?: boolean;
+  coordinator?: boolean;
+}): boolean {
+  return (
+    !!session.isolatedWorktree ||
+    (!!session.coordinator && session.mode !== "code")
+  );
+}
+
 /** A create may only join a workspace whose repository and checkout it uses. */
 export function canJoinCreateWorkspace(
   workspace: {

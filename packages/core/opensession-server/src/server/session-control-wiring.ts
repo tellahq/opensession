@@ -1,4 +1,7 @@
-import { canJoinCreateWorkspace } from "../shared/session-create-workspace";
+import {
+  canJoinCreateWorkspace,
+  hasOwnCheckout,
+} from "../shared/session-create-workspace";
 /**
  * Wires the SessionControl registry (src/server/session-control.ts) — the
  * surface behind the opensession-sessions MCP — into the same in-process state and
@@ -926,6 +929,7 @@ registerSessionControl({
         parentSession?.repo,
     );
     const sourceWorkspace = joinedWorkspace;
+    const joinMode = isScratch ? "scratch" : isAsk ? "ask" : "code";
     // Interactive/native joins obey the same destination boundary as the web
     // palette. Child reviewers and forks retain their source checkout context.
     if (
@@ -935,8 +939,12 @@ registerSessionControl({
       !completedCreate &&
       !canJoinCreateWorkspace(joinedWorkspace, {
         repo: isRepoLess ? undefined : repo.id,
-        mode: isScratch ? "scratch" : isAsk ? "ask" : "code",
-        ownCheckout: !!isolatedWorktree || !!coordinatorInput,
+        mode: joinMode,
+        ownCheckout: hasOwnCheckout({
+          mode: joinMode,
+          isolatedWorktree: !!isolatedWorktree,
+          coordinator: !!coordinatorInput,
+        }),
       })
     )
       joinedWorkspace = null;

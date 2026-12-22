@@ -61,7 +61,7 @@ async function main(): Promise<void> {
   // A demo account is written here, before a server reads its configuration.
   const { demoDatasetDir } =
     await import("../packages/core/opensession-server/src/server/demo/account/dataset");
-  if (demoDatasetDir()) {
+  if (demoDatasetDir() && !flag("--dry-run")) {
     const { buildDemoAccount } =
       await import("../packages/core/opensession-server/src/server/demo/account/seed");
     await buildDemoAccount();

@@ -204,6 +204,12 @@ export interface DemoSeedResult {
 export async function buildDemoAccount(
   now = Date.now(),
 ): Promise<DemoSeedResult> {
+  // This replaces the configuration, so it never runs on the default state
+  // folder: that is where a real server keeps its own.
+  if (!process.env.OPENSESSION_STATE_DIR)
+    throw new Error(
+      "A demo account needs OPENSESSION_STATE_DIR: it writes its own configuration there and must never replace a real one",
+    );
   const seeded = await exists(markerPath());
   const raw = await loadDemoDataset();
   // Every start: the server may answer on another port than last time.

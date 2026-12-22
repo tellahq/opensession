@@ -122,6 +122,19 @@ export function parseCanvasOps(value: unknown): CanvasOp[] {
       if (typeof entry.from !== "string" || typeof entry.to !== "string")
         throw new CanvasError(`Link ${entry.id} needs two ends`);
     } else {
+      if (
+        entry.replies !== undefined &&
+        !(
+          Array.isArray(entry.replies) &&
+          entry.replies.every(
+            (reply) =>
+              typeof reply?.by === "string" && typeof reply.text === "string",
+          )
+        )
+      )
+        throw new CanvasError(
+          `A reply to ${entry.id} needs words and an author`,
+        );
       if (typeof entry.item !== "string" || !finite(entry.at, 2))
         throw new CanvasError(`Comment ${entry.id} needs a place`);
       if (typeof entry.text !== "string" || typeof entry.by !== "string")
@@ -132,6 +145,72 @@ export function parseCanvasOps(value: unknown): CanvasOp[] {
       in: collection,
       value: entry as { id: string },
     };
+  });
+}
+
+type CanvasReply = NonNullable<CanvasComment["replies"]>[number];
+
+/** What `user` may change in a comment: their own words, and where the pin is.
+ *  What others wrote stays as it is stored. */
+function signComment(
+  sent: CanvasComment,
+  stored: CanvasComment | undefined,
+  user: string,
+): CanvasComment {
+  const said = [...(sent.replies ?? [])];
+  const take = (reply: CanvasReply) => {
+    const at = said.findIndex(
+      (one) =>
+        one.text === reply.text && (one.by === reply.by || reply.by === user),
+    );
+    if (at >= 0) said.splice(at, 1);
+    return at >= 0;
+  };
+  const kept = (stored?.replies ?? []).filter(
+    // Not sending someone else's reply does not remove it.
+    (reply) => take(reply) || reply.by !== user,
+  );
+  const replies = [...kept, ...said.map((reply) => ({ ...reply, by: user }))];
+  const { replies: _, ...rest } = sent;
+  return {
+    ...rest,
+    by: stored?.by ?? user,
+    text: stored && stored.by !== user ? stored.text : sent.text,
+    ...(replies.length || sent.replies ? { replies } : {}),
+  };
+}
+
+/** Puts the name of the person asking on what they add, whatever name the
+ *  client sent. Notes are edited together and keep who placed them. */
+export function signCanvasOps(
+  document: CanvasDocument,
+  ops: CanvasOp[],
+  user: string,
+): CanvasOp[] {
+  let current = document;
+  return ops.map((op) => {
+    let signed = op;
+    if (op.op === "put" && op.in === "comments")
+      signed = {
+        ...op,
+        value: signComment(
+          op.value as CanvasComment,
+          current.comments.find((one) => one.id === op.value.id),
+          user,
+        ),
+      };
+    else if (op.op === "put" && op.in === "items") {
+      const { by, ...item } = op.value as CanvasItem;
+      const stored = current.items.find((one) => one.id === item.id);
+      const author = stored ? stored.by : by === undefined ? undefined : user;
+      signed = {
+        ...op,
+        value:
+          author === undefined ? item : ({ ...item, by: author } as CanvasItem),
+      };
+    }
+    current = applyCanvasOps(current, [signed]);
+    return signed;
   });
 }
 
@@ -193,10 +272,11 @@ export async function writeCanvas(
 
 const writes = new Map<string, Promise<unknown>>();
 
-/** One batch at a time per session, then tells everyone else in it. */
+/** One batch at a time per session, then tells everyone else in it. With a
+ *  `user`, what they add carries that name (signCanvasOps). */
 export function changeCanvas(
   sessionId: string,
-  ops: CanvasOp[],
+  sent: CanvasOp[],
   from: { user?: string; clientId?: string } = {},
 ): Promise<{ rev: number }> {
   const before = writes.get(sessionId) ?? Promise.resolve();
@@ -204,6 +284,9 @@ export function changeCanvas(
     .catch(() => {})
     .then(async () => {
       const current = await readCanvas(sessionId);
+      const ops = from.user
+        ? signCanvasOps(current.document, sent, from.user)
+        : sent;
       const document = applyCanvasOps(current.document, ops);
       if (COLLECTIONS.some((name) => document[name].length > MAX_ENTRIES))
         throw new CanvasError("This canvas is full");
