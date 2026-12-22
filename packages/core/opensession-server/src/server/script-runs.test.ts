@@ -52,6 +52,7 @@ function deps(extra: Partial<scripts.ScriptRunDeps> = {}) {
     deliver: async (run: ScriptRunRecord, message: string) => {
       wakes.push({ id: run.id, message });
     },
+    recovering: () => false,
     broadcast: (_sessionId: string, runs: ScriptRunSummary[]) => {
       broadcasts.push(runs);
     },
@@ -179,6 +180,18 @@ describe("script runs", () => {
     await restart();
     await Bun.sleep(50);
     expect(wakes).toHaveLength(1);
+  });
+
+  test("waits for boot recovery before waking the session", async () => {
+    let recovering = true;
+    const run = await start("sleep 0.3; echo done");
+    await restart({ recovering: () => recovering });
+    await scripts.__waitForScriptRunForTest(run.id, 10_000);
+    await Bun.sleep(1_500);
+    expect(wakes).toEqual([]);
+    recovering = false;
+    for (let i = 0; i < 100 && !wakes.length; i++) await Bun.sleep(50);
+    expect(wakes.map((wake) => wake.id)).toEqual([run.id]);
   });
 
   test("stop ends the whole process group", async () => {

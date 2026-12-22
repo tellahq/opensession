@@ -65,6 +65,7 @@ import {
   sandboxProviderUsability,
   type SandboxGpu,
 } from "./sandbox/config";
+import { serviceRecovering } from "./service-readiness";
 
 export const GPU_MACHINE_SUFFIX = "--gpu";
 export const GPU_JOB_PROVIDER = "modal" as const;
@@ -1427,6 +1428,8 @@ export function gpuJobEndedMessage(job: GpuJobRecord, tail: string): string {
 
 async function notifyEnded(job: GpuJobRecord): Promise<void> {
   if (job.notified) return;
+  // The poll brings it once recovery is done.
+  if (serviceRecovering()) return ensurePolling();
   try {
     const tail = job.logPath
       ? (await readFile(job.logPath, "utf8").catch(() => "")).slice(
