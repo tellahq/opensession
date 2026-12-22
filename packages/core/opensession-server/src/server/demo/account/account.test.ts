@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { askOf, nextAction, slugOf, type ChatRequest } from "./agent";
 import type { DemoDataset } from "./dataset";
+import { wrapContext } from "../../prompt-context";
 import { withUploadsNote } from "../../uploads";
 import { demoEntryTimes } from "./transcript";
 
@@ -152,6 +153,26 @@ test("opens the files a message brings", async () => {
   expect(askOf(withUploadsNote("", [{ name: "a", path: "/a" }]))).toBe(
     "What is in this?",
   );
+});
+
+test("picks a script up again when the server says it ended", async () => {
+  const scripts = [
+    { match: "^Back it up$", steps: [{ say: "Started." }] },
+    { match: 'Script "Backup"', steps: [{ say: "Backed up." }] },
+  ];
+  const woken = (text: string) => ({
+    messages: [
+      { role: "user", content: "Back it up" },
+      { role: "assistant", content: "Started." },
+      { role: "user", content: wrapContext(text) },
+    ],
+    tools: [],
+  });
+  const said = async (text: string) =>
+    (await nextAction(woken(text), { ...data, scripts })).text;
+  expect(await said('Script "Backup" (sr-1) finished.')).toBe("Backed up.");
+  // A restart picks up what was asked.
+  expect(await said("The server restarted. Go on.")).toBe("Started.");
 });
 
 test("the ask is what the person typed", () => {

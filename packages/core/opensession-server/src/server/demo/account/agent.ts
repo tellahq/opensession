@@ -496,9 +496,26 @@ export async function nextAction(
     if (tools.some((name) => /spawn_task|mcp_call/.test(name)))
       return coordinate(ask, results, call);
   }
-  const script = data?.scripts?.find((one) =>
-    new RegExp(one.match, "i").test(ask),
-  );
+  // The server wakes a session with words of its own (a script it started
+  // ended): one a script knows is a turn, not the last ask over again.
+  const last = messages.findLastIndex((message) => message.role === "user");
+  const woken =
+    last >= 0 && !askOf(messages[last]!.content)
+      ? textOf(messages[last]!.content)
+      : "";
+  const find = (text: string) =>
+    data?.scripts?.find((one) => new RegExp(one.match, "i").test(text));
+  const wake = woken ? find(woken) : undefined;
+  if (wake)
+    results.splice(
+      0,
+      results.length,
+      ...messages
+        .slice(last + 1)
+        .filter((message) => message.role === "tool")
+        .map((message) => ({ text: textOf(message.content) })),
+    );
+  const script = wake ?? find(ask);
   const steps = script
     ? script.steps.map((step) => () => step)
     : files.length
