@@ -115,6 +115,7 @@ type StoredRow = { session: UnifiedSession; group: UnifiedSession[] };
 
 async function flushSessionRows(sessionIds: string[]): Promise<void> {
   if (sessionIds.length === 0) return;
+  const since = performance.now();
   const subscribers = sidebarSubscribers();
   if (subscribers.size === 0) return;
   const removedFrame = (id: string) =>
@@ -176,7 +177,9 @@ async function flushSessionRows(sessionIds: string[]): Promise<void> {
   const { sidebarRowsProjection } = await import("./routes/sessions");
   const projected = [];
   for (const { members, changed } of groups.values())
-    projected.push(await sidebarRowsProjection(changed, [...members.values()]));
+    projected.push(
+      await sidebarRowsProjection(changed, [...members.values()], since),
+    );
   // One scope context per viewer for the whole window. It must know every
   // workspace the window's groups belong to.
   const everyRow = projected.flatMap(({ group }) => group);
