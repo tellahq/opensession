@@ -10,16 +10,7 @@
  * `DataGrid`, edge to edge under the head, whose foot carries the pager.
  */
 import * as stylex from "@stylexjs/stylex";
-import {
-  color,
-  font,
-  leading,
-  media,
-  space,
-  stroke,
-  text,
-  weight,
-} from "../ui/tokens.stylex";
+import { font, leading, media, text } from "../ui/tokens.stylex";
 import { databasesScale } from "./pages.stylex";
 
 export const databasesStyles = stylex.create({
