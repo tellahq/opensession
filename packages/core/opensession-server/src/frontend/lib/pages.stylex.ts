@@ -50,6 +50,8 @@ export const automationsScale = stylex.defineConsts({
   /** The create dialog's template gallery, and the connector picker. */
   templatesMax: "32dvh",
   mcpListMax: "180px",
+  /** A goal's ledger, which scrolls inside its own block. */
+  ledgerMax: "360px",
 });
 
 /** The sidebar's server health monitor: its container, and the widths it

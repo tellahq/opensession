@@ -40,7 +40,14 @@ import { getCurrentUser } from "./UserPicker";
 import { docTitle, DEFAULT_DOC_TITLE } from "../lib/brand";
 import { Button } from "../ui/button";
 import { CheckStatusIcon } from "./CheckStatusIcon";
-import { IconChevronLeft, IconPlus, IconTarget, IconX } from "./icons";
+import {
+  IconChevronLeft,
+  IconPause,
+  IconPencil,
+  IconPlus,
+  IconTarget,
+  IconTrash,
+} from "./icons";
 import { Field, FieldGrid, Input, Textarea } from "../ui/input";
 import { OptionSelect } from "../ui/select";
 import {
@@ -61,6 +68,8 @@ import {
   LIBRARY_PAGE_SCROLL,
 } from "../lib/library-classes";
 import { Page } from "../ui/page";
+import { PaneCloseButton, PaneHead } from "../ui/pane-head";
+import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { errorMessage } from "../lib/error-message";
 
 /* Goals is a tool surface hosted inside Settings, so it reads as one of its
@@ -360,79 +369,65 @@ export function Goals({
 
       {sel && (
         <aside {...stylex.props(styles.goalsStack)}>
-          <div {...stylex.props(styles.goalsRow2)}>
-            {/* Phones get Back instead of Close: there the drawer is the page.
-                On a phone the actions take their own row, so the name is not
-                cut to a couple of letters beside them. */}
-            <span {...stylex.props(styles.narrowOnly)}>
-              <Button
-                variant="ghost"
-                xstyle={styles.drawerBack}
-                icon={<IconChevronLeft size={20} />}
-                onClick={() => onSelect("")}
-                title="Back to goals"
-                aria-label="Back to goals"
-              />
-            </span>
-            <span {...stylex.props(styles.goalsTitle2)}>
-              {editMode ? `Edit ${sel.name}` : sel.name}
-            </span>
-            {!editMode && (
-              <div {...stylex.props(styles.goalsRow3)}>
-                {sel.status === "active" && (
-                  <Button
-                    size="sm"
-                    variant="soft"
-                    onClick={() => act(() => runGoalApi(sel.id))}
-                    disabled={sel.isRunning}
-                  >
-                    Wake now
-                  </Button>
-                )}
-                {sel.status === "active" ? (
-                  <Button
-                    size="sm"
-                    variant="soft"
-                    onClick={() => act(() => pauseGoalApi(sel.id))}
-                  >
-                    Pause
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="soft"
-                    onClick={() => act(() => resumeGoalApi(sel.id))}
-                  >
-                    Resume
-                  </Button>
-                )}
+          <PaneHead
+            // Back where the pane has taken the list's place, Close beside it.
+            leading={
+              <span {...stylex.props(styles.narrowOnly)}>
                 <Button
-                  size="sm"
-                  variant="soft"
-                  onClick={() => setEditMode(true)}
-                >
-                  Edit
-                </Button>
+                  variant="ghost"
+                  size="md"
+                  xstyle={styles.drawerBack}
+                  icon={<IconChevronLeft size={20} />}
+                  onClick={() => onSelect("")}
+                  title="Back to goals"
+                  aria-label="Back to goals"
+                />
+              </span>
+            }
+            title={editMode ? `Edit ${sel.name}` : sel.name}
+            action={
+              !editMode && (
                 <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => handleDelete(sel)}
+                  size="md"
+                  onClick={() =>
+                    sel.status === "active"
+                      ? act(() => runGoalApi(sel.id))
+                      : act(() => resumeGoalApi(sel.id))
+                  }
+                  disabled={sel.status === "active" && sel.isRunning}
                 >
-                  Delete
+                  {sel.status === "active" ? "Wake now" : "Resume"}
                 </Button>
-              </div>
-            )}
-            <span {...stylex.props(styles.wideOnly)}>
-              <Button
-                variant="quiet"
-                xstyle={styles.drawerClose}
-                onClick={() => onSelect("")}
-                title="Close"
-                aria-label="Close"
-                icon={<IconX size={20} />}
-              />
-            </span>
-          </div>
+              )
+            }
+            menu={
+              !editMode && (
+                <>
+                  {sel.status === "active" && (
+                    <Menu.Item onClick={() => act(() => pauseGoalApi(sel.id))}>
+                      <IconPause size={20} className={MENU_ICON} />
+                      <MenuLabel>Pause</MenuLabel>
+                    </Menu.Item>
+                  )}
+                  <Menu.Item onClick={() => setEditMode(true)}>
+                    <IconPencil size={20} className={MENU_ICON} />
+                    <MenuLabel>Edit</MenuLabel>
+                  </Menu.Item>
+                  <Menu.Separator />
+                  <Menu.Item tone="danger" onClick={() => handleDelete(sel)}>
+                    <IconTrash size={20} className={MENU_ICON} />
+                    <MenuLabel>Delete</MenuLabel>
+                  </Menu.Item>
+                </>
+              )
+            }
+            menuLabel="More goal actions"
+            close={
+              <span {...stylex.props(styles.wideOnly)}>
+                <PaneCloseButton onClick={() => onSelect("")} />
+              </span>
+            }
+          />
           <div {...stylex.props(styles.goalsStack2)}>
             {editMode ? (
               <GoalForm
@@ -621,23 +616,7 @@ function GoalLedger({ id }: { id: string }) {
     };
   }, [id]);
   return (
-    <pre
-      style={{
-        whiteSpace: "pre-wrap",
-        wordBreak: "break-word",
-        maxHeight: 360,
-        overflow: "auto",
-        margin: 0,
-        padding: "10px 12px",
-        background: "var(--bg-raised)",
-        color: "var(--text)",
-        border: "1px solid var(--border)",
-        borderRadius: 8,
-        fontFamily: "var(--mono)",
-        fontSize: 13,
-        lineHeight: 1.5,
-      }}
-    >
+    <pre {...stylex.props(styles.goalsChip, styles.ledger)}>
       {ledger === null ? "Loading ledger…" : ledger}
     </pre>
   );
@@ -996,8 +975,11 @@ const styles = stylex.create({
   wideOnly: {
     display: { default: "contents", [pageMedia.paneNarrow]: "none" },
   },
-  drawerBack: { marginInline: `-${space.s8}`, flexShrink: 0 },
-  drawerClose: { marginBlock: `-${space.s4}` },
+  drawerBack: {
+    marginInline: `-${space.s8}`,
+    marginBlock: `-${space.s4}`,
+    flexShrink: 0,
+  },
   sectionLabel: {
     marginBottom: space.s6,
     fontSize: text.label,
@@ -1049,56 +1031,7 @@ const styles = stylex.create({
     minWidth: 0,
     flex: "auto",
     flexDirection: "column",
-    borderLeftStyle: {
-      default: "solid",
-      [pageMedia.paneNarrow]: "solid",
-    },
-    borderLeftWidth: {
-      default: stroke.hairline,
-      [pageMedia.paneNarrow]: 0,
-    },
-    borderColor: color.line,
-    backgroundColor: color.panel,
-  },
-  goalsRow2: {
-    display: "flex",
-    flexShrink: 0,
-    alignItems: "center",
-    gap: space.s10,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderColor: color.divider,
-    paddingInline: space.s16,
-    paddingBlock: space.s12,
-    flexWrap: {
-      default: null,
-      [media.phone]: "wrap",
-    },
-  },
-  goalsTitle2: {
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    flex: {
-      default: null,
-      [media.phone]: 1,
-    },
-  },
-  goalsRow3: {
-    marginLeft: {
-      default: "auto",
-      [media.phone]: 0,
-    },
-    display: "flex",
-    flexShrink: 0,
-    gap: space.s6,
-    width: {
-      default: null,
-      [media.phone]: "100%",
-    },
+    backgroundColor: color.page,
   },
   goalsStack2: {
     display: "flex",
@@ -1107,7 +1040,8 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: space.s14,
     overflowY: "auto",
-    paddingInline: space.s20,
+    // The head's own gutter, so the words share its edge.
+    paddingInline: { default: space.s16, [media.phone]: space.s12 },
     paddingTop: space.s16,
     paddingBottom: space.s40,
   },
@@ -1130,10 +1064,7 @@ const styles = stylex.create({
   },
   goalsChip: {
     borderRadius: radius.control,
-    borderStyle: "solid",
-    borderWidth: stroke.hairline,
-    borderColor: color.line,
-    backgroundColor: color.page,
+    backgroundColor: color.panel,
     paddingInline: space.s14,
     paddingBlock: space.s12,
     fontSize: text.label,
@@ -1141,6 +1072,13 @@ const styles = stylex.create({
     whiteSpace: "pre-wrap",
     color: color.dim,
     ["cornerShape"]: corner.squircle,
+  },
+  ledger: {
+    margin: 0,
+    maxHeight: automationsScale.ledgerMax,
+    overflow: "auto",
+    overflowWrap: "anywhere",
+    fontFamily: font.mono,
   },
   goalsGrid: {
     display: "grid",
