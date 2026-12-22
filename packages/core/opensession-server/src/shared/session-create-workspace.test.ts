@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { canJoinCreateWorkspace } from "./session-create-workspace";
+import {
+  canJoinCreateWorkspace,
+  hasOwnCheckout,
+} from "./session-create-workspace";
 
 const codeWorkspace = {
   repo: "acme-app",
@@ -100,5 +103,34 @@ describe("space workspaces", () => {
       canJoinCreateWorkspace(space, { repo: "acme-docs", mode: "code" }),
     ).toBe(false);
     expect(canJoinCreateWorkspace(space, { mode: "ask" })).toBe(false);
+  });
+});
+
+describe("project folders", () => {
+  const folder = { sidebarProject: true };
+
+  test("file a session with its own checkout, whatever its repository", () => {
+    expect(
+      canJoinCreateWorkspace(folder, {
+        repo: "acme-app",
+        mode: "code",
+        ownCheckout: true,
+      }),
+    ).toBe(true);
+  });
+
+  test("only a coordinator that writes no code stays out of the checkout", () => {
+    const coordinator = true;
+    expect(hasOwnCheckout({ mode: "ask", coordinator })).toBe(true);
+    expect(hasOwnCheckout({ mode: "code", coordinator })).toBe(false);
+    expect(
+      hasOwnCheckout({ mode: "code", coordinator, isolatedWorktree: true }),
+    ).toBe(true);
+  });
+
+  test("keep the boundary for a session that would share a checkout", () => {
+    expect(
+      canJoinCreateWorkspace(folder, { repo: "acme-app", mode: "code" }),
+    ).toBe(false);
   });
 });

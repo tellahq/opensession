@@ -1830,13 +1830,31 @@ export function piBashHomeEnv(input: {
   };
 }
 
+const ownGroups = new Set<number>();
+let endsGroups = false;
+
+/** Without setsid there is no systemd either to end what a server leaves
+ *  behind, so its shell commands end with it. */
+function endWithServer(pid: number, exited: Promise<unknown>): void {
+  if (!endsGroups) {
+    endsGroups = true;
+    process.once("exit", () => {
+      for (const group of ownGroups)
+        try {
+          process.kill(-group, "SIGTERM");
+        } catch {}
+    });
+  }
+  ownGroups.add(pid);
+  void exited.finally(() => ownGroups.delete(pid));
+}
+
 /**
  * Start `bash -c <command>` the way every agent shell command starts: with
  * the given env only, in its own process group, and off the control plane.
  * setsid makes bash a process-group leader, so killTree's kill(-pid) reaches
  * the grandchildren a plain proc.kill() misses (bash may already be gone when
- * a timeout fires). Absent setsid (macOS), it degrades to the direct-child
- * kill.
+ * a timeout fires). Absent setsid (macOS), the spawn itself starts the group.
  */
 async function spawnPiBash(
   command: string,
@@ -1857,12 +1875,14 @@ async function spawnPiBash(
     stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",
+    detached: !scoped.unit && !setsidPath,
   });
+  if (!scoped.unit && !setsidPath) endWithServer(proc.pid, proc.exited);
   const killTree = () => {
     if (scoped.unit) stopUserScope(scoped.unit);
     const killGroup = (sig: "SIGTERM" | "SIGKILL") => {
       try {
-        if (!scoped.unit && setsidPath) process.kill(-proc.pid, sig);
+        if (!scoped.unit) process.kill(-proc.pid, sig);
         else proc.kill(sig);
       } catch {}
     };

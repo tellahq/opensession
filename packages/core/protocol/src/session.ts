@@ -296,6 +296,11 @@ export type ProtocolClientMessage =
   // Liveness probe — the server echoes `pong`. Detects half-open sockets
   // (iOS/Safari kills backgrounded connections without firing onclose).
   | { type: "ping" }
+  | {
+      type: "canvas_cursor";
+      sessionId: string;
+      at: [number, number] | null;
+    }
   | { type: "command_ack"; sessionId: string; requestId: string }
   | {
       type: "watch";
@@ -1042,6 +1047,24 @@ export type ProtocolServerMessage =
       /** How loudly it reads. Absent from older servers: derive it from
        *  `message` (noticeTone). */
       tone?: NoticeTone;
+    }
+  /** Someone changed the session's canvas. `rev` is the canvas after it; a
+   *  client that sees a gap fetches the canvas again. `clientId` is the
+   *  sender's own, so it can skip what it already drew. */
+  | {
+      type: "canvas_update";
+      sessionId: string;
+      rev: number;
+      ops: unknown[];
+      user?: string;
+      clientId?: string;
+    }
+  /** Where a person points on the shared canvas; null when they left it. */
+  | {
+      type: "canvas_cursor";
+      sessionId: string;
+      user: string;
+      at: [number, number] | null;
     }
   | { type: "pong" }
   | { type: "error"; sessionId?: string; message: string };

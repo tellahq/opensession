@@ -97,6 +97,7 @@ import {
   withPastedTexts,
 } from "@tellahq/opensession-protocol/pasted-text";
 import { wrapContext } from "./prompt-context";
+import { coordinatorNoteFor } from "./coordinator";
 import { localFoldersContextNote } from "./local-folders";
 import {
   acknowledgePromptDispatch,
@@ -3323,6 +3324,19 @@ export async function handleCreateSessionMessage(
     }
     if (needsForkHandoff && fork) {
       openingPrompt += `\n\n${await forkHandoffContext(fork)}`;
+    }
+    // A coordinator is briefed from its first turn: later ones get the same
+    // note where they start (run-session.ts).
+    if (createCoordinator) {
+      const note = await coordinatorNoteFor({
+        coordinator: true,
+        workspaceId: workspace?.id ?? forkSource?.workspaceId,
+        repo: isRepoLess ? undefined : repo.id,
+        mode: isScratch ? "scratch" : isAsk ? "ask" : "code",
+        worktreeDir: wtPath,
+      });
+      if (note)
+        openingPrompt = `${wrapContext(note, "coordinator")}\n\n${openingPrompt}`;
     }
 
     if (branch && branch !== createPlan.branch)

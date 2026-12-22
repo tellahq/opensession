@@ -23,6 +23,13 @@ A dev instance is `bun run packages/core/opensession-server/opensession.ts` with
   generated sessions, transcripts, repository and PR state, automations, audit
   data, and a goal, then registers a demo ask card and starts the transcript
   replayer. It requires `OPENSESSION_STATE_DIR`.
+- `OPENSESSION_DEMO_DATASET=<folder>`: with `OPENSESSION_DEMO=1`, seed an
+  account from `demo.json` and `media/` in that folder instead of the built-in
+  fixtures. Everything after the seed is the ordinary product: real local
+  repositories and worktrees, real runs, pushes and merges on this disk, and a
+  scripted agent in place of a model. No GitHub and no model account is
+  used. The shape is `DemoDataset` in
+  `packages/core/opensession-server/src/server/demo/account/dataset.ts`.
 - `OPENSESSION_STATE_DIR=<dir>` — root for all instance state. The session
   store, config, automations, sandbox config, run-rpc unix socket, and the other
   stores normally grouped under `~/.opensession/` resolve under this directory

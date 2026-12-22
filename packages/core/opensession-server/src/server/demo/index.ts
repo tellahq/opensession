@@ -15,6 +15,7 @@
  *     reads as running. See replay.ts.
  */
 
+import { demoDatasetDir } from "./account/dataset";
 import { generateDemoData } from "./generate";
 import { startDemoReplayer } from "./replay";
 import { offerAskCard, type AskQuestionInput } from "../asks";
@@ -95,6 +96,7 @@ function offerDemoAsk(state: DemoState): void {
  */
 export async function seedDemoDataset(): Promise<void> {
   if (!process.env.OPENSESSION_STATE_DIR) return;
+  if (demoDatasetDir()) return seedDemoAccount();
   try {
     const result = await generateDemoData();
     console.log(
@@ -112,6 +114,27 @@ export async function seedDemoDataset(): Promise<void> {
     g.__osDemoSeeded = true;
   } catch (e) {
     console.error("[demo] dataset generation failed:", e);
+  }
+}
+
+/** The same for a demo account: a folder of content instead of fixtures. */
+async function seedDemoAccount(): Promise<void> {
+  try {
+    const { buildDemoAccount, seedDemoAccountRecords } =
+      await import("./account/seed");
+    const result = await buildDemoAccount();
+    if (result.needsRecords) {
+      const { seedSessionCatalogsFromFiles } =
+        await import("../session-source-scan");
+      await seedSessionCatalogsFromFiles({
+        log: (line) => console.log(`[demo] ${line}`),
+      });
+      await seedDemoAccountRecords();
+    }
+    console.log(`[demo] account ready (${result.sessions} sessions)`);
+    g.__osDemoSeeded = true;
+  } catch (e) {
+    console.error("[demo] account seeding failed:", e);
   }
 }
 
@@ -177,6 +200,16 @@ export async function startDemo(): Promise<void> {
   });
   if (state.started) return;
   state.started = true;
+
+  if (demoDatasetDir()) {
+    if (!g.__osDemoSeeded) return;
+    try {
+      await (await import("./account/live")).startDemoAccount();
+    } catch (e) {
+      console.error("[demo] account start failed:", e);
+    }
+    return;
+  }
 
   // Boot seeds before the list is primed; a late start (a manual call)
   // seeds now and rebuilds the list that was primed without the dataset.

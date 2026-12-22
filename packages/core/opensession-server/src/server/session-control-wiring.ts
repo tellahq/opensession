@@ -1,4 +1,7 @@
-import { canJoinCreateWorkspace } from "../shared/session-create-workspace";
+import {
+  canJoinCreateWorkspace,
+  hasOwnCheckout,
+} from "../shared/session-create-workspace";
 /**
  * Wires the SessionControl registry (src/server/session-control.ts) — the
  * surface behind the opensession-sessions MCP — into the same in-process state and
@@ -926,6 +929,7 @@ registerSessionControl({
         parentSession?.repo,
     );
     const sourceWorkspace = joinedWorkspace;
+    const joinMode = isScratch ? "scratch" : isAsk ? "ask" : "code";
     // Interactive/native joins obey the same destination boundary as the web
     // palette. Child reviewers and forks retain their source checkout context.
     if (
@@ -935,7 +939,12 @@ registerSessionControl({
       !completedCreate &&
       !canJoinCreateWorkspace(joinedWorkspace, {
         repo: isRepoLess ? undefined : repo.id,
-        mode: isScratch ? "scratch" : isAsk ? "ask" : "code",
+        mode: joinMode,
+        ownCheckout: hasOwnCheckout({
+          mode: joinMode,
+          isolatedWorktree: !!isolatedWorktree,
+          coordinator: !!coordinatorInput,
+        }),
       })
     )
       joinedWorkspace = null;
@@ -1141,10 +1150,12 @@ registerSessionControl({
     // the workspace inherits THIS worktree instead of minting a second one and
     // silently splitting the tabs across two trees. Only an isolated worktree
     // is owned — never a shared main/ask checkout, which every other session in
-    // the repo uses too.
+    // the repo uses too. A project's sessions each asked for their own tree, so
+    // the first one does not hand its tree to the rest.
     if (
       joinedWorkspace &&
       !joinedWorkspace.worktreeDir &&
+      !(isolatedWorktree && joinedWorkspace.sidebarProject) &&
       !isAsk &&
       !isScratch &&
       (await ownedWorktree(wtPath))
@@ -1373,6 +1384,22 @@ ${createMentionsNote}`;
     // prompt instead (same as the web create).
     if (fork?.needsHandoff) {
       openingPrompt += `\n\n${await forkHandoffContext(fork)}`;
+    }
+    // A coordinator is briefed from its first turn (session-create.ts).
+    if (fork ? fork.source.coordinator : coordinatorInput) {
+      const [{ wrapContext }, { coordinatorNoteFor }] = await Promise.all([
+        import("./prompt-context"),
+        import("./coordinator"),
+      ]);
+      const note = await coordinatorNoteFor({
+        coordinator: true,
+        workspaceId: resolvedWorkspaceId || undefined,
+        repo: isRepoLess ? undefined : repo.id,
+        mode: isScratch ? "scratch" : isAsk ? "ask" : "code",
+        worktreeDir: wtPath,
+      });
+      if (note)
+        openingPrompt = `${wrapContext(note, "coordinator")}\n\n${openingPrompt}`;
     }
 
     const computedSpec: ResolvedCreate = {

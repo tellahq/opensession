@@ -609,6 +609,10 @@ const server: import("bun").Server<WSClientData> = hotServe({
     // identity rides RouteContext and the WS upgrade data, where it
     // overrides any client-claimed user name.
     const hostedLoopback = isLoopbackHostname(url.hostname);
+    // A server that only answers this machine's own addresses (the engine a
+    // desktop app runs) has no other way in: loopback is the person there.
+    const machineLoopback =
+      hostedLoopback && process.env.OPENSESSION_LOOPBACK_HOSTS_ONLY !== "1";
     let authUser: WebIdentity | null = null;
     // A dead GitHub grant is a dead session, and the 401 says so rather
     // than pretending the cookie went missing: the client then asks for a
@@ -733,9 +737,9 @@ const server: import("bun").Server<WSClientData> = hotServe({
           // Headful/headless CDP browsers used by agents open the hosted app
           // through loopback and can leave inspection tabs alive for days. They
           // may subscribe to transcripts, but are never a human looking at the
-          // session. Local-profile clients are deliberately exempt: loopback is
-          // their real user-facing transport.
-          away: hostedLoopback || authUser?.automation === true,
+          // session. A loopback-only server is exempt: loopback is its real
+          // user-facing transport.
+          away: machineLoopback || authUser?.automation === true,
           compressFrames: clientAcceptsCompressedFrames(
             req.headers.get("user-agent"),
           ),
@@ -744,7 +748,8 @@ const server: import("bun").Server<WSClientData> = hotServe({
           // web / native / TUI / a local-profile proxy without logging tokens.
           ...({
             presenceClient: req.headers.get("user-agent") || "unknown",
-            presenceSuppressed: hostedLoopback || authUser?.automation === true,
+            presenceSuppressed:
+              machineLoopback || authUser?.automation === true,
           } as Record<string, unknown>),
         },
       });

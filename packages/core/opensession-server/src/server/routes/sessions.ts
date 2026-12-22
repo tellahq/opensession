@@ -14,6 +14,8 @@ import { transcriptSearchWorkerArgv } from "../../runner-host/exe";
 import { requestUser, type RouteContext } from "./context";
 import { cancelAgentRunAndWait, isAgentSessionBusy } from "../agent-runner";
 import { archiveOlderThan, isArchivedId } from "../archive";
+import { deleteCanvas } from "../canvas";
+import { latestShipped } from "../direct-ship";
 import {
   pendingAskAwaitingAnswerSync,
   pendingAskIdsAwaitingAnswer,
@@ -235,6 +237,8 @@ let liveListRefreshTimer: ReturnType<typeof setTimeout> | null = null;
  */
 export type SessionsVariant = "include" | "exclude" | "only" | "only-slim";
 type SessionListSignals = {
+  /** When this session's work last landed on the default branch directly. */
+  shippedAt?: string;
   waitingForInput?: boolean;
   queuedCount?: number;
   workspacePreparing?: boolean;
@@ -743,11 +747,14 @@ export function sessionListRow(
     piSessionId: _piSessionId,
     modelHistory: _modelHistory,
     transcriptPath: _transcriptPath,
-    // The open session's shipped strip reads these; no list row does.
-    directShips: _directShips,
+    // The open session's shipped strip reads these. A row only says when the
+    // last one landed.
+    directShips,
     ...listed
   } = s;
   const row: Partial<SessionListRow> = listed;
+  const shippedAt = latestShipped(directShips)?.shippedAt;
+  if (shippedAt) row.shippedAt = shippedAt;
 
   // These values are all represented by a missing optional in the web,
   // Swift, TUI and extension clients. In particular, Swift's hand-written
@@ -1206,6 +1213,8 @@ export async function handleSessionsRoutes(
       branch?: unknown;
       user?: unknown;
       workspaceId?: unknown;
+      isolatedWorktree?: unknown;
+      coordinator?: unknown;
       sandbox?: unknown;
       sandboxGpu?: unknown;
       forkFrom?: unknown;
@@ -1269,9 +1278,13 @@ export async function handleSessionsRoutes(
       };
     }
     let branch = typeof body?.branch === "string" ? body.branch.trim() : "";
-    const joinsWorktree = !!(
-      workspaceId && (await getWorkspace(workspaceId))?.worktreeDir
-    );
+    // A session filed in a workspace on a branch of its own, rather than one
+    // more tab on the workspace's worktree: how a project's sessions start.
+    const isolatedWorktree =
+      mode === "code" && !!workspaceId && body?.isolatedWorktree === true;
+    const joinsWorktree =
+      !isolatedWorktree &&
+      !!(workspaceId && (await getWorkspace(workspaceId))?.worktreeDir);
     if (!forkFrom && mode === "code" && !branch && !joinsWorktree) {
       const attachmentName =
         typeof (files?.[0] as { name?: unknown } | undefined)?.name === "string"
@@ -1307,6 +1320,9 @@ export async function handleSessionsRoutes(
         mode,
         ...(mode === "code" && branch ? { branch } : {}),
         ...(workspaceId ? { workspaceId } : {}),
+        ...(isolatedWorktree ? { isolatedWorktree } : {}),
+        // A project's home chat hands work to sessions of its own.
+        ...(body?.coordinator === true ? { coordinator: true } : {}),
         ...(forkFrom ? { forkFrom } : {}),
         ...nativeCreateRepoOptions(mode, body?.repo),
         ...(typeof body?.model === "string" && body.model
@@ -2077,6 +2093,7 @@ export async function handleSessionsRoutes(
       try {
         await callSearchIndex("removeTranscript", id);
       } catch {}
+      await deleteCanvas(id).catch(() => {});
     };
     // Every deletion step works on the record as it stands once the lifecycle
     // lane is held, not on the one this request found before it waited: a

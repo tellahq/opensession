@@ -265,6 +265,25 @@ describe("reconcileDirectShips with git", () => {
     expect(outcome.changed).toBe(false);
   });
 
+  test("a branch cut from a sibling's push did not ship it", async () => {
+    const cut = join(root, "app-cut");
+    await git(
+      checkout,
+      "worktree",
+      "add",
+      "-q",
+      "-b",
+      "cut",
+      cut,
+      "origin/main",
+    );
+    const outcome = await reconcileDirectShips({
+      session: session(cut, "cut"),
+      repo,
+    });
+    expect(outcome.changed).toBe(false);
+  });
+
   test("uncommitted work keeps the workspace open after a ship", async () => {
     await git(worktree, "fetch", "-q", "origin");
     await git(worktree, "merge", "-q", "--no-edit", "origin/main");

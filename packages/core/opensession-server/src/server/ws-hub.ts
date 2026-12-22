@@ -113,7 +113,7 @@ export interface WSClientData {
   sidebarScope?: SidebarSessionScope | null;
 }
 
-interface WebSocketClient {
+export interface WebSocketClient {
   data: WSClientData;
   send(data: string): unknown;
 }
