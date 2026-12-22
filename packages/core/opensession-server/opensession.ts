@@ -100,6 +100,7 @@ import {
   githubReconnectRequired,
   startGithubTokenRefresher,
 } from "./src/server/github-auth";
+import { githubCliAccount } from "./src/server/github-cli-account";
 import { startGoalTicker } from "./src/server/goal-runner";
 import { startSessionHistoryIndexing } from "./src/server/session-index";
 import { startEventLoopLagMonitor } from "./src/server/system-stats";
@@ -1076,6 +1077,9 @@ if (!g.__opensessionBooted) {
     // refresh rotates the shared refresh token, so a second ticker anywhere
     // invalidates the grant.
     startGithubTokenRefresher();
+    // A server one person runs acts as their `gh` login: know it before the
+    // first pull request is asked for (github-cli-account.ts).
+    void githubCliAccount();
 
     // Warm dev-server pool + warm git templates: docker-level sweeps, so only
     // the server that owns the daemon runs them.

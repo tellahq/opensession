@@ -507,6 +507,12 @@ as that user in the folders they are given. What it adds:
   it, so a web page cannot turn a domain it controls into a same-origin caller
   by resolving it to 127.0.0.1. The cross-site check alone would let that
   through, because the browser reports such a request as same-origin.
+- **Your own GitHub login.** With `OPENSESSION_GITHUB_CLI=1` the server acts on
+  GitHub as the account the machine's `gh` is signed in to, for pull requests
+  and for the turns you start. It only works together with
+  `OPENSESSION_LOOPBACK_HOSTS_ONLY=1`, so a server others can reach never
+  borrows it. The token stays in memory, and runs started by GitHub events or
+  automations never hold it.
 - **Its own state.** State, ports and the gateway ownership lock are separate
   from a command-line install on the same machine.
 - **No remote control of it.** Starting, stopping and inspecting the server is
