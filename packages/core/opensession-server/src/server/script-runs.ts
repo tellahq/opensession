@@ -53,6 +53,7 @@ import {
   type ScriptHostExit,
   type ScriptHostSpec,
 } from "../script-host/main";
+import { endWithAppServer } from "./end-with-server";
 
 export const DEFAULT_SCRIPT_MINUTES = 60;
 export const MAX_SCRIPT_MINUTES = 24 * 60;
@@ -709,6 +710,8 @@ async function launchHost(input: {
     detached: true,
   });
   proc.unref();
+  // The host stops its command and records that, so the next start says so.
+  if (!scoped) endWithAppServer(proc.pid, proc.exited);
   return {
     pid: proc.pid,
     ...(scoped ? { scopeUnit: input.unit } : {}),

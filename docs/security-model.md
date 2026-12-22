@@ -519,7 +519,7 @@ as that user in the folders they are given. What it adds:
 - **No remote control of it.** Starting, stopping and inspecting the server is
   IPC that the app accepts only from its own packaged pages.
 - **It ends with the app.** Turns run inside the server process and the app
-  stops the server on quit. If the app dies without doing so, the server
+  stops the server on quit, which also stops its Portals and scripts. If the app dies without doing so, the server
   notices its parent is gone and shuts down by itself.
 - **Downloaded tools are the publisher's, at a version the app names.** The
   app downloads `claude`, and `codex` unless the Mac has one, from their

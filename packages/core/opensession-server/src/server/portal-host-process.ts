@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
-import { endWithServer } from "./end-with-server";
-import { parentWatchPlan } from "./parent-watch";
+import { endWithAppServer } from "./end-with-server";
 
 /** macOS has no setsid executable. Node's detached spawn creates the same
  * session/process group, so the supervisor can reap the complete tree. */
@@ -33,12 +32,9 @@ export async function spawnPortalHost(input: {
   });
   child.unref();
   if (!child.pid) throw new Error("Portal process did not start");
-  // A service restarts under its Portals, which carry on. A server that ends
-  // with the app that started it takes them along.
-  if (parentWatchPlan(process.env))
-    endWithServer(
-      child.pid,
-      new Promise<void>((resolve) => child.once("exit", () => resolve())),
-    );
+  endWithAppServer(
+    child.pid,
+    new Promise<void>((resolve) => child.once("exit", () => resolve())),
+  );
   return child.pid;
 }
