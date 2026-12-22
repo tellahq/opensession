@@ -408,6 +408,41 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(workspaces[0].mainSession.id, "first")
     }
 
+    /// Archiving the chat that started a workspace leaves its workers as the
+    /// oldest rows. The row still opens on a chat, so its tabs show.
+    func testSidebarRowOpensAChatWhenOlderWorkersOutliveTheirParent() throws {
+        let sessions = try JSONDecoder().decode(
+            [Session].self,
+            from: Data(
+                #"[{"id":"worker","workspaceId":"ws-1","parentSessionId":"gone","createdAt":"2026-07-01T00:00:00Z","ran":true},{"id":"bks-ghpr-1-review","workspaceId":"ws-1","createdAt":"2026-07-02T00:00:00Z","ran":true},{"id":"one","workspaceId":"ws-1","createdAt":"2026-07-03T00:00:00Z","ran":true},{"id":"two","workspaceId":"ws-1","createdAt":"2026-07-04T00:00:00Z","ran":true}]"#.utf8
+            )
+        )
+
+        let main = try XCTUnwrap(
+            SessionsListViewModel.sidebarWorkspaces(in: sessions).first
+        ).mainSession
+        XCTAssertEqual(main.id, "one")
+        XCTAssertEqual(
+            SessionsListViewModel.tabSessions(in: sessions, containing: main).map(\.id),
+            ["one", "two"]
+        )
+    }
+
+    /// With no chat left, the oldest worker is still something to open.
+    func testSidebarRowOpensAWorkerWhenNoChatIsLeft() throws {
+        let sessions = try JSONDecoder().decode(
+            [Session].self,
+            from: Data(
+                #"[{"id":"first","workspaceId":"ws-1","parentSessionId":"gone","createdAt":"2026-07-01T00:00:00Z","ran":true},{"id":"second","workspaceId":"ws-1","parentSessionId":"gone","createdAt":"2026-07-02T00:00:00Z","ran":true}]"#.utf8
+            )
+        )
+
+        XCTAssertEqual(
+            SessionsListViewModel.sidebarWorkspaces(in: sessions).first?.mainSession.id,
+            "first"
+        )
+    }
+
     /// Every row carries its workspace's name, so a cold launch titles its
     /// rows after their workspaces rather than after whichever tab happens to
     /// be first — before the separate names request has landed.

@@ -770,10 +770,20 @@ final class SessionsListViewModel {
         return leftDate == rightDate ? left.id < right.id : leftDate < rightDate
     }
 
+    /// The session a workspace opens on, from its sessions oldest first.
+    ///
+    /// Only a session that takes a tab can lead while one is left. Archiving
+    /// the chat that started a workspace leaves its workers behind as the
+    /// oldest rows, and a worker opens on its own with no strip, which hid
+    /// every other chat in the workspace.
     nonisolated private static func mainSession(in sessions: [Session]) -> Session? {
-        sessions.first { !$0.isAutomation && !$0.neverRan }
-            ?? sessions.first { !$0.neverRan }
-            ?? sessions.first
+        let tabs = sessions.filter {
+            $0.parentSessionId?.isEmpty != false && !isPrReviewSession($0)
+        }
+        let candidates = tabs.isEmpty ? sessions : tabs
+        return candidates.first { !$0.isAutomation && !$0.neverRan }
+            ?? candidates.first { !$0.neverRan }
+            ?? candidates.first
     }
 
     /// Just-created sessions rendered before the server's list includes them.
