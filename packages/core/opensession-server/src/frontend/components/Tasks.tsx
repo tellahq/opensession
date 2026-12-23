@@ -69,6 +69,12 @@ const styles = stylex.create({
   addField: { minWidth: 0, flex: 1 },
   alert: { marginBottom: space.s12 },
   completed: { marginTop: space.s20 },
+  /** The panel clips while it opens. It reaches past the column by the
+   *  checkbox's hit area, so neither that nor its focus ring is cut. */
+  completedPanel: {
+    marginInline: `calc(-1 * ${space.s14})`,
+    paddingInline: space.s14,
+  },
   count: { color: color.faint },
 });
 
@@ -373,6 +379,7 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
       {done.length > 0 && (
         <Disclosure
           className={stylex.props(styles.completed).className}
+          panelClassName={stylex.props(styles.completedPanel).className}
           title={
             <>
               Completed{" "}
