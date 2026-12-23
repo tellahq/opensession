@@ -420,6 +420,13 @@ and keep the newest wording when a later ruling replaces an older one.
 - A split pane lets the window's own background show through its gap; no
   pane paints a separate white or grey floor. (2026-12-01)
 - Gaps around the workspace panel are one width on every side.
+- Three corners and nothing between them: `radius.sm` (6) for a small
+  thing in a row (badge, keycap, inline code), `radius.control` (12) for a
+  control or a row inside a popup, `radius.card` (18) for anything that
+  holds rows (card, popover, menu, dialog). Only the Settings window takes
+  the rounder `radius.window`. A new step is a design decision, not a
+  token added for one surface. Guard: `radius` has no other step, so the
+  type check refuses one. (2026-12-16)
 - Round glyph buttons stay round: a glass disc, a close bubble, a FAB is a
   true circle, never the squircle a rectangle gets. (2026-12-01)
 - A plate takes the shape of the hover its button paints: the plate
@@ -559,6 +566,13 @@ and keep the newest wording when a later ruling replaces an older one.
   done) are plain buttons in a footer, not items in a menu. (2026-12-01)
 - Menu, select and combobox rows use the item title size (14px), the same
   as the sidebar rows they open over, not the label size. (2026-12-01)
+- Three elevations: `shadow.sm` for a thing resting on the page (toolbar
+  buttons, filter chips, pills), `shadow.md` for one floating over it
+  (menus, popovers, hover cards), `shadow.lg` for one over everything
+  (dialogs, palettes, a card being dragged). (2026-12-16)
+- A dialog's, a sheet's and a page section's heading are one size,
+  `text.title`; there is no separate dialog or section title step.
+  (2026-12-16)
 - A menu shows every action while the window has room: it grows to the
   space beside its anchor (`geometry.menuMaxHeight`) and scrolls only once
   that runs out. Only a select or combobox, whose options can run long,
