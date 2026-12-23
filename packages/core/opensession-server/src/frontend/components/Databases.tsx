@@ -47,6 +47,7 @@ import { OptionSelect } from "../ui/select";
 import { UnderlineTabs } from "../ui/tabs";
 import { TopBar, TopBarActions } from "../ui/top-bar";
 import { Page } from "../ui/page";
+import { PaneHead } from "../ui/pane-head";
 import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { Input, Textarea } from "../ui/input";
 import { ResponsiveDialog } from "../ui/sheet";
@@ -60,7 +61,6 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconDatabase,
-  IconDotsHorizontal,
   IconDownload,
   IconPencil,
   IconPlus,
@@ -438,56 +438,40 @@ export function Databases({
   const currentTable = tables.find((table) => table.name === selectedTable);
   const shown = page?.rows.length ?? 0;
 
-  // The open database's own actions: the way to the session that fills it
-  // as a button, the rare ones (rename, download, delete) in one menu, so
-  // the header holds two controls rather than a row of grey pills.
-  const actions = database && (
+  // The way to the session that fills the database is its one button; the
+  // rare actions (rename, download, delete) are in the head's menu.
+  const openSession = database?.lastSessionId && (
+    <Button
+      size="md"
+      xstyle={styles.noShrink}
+      onClick={() => onOpenSession(database.lastSessionId!)}
+    >
+      Open session
+    </Button>
+  );
+  const menuItems = database && (
     <>
-      {database.lastSessionId && (
-        <Button
-          size="md"
-          xstyle={styles.noShrink}
-          onClick={() => onOpenSession(database.lastSessionId!)}
-        >
-          Open session
-        </Button>
-      )}
-      <Menu.Root>
-        <Menu.Trigger
-          render={
-            <Button
-              size="md"
-              xstyle={styles.noShrink}
-              icon={<IconDotsHorizontal size={20} />}
-              aria-label="More database actions"
-              title="More actions"
-            />
-          }
-        />
-        <Menu.Popup align="end">
-          <Menu.Item
-            onClick={() =>
-              setForm({
-                kind: "rename",
-                name: database.name,
-                description: database.description ?? "",
-              })
-            }
-          >
-            <IconPencil size={20} className={MENU_ICON} />
-            <MenuLabel>Rename</MenuLabel>
-          </Menu.Item>
-          <Menu.Item onClick={() => download(databaseExportUrl(database.id))}>
-            <IconDownload size={20} className={MENU_ICON} />
-            <MenuLabel>Download .sqlite</MenuLabel>
-          </Menu.Item>
-          <Menu.Separator />
-          <Menu.Item tone="danger" onClick={removeSelected}>
-            <IconTrash size={20} className={MENU_ICON} />
-            <MenuLabel>Delete</MenuLabel>
-          </Menu.Item>
-        </Menu.Popup>
-      </Menu.Root>
+      <Menu.Item
+        onClick={() =>
+          setForm({
+            kind: "rename",
+            name: database.name,
+            description: database.description ?? "",
+          })
+        }
+      >
+        <IconPencil size={20} className={MENU_ICON} />
+        <MenuLabel>Rename</MenuLabel>
+      </Menu.Item>
+      <Menu.Item onClick={() => download(databaseExportUrl(database.id))}>
+        <IconDownload size={20} className={MENU_ICON} />
+        <MenuLabel>Download .sqlite</MenuLabel>
+      </Menu.Item>
+      <Menu.Separator />
+      <Menu.Item tone="danger" onClick={removeSelected}>
+        <IconTrash size={20} className={MENU_ICON} />
+        <MenuLabel>Delete</MenuLabel>
+      </Menu.Item>
     </>
   );
 
@@ -578,28 +562,22 @@ export function Databases({
 
           {database && (
             <div {...stylex.props(styles.detailBody)}>
-              {/* The open database's own bar, in Review's shape: its name
-                  large with its actions on the same line, what it is under
-                  that, then its views on a hairline with the controls for
-                  the view at the line's far end. */}
-              <header {...stylex.props(ds.head)}>
-                <div {...stylex.props(ds.titleRow)}>
-                  <h2 {...stylex.props(ds.title)}>{database.name}</h2>
-                  <div {...stylex.props(ds.titleActions)}>{actions}</div>
-                </div>
-                {database.description && (
-                  <p {...stylex.props(ds.description)}>
-                    {database.description}
-                  </p>
-                )}
-                <p {...stylex.props(ds.metaLine)}>
-                  {databaseDetail(database)}
-                  {database.createdBy
-                    ? ` · created by ${database.createdBy}`
-                    : ""}
-                  {` · updated ${formatDate(database.updatedAt)}`}
-                </p>
-                <div {...stylex.props(ds.tabRow)}>
+              <PaneHead
+                title={database.name}
+                action={openSession}
+                menu={menuItems}
+                menuLabel="More database actions"
+                description={database.description}
+                meta={
+                  <>
+                    {databaseDetail(database)}
+                    {database.createdBy
+                      ? ` · created by ${database.createdBy}`
+                      : ""}
+                    {` · updated ${formatDate(database.updatedAt)}`}
+                  </>
+                }
+                views={
                   <UnderlineTabs.Root
                     label="Database views"
                     value={mode}
@@ -610,8 +588,11 @@ export function Databases({
                     <UnderlineTabs.Tab value="rows">Rows</UnderlineTabs.Tab>
                     <UnderlineTabs.Tab value="query">Query</UnderlineTabs.Tab>
                   </UnderlineTabs.Root>
-                  {mode === "rows" && tables.length > 0 && (
-                    <div {...stylex.props(ds.viewControls)}>
+                }
+                viewControls={
+                  mode === "rows" &&
+                  tables.length > 0 && (
+                    <>
                       <OptionSelect
                         label="Table"
                         size="sm"
@@ -638,10 +619,10 @@ export function Databases({
                           }
                         />
                       )}
-                    </div>
-                  )}
-                </div>
-              </header>
+                    </>
+                  )
+                }
+              />
 
               {mode === "rows" &&
                 (tables.length === 0 ? (
