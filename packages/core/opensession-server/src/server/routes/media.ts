@@ -6,7 +6,10 @@
  * next handler (see routes/index.ts for the dispatch order).
  */
 
+import { join } from "node:path";
 import type { RouteContext } from "./context";
+import { demoDatasetDir } from "../demo/account/dataset";
+import { demoRoot } from "../demo/account/pr-host";
 import { resolveUserAttachment } from "../gh-attachments";
 import { isWithinUploads, UPLOADS_DIR } from "../uploads";
 import { resolveLegacySessionsPath } from "../paths";
@@ -67,6 +70,9 @@ export async function handleMediaRoutes(
     // server runs with (OPENSESSION_STATE_DIR).
     const scoped =
       uploaded ||
+      // The same goes for the pictures a demo account brings.
+      (!!demoDatasetDir() &&
+        mediaPath.startsWith(join(demoRoot(), "media") + "/")) ||
       mediaPath.startsWith("/tmp/") ||
       (!!HOME && mediaPath.startsWith(`${HOME}/`));
     // Non-media extensions are servable ONLY from the composer-uploads dir

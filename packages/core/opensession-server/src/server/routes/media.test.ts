@@ -55,6 +55,36 @@ describe("/media", () => {
     }
   });
 
+  it("serves the pictures of a demo account, and only in one", async () => {
+    // Outside the home and /tmp, where the Mac app keeps a demo's state.
+    const state = await mkdtemp("/var/tmp/media-demo-");
+    const keys = [
+      "OPENSESSION_SESSIONS_DIR",
+      "OPENSESSION_DEMO",
+      "OPENSESSION_DEMO_DATASET",
+    ] as const;
+    const before = keys.map((key) => process.env[key]);
+    try {
+      process.env.OPENSESSION_SESSIONS_DIR = state;
+      const media = join(state, "demo", "media");
+      await mkdir(media, { recursive: true });
+      await writeFile(join(media, "a.png"), "png");
+      await writeFile(join(state, "demo", "b.png"), "png");
+      expect((await get(join(media, "a.png")))?.status).toBe(403);
+      process.env.OPENSESSION_DEMO = "1";
+      process.env.OPENSESSION_DEMO_DATASET = "/dataset";
+      expect((await get(join(media, "a.png")))?.status).toBe(200);
+      expect((await get(join(state, "demo", "b.png")))?.status).toBe(403);
+      expect((await get(`${media}/../b.png`))?.status).toBe(403);
+    } finally {
+      keys.forEach((key, index) => {
+        if (before[index] === undefined) delete process.env[key];
+        else process.env[key] = before[index];
+      });
+      await rm(state, { recursive: true, force: true });
+    }
+  });
+
   it("refuses other files, also in the home", async () => {
     const dir = await mkdtemp(join(homedir(), ".media-test-"));
     try {
