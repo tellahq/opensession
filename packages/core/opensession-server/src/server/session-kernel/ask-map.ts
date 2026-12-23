@@ -24,6 +24,14 @@ function splitValue(value: unknown): {
 }
 
 /** Durable ask facts in the actor, merged with gateway-only resolver closures. */
+let changedAt = Number.NEGATIVE_INFINITY;
+
+/** When a question was last asked, answered or withdrawn
+ * (`performance.now()`): anything read before it may be missing one. */
+export function asksChangedAt(): number {
+  return changedAt;
+}
+
 export class AskOwnedMap<V> {
   readonly [Symbol.toStringTag] = "AskOwnedMap";
   get size(): number {
@@ -31,11 +39,13 @@ export class AskOwnedMap<V> {
   }
   async clear(): Promise<void> {
     await sessionAsk({ op: "clear" });
+    changedAt = performance.now();
     durableProjection.clear();
     runtimeFields.clear();
   }
   async delete(sessionId: string): Promise<boolean> {
     const deleted = await sessionAsk({ op: "delete", sessionId });
+    changedAt = performance.now();
     durableProjection.delete(sessionId);
     runtimeFields.delete(sessionId);
     return deleted;
@@ -65,6 +75,7 @@ export class AskOwnedMap<V> {
   async set(sessionId: string, value: V): Promise<this> {
     const { durable, ephemeral } = splitValue(value);
     await sessionAsk({ op: "set", sessionId, value: durable });
+    changedAt = performance.now();
     durableProjection.set(sessionId, durable);
     if (Object.keys(ephemeral).length) runtimeFields.set(sessionId, ephemeral);
     else runtimeFields.delete(sessionId);

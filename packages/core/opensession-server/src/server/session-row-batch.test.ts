@@ -150,3 +150,57 @@ test("one window publishes every changed row to every lens", async () => {
     for (const ws of sockets) allClients.delete(ws as never);
   }
 });
+
+test("a question asked just after another row was read is in its row", async () => {
+  const { allClients } = await import("./ws-hub");
+  const { publishSessionRow, SESSION_ROW_COALESCE_MS } =
+    await import("./session-row-events");
+  const { sidebarRowsProjection } = await import("./routes/sessions");
+  const { pendingAsks } = await import("./asks");
+  const waiting: Array<boolean | undefined> = [];
+  const ws = {
+    data: { sidebarScope: null },
+    send(payload: string) {
+      const { row } = JSON.parse(payload);
+      if (row?.id === "ada-1") waiting.push(row.waitingForInput);
+    },
+  };
+  allClients.add(ws as never);
+  try {
+    // What the test before this one read has aged.
+    await Bun.sleep(300);
+    // The window is already open, and its end falls within the time the list
+    // may reuse what it last read.
+    publishSessionRow("ada-2");
+    await Bun.sleep(SESSION_ROW_COALESCE_MS - 100);
+    await sidebarRowsProjection(["ada-2"], [session("ada-2")]);
+    await pendingAsks.set("ada-1", {
+      questionId: "q",
+      questions: [],
+      resolve: () => {},
+    });
+    publishSessionRow("ada-1");
+    for (let i = 0; i < 200 && !waiting.length; i++) await Bun.sleep(25);
+    expect(waiting).toEqual([true]);
+  } finally {
+    allClients.delete(ws as never);
+    await pendingAsks.delete("ada-1");
+  }
+});
+
+test("a list read just after a question was asked has it", async () => {
+  const { sidebarRowsProjection } = await import("./routes/sessions");
+  const { pendingAsks } = await import("./asks");
+  const waiting = async () =>
+    (await sidebarRowsProjection(["ada-1"], [session("ada-1")])).rows[0]
+      ?.waitingForInput;
+  expect(await waiting()).toBeUndefined();
+  await pendingAsks.set("ada-1", {
+    questionId: "q",
+    questions: [],
+    resolve: () => {},
+  });
+  expect(await waiting()).toBe(true);
+  await pendingAsks.delete("ada-1");
+  expect(await waiting()).toBeUndefined();
+});

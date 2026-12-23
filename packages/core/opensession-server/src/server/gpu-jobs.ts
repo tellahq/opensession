@@ -65,6 +65,7 @@ import {
   sandboxProviderUsability,
   type SandboxGpu,
 } from "./sandbox/config";
+import { serviceRecovering } from "./service-readiness";
 
 export const GPU_MACHINE_SUFFIX = "--gpu";
 export const GPU_JOB_PROVIDER = "modal" as const;
@@ -1242,16 +1243,19 @@ async function pollAll(): Promise<void> {
   if (pollRunning) return;
   pollRunning = true;
   try {
-    let running = 0;
+    let active = 0;
     for (const job of [...state.jobs.values()]) {
       if (job.state === "running") {
-        running++;
+        active++;
         await checkJob(job).catch((error) =>
           console.warn(`[gpu-jobs] ${job.id}:`, error),
         );
-      } else if (job.endedAt && !job.notified) await notifyEnded(job);
+      } else if (job.endedAt && !job.notified) {
+        active++;
+        await notifyEnded(job);
+      }
     }
-    if (!running && !state.preparing.size && state.polling) {
+    if (!active && !state.preparing.size && state.polling) {
       clearInterval(state.polling);
       state.polling = undefined;
     }
@@ -1427,6 +1431,8 @@ export function gpuJobEndedMessage(job: GpuJobRecord, tail: string): string {
 
 async function notifyEnded(job: GpuJobRecord): Promise<void> {
   if (job.notified) return;
+  // The poll brings it once recovery is done.
+  if (serviceRecovering()) return ensurePolling();
   try {
     const tail = job.logPath
       ? (await readFile(job.logPath, "utf8").catch(() => "")).slice(

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { askOf, nextAction, slugOf, type ChatRequest } from "./agent";
 import type { DemoDataset } from "./dataset";
+import { wrapContext } from "../../prompt-context";
+import { withUploadsNote } from "../../uploads";
 import { demoEntryTimes } from "./transcript";
 
 const data: DemoDataset = {
@@ -129,6 +131,48 @@ describe("the scripted agent", () => {
       tool: { name: "spawn_task" },
     });
   });
+});
+
+test("opens the files a message brings", async () => {
+  const content = withUploadsNote("What is in these?", [
+    { name: "views.csv", path: "/uploads/it's/1-views.csv" },
+    { name: "Notes.zip", path: "/uploads/2-Notes.zip" },
+  ]);
+  expect(askOf(content)).toBe("What is in these?");
+  const opened = await nextAction(request(content), data);
+  expect(opened.tool?.name).toBe("bash");
+  expect(opened.tool?.input.command).toContain(
+    `head -5 '/uploads/it'\\''s/1-views.csv'`,
+  );
+  expect(opened.tool?.input.command).toContain(
+    "unzip -Z1 '/uploads/2-Notes.zip'",
+  );
+  const said = await nextAction(request(content, ["day,views\n1,20"]), data);
+  expect(said.text).toContain("day,views\n1,20");
+  // A file on its own is a message too.
+  expect(askOf(withUploadsNote("", [{ name: "a", path: "/a" }]))).toBe(
+    "What is in this?",
+  );
+});
+
+test("picks a script up again when the server says it ended", async () => {
+  const scripts = [
+    { match: "^Back it up$", steps: [{ say: "Started." }] },
+    { match: 'Script "Backup"', steps: [{ say: "Backed up." }] },
+  ];
+  const woken = (text: string) => ({
+    messages: [
+      { role: "user", content: "Back it up" },
+      { role: "assistant", content: "Started." },
+      { role: "user", content: wrapContext(text) },
+    ],
+    tools: [],
+  });
+  const said = async (text: string) =>
+    (await nextAction(woken(text), { ...data, scripts })).text;
+  expect(await said('Script "Backup" (sr-1) finished.')).toBe("Backed up.");
+  // A restart picks up what was asked.
+  expect(await said("The server restarted. Go on.")).toBe("Started.");
 });
 
 test("the ask is what the person typed", () => {

@@ -821,6 +821,9 @@ export async function handleConnectionsRoutes(
     // card shows the single connected account directly and drives connect off
     // githubConnectAvailable() rather than the userPrAuth switch.
     const simpleMode = !webAuthRequired();
+    // The machine's own `gh` login may not have been read yet.
+    if (simpleMode)
+      await (await import("../github-cli-account")).githubCliAccount();
     return Response.json({
       enabled: settings.enabled,
       clientIdConfigured: !!settings.clientId,

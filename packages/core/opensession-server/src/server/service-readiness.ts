@@ -44,3 +44,10 @@ export function setServiceReadiness(
 export function serviceReadiness(): Readonly<State> {
   return { ...state };
 }
+
+/** Whether boot is still putting back what the last process left. It returns
+ * every prompt whose delivery is unconfirmed to its queue, so one delivered
+ * meanwhile would run twice. */
+export function serviceRecovering(): boolean {
+  return state.phase === "booting" || state.phase === "recovering";
+}

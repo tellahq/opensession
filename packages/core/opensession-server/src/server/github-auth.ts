@@ -49,11 +49,13 @@ import { isDevInstance } from "./dev-mode";
 import { chmod, mkdir, readFile, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import { audit } from "./audit";
+import { knownGithubCliAccount } from "./github-cli-account";
 import { configuredIdentity, getConfig } from "./config";
 import { writeJsonAtomicAsync } from "./shared/atomic-write";
 import { fetchWithTimeout } from "./shared/fetch-with-timeout";
 import {
   githubGitCredentialEnv,
+  githubOwnMachineEnv,
   withOwnerCredentials,
 } from "./github-git-credential";
 import {
@@ -1139,6 +1141,8 @@ function readProjectedGithubAuth(): ProjectedGithubAuth {
 function githubProcessEnv(
   auth: Record<string, string>,
 ): Record<string, string> {
+  if (auth.GH_TOKEN && auth.GH_TOKEN === knownGithubCliAccount()?.token)
+    return githubOwnMachineEnv(auth.GH_TOKEN);
   // Empty authority still rewrites GitHub SSH remotes to non-interactive HTTPS.
   // A missing projected token must fail closed, never inherit a host key.
   return {
@@ -1343,7 +1347,10 @@ export function githubCredentialForPrincipal(
   const login = principal.slice("user:".length);
   if (!login) return null;
   const account = usableAccountForLogin(login);
-  return account ? credentialForAccount(account) : null;
+  if (account) return credentialForAccount(account);
+  // A turn that started as the machine's own login resumes as it.
+  const own = knownGithubCliAccount();
+  return own?.login.toLowerCase() === login ? soleGithubAccount() : null;
 }
 
 /** Credential for a trusted interactive run. Callers still own the trust gate. */
@@ -1377,6 +1384,16 @@ function usableAccounts(): StoredAccount[] {
 export function soleGithubAccount(): GithubCredential | null {
   if (githubUserAuthActive()) return null; // operator mode scopes by authUser
   const usable = usableAccounts();
+  if (!usable.length) {
+    const own = knownGithubCliAccount();
+    return own
+      ? {
+          kind: "user",
+          principal: `user:${own.login.toLowerCase()}`,
+          env: githubOwnMachineEnv(own.token),
+        }
+      : null;
+  }
   if (usable.length !== 1) return null;
   const account = usable[0]!;
   return credentialForAccount(account);
@@ -1387,6 +1404,7 @@ export function soleGithubAccount(): GithubCredential | null {
 export function soleGithubLogin(): string | null {
   if (githubUserAuthActive()) return null;
   const usable = usableAccounts();
+  if (!usable.length) return knownGithubCliAccount()?.login ?? null;
   return usable.length === 1 ? usable[0]!.login : null;
 }
 

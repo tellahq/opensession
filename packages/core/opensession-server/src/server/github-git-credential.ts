@@ -98,6 +98,23 @@ export function githubGitCredentialEnv(
   };
 }
 
+/** For a server that acts as the machine's own `gh` login
+ *  (github-cli-account.ts). Git keeps the SSH keys and helpers the person set
+ *  up; the token only answers when none of those did. */
+export function githubOwnMachineEnv(
+  token: string,
+  helper = githubCredentialHelperCommand(),
+): Record<string, string> {
+  return {
+    GH_TOKEN: token,
+    GITHUB_TOKEN: token,
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "credential.https://github.com.helper",
+    GIT_CONFIG_VALUE_0: helper,
+  };
+}
+
 /** Answers git with `GH_READ_TOKEN`, the read-only token for the repositories
  *  a run may read beside its own (readRepos). Plain shell, so it works on any
  *  host or Sandbox; the token stays in the environment. */

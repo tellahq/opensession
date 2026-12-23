@@ -53,6 +53,8 @@ import {
   type ScriptHostExit,
   type ScriptHostSpec,
 } from "../script-host/main";
+import { endWithAppServer } from "./end-with-server";
+import { serviceRecovering } from "./service-readiness";
 
 export const DEFAULT_SCRIPT_MINUTES = 60;
 export const MAX_SCRIPT_MINUTES = 24 * 60;
@@ -149,6 +151,8 @@ export interface ScriptRunDeps {
   kill?: (run: ScriptRunRecord) => Promise<void>;
   /** Wakes the session. Test seam. */
   deliver?: (run: ScriptRunRecord, message: string) => Promise<void>;
+  /** Whether boot recovery still runs. Test seam. */
+  recovering?: () => boolean;
   /** Tells viewers. Test seam. */
   broadcast?: (sessionId: string, runs: ScriptRunSummary[]) => void;
   /** Refreshes the session's list row when a run starts or ends. Test seam. */
@@ -709,6 +713,8 @@ async function launchHost(input: {
     detached: true,
   });
   proc.unref();
+  // The host stops its command and records that, so the next start says so.
+  if (!scoped) endWithAppServer(proc.pid, proc.exited);
   return {
     pid: proc.pid,
     ...(scoped ? { scopeUnit: input.unit } : {}),
@@ -1010,6 +1016,8 @@ export function scriptEndedMessage(run: ScriptRunRecord, tail: string): string {
 
 async function notifyEnded(run: ScriptRunRecord): Promise<void> {
   if (!run.notify || run.notified) return;
+  // The poll brings it once recovery is done.
+  if ((state.deps.recovering ?? serviceRecovering)()) return ensurePolling();
   try {
     const tail = await readLogTail(run.logPath, WAKE_TAIL_BYTES);
     await (state.deps.deliver ?? deliverWake)(

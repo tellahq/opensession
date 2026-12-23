@@ -190,6 +190,7 @@ import {
   githubUserRunEnv,
   projectedGithubRunEnv,
 } from "./github-auth";
+import { endWithServer } from "./end-with-server";
 import { ensureAgentAwsCredsFile } from "./aws-creds";
 import { buildEngineSwitchHandoffNote } from "./fork-handoff";
 import {
@@ -1828,25 +1829,6 @@ export function piBashHomeEnv(input: {
     AWS_SHARED_CREDENTIALS_FILE: `${home}/.aws/credentials`,
     GH_CONFIG_DIR: `${home}/.config/gh`,
   };
-}
-
-const ownGroups = new Set<number>();
-let endsGroups = false;
-
-/** Without setsid there is no systemd either to end what a server leaves
- *  behind, so its shell commands end with it. */
-function endWithServer(pid: number, exited: Promise<unknown>): void {
-  if (!endsGroups) {
-    endsGroups = true;
-    process.once("exit", () => {
-      for (const group of ownGroups)
-        try {
-          process.kill(-group, "SIGTERM");
-        } catch {}
-    });
-  }
-  ownGroups.add(pid);
-  void exited.finally(() => ownGroups.delete(pid));
 }
 
 /**

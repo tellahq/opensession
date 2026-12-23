@@ -23,6 +23,7 @@ import { createSign } from "node:crypto";
 import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname } from "node:path";
 import { githubAppIdentity, githubUserAuthSettings } from "./github-auth";
+import { githubCliAccount } from "./github-cli-account";
 import { stateDir } from "./paths";
 import { configuredIntegration } from "./config";
 import { githubGitCredentialEnv } from "./github-git-credential";
@@ -649,7 +650,13 @@ export async function githubInstallationCredential(
     owner?: string;
   } = {},
 ): Promise<GithubInstallationCredential | null> {
-  if (!githubConfiguredCredential()) return null;
+  if (!githubConfiguredCredential()) {
+    // A server one person runs has no App: it acts as them throughout.
+    const own = await githubCliAccount();
+    return own
+      ? { token: own.token, rateLimitKey: `user:${own.login.toLowerCase()}` }
+      : null;
+  }
   const owner =
     opts.repo !== undefined ? githubRepoOwner(opts.repo) : opts.owner || null;
   if (opts.repo !== undefined && !owner) return null;
@@ -973,6 +980,15 @@ export async function githubAppEnv(
   return token ? { GH_TOKEN: token } : null;
 }
 
+/** For runs GitHub itself starts: an App token or none. A person's own login
+ *  (github-cli-account.ts) reaches everything they can, so work that reads
+ *  other people's words never holds it. */
+async function appOnlyToken(opts?: {
+  write?: boolean;
+}): Promise<string | null> {
+  return githubConfiguredCredential() ? githubToken(opts) : null;
+}
+
 /** Ephemeral Git + gh capability for one trusted GitHub code run. The token is
  * process-local and never written into Git config, URLs, session files, or the
  * run journal. */
@@ -982,7 +998,7 @@ export async function githubServiceCredentialEnv(
 ): Promise<Record<string, string>> {
   const token = ghRepo
     ? await githubAppRepositoryToken(ghRepo, { alsoRepos })
-    : await githubToken({ write: true });
+    : await appOnlyToken({ write: true });
   // Even a failed mint carries the process-local SSH-to-HTTPS rewrite. That
   // turns an existing git@github.com origin into a non-interactive HTTPS
   // failure instead of escaping through a host SSH key.
@@ -1000,7 +1016,7 @@ export async function githubServiceReadOnlyEnv(
 ): Promise<Record<string, string>> {
   const token = ghRepo
     ? await githubAppRepositoryToken(ghRepo, { readOnly: true, alsoRepos })
-    : await githubToken();
+    : await appOnlyToken();
   return githubGitCredentialEnv(token || "");
 }
 
