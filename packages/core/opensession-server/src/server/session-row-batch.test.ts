@@ -187,3 +187,20 @@ test("a question asked just after another row was read is in its row", async () 
     await pendingAsks.delete("ada-1");
   }
 });
+
+test("a list read just after a question was asked has it", async () => {
+  const { sidebarRowsProjection } = await import("./routes/sessions");
+  const { pendingAsks } = await import("./asks");
+  const waiting = async () =>
+    (await sidebarRowsProjection(["ada-1"], [session("ada-1")])).rows[0]
+      ?.waitingForInput;
+  expect(await waiting()).toBeUndefined();
+  await pendingAsks.set("ada-1", {
+    questionId: "q",
+    questions: [],
+    resolve: () => {},
+  });
+  expect(await waiting()).toBe(true);
+  await pendingAsks.delete("ada-1");
+  expect(await waiting()).toBeUndefined();
+});

@@ -21,6 +21,7 @@ import {
   pendingAskIdsAwaitingAnswer,
   skipPendingAskForMessage,
 } from "../asks";
+import { asksChangedAt } from "../session-kernel/ask-map";
 import { prepareEntriesForWire, transcriptMatchSnippet } from "../jsonl-parser";
 import { classifyEntry } from "@tellahq/opensession-protocol/notices";
 import {
@@ -472,20 +473,20 @@ let runtimeSignalsRefresh:
   | undefined;
 
 /** Signals read no earlier than `since` (`performance.now()`): by default a
- * moment ago will do, but a row pushed for a change must not miss it. */
+ * moment ago will do, but a row pushed for a change must not miss it. None
+ * predate the last question, so a client that lists right after one was asked
+ * hears of it: its push may have gone out before that client was listening. */
 async function sessionListRuntimeSignals(
   since?: number,
 ): Promise<SessionListRuntimeSignals> {
+  const oldest = Math.max(since ?? Number.NEGATIVE_INFINITY, asksChangedAt());
   if (
     runtimeSignalsCache &&
     runtimeSignalsCache.readAt >=
-      (since ?? performance.now() - RUNTIME_SIGNALS_TTL_MS)
+      Math.max(oldest, since ?? performance.now() - RUNTIME_SIGNALS_TTL_MS)
   )
     return runtimeSignalsCache.value;
-  if (
-    runtimeSignalsRefresh &&
-    (since === undefined || runtimeSignalsRefresh.readAt >= since)
-  )
+  if (runtimeSignalsRefresh && runtimeSignalsRefresh.readAt >= oldest)
     return runtimeSignalsRefresh.value;
   const readAt = performance.now();
   const reading = (async () => {
