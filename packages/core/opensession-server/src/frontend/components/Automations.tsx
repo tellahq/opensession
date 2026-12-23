@@ -82,6 +82,7 @@ import {
   LIBRARY_PAGE_SCROLL,
 } from "../lib/library-classes";
 import { Page } from "../ui/page";
+import { pageRowStyles } from "../ui/page-row-styles";
 import { Switch } from "../ui/switch";
 import { formatDuration } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
@@ -305,6 +306,10 @@ export function Automations({
     }
   }
 
+  // The rows as the page's own list, rather than in the Settings sheet or the
+  // rail beside an open automation.
+  const onPage = asPage && !sel;
+
   const primary = (
     <Button
       variant="primary"
@@ -367,7 +372,12 @@ export function Automations({
           )}
 
           {loading ? (
-            <ListSkeleton rows={3} label="Loading automations" />
+            <ListSkeleton
+              variant={onPage ? "rows" : undefined}
+              placement={onPage ? "page" : undefined}
+              rows={3}
+              label="Loading automations"
+            />
           ) : automations.length === 0 && !showModal ? (
             <EmptyState
               placement="page"
@@ -378,11 +388,18 @@ export function Automations({
               checks, weekly changelog drafts and flaky-test hunts.
             </EmptyState>
           ) : (
-            <div {...stylex.props(styles.automationsStack)}>
+            <div {...stylex.props(!onPage && styles.automationsStack)}>
               {automations.map((a) => {
                 const running = a.isRunning || a.lastRunStatus === "running";
                 return (
-                  <div key={a.id} {...stylex.props(styles.listRow)}>
+                  <div
+                    key={a.id}
+                    {...stylex.props(
+                      onPage
+                        ? [pageRowStyles.row, pageRowStyles.lit]
+                        : styles.listRow,
+                    )}
+                  >
                     {/* Two controls in one row: opening the automation, and
                     turning it on. So the row can't be a button around the
                     switch. The open target is a button stretched under the
@@ -391,7 +408,10 @@ export function Automations({
                     Content above it is inert unless it has its own tooltip.
                     The row's wash and its selected fill are this button's. */}
                     <ListRow
-                      xstyle={styles.openTarget}
+                      xstyle={[
+                        styles.openTarget,
+                        onPage && styles.openTargetPage,
+                      ]}
                       aria-current={sel?.id === a.id || undefined}
                       onClick={() => onSelect(a.id)}
                     >
@@ -2144,6 +2164,8 @@ const styles = stylex.create({
     borderRadius: 0,
     padding: 0,
   },
+  // On a page row the wash takes the row's own corner.
+  openTargetPage: { borderRadius: radius.control },
   chooserRow: {
     gap: space.s12,
     paddingInline: space.s10,

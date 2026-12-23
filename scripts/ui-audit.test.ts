@@ -10,6 +10,7 @@ import {
   countChartsOutsideKit,
   countStatsOutsideKit,
   countHandLargeTitles,
+  countHandPageOutdents,
   stringConstants,
   countStylexRawValues,
   countUtilityClasses,
@@ -253,6 +254,20 @@ test("hand-large-title counts large titles drawn outside PageTitle", () => {
     const LARGE_TITLE_SELECTOR = "[data-large-title]";
   `;
   expect(countHandLargeTitles(src)).toBe(2);
+});
+
+test("hand-page-outdent counts row insets a page pulls back by hand", () => {
+  const src = `
+    list: { marginInline: \`calc(-1 * \${space.s12})\` },
+    rows: {
+      marginInline: \`calc(-1 * \${space.s8})\`,
+    },
+    nudge: { marginInline: \`calc(-1 * \${space.s4})\` },
+    // marginInline: \`calc(-1 * \${space.s12})\` in a comment
+    row: pageRowStyles.row,
+  `;
+  expect(countHandPageOutdents(src)).toBe(0);
+  expect(countHandPageOutdents(`<Page title="Docs">${src}`)).toBe(2);
 });
 
 test("global-css-line counts rule lines, not comments or blank lines", () => {

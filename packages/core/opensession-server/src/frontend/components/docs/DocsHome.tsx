@@ -19,15 +19,14 @@ import { useConfirm } from "../../ui/confirm";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
+import { pageRowStyles } from "../../ui/page-row-styles";
 import { EmptyState, ListSkeleton, LoadingState } from "../../ui/state";
 import { UnderlineTabs } from "../../ui/tabs";
 import { toast } from "../../ui/toast";
 import {
   color,
-  corner,
   leading,
   media,
-  radius,
   space,
   text,
   weight,
@@ -73,7 +72,14 @@ function Recent({
 }) {
   const activity = useDocsActivity();
   if (activity.isLoading)
-    return <ListSkeleton variant="bare" rows={6} label="Loading pages" />;
+    return (
+      <ListSkeleton
+        variant="rows"
+        placement="page"
+        rows={6}
+        label="Loading pages"
+      />
+    );
   const items = activity.data ?? [];
   if (!items.length)
     return (
@@ -85,7 +91,11 @@ function Recent({
     <ul {...stylex.props(styles.list)}>
       {items.map((item) => (
         <li key={`${item.space}:${item.path}`} {...stylex.props(styles.item)}>
-          <ListRow align="center" onClick={() => onOpen(item.space, item.path)}>
+          <ListRow
+            variant="page"
+            align="center"
+            onClick={() => onOpen(item.space, item.path)}
+          >
             <PageGlyph icon={item.icon} />
             <span {...stylex.props(styles.title, styles.label)}>
               {item.title}
@@ -185,7 +195,7 @@ function SpaceTrash({ space }: { space: DocsSpaceInfo }) {
       ) : (
         <ul {...stylex.props(styles.list)}>
           {items.map((item) => (
-            <li key={item.path} {...stylex.props(styles.trashRow)}>
+            <li key={item.path} {...stylex.props(pageRowStyles.row)}>
               <PageGlyph icon={null} />
               <span {...stylex.props(styles.title, styles.trashTitle)}>
                 {item.title}
@@ -258,7 +268,7 @@ function SearchResults({
     <ul {...stylex.props(styles.list)}>
       {hits.data.map((hit) => (
         <li key={`${hit.space}:${hit.path}`} {...stylex.props(styles.item)}>
-          <ListRow onClick={() => onOpen(hit.space, hit.path)}>
+          <ListRow variant="page" onClick={() => onOpen(hit.space, hit.path)}>
             <PageGlyph icon={hit.icon} />
             <span {...stylex.props(styles.hitLines)}>
               <span {...stylex.props(styles.truncate, styles.label)}>
@@ -407,13 +417,10 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
-  /** Rows outdent past the column so their content lines up with the
-   *  headings above them. */
   list: {
     display: "flex",
     flexDirection: "column",
-    marginBlock: 0,
-    marginInline: `calc(-1 * ${space.s12})`,
+    margin: 0,
     padding: 0,
     listStyleType: "none",
   },
@@ -433,15 +440,6 @@ const styles = stylex.create({
     color: color.faint,
   },
   trashHint: { paddingBlock: space.s6 },
-  trashRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s8,
-    borderRadius: radius.control,
-    ["cornerShape"]: corner.squircle,
-    paddingInline: space.s12,
-    paddingBlock: space.s6,
-  },
   trashTitle: { fontSize: text.label, color: color.dim },
   deleted: { flexShrink: 0, display: { default: null, [media.phone]: "none" } },
   hitLines: {

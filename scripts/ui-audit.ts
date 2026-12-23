@@ -505,6 +505,19 @@ export function countChartsOutsideKit(source: string): number {
   );
 }
 
+/** A list on a `Page` that runs past the column by a row's inset, by hand: the
+ *  padding that should pay it back lives somewhere else and drifts from it.
+ *  Dialogs and popovers outdent their rows for their own reasons, so only a
+ *  file that draws a `Page` is counted. */
+export function countHandPageOutdents(source: string): number {
+  const code = stripComments(source);
+  if (!/<Page[\s>]/.test(code)) return 0;
+  return occurrences(
+    code,
+    /marginInline:\s*`calc\(-1 \* \$\{space\.s(?:8|10|12|16|20)\}\)`/g,
+  );
+}
+
 /** A phone large title drawn by hand: the `data-large-title` anchor or the
  *  large-title type (`text.pageDisplay`) outside `PageTitle`. `Page` and
  *  `PageLargeHead` (ui/page-header.tsx) draw it, so it sits at one size and
@@ -731,6 +744,13 @@ const SIGNALS: Signal[] = [
       "lib/design-system-route.ts",
     ],
     count: countHandLargeTitles,
+  },
+  {
+    id: "hand-page-outdent",
+    instead:
+      'ListRow variant="page", or pageRowStyles from ui/page-row-styles for a row with more than one control: the outdent and the padding that pays it back are one style, so the text stays on the page title\'s edge',
+    exempt: ["ui/"],
+    count: countHandPageOutdents,
   },
   {
     id: "stat-outside-kit",

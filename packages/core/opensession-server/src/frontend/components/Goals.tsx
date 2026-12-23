@@ -190,6 +190,10 @@ export function Goals({
     await act(() => deleteGoalApi(g.id), 100);
   }
 
+  // On the page the rows are the list; in the Settings sheet and beside an
+  // open goal they sit on a card.
+  const Rows = asPage && !sel ? "div" : SettingCard;
+
   const primary = (
     <Button
       variant="primary"
@@ -261,9 +265,14 @@ export function Goals({
           )}
 
           {loading ? (
-            <SettingCard>
-              <ListSkeleton variant="rows" rows={3} label="Loading goals" />
-            </SettingCard>
+            <Rows>
+              <ListSkeleton
+                variant="rows"
+                placement={asPage && !sel ? "page" : undefined}
+                rows={3}
+                label="Loading goals"
+              />
+            </Rows>
           ) : goals.length === 0 && !showForm ? (
             <EmptyState
               placement="page"
@@ -275,15 +284,20 @@ export function Goals({
               the objective is met.
             </EmptyState>
           ) : (
-            <SettingCard>
+            <Rows>
               {goals.map((g) => {
                 const running = g.isRunning || g.lastRunStatus === "running";
                 return (
                   <ListRow
                     key={g.id}
-                    // A row of the card: square, its padding the card's.
+                    variant={asPage && !sel ? "page" : "plain"}
                     align="center"
-                    xstyle={[styles.goalRow, sel && styles.goalRowRail]}
+                    // A row of the card: square, its padding the card's.
+                    xstyle={
+                      asPage && !sel
+                        ? undefined
+                        : [styles.goalRow, sel && styles.goalRowRail]
+                    }
                     aria-current={sel?.id === g.id || undefined}
                     onClick={() => onSelect(g.id)}
                   >
@@ -309,6 +323,15 @@ export function Goals({
                         {` · wake #${g.wakeCount}${g.maxWakes ? ` / ${g.maxWakes}` : ""}`}
                       </span>
                     </span>
+                    {/* Only the next wake: the status itself is already the first
+                    word of the line on the left, and saying it twice made a
+                    paused goal read as two different facts. It comes before the
+                    last run's glyph, so every row ends on the list's edge. */}
+                    {!sel && g.status === "active" && g.nextWakeAt && (
+                      <span {...stylex.props(styles.nextWake)}>
+                        next {formatNext(g.nextWakeAt)}
+                      </span>
+                    )}
                     {running ? (
                       <WorkingPill />
                     ) : g.lastRunStatus === "ok" ||
@@ -340,20 +363,10 @@ export function Goals({
                         </span>
                       </span>
                     ) : null}
-                    {/* Only the next wake: the status itself is already the first
-                    word of the line on the left, and saying it twice made a
-                    paused goal read as two different facts. */}
-                    <span
-                      {...stylex.props(styles.nextWake, sel && styles.hidden)}
-                    >
-                      {g.status === "active" && g.nextWakeAt
-                        ? `next ${formatNext(g.nextWakeAt)}`
-                        : ""}
-                    </span>
                   </ListRow>
                 );
               })}
-            </SettingCard>
+            </Rows>
           )}
         </SettingsPanel>
       </div>
@@ -982,14 +995,11 @@ const styles = stylex.create({
   lastRunGlyph: { display: "flex", scale: automationsScale.statusGlyphScale },
   nextWake: {
     display: { default: null, [media.phone]: "none" },
-    width: automationsScale.nextRunWidth,
     flexShrink: 0,
-    textAlign: "right",
     fontSize: text.meta,
     fontWeight: weight.regular,
     color: color.faint,
   },
-  hidden: { display: "none" },
   narrowOnly: {
     display: { default: "none", [pageMedia.paneNarrow]: "contents" },
   },
