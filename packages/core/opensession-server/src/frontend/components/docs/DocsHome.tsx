@@ -179,9 +179,13 @@ function SpaceTrash({ space }: { space: DocsSpaceInfo }) {
     <section>
       <h2 {...stylex.props(styles.heading)}>{space.label}</h2>
       {!items.length ? (
-        <div {...stylex.props(styles.meta, styles.trashHint)}>
-          {trash.isLoading ? "Loading" : "Nothing in the trash"}
-        </div>
+        // Still loading draws nothing: the trash is a short list that
+        // lands at once, and saying so would only flash.
+        !trash.isLoading && (
+          <EmptyState placement="list" xstyle={styles.outdent}>
+            Nothing in the trash
+          </EmptyState>
+        )
       ) : (
         <ul {...stylex.props(styles.list)}>
           {items.map((item) => (
@@ -432,7 +436,6 @@ const styles = stylex.create({
     fontWeight: weight.medium,
     color: color.faint,
   },
-  trashHint: { paddingBlock: space.s6 },
   trashRow: {
     display: "flex",
     alignItems: "center",

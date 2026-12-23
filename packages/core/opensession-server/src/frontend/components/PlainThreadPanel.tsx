@@ -44,6 +44,7 @@ import { pickFiles } from "../lib/file-picker";
 import { Textarea } from "../ui/input";
 import { PaletteIconButton } from "../ui/palette-icon-button";
 import { Badge } from "../ui/badge";
+import { EmptyState } from "../ui/state";
 import { classString, sx } from "../ui/sx";
 import {
   color,
@@ -236,9 +237,7 @@ export function PlainThreadPanel({ sessionId, threadId, plainUrl }: Props) {
             Couldn't load Plain thread: {error}
           </div>
         ) : thread && thread.entries.length === 0 ? (
-          <div {...stylex.props(styles.panelEmpty)}>
-            No messages in this thread yet.
-          </div>
+          <EmptyState>No messages in this thread yet.</EmptyState>
         ) : (
           thread?.entries.map((e) => (
             <PlainEntryRow

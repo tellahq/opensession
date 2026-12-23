@@ -7,6 +7,7 @@ import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { SELECTABLE } from "../../ui/dialog-styles";
+import { EmptyState } from "../../ui/state";
 import { sx } from "../../ui/sx";
 import {
   color,
@@ -49,9 +50,7 @@ export function PrCommitsPage({
           (!!days[0]?.label || days.length === 0) && styles.columnTop,
         )}
       >
-        {days.length === 0 && (
-          <p {...sx(styles.empty, SELECTABLE)}>No commits yet.</p>
-        )}
+        {days.length === 0 && <EmptyState>No commits yet.</EmptyState>}
         {days.map((day) => (
           <section key={day.label || "undated"} {...stylex.props(styles.day)}>
             {/* Undated commits need no heading: "Commits" would only repeat
@@ -194,14 +193,6 @@ const styles = stylex.create({
     paddingBottom: space.s24,
   },
   columnTop: { paddingTop: space.s24 },
-  empty: {
-    margin: 0,
-    paddingBlock: space.s40,
-    textAlign: "center",
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.faint,
-  },
   day: { display: "flex", flexDirection: "column", gap: space.s8 },
   dayLabel: {
     margin: 0,

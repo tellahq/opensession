@@ -6,6 +6,7 @@ import {
   countHoverReveals,
   countStateRestyles,
   countContentLoadingMarks,
+  countHandEmptyLines,
   countCustomDialogClose,
   countChartsOutsideKit,
   countStatsOutsideKit,
@@ -210,6 +211,20 @@ test("state-restyle counts async states that patch their own frame", () => {
     <EmptyStateIcon className="size-8" />
   `;
   expect(countStateRestyles(src)).toBe(3);
+});
+
+test("hand-empty-line counts an absence written as a plain line", () => {
+  const src = `
+    <p {...stylex.props(styles.empty)}>No commits yet.</p>
+    <div {...stylex.props(styles.sectionEmpty)}>Nothing here yet</div>
+    <span className={hint}>
+      No evidence yet.
+    </span>
+    <EmptyState placement="list">Nothing here yet</EmptyState>
+    <p {...stylex.props(styles.note)}>Notes from {name}</p>
+    <div>{items.length ? list : "No items"}</div>
+  `;
+  expect(countHandEmptyLines(src)).toBe(3);
 });
 
 test("content-loading-mark counts a mark where a skeleton would say what is coming", () => {

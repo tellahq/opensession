@@ -164,12 +164,6 @@ const styles = stylex.create({
     justifyContent: "center",
     gap: space.s8,
   },
-  sectionEmpty: {
-    paddingInline: space.s12,
-    paddingBlock: space.s6,
-    fontSize: text.label,
-    color: color.faint,
-  },
   // A row: the PR list's row with the roadmap's own columns (glyph, face,
   // title over its gist, what it is at).
   row: {
@@ -895,7 +889,7 @@ function Horizon({
           ))}
         </div>
       ) : (
-        <div {...stylex.props(styles.sectionEmpty)}>Nothing here yet</div>
+        <EmptyState placement="list">Nothing here yet</EmptyState>
       )}
     </section>
   );

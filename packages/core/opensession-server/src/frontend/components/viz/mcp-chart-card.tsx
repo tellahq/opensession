@@ -20,7 +20,7 @@ import {
 import { slot } from "../../lib/viz";
 import { Button } from "../../ui/button";
 import { MENU_ICON, Menu } from "../../ui/menu";
-import { InlineAlert, Skeleton, SkeletonBar } from "../../ui/state";
+import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../../ui/state";
 import {
   color,
   controlHeight,
@@ -98,14 +98,6 @@ const styles = stylex.create({
     color: color.faint,
   },
   cell: { ...truncate, minWidth: mcpAnalyticsScale.tableCell },
-  empty: {
-    margin: 0,
-    paddingBlock: space.s24,
-    textAlign: "center",
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
   more: { alignSelf: "flex-start", marginTop: space.s6 },
   ghost: {
     display: "flex",
@@ -210,7 +202,7 @@ function ChartBody({
   bucket: "hour" | "day";
 }) {
   if (data.rows.length === 0)
-    return <p {...stylex.props(styles.empty)}>Nothing in this range.</p>;
+    return <EmptyState>Nothing in this range.</EmptyState>;
   if (chart.kind === "bar") return <BarRows chart={chart} data={data} />;
   if (chart.kind === "table") return <TableRows data={data} />;
   const line = lineData(data);
