@@ -8,8 +8,12 @@ import {
 } from "../lib/api/apple-mobile";
 import { Button } from "../ui/button";
 import { Modal } from "../ui/modal";
-import { SettingsField, SettingsSection } from "../ui/settings";
-import { InlineAlert, LoadingState } from "../ui/state";
+import {
+  SettingRowSkeleton,
+  SettingsField,
+  SettingsSection,
+} from "../ui/settings";
+import { InlineAlert } from "../ui/state";
 import { Dot } from "../ui/status";
 import { Switch } from "../ui/switch";
 import { toast } from "../ui/toast";
@@ -437,7 +441,7 @@ export function AppleMobileIntegration({ teamNames }: { teamNames: string[] }) {
     return failed ? (
       <InlineAlert>Couldn&rsquo;t load Apple mobile setup.</InlineAlert>
     ) : (
-      <LoadingState placement="row">Loading Apple mobile…</LoadingState>
+      <SettingRowSkeleton icon={30} label="Loading Apple mobile" />
     );
   }
 

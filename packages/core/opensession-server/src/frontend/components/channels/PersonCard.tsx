@@ -6,13 +6,12 @@ import { errorMessage } from "../../lib/error-message";
 import { localTime, timeDifference, viewerOffset } from "../../lib/person-time";
 import { useSlackConversations } from "../../lib/slack-conversations";
 import * as stylex from "@stylexjs/stylex";
-import { channelState } from "../../lib/channel-page";
 import { Button } from "../../ui/button";
 import { color, radius, space, text, weight } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { Dot } from "../../ui/status";
 import { Popover } from "../../ui/popover";
-import { LoadingState } from "../../ui/state";
+import { ListSkeleton } from "../../ui/state";
 import { IconClock, IconMessage } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 
@@ -123,7 +122,7 @@ function PersonCardBody({
       {error ? (
         <p {...stylex.props(styles.note)}>{error}</p>
       ) : !person ? (
-        <LoadingState xstyle={channelState.pad8} />
+        <ListSkeleton variant="bare" rows={2} label="Loading profile" />
       ) : (
         <>
           {person.deleted ? (
