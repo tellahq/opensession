@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import {
   color,
   controlHeight,
+  leading,
   media,
   space,
   text,
@@ -21,6 +22,7 @@ import { createChannel } from "../../lib/api/slack-channels";
 import { errorMessage } from "../../lib/error-message";
 import { refreshConversations } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
+import { InlineAlert } from "../../ui/state";
 import { Checkbox } from "../../ui/checkbox";
 import { Input } from "../../ui/input";
 import { ResponsiveDialog } from "../../ui/sheet";
@@ -107,12 +109,15 @@ export function CreateChannelDialog({
             void create();
           }}
         />
-        <span {...stylex.props(styles.hint, problem != null && styles.problem)}>
-          {problem ??
-            (name && name !== draft
+        {problem ? (
+          <InlineAlert appearance="plain">{problem}</InlineAlert>
+        ) : (
+          <span {...stylex.props(styles.hint)}>
+            {name && name !== draft
               ? `It will be #${name}`
-              : "Lowercase, without spaces or periods.")}
-        </span>
+              : "Lowercase, without spaces or periods."}
+          </span>
+        )}
       </div>
       <label {...stylex.props(styles.option)}>
         <Checkbox
@@ -154,8 +159,13 @@ const styles = stylex.create({
   },
   footer: { display: "flex", justifyContent: "flex-end", gap: space.s8 },
   field: { display: "flex", flexDirection: "column", gap: space.s6 },
-  hint: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
-  problem: { color: color.red },
+  // As tall as the alert that takes its place, so the dialog holds still.
+  hint: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.box22,
+    color: color.faint,
+  },
   option: {
     display: "flex",
     minHeight: {

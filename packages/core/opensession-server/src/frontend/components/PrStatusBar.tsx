@@ -49,7 +49,6 @@ import {
   PR_SUMMARY_BAND_BG,
 } from "../lib/pr-tone-classes";
 import { prScale } from "../lib/prs.stylex";
-import { SELECTABLE } from "../ui/dialog-styles";
 import { focusStyles } from "../ui/focus-styles";
 import { sx } from "../ui/sx";
 import {
@@ -77,7 +76,7 @@ import { ContextMenu, Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { TextShimmer } from "../ui/text-shimmer";
 import { duration, ease } from "../ui/motion";
 import { sendPrPrompt, usePromptPending } from "../lib/pr-prompt-pending";
-import { Skeleton, SkeletonBar } from "../ui/state";
+import { InlineAlert, Skeleton, SkeletonBar } from "../ui/state";
 import { Dot } from "../ui/status";
 import { Button, type ButtonProps } from "../ui/button";
 import { useSessionPendingCreation } from "../hooks/useSessionPendingCreation";
@@ -1952,13 +1951,11 @@ export function PrStatusBar({
         {/* Two lines at most: the headline and its button already say what
             to do next, so a long host refusal keeps the rest in its title. */}
         {error && (
-          <p
-            role="alert"
-            title={error}
-            {...sx([styles.bandNote, styles.clamp2, styles.red], SELECTABLE)}
-          >
-            {error}
-          </p>
+          <InlineAlert appearance="plain" xstyle={styles.bandNote}>
+            <span title={error} {...stylex.props(styles.clamp2)}>
+              {error}
+            </span>
+          </InlineAlert>
         )}
       </div>
     );
@@ -2362,9 +2359,6 @@ const styles = stylex.create({
     marginInline: space.s20,
     marginBottom: space.s8,
     marginTop: space.s4,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    lineHeight: leading.snug,
   },
   clamp2: {
     display: "-webkit-box",

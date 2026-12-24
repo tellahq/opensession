@@ -126,8 +126,11 @@ property, like the side panel plate) keep working unchanged.
      its large soft pair.
    - Menus: one floor (`geometry.popupMinWidth`), one wider step
      (`min-w-menu-wide`), 44px rows on a phone, shared separators.
-   - An error under a control is `<InlineAlert appearance="plain">`;
-     `hand-rolled-error` counts bare red paragraphs that hold one.
+   - An error under a control is `<InlineAlert appearance="plain">`,
+     in a card, a dialog, a menu or a hint's place alike: `xstyle` only
+     places it. An error cut to one line in a bar stays plain red text with
+     the whole of it in `title`. `hand-rolled-error` counts bare elements
+     that hold one.
    - Page-level empty states carry their page's 22px icon; inline ones do
      not. Visible loading text ends in an ellipsis, aria-labels do not.
    - On a phone a settings row's control takes what the title leaves and

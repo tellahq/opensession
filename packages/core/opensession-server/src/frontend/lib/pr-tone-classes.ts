@@ -66,7 +66,7 @@ export const gitStyles = stylex.create({
     textOverflow: "ellipsis",
   },
   /** Follow-up line under the rows. Carries no colour: the caller adds the
-   *  faint ink ("Asked … ✓") or red (an error). */
+   *  faint ink ("Asked … ✓"). */
   note: {
     paddingTop: space.s2,
     paddingBottom: space.s6,

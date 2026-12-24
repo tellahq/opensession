@@ -19,6 +19,7 @@ import {
 } from "../lib/keychain-ask-store";
 import { useKeychainAsks } from "../hooks/useKeychainAsks";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { Dot } from "../ui/status";
 
 type Decision = Parameters<typeof answerKeychainAsk>[1];
@@ -143,11 +144,7 @@ function AskCard({
 
       <p {...stylex.props(styles.note)}>{summary(ask)}</p>
 
-      {error && (
-        <p {...stylex.props(styles.error)} role="alert">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
 
       {/* The mode the agent asked for is the primary choice. */}
       <div {...stylex.props(styles.actions)}>
@@ -211,12 +208,6 @@ const styles = stylex.create({
     fontSize: text.meta,
     fontWeight: weight.regular,
     color: color.faint,
-  },
-  error: {
-    margin: 0,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.red,
   },
   actions: {
     display: "flex",

@@ -9,6 +9,7 @@ import {
 } from "../../simulator-portal/protocol";
 import { simulatorPointer } from "../lib/simulator-viewer";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/spinner";
 import { simulator, touchCursorMarker } from "../lib/onboarding.stylex";
@@ -330,9 +331,9 @@ export function SimulatorViewer() {
         ) : null}
       </div>
       {error ? (
-        <div role="alert" {...stylex.props(styles.error)}>
+        <InlineAlert appearance="plain" xstyle={styles.noShrink}>
           {error}
-        </div>
+        </InlineAlert>
       ) : null}
       {!connected && error ? (
         <Button
@@ -474,12 +475,6 @@ const styles = stylex.create({
   },
   para: { margin: 0 },
   small: { fontSize: text.label, lineHeight: leading.small },
-  error: {
-    flexShrink: 0,
-    fontSize: text.label,
-    lineHeight: leading.label,
-    color: color.dim,
-  },
   form: {
     display: "flex",
     flexShrink: 0,

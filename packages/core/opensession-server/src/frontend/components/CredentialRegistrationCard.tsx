@@ -15,6 +15,7 @@ import { AGENT_NAME } from "../lib/brand";
 import type { CredentialRequest } from "../lib/credential-registration-store";
 import { useCredentialRegistration } from "../hooks/useCredentialRegistration";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { Dot } from "../ui/status";
 import { Input } from "../ui/input";
 
@@ -310,11 +311,7 @@ function RequestCard({
               onChange={(event) => setSecret(event.target.value)}
             />
           )}
-          {error && (
-            <p {...stylex.props(styles.error)} role="alert">
-              {error}
-            </p>
-          )}
+          {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
           <div {...stylex.props(styles.actions)}>
             <Button
               type="button"
@@ -391,12 +388,6 @@ const styles = stylex.create({
     color: color.faint,
   },
   form: { display: "flex", flexDirection: "column", gap: space.s12 },
-  error: {
-    margin: 0,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.red,
-  },
   actions: {
     display: "flex",
     alignItems: "center",

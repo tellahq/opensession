@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { request } from "../../lib/api";
 import { errorMessage } from "../../lib/error-message";
 import { Button } from "../../ui/button";
+import { InlineAlert } from "../../ui/state";
 import { Input } from "../../ui/input";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
 import {
@@ -150,7 +151,11 @@ export function OpenAIKeySection() {
           }
         />
       </SettingCard>
-      {error && <SettingsHint>{error}</SettingsHint>}
+      {error && (
+        <SettingsHint>
+          <InlineAlert appearance="plain">{error}</InlineAlert>
+        </SettingsHint>
+      )}
     </>
   );
 }
