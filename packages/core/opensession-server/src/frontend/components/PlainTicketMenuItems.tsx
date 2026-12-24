@@ -12,6 +12,7 @@ import {
 } from "../lib/plain-ticket";
 import * as stylex from "@stylexjs/stylex";
 import { classString } from "../ui/sx";
+import { InlineAlert } from "../ui/state";
 import {
   color,
   controlHeight,
@@ -32,7 +33,7 @@ import { UserAvatar } from "./UserAvatar";
  */
 
 const styles = stylex.create({
-  /** A menu's loading, empty or error line, in a row's place. */
+  /** A menu's loading or empty line, in a row's place. */
   loaderRow: {
     maxWidth: plainScale.menuWide,
     paddingInline: space.s10,
@@ -41,7 +42,11 @@ const styles = stylex.create({
     lineHeight: leading.snug,
     color: color.faint,
   },
-  loaderError: { color: color.red },
+  loaderAlert: {
+    maxWidth: plainScale.menuWide,
+    paddingInline: space.s10,
+    paddingBlock: space.s6,
+  },
   groupLabel: { display: "flex", alignItems: "center", gap: space.s8 },
   /** Holds a row's glyph column open when the row has no glyph. */
   glyphSlot: {
@@ -140,9 +145,9 @@ export function PlainAssigneeItems({
 }) {
   if (error)
     return (
-      <div role="alert" {...stylex.props(styles.loaderRow, styles.loaderError)}>
+      <InlineAlert appearance="plain" xstyle={styles.loaderAlert}>
         {error}
-      </div>
+      </InlineAlert>
     );
   if (!users) return <div {...stylex.props(styles.loaderRow)}>Loading…</div>;
   return (
@@ -186,9 +191,9 @@ export function PlainLabelItems({
 }) {
   if (error)
     return (
-      <div role="alert" {...stylex.props(styles.loaderRow, styles.loaderError)}>
+      <InlineAlert appearance="plain" xstyle={styles.loaderAlert}>
         {error}
-      </div>
+      </InlineAlert>
     );
   if (!labelTypes)
     return <div {...stylex.props(styles.loaderRow)}>Loading…</div>;

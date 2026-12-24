@@ -10,6 +10,7 @@ import {
   countChartsOutsideKit,
   countStatsOutsideKit,
   countHandLargeTitles,
+  countHandRolledErrors,
   stringConstants,
   countStylexRawValues,
   countUtilityClasses,
@@ -221,6 +222,23 @@ test("content-loading-mark counts a mark where a skeleton would say what is comi
     <LoadingState>{\`Opening #\${n}…\`}</LoadingState>
   `;
   expect(countContentLoadingMarks(src)).toBe(3);
+});
+
+test("hand-rolled-error counts an error message drawn beside InlineAlert", () => {
+  const src = `
+    <p {...stylex.props(styles.error)} role="alert">{error}</p>
+    <div role="alert">
+      {call.error}
+    </div>
+    <span>{item.error || "Not delivered."}</span>
+    <SettingsHint>{saveError}</SettingsHint>
+    <InlineAlert appearance="plain">{error}</InlineAlert>
+    <InlineAlert appearance="plain"><span title={error}>{error}</span></InlineAlert>
+    <span {...stylex.props(styles.bar)} title={error}>{error}</span>
+    <p>{errorCount} errors</p>
+    // <p>{error}</p> in a comment does not count
+  `;
+  expect(countHandRolledErrors(src)).toBe(4);
 });
 
 test("chart-outside-kit counts charts drawn outside components/viz", () => {

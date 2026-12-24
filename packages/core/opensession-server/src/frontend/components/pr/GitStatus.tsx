@@ -16,6 +16,7 @@ import type {
   WSClientMessage,
 } from "../../lib/types";
 import { Button } from "../../ui/button";
+import { InlineAlert } from "../../ui/state";
 import { Dot } from "../../ui/status";
 import { MergeUndoTooltip, MergingLabel } from "./MergeUndoControl";
 import { deferredMergeKey } from "../../lib/deferred-merge";
@@ -235,7 +236,9 @@ export function useGitStatusRows({
           </div>
         )}
         {error && (
-          <div {...stylex.props(gitStyles.note, styles.red)}>{error}</div>
+          <InlineAlert appearance="plain" xstyle={styles.error}>
+            {error}
+          </InlineAlert>
         )}
       </>
     ) : null;
@@ -418,5 +421,10 @@ const styles = stylex.create({
   },
   dot: { marginInline: space.s2 },
   faint: { color: color.faint },
-  red: { color: color.red },
+  /** On the rows' label edge, where the "Asked … ✓" note sits. */
+  error: {
+    paddingTop: space.s2,
+    paddingBottom: space.s6,
+    paddingLeft: space.s20,
+  },
 });

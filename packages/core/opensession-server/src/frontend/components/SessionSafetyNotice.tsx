@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { SessionSafetyState } from "../lib/types";
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import {
   color,
   corner,
@@ -34,12 +35,7 @@ const styles = stylex.create({
     lineHeight: leading.relaxed,
     color: color.dim,
   },
-  error: {
-    marginTop: space.s12,
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.red,
-  },
+  error: { marginTop: space.s12 },
   actions: {
     marginTop: space.s16,
     display: "flex",
@@ -72,13 +68,9 @@ export function SessionSafetyNotice({
       </h2>
       <p {...stylex.props(styles.explanation)}>{safety.explanation}</p>
       {repairError && (
-        <p
-          role="alert"
-          // `selectable`: base.css lets a reader copy an error out.
-          className={`selectable ${stylex.props(styles.error).className}`}
-        >
+        <InlineAlert appearance="plain" xstyle={styles.error}>
           {repairError}
-        </p>
+        </InlineAlert>
       )}
       <div {...stylex.props(styles.actions)}>
         {onRepair && safety.repairAvailable ? (

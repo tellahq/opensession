@@ -20,6 +20,7 @@ import { AGENT_NAME } from "../lib/brand";
 import type { ForceMergeRequest } from "../lib/force-merge-store";
 import { useForceMerge } from "../hooks/useForceMerge";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { HoldToConfirmButton } from "../ui/hold-to-confirm-button";
 
 /** POST an answer. Outside the component so its throws stay out of React
@@ -164,11 +165,7 @@ function RequestCard({
           : `Waiting for ${request.driver} to confirm.`}
       </p>
 
-      {error && (
-        <p {...stylex.props(styles.p, styles.meta, styles.red)} role="alert">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
 
       <div {...stylex.props(styles.actions)}>
         <Button
@@ -216,7 +213,6 @@ const styles = stylex.create({
   meta: { fontSize: text.meta, fontWeight: weight.regular, color: color.dim },
   mono: { fontFamily: font.mono },
   faint: { color: color.faint },
-  red: { color: color.red },
   list: {
     margin: 0,
     display: "flex",
