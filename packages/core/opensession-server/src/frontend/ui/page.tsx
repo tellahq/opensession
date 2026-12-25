@@ -12,6 +12,7 @@ import {
   geometry,
   layer,
   leading,
+  media,
   motion,
   space,
   text,
@@ -31,7 +32,8 @@ import {
  * Two widths. A list (`width="column"`) reads in one centred column, the same
  * column on every list page, with the title on the rows' left edge. A
  * workspace (`width="full"`: Analytics, Databases, a conversation) spans the
- * panel under the same header row. `width="narrow"` is the column at reading
+ * panel under the same header row, its content in a `PageSpan` so it starts
+ * under the title. `width="narrow"` is the column at reading
  * width, for a list of documents you open and read (Meetings).
  *
  * The row draws a hairline only once content has scrolled under it.
@@ -88,6 +90,14 @@ const styles = stylex.create({
     ":is([data-scrolled])::after": { opacity: 1 },
   },
   headerFull: { paddingInline: space.s20 },
+  // What spans the panel starts at the header row's inset, so it begins
+  // under the page's name at every window width.
+  span: {
+    width: "100%",
+    paddingInline: { default: space.s20, [media.phone]: space.s16 },
+    paddingBottom: space.s48,
+  },
+  spanCapped: { maxWidth: geometry.pageSpan },
   row: {
     display: "flex",
     minWidth: 0,
@@ -149,6 +159,9 @@ const styles = stylex.create({
     // takes room would pull the body's column half its width left of it.
     scrollbarGutter: "stable both-edges",
   },
+  // A full-width header starts at the pane's edge, so the body under it
+  // keeps no gutter on that side.
+  scrollFull: { scrollbarGutter: "stable" },
   columnBody: {
     paddingTop: space.s8,
     paddingBottom: geometry.pageBottom,
@@ -276,25 +289,48 @@ export function Page({
         />
       )}
       {scroll ? (
-        <div data-page-scroll {...stylex.props(styles.scroll)}>
-          <div
-            {...stylex.props(
-              column
-                ? [
-                    styles.column,
-                    width === "narrow" && styles.columnNarrow,
-                    styles.columnBody,
-                    title === undefined && styles.columnBodyHeaded,
-                  ]
-                : styles.fill,
-            )}
-          >
-            {children}
-          </div>
+        <div
+          data-page-scroll
+          {...stylex.props(styles.scroll, !column && styles.scrollFull)}
+        >
+          {column ? (
+            <div
+              {...stylex.props(
+                styles.column,
+                width === "narrow" && styles.columnNarrow,
+                styles.columnBody,
+                title === undefined && styles.columnBodyHeaded,
+              )}
+            >
+              {children}
+            </div>
+          ) : (
+            <PageSpan>{children}</PageSpan>
+          )}
         </div>
       ) : (
         <div {...stylex.props(styles.fill)}>{children}</div>
       )}
+    </div>
+  );
+}
+
+/** The body of a page that spans the panel (Analytics, ChartMogul, Library's
+ *  home): on the header row's inset, so its cards start under the page's
+ *  name. `Page width="full"` draws it; a page with its own scroller
+ *  (`scroll={false}`) puts it inside. */
+export function PageSpan({
+  capped = true,
+  children,
+}: {
+  /** False while a centred state (a setup form, an empty page) stands in for
+   *  the cards, so it rests in the middle of the whole panel. */
+  capped?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div {...stylex.props(styles.span, capped && styles.spanCapped)}>
+      {children}
     </div>
   );
 }

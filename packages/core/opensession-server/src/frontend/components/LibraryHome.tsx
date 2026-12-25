@@ -763,17 +763,11 @@ function McpUsage({
 // and its rows and name by `space.s8`, so all text in a card shares one
 // inset.
 const styles = stylex.create({
-  // Spans the panel at the header row's inset (Page `headerFull`), so the
-  // title sits on the cards' left edge; a phone keeps the page's own column.
   root: {
     display: "flex",
     flexDirection: "column",
     gap: space.s16,
-    width: "100%",
-    maxWidth: libraryHomeScale.maxWidth,
-    paddingInline: { default: space.s20, [media.phone]: space.s0 },
     paddingTop: space.s8,
-    paddingBottom: space.s48,
   },
   figures: {
     display: "grid",
