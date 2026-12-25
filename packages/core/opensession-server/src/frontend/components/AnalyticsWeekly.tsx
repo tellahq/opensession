@@ -16,7 +16,7 @@ import {
   type UsageWeek,
   type WeeklyUsage,
 } from "../../shared/usage-weekly";
-import { Page } from "../ui/page";
+import { Page, PageSpan } from "../ui/page";
 import { InlineAlert } from "../ui/state";
 import { OptionSelect } from "../ui/select";
 import { Segmented, SegmentedOption } from "../ui/segmented";
@@ -179,7 +179,7 @@ export function AnalyticsWeekly({
     >
       <VizStyle />
       <div data-page-scroll {...stylex.props(styles.scroll)}>
-        <div {...stylex.props(styles.column)}>
+        <PageSpan>
           {error && (
             <InlineAlert appearance="plain" xstyle={styles.blockTop}>
               {error}
@@ -625,7 +625,7 @@ export function AnalyticsWeekly({
               </p>
             </>
           )}
-        </div>
+        </PageSpan>
       </div>
     </Page>
   );
@@ -678,13 +678,6 @@ function ShareTable({
 }
 
 const styles = stylex.create({
-  column: {
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: analyticsScale.column,
-    paddingInline: { default: space.s16, [pageMedia.md]: space.s24 },
-    paddingBottom: space.s40,
-  },
   controls: {
     marginInlineStart: { default: "auto", [media.phone]: space.s0 },
     display: "flex",

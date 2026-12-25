@@ -271,6 +271,10 @@ and keep the newest wording when a later ruling replaces an older one.
   under the title and no second bar. (2026-12-01)
 - Two widths: a list reads in the centred `pageWide` column, a workspace
   (Analytics, Reports, Databases, ChartMogul) spans the panel. (2026-12-01)
+- What spans the panel starts under the page's title at every window width:
+  its cards sit in `PageSpan` (`ui/page.tsx`), on the header row's inset,
+  never in a centred column of their own. Past `geometry.pageSpan` they stop
+  growing and stay on the left. Guard: `hand-page-span`. (2026-12-25)
 - The header row draws its hairline only once content scrolls under it.
 - A page names itself once: on a phone the large title while it is on
   screen, the bar above once it scrolls away (`hooks/useLargeTitle.ts`).
