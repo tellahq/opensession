@@ -198,14 +198,6 @@ const styles = stylex.create({
     color: color.fg,
   },
   net: { fontWeight: weight.strong, fontVariantNumeric: "tabular-nums" },
-  empty: {
-    margin: 0,
-    paddingBlock: space.s24,
-    textAlign: "center",
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
   activityRow: {
     display: "flex",
     minHeight: controlHeight.touch,
@@ -632,7 +624,7 @@ function ActivityCard({
       subtitle="Customers who started, changed or left"
     >
       {activities.length === 0 ? (
-        <p {...stylex.props(styles.empty)}>No activity in this range.</p>
+        <EmptyState>No activity in this range.</EmptyState>
       ) : (
         <div {...stylex.props(styles.list)}>
           {shown.map((activity) => {

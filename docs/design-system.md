@@ -354,6 +354,13 @@ and keep the newest wording when a later ruling replaces an older one.
   would be louder than the content it stands in for, use the small one.
 - When the empty state is the outcome (a change shipped, everything read),
   say the outcome in the state itself rather than adding a card under it.
+- An absence is always an `EmptyState`, never a line written by hand. A
+  page list's section with nothing in it is `placement="list"`: one faint
+  line on the rows' inset, where its first row would be (Roadmap's Now,
+  Docs' trash). A region, a chart card or an empty thread is the default
+  `block`. A swipe deck that runs out (Catch up) ends on the page picture,
+  as Unreads does. Guard: `hand-empty-line` counts a `p`, `div` or `span`
+  whose words open with "No …" or "Nothing …". (2026-12-21)
 - Guard: `state-restyle` counts a state that patches its own frame with a
   className. A missing frame is a new placement in `ui/state.tsx`.
 

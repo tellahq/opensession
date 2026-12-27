@@ -23,7 +23,7 @@ import { postMessage } from "../lib/api/slack-channels";
 import { ChannelComposer } from "./channels/ChannelComposer";
 import { errorMessage } from "../lib/error-message";
 import { SlackText as MessageText } from "./channels/SlackText";
-import { InlineAlert } from "../ui/state";
+import { EmptyState, InlineAlert } from "../ui/state";
 import { clockOptions } from "../lib/time";
 
 interface MessageReaction {
@@ -314,7 +314,7 @@ export function SlackChannelPane({
           {loading ? (
             <div {...stylex.props(styles.empty)}>Loading channel…</div>
           ) : messages.length === 0 ? (
-            <div {...stylex.props(styles.empty)}>No recent messages.</div>
+            <EmptyState>No recent messages.</EmptyState>
           ) : (
             messages.map((m) => (
               <MessageRow key={m.ts} m={m} channelId={channelId} />

@@ -46,6 +46,8 @@ import {
  *    a card draws that card's surface (`card`); one living *inside* a card's
  *    row list just takes the row's padding and stays left-aligned (`row`), so
  *    it lines up with the rows it replaces instead of floating in the middle.
+ *    A page list's own section with nothing in it (`list`) is one quiet line
+ *    on the rows' inset, where its first row would be.
  *  - loading is the quietest register, and its mark follows the placement: a
  *    `block` stands in for a whole region and wears the larger waiting ring
  *    (`PageLoader`), while a `row` or `card` uses the smaller `Spinner`. Never
@@ -68,7 +70,13 @@ import {
 
 /** Where the state sits — decides padding, alignment and whether it draws its
  * own surface. Never the meaning: the same state reads the same everywhere. */
-export type StatePlacement = "block" | "card" | "row" | "page" | "popup";
+export type StatePlacement =
+  | "block"
+  | "card"
+  | "row"
+  | "list"
+  | "page"
+  | "popup";
 
 /** A tone's ink at a fixed strength over whatever is behind it. */
 const ink = (c: string, pct: number) =>
@@ -122,6 +130,10 @@ const styles = stylex.create({
   // Lives inside a card's row list: matches SettingRow's padding so it lands
   // on the same left edge as the rows it replaces.
   row: { paddingInline: space.s20, paddingBlock: space.s16 },
+  // Lives in a page list (Roadmap's Now, Docs' trash) where its first row
+  // would be: the rows' own inset, inside the list's outdent, so its words
+  // start on the edge the section label and the rows' titles share.
+  list: { paddingInline: space.s12, paddingBlock: space.s6 },
 
   // Stands in for a whole page: rests a little above the middle, as a page
   // would read if it had one thing on it, and leads with a picture of what
@@ -361,6 +373,9 @@ const styles = stylex.create({
     lineHeight: leading.snug,
     color: color.dim,
   },
+  // One line among a page's quiet section labels and counts: it reads as
+  // the absence of rows, so it takes their faint ink, not a sentence's.
+  listBody: { color: color.faint },
   // A centered block: balanced lines, so the last one is never a lone word.
   measure: { maxWidth: "46ch", textWrap: "balance" },
   actionBlock: { marginTop: space.s4 },
@@ -567,6 +582,7 @@ const placements = {
   block: styles.block,
   card: styles.card,
   row: styles.row,
+  list: styles.list,
   page: styles.page,
   popup: styles.popup,
 } satisfies Record<StatePlacement, StyleXStyles>;
@@ -747,7 +763,16 @@ export function EmptyState({
       {block && icon && <span {...stylex.props(styles.emptyIcon)}>{icon}</span>}
       {title && <div {...stylex.props(styles.emptyTitle)}>{title}</div>}
       {children && (
-        <div {...sx([styles.emptyBody, block && styles.measure], SELECTABLE)}>
+        <div
+          {...sx(
+            [
+              styles.emptyBody,
+              block && styles.measure,
+              placement === "list" && styles.listBody,
+            ],
+            SELECTABLE,
+          )}
+        >
           {children}
         </div>
       )}

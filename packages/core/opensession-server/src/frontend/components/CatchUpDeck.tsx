@@ -30,7 +30,7 @@ import {
 import { Button } from "../ui/button";
 import { Page } from "../ui/page";
 import { useIsPhone } from "../hooks/useIsPhone";
-import { InlineAlert, TranscriptSkeleton } from "../ui/state";
+import { EmptyState, InlineAlert, TranscriptSkeleton } from "../ui/state";
 import { ListRow } from "../ui/list-row";
 import { getReads, isUnread, markRead } from "../lib/reads";
 import { TranscriptBlocks } from "./TranscriptBlocks";
@@ -44,7 +44,7 @@ import {
   PhoneTopBarAction,
   PhoneTopBarTitle,
 } from "../ui/top-bar";
-import { IconArchive, IconChevronLeft, IconPlus } from "./icons";
+import { IconArchive, IconChevronLeft, IconInbox, IconPlus } from "./icons";
 import { errorMessage } from "../lib/error-message";
 
 /**
@@ -628,18 +628,20 @@ function CatchupWorking({ target }: { target: UnifiedSession }) {
 
 function CaughtUp({ total, onExit }: { total: number; onExit: () => void }) {
   return (
-    <div {...stylex.props(styles.caughtUpStack)}>
-      <div {...stylex.props(styles.caughtUpBox)}>✨</div>
-      <div {...stylex.props(styles.caughtUpTitle)}>All caught up</div>
-      <div {...stylex.props(styles.caughtUpMuted)}>
-        {total > 0
-          ? `You went through ${total} workspace${total === 1 ? "" : "s"}.`
-          : "Nothing unread right now."}
-      </div>
-      <Button size="lg" xstyle={styles.doneAction} onClick={onExit}>
-        Done
-      </Button>
-    </div>
+    <EmptyState
+      placement="page"
+      icon={<IconInbox size={22} />}
+      title="All caught up"
+      action={
+        <Button size="md" onClick={onExit}>
+          Done
+        </Button>
+      }
+    >
+      {total > 0
+        ? `You went through ${total} workspace${total === 1 ? "" : "s"}.`
+        : "Nothing unread right now."}
+    </EmptyState>
   );
 }
 
@@ -695,7 +697,6 @@ const styles = stylex.create({
     paddingInline: space.s20,
     paddingBlock: space.s14,
   },
-  doneAction: { marginTop: space.s8 },
   catchUpDeckStack: {
     isolation: "isolate",
     display: "flex",
@@ -770,30 +771,5 @@ const styles = stylex.create({
   },
   catchupWorkingText: {
     fontVariantNumeric: "tabular-nums",
-  },
-  caughtUpStack: {
-    display: "flex",
-    flex: 1,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.s12,
-    paddingInline: space.s24,
-    textAlign: "center",
-  },
-  caughtUpBox: {
-    fontSize: text.glyphHero,
-    lineHeight: leading.hero,
-  },
-  caughtUpTitle: {
-    fontSize: text.itemTitle,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  caughtUpMuted: {
-    maxWidth: geometry.measureNarrow,
-    fontSize: text.label,
-    lineHeight: leading.label,
-    color: color.dim,
   },
 });

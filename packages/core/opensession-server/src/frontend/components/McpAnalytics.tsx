@@ -197,14 +197,6 @@ const styles = stylex.create({
     color: color.fg,
   },
   red: { color: color.red },
-  empty: {
-    margin: 0,
-    paddingBlock: space.s24,
-    textAlign: "center",
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
   more: { alignSelf: "flex-start", marginTop: space.s6 },
   galleryRow: {
     display: "flex",
@@ -550,7 +542,7 @@ function ToolsCard({
   return (
     <ChartCard title="Tools" subtitle="Calls, sessions and error rate">
       {summary.tools.length === 0 ? (
-        <p {...stylex.props(styles.empty)}>No tool calls in this range.</p>
+        <EmptyState>No tool calls in this range.</EmptyState>
       ) : (
         <div {...stylex.props(styles.list)}>
           {shown.map((tool) => {
@@ -673,9 +665,7 @@ function Dashboard({
               </ul>
             )}
             {summary.journeys.length === 0 ? (
-              <p {...stylex.props(styles.empty)}>
-                No sessions to follow in this range.
-              </p>
+              <EmptyState>No sessions to follow in this range.</EmptyState>
             ) : (
               <JourneyChart
                 journeys={summary.journeys}
@@ -812,10 +802,10 @@ function ChartsSection({
             }
           >
             {rest.length === 0 ? (
-              <p {...stylex.props(styles.empty)}>
+              <EmptyState>
                 Ask below for a chart, like "Chart sessions per client each
                 day". Charts sessions save land here.
-              </p>
+              </EmptyState>
             ) : (
               <div {...stylex.props(styles.list)}>
                 {rest.map((chart) => (
