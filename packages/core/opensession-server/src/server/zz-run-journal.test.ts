@@ -786,6 +786,65 @@ describe("run journal", () => {
     }
   });
 
+  it("frees a session whose prompt driver threw without a restart", async () => {
+    const sessionId = `threw-${crypto.randomUUID()}`;
+    const runKey = `rh-${crypto.randomUUID()}`;
+    try {
+      await mod.journalSet({
+        runKey,
+        osSessionId: sessionId,
+        cwd: "/tmp",
+        startedAt: new Date().toISOString(),
+      });
+      await transitionRunState(sessionId, "run_failed", { run_key: runKey });
+      expect(agent.isAgentSessionBusy(sessionId)).toBe(true);
+
+      expect(mod.journalClearAfterThrow(runKey)).toBe(true);
+      expect(agent.isAgentSessionBusy(sessionId)).toBe(false);
+      expect(mod.journalClearAfterThrow(runKey)).toBe(false);
+    } finally {
+      mod.journalClear(runKey);
+      await clearRunState(sessionId);
+    }
+  });
+
+  it("keeps the journal of work that can outlive a thrown prompt driver", async () => {
+    const owners: Partial<mod.ActiveRunRecord>[] = [
+      { hostId: "host-1" },
+      { runnerId: "runner-1" },
+      { sandboxId: "sandbox-1" },
+      {
+        terminalFailure: {
+          type: "error",
+          content: "ended",
+          at: new Date().toISOString(),
+        },
+      },
+    ];
+    for (const owner of owners) {
+      const runKey = `rh-${crypto.randomUUID()}`;
+      await mod.journalSet({
+        runKey,
+        cwd: "/tmp",
+        startedAt: new Date().toISOString(),
+        ...owner,
+      });
+      expect(mod.journalClearAfterThrow(runKey)).toBe(false);
+      expect(mod.hasActiveRunFor(runKey)).toBe(true);
+      mod.journalClear(runKey);
+    }
+
+    const live = `rh-${crypto.randomUUID()}`;
+    mod.registerActiveRunProbe((key) => key === live);
+    await mod.journalSet({
+      runKey: live,
+      cwd: "/tmp",
+      startedAt: new Date().toISOString(),
+    });
+    expect(mod.journalClearAfterThrow(live)).toBe(false);
+    mod.journalClear(live);
+  });
+
   it("does not clear a replacement journal that reuses a cancelled recovery run key", async () => {
     const sessionId = `replacement-${crypto.randomUUID()}`;
     const runKey = `engine-${crypto.randomUUID()}`;

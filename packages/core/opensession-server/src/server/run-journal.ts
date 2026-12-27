@@ -547,6 +547,27 @@ export function journalClearIfLineage(record: ActiveRunRecord): boolean {
   return true;
 }
 
+/** Retire the journal of a turn whose prompt driver threw while this process
+ * lives on. The engine keeps the record of a turn torn down without a terminal
+ * event so the next boot can continue it, but without a restart that record
+ * only makes the session look busy: its queue never drains and Stop finds no
+ * run to cancel. Work that can outlive the driver (a detached
+ * host, Runner or Sandbox), an engine still running here, and recorded
+ * abnormal completions keep their record. */
+export function journalClearAfterThrow(runKey: string): boolean {
+  const record = readRunJournal()[runKey];
+  if (
+    !record ||
+    record.hostId ||
+    record.runnerId ||
+    record.sandboxId ||
+    record.terminalFailure ||
+    isRunActiveInProcess(runKey)
+  )
+    return false;
+  return journalClearIfLineage(record);
+}
+
 /** Snapshot of the runs currently journaled as in-flight (does not clear). */
 export function activeRunRecords(): ActiveRunRecord[] {
   // Shallow copies: callers may patch a record they hand on, never the cache.

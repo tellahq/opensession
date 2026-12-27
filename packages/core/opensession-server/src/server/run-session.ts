@@ -107,6 +107,7 @@ import {
 import { takeVoiceHandoff } from "./desk-voice";
 import {
   activeRunRecords,
+  journalClearAfterThrow,
   journalClearIfLineage,
   journalRetireCancelledAbnormalAfterSettlement,
   setJournalSetListener,
@@ -2934,6 +2935,11 @@ export async function runSessionPrompt(
     // A completed turn is nevertheless a safe acknowledgement of its dispatch.
     await acknowledgePromptDispatch(sessionId, durablePromptEntryId);
   } catch (e) {
+    // The torn-down engine leaves its journal for boot recovery. This process
+    // lives on, so the record would hold the session busy until a restart.
+    // Clear it even if the settlement below fails: an unsettled run without an
+    // owner is caught by the ownership watchdog, one with a journal is not.
+    if (!isShuttingDown()) journalClearAfterThrow(startToken);
     // A throw can land before registration (workspace revive, session-note
     // build, …) or after a detached host registered but failed before its
     // first terminal event. Settle either exact run; otherwise the owner is
