@@ -1433,3 +1433,43 @@ describe("places", () => {
     expect(controller.place).toBe("library");
   });
 });
+
+describe("back from an open item of a Library page", () => {
+  test("an open goal goes back to the Goals list", () => {
+    const fake = fakeBrowser();
+    const controller = new AppRouteController(fake.browser);
+    controller.start(false);
+    controller.navigate({ view: "goals" });
+    controller.navigate({ view: "goals", id: "g1" });
+
+    controller.goBack();
+
+    expect(controller.getCurrentRoute()).toEqual({ view: "goals" });
+  });
+
+  test("an automation opened cold goes back to the Automations list", () => {
+    const fake = fakeBrowser({ singleHistoryEntry: true });
+    const controller = new AppRouteController(fake.browser);
+    controller.navigate({ view: "automations", id: "a1" }, { replace: true });
+
+    controller.goBack();
+
+    expect(controller.getCurrentRoute()).toEqual({ view: "automations" });
+  });
+
+  test("a repository's page goes back to Repositories", () => {
+    const fake = fakeBrowser({ singleHistoryEntry: true });
+    const controller = new AppRouteController(fake.browser);
+    controller.navigate(
+      { view: "settings", section: "repos", repo: "acme" },
+      { replace: true },
+    );
+
+    controller.goBack();
+
+    expect(controller.getCurrentRoute()).toEqual({
+      view: "settings",
+      section: "repos",
+    });
+  });
+});

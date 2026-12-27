@@ -1069,7 +1069,11 @@ function CategoryPage({
 
   return (
     <SettingsPanel>
-      <h2 {...stylex.props(styles.phoneTitle)}>{category.pageTitle}</h2>
+      {/* The sheet hides its header's title on a phone; as a page the
+          header row is the large title already. */}
+      {!asPage && (
+        <h2 {...stylex.props(styles.phoneTitle)}>{category.pageTitle}</h2>
+      )}
       <SettingsHeader
         title={category.pageTitle}
         description={`${category.description} ${count} ${count === 1 ? "memory" : "memories"}.`}

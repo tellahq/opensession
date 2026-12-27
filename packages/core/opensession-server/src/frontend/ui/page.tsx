@@ -237,13 +237,15 @@ export function Page({
   const column = width !== "full";
 
   if (isPhone) {
-    const head = (
-      <>
-        <PageLargeHead title={title} count={count} action={action} />
-        {controls && (
-          <div {...stylex.props(styles.phoneControls)}>{controls}</div>
-        )}
-      </>
+    // A page whose content names itself draws its large title there
+    // (PageHeaderRow below), so this one draws none.
+    const head = title !== undefined && (
+      <PhoneHead
+        title={title}
+        count={count}
+        controls={controls}
+        action={action}
+      />
     );
     if (!scroll)
       return (
@@ -313,8 +315,38 @@ export interface PageHeaderRowProps {
   sticky?: boolean;
 }
 
-/** A page's header row on desktop: `Page` draws it above its content, and a
- *  Settings panel shown as a page draws it as its own first row. */
+/** A page's head on a phone: the large title with the action beside it,
+ *  then the controls under it. */
+function PhoneHead({
+  leading,
+  title,
+  count,
+  controls,
+  action,
+}: Pick<
+  PageHeaderRowProps,
+  "leading" | "title" | "count" | "controls" | "action"
+>) {
+  return (
+    <>
+      <PageLargeHead
+        leading={leading}
+        title={title}
+        count={count}
+        action={action}
+      />
+      {controls && (
+        <div {...stylex.props(styles.phoneControls)}>{controls}</div>
+      )}
+    </>
+  );
+}
+
+/** A page's header row: `Page` draws it above its content on desktop, and a
+ *  Settings panel shown as a page draws it as its own first row. On a phone
+ *  that panel's row is the same large title every `Page` opens with, with
+ *  `leading` before it; a caller leaves `leading` out there when the app
+ *  bar's Back already steps out to the same place. */
 export function PageHeaderRow({
   title,
   leading,
@@ -324,8 +356,19 @@ export function PageHeaderRow({
   width = "column",
   sticky = false,
 }: PageHeaderRowProps) {
+  const isPhone = useIsPhone();
   const [bar, setBar] = React.useState<HTMLElement | null>(null);
   useScrollEdge(bar, "[data-page-scroll]");
+  if (isPhone)
+    return (
+      <PhoneHead
+        leading={leading}
+        title={title}
+        count={count}
+        controls={controls}
+        action={action}
+      />
+    );
   const column = width !== "full" && !sticky;
   const hasCount = count !== undefined && count !== null && count !== "";
   return (

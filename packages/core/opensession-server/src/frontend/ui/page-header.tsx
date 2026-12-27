@@ -100,10 +100,14 @@ export function PageTitle({
  *  that heads a place without being a `Page` (the Support queue) draws the
  *  same one, so every phone page names itself at one size and height. */
 export function PageLargeHead({
+  leading,
   title,
   count,
   action,
 }: {
+  /** Before the title: the Back of a page inside a page whose way out is
+   *  not a route the app bar's Back steps out of. */
+  leading?: React.ReactNode;
   title?: React.ReactNode;
   count?: number | string | null;
   action?: React.ReactNode;
@@ -119,6 +123,7 @@ export function PageLargeHead({
         !inSheet && title !== undefined && styles.largeHeadTall,
       )}
     >
+      {leading}
       <div {...stylex.props(styles.largeTitleGroup)}>
         {title !== undefined && <PageTitle>{title}</PageTitle>}
         {hasCount && <span {...stylex.props(styles.largeCount)}>{count}</span>}

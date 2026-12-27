@@ -476,11 +476,6 @@ export function settingsSectionOf(
   return isToolView(route.view) ? route.view : undefined;
 }
 
-/**
- * Whether desktop shows this route as a page of the app (Library lists it)
- * rather than in the Settings window: the tool views, and the Settings
- * sections in `LIBRARY_PAGE_SECTIONS`. Phones keep all of them in the sheet.
- */
 /** A session or a workspace's conversation always draws a tab strip on
  *  desktop, from its first tab. While the session list that names the tabs
  *  loads, the window row keeps the strip's room (PaneTopRow `stripPending`).
@@ -492,6 +487,11 @@ export function routeDrawsTabStrip(route: Route): boolean {
   );
 }
 
+/**
+ * Whether this route is a page of the app (Library lists it) rather than a
+ * Settings section, at every width: the tool views, and the Settings
+ * sections in `LIBRARY_PAGE_SECTIONS`.
+ */
 export function isLibraryPageRoute(route: Route): boolean {
   const section = settingsSectionOf(route);
   return !!section && LIBRARY_PAGE_SECTIONS.has(section);

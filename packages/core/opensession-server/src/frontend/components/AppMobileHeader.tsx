@@ -133,7 +133,13 @@ export function AppMobileHeader({
                         : route.view === "reports" &&
                             (route.automationId || route.reportId)
                           ? "Back to Reports"
-                          : "Back to sidebar"
+                          : route.view === "goals" && route.id
+                            ? "Back to Goals"
+                            : route.view === "automations" && route.id
+                              ? "Back to Automations"
+                              : route.view === "settings" && route.repo
+                                ? "Back to Repositories"
+                                : "Back to sidebar"
                 }
               />
             ) : (

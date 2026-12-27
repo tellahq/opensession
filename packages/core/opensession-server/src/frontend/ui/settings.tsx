@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useIsPhone } from "../hooks/useIsPhone";
 import * as stylex from "@stylexjs/stylex";
 import { createPortal } from "react-dom";
 import { ModalBackButton } from "./modal";
@@ -69,6 +70,10 @@ export interface SettingsPageBackTarget {
   onClick: () => void;
   /** This page's own name, the breadcrumb's last step. */
   current?: string;
+  /** The page is a route that the phone app bar's Back already steps out
+   *  of to the same place (hooks/useAppRoute.ts `listOf`), so a phone
+   *  draws no Back of its own. Leave it off for a sub-page held in state. */
+  routed?: boolean;
 }
 
 /**
@@ -172,12 +177,14 @@ export function SettingsHeader({
   const inSheet = React.useContext(SettingsInSheet);
   const asPage = React.useContext(SettingsAsPage);
   const part = React.useContext(SettingsPart);
+  const isPhone = useIsPhone();
   if (asPage)
     return (
       <PageHeaderRow
         title={title}
         leading={
-          pageBack && (
+          pageBack &&
+          !(isPhone && pageBack.routed) && (
             <Tooltip label={pageBack.label}>
               <Button
                 variant="ghost"
