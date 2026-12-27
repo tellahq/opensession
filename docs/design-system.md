@@ -277,9 +277,13 @@ and keep the newest wording when a later ruling replaces an older one.
 - On a phone the large title is one size at one height on every page, with
   or without an action beside it: `PageLargeHead` (`ui/page-header.tsx`)
   draws it for `Page`, and a list that heads a place without being a `Page`
-  (the Support queue) draws the same one. A swipe deck heads itself as
+  (the Support queue, the Channels list) draws the same one, at a `Page`'s
+  gutter and top, and anything in that list that is not a row (an error)
+  sits on the title's gutter. A swipe deck heads itself as
   Catch up does: a `Page` whose count is what is left, with no Back of its
-  own under the app bar's. Guard: `hand-large-title`. (2026-12-03)
+  own under the app bar's. Guard: `hand-large-title` for a title drawn by
+  hand; a missing one is not visible in source, so `/channels` is in
+  `scripts/css-shots.ts`. (2026-12-03, Channels 2026-12-15)
 - Everything Library lists is a page of the app, never the Settings window:
   a Settings section Library lists is in `LIBRARY_PAGE_SECTIONS`, renders
   under `SettingsAsPage`, and its `SettingsHeader` becomes the page's header

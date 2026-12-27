@@ -118,8 +118,6 @@ export const channelScale = stylex.defineConsts({
   railPad: "calc(var(--sidebar-icon-left, 16px) - var(--sidebar-nav-x, 10px))",
   /** A thread beside its conversation on a desktop. */
   threadWidth: "min(420px, 42%)",
-  /** The phone list clears the floating top bar. */
-  belowHeader: "var(--header-h, 0px)",
   /** The join prompt's words wrap above Join below this width. */
   joinTextBasis: "240px",
   /** A picture in a message: at most 480 wide and 360 tall. */

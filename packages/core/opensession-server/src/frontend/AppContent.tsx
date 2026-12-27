@@ -1005,7 +1005,9 @@ export function AppContent({
       ? route.threadId
         ? supportTicketTitle
         : "Support"
-      : "");
+      : route.view === "channels" && !route.id && !route.page
+        ? "Channels"
+        : "");
   const phoneTitleHandedOver = useLargeTitleHandoff(
     appHeaderEl,
     phoneTopbarTitle,

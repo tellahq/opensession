@@ -10,6 +10,7 @@ import { useBackSwipe } from "../../hooks/useBackSwipe";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
 import { PULL_TRIGGER } from "../../lib/edge-swipe";
 import { Spinner } from "../../ui/spinner";
+import { PageLargeHead } from "../../ui/page-header";
 import { useChannelMessages } from "../../hooks/useChannelMessages";
 import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
@@ -1118,6 +1119,11 @@ function ChannelsPlace({
               />
             </div>
           )}
+          {/* The place's name, as every phone page heads itself; the app
+              bar picks it up once it scrolls away (useLargeTitleHandoff). */}
+          <div {...stylex.props(styles.phoneHead)}>
+            <PageLargeHead title="Channels" />
+          </div>
           <YouMenu row />
           <ConversationList
             conversations={payload?.conversations ?? []}
@@ -1910,9 +1916,13 @@ const styles = stylex.create({
     flex: "1 1 0%",
     overflowY: "auto",
     paddingInline: space.s8,
-    paddingTop: channelScale.belowHeader,
+    // The pane already starts under the app bar: the top a `Page` takes
+    // there, so the large title lands where Activity's and Feed's do.
+    paddingTop: geometry.pagePhoneTop,
     paddingBottom: space.s24,
   },
+  /** The large title on the page gutter: the list's 8px plus 8px. */
+  phoneHead: { paddingInline: space.s8 },
   mAuto: { margin: "auto" },
   pullSlot: {
     display: "flex",
