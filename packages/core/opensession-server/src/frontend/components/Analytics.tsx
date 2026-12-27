@@ -31,7 +31,7 @@ import { Card } from "../ui/card";
 import { Button } from "../ui/button";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { DateRangeField } from "../ui/date-picker";
-import { Page } from "../ui/page";
+import { Page, PageSpan } from "../ui/page";
 import { cn } from "../ui/cn";
 import { listRowClass } from "../ui/list-row";
 import { InlineAlert } from "../ui/state";
@@ -702,7 +702,7 @@ export function Analytics({ onTab }: { onTab: (tab: AnalyticsTab) => void }) {
       <div data-page-scroll {...stylex.props(styles.scroll)}>
         {/* No top padding: every block in here opens with its own `mt-4`,
 				    which is the gap under the bar. */}
-        <div {...stylex.props(styles.column, styles.columnFoot)}>
+        <PageSpan>
           {error && (
             <InlineAlert appearance="plain" xstyle={styles.blockTop}>
               {error}
@@ -1480,22 +1480,13 @@ export function Analytics({ onTab }: { onTab: (tab: AnalyticsTab) => void }) {
               )}
             </div>
           )}
-        </div>
+        </PageSpan>
       </div>
     </Page>
   );
 }
 
 const styles = stylex.create({
-  // The dashboard's column: wider than a reading page, so four stat cards
-  // and a chart's legend sit on one row.
-  column: {
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: analyticsScale.column,
-    paddingInline: { default: space.s16, [pageMedia.md]: space.s24 },
-  },
-  columnFoot: { paddingBottom: space.s40 },
   controls: {
     marginInlineStart: { default: "auto", [media.phone]: space.s0 },
     display: "flex",

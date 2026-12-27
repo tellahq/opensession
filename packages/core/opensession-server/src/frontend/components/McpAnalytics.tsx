@@ -34,7 +34,7 @@ import {
 import { errorMessage } from "../lib/error-message";
 import type { PageAskRequest } from "../lib/page-ask";
 import { mcpAnalyticsScale } from "../lib/mcp-analytics.stylex";
-import { analyticsScale, pageMedia } from "../lib/pages.stylex";
+import { pageMedia } from "../lib/pages.stylex";
 import { viewerScrim } from "../lib/viewer.stylex";
 import { slot, VIZ_CLASS } from "../lib/viz";
 import { useIsPhone } from "../hooks/useIsPhone";
@@ -59,7 +59,7 @@ import {
   text,
   weight,
 } from "../ui/tokens.stylex";
-import { Page } from "../ui/page";
+import { Page, PageSpan } from "../ui/page";
 import { Composer } from "./Composer";
 import { PinToSidebarButton } from "./PinToSidebarButton";
 import {
@@ -94,13 +94,6 @@ const truncate = {
 } as const;
 
 const styles = stylex.create({
-  column: {
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: analyticsScale.column,
-    paddingInline: { default: space.s16, [pageMedia.md]: space.s24 },
-  },
-  columnFoot: { paddingBottom: space.s40 },
   grow: { minWidth: 0, flex: 1 },
   flush: { margin: 0 },
   blockTop: { marginTop: space.s16 },
@@ -260,7 +253,13 @@ const styles = stylex.create({
       [media.phone]: mcpAnalyticsScale.askPadBottomPhone,
     },
   },
-  askColumn: { position: "relative", maxWidth: mcpAnalyticsScale.askWidth },
+  askColumn: {
+    position: "relative",
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: mcpAnalyticsScale.askWidth,
+    paddingInline: { default: space.s20, [media.phone]: space.s16 },
+  },
   suggestions: {
     pointerEvents: "auto",
     marginBottom: space.s8,
@@ -912,7 +911,7 @@ function AskBar({
   return (
     <div ref={setBarEl} {...stylex.props(styles.askBar)}>
       <div aria-hidden {...stylex.props(styles.askFade)} />
-      <div {...stylex.props(styles.column, styles.askColumn)}>
+      <div {...stylex.props(styles.askColumn)}>
         {!prompt && summary && summary.totals.calls > 0 && (
           <div
             {...stylex.props(styles.suggestions)}
@@ -1100,7 +1099,7 @@ export function McpAnalytics({
           {...stylex.props(styles.scroll)}
           style={live ? { paddingBottom: askHeight } : undefined}
         >
-          <div {...stylex.props(styles.column, styles.columnFoot)}>
+          <PageSpan capped={!showSetup && !empty}>
             {statusError && (
               <InlineAlert appearance="plain" xstyle={styles.blockTop}>
                 {statusError}
@@ -1162,7 +1161,7 @@ export function McpAnalytics({
                 />
               </div>
             )}
-          </div>
+          </PageSpan>
         </div>
 
         {live && (

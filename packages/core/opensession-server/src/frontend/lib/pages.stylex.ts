@@ -16,12 +16,8 @@ export const pageMedia = stylex.defineConsts({
   paneNarrow: "@media (width < 900px)",
 });
 
-/** Analytics: the dashboard column, and the caps on its table columns. */
+/** Analytics: the caps on its table columns. */
 export const analyticsScale = stylex.defineConsts({
-  /** Wider than a reading page, so four stat cards sit on one row and
-   *  two charts side by side keep room to read. Analytics, ChartMogul and
-   *  PostHog share it. */
-  column: "1320px",
   /** A person's name beside their bar, never narrower than this. */
   personMin: "112px",
   repoCellMax: "128px",

@@ -10,6 +10,7 @@ import {
   countChartsOutsideKit,
   countStatsOutsideKit,
   countHandLargeTitles,
+  countHandPageSpans,
   stringConstants,
   countStylexRawValues,
   countUtilityClasses,
@@ -253,6 +254,18 @@ test("hand-large-title counts large titles drawn outside PageTitle", () => {
     const LARGE_TITLE_SELECTOR = "[data-large-title]";
   `;
   expect(countHandLargeTitles(src)).toBe(2);
+});
+
+test("hand-page-span counts full-width scrollers without a PageSpan", () => {
+  const page = (width: string, body: string) => `
+    <Page title="Stats" width="${width}" scroll={false}>
+      <div data-page-scroll {...stylex.props(styles.scroll)}>${body}</div>
+    </Page>`;
+  expect(countHandPageSpans(page("full", "<Cards />"))).toBe(1);
+  expect(
+    countHandPageSpans(page("full", "<PageSpan><Cards /></PageSpan>")),
+  ).toBe(0);
+  expect(countHandPageSpans(page("column", "<Rows />"))).toBe(0);
 });
 
 test("global-css-line counts rule lines, not comments or blank lines", () => {

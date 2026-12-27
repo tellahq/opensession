@@ -694,6 +694,9 @@ export const geometry = stylex.defineConsts({
   pageNarrow: "760px",
   pageDefault: "860px",
   pageWide: "920px",
+  /** How far a page that spans the panel goes on a very wide window: three
+   *  cards or two charts across, never four. */
+  pageSpan: "1680px",
   /** A lone card set in a column (Tailwind `max-w-card`). */
   card: "560px",
   /** A page's own padding, and the gaps under its header and filters. These

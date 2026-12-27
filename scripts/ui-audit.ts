@@ -518,6 +518,19 @@ export function countHandLargeTitles(source: string): number {
   );
 }
 
+/** A page that spans the panel (`width="full"`) and scrolls itself
+ *  (`data-page-scroll`) without a `PageSpan`: its content picks an inset or a
+ *  centred column of its own, and stops starting under the page's title. */
+export function countHandPageSpans(source: string): number {
+  const code = stripComments(source);
+  if (!/<Page\b[^>]*\bwidth="full"/.test(code)) return 0;
+  return Math.max(
+    0,
+    occurrences(code, /(?<![\w[-])data-page-scroll(?![\w\]-])/g) -
+      occurrences(code, /<PageSpan\b/g),
+  );
+}
+
 /** A figure set in the stat type (`text.stat`, `text-stat`): a summary
  *  number drawn by hand instead of by the kit's `StatTile`. */
 export function countStatsOutsideKit(source: string): number {
@@ -731,6 +744,13 @@ const SIGNALS: Signal[] = [
       "lib/design-system-route.ts",
     ],
     count: countHandLargeTitles,
+  },
+  {
+    id: "hand-page-span",
+    instead:
+      "PageSpan from ui/page.tsx inside the page's scroller, so the cards start under the page's title",
+    exempt: ["ui/"],
+    count: countHandPageSpans,
   },
   {
     id: "stat-outside-kit",

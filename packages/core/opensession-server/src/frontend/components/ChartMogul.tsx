@@ -54,7 +54,7 @@ import {
 import { errorMessage } from "../lib/error-message";
 import type { PageAskRequest } from "../lib/page-ask";
 import { chartmogulMedia, chartmogulScale } from "../lib/chartmogul.stylex";
-import { analyticsScale, pageMedia } from "../lib/pages.stylex";
+import { pageMedia } from "../lib/pages.stylex";
 import { viewerScrim } from "../lib/viewer.stylex";
 import { slot, VIZ_CLASS } from "../lib/viz";
 import { useIsPhone } from "../hooks/useIsPhone";
@@ -79,7 +79,7 @@ import {
   text,
   weight,
 } from "../ui/tokens.stylex";
-import { Page } from "../ui/page";
+import { Page, PageSpan } from "../ui/page";
 import { Composer } from "./Composer";
 import { PinToSidebarButton } from "./PinToSidebarButton";
 import {
@@ -116,14 +116,6 @@ const truncate = {
 } as const;
 
 const styles = stylex.create({
-  // The dashboard column Analytics uses, so the two read as one family.
-  column: {
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: analyticsScale.column,
-    paddingInline: { default: space.s16, [pageMedia.md]: space.s24 },
-  },
-  columnFoot: { paddingBottom: space.s40 },
   grow: { minWidth: 0, flex: 1 },
   flush: { margin: 0 },
   blockTop: { marginTop: space.s16 },
@@ -333,7 +325,13 @@ const styles = stylex.create({
       [media.phone]: chartmogulScale.askPadBottomPhone,
     },
   },
-  askColumn: { position: "relative", maxWidth: chartmogulScale.askWidth },
+  askColumn: {
+    position: "relative",
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: chartmogulScale.askWidth,
+    paddingInline: { default: space.s20, [media.phone]: space.s16 },
+  },
   // One row: centred and wrapping on a desktop, a strip that scrolls
   // sideways on a phone, where three rows of chips would push the cards
   // off the screen.
@@ -1064,7 +1062,7 @@ function AskBar({
   return (
     <div ref={setBarEl} {...stylex.props(styles.askBar)}>
       <div aria-hidden {...stylex.props(styles.askFade)} />
-      <div {...stylex.props(styles.column, styles.askColumn)}>
+      <div {...stylex.props(styles.askColumn)}>
         {!prompt && summary && (
           <div
             {...stylex.props(styles.suggestions)}
@@ -1295,7 +1293,7 @@ export function ChartMogul({
           // of it instead of ending under it.
           style={live ? { paddingBottom: askHeight } : undefined}
         >
-          <div {...stylex.props(styles.column, styles.columnFoot)}>
+          <PageSpan capped={!showSetup}>
             {statusError && (
               <InlineAlert appearance="plain" xstyle={styles.blockTop}>
                 {statusError}
@@ -1338,7 +1336,7 @@ export function ChartMogul({
                 <Dashboard summary={summary} onRange={setRange} />
               </div>
             )}
-          </div>
+          </PageSpan>
         </div>
 
         {live && (
