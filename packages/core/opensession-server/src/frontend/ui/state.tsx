@@ -9,6 +9,7 @@ import {
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
 import { focusStyles } from "./focus-styles";
+import { measureEmptyPageLead } from "./empty-page-lead";
 import { emptyArtMarker } from "./markers.stylex";
 import { SettingsAsPage } from "./settings-as-page";
 import { PageLoader } from "./page-loader";
@@ -125,7 +126,8 @@ const styles = stylex.create({
 
   // Stands in for a whole page: rests a little above the middle, as a page
   // would read if it had one thing on it, and leads with a picture of what
-  // will fill it rather than a lone glyph.
+  // will fill it rather than a lone glyph. The picture rests at one height
+  // in the window whatever the page draws above it (`measureEmptyPageLead`).
   page: {
     display: "flex",
     flexDirection: "column",
@@ -722,6 +724,7 @@ export function EmptyState({
   if (placement === "page" || placement === "popup")
     return (
       <div
+        ref={placement === "page" ? measureEmptyPageLead : undefined}
         {...props}
         {...sx(
           [placements[placement], emptyArtMarker, xstyle],
