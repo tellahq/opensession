@@ -200,7 +200,7 @@ export function EmojiPicker({
   const phone = useIsPhone();
   const cols = phone ? 8 : 9;
   const catalog = useEmojiCatalog();
-  const history = useEmojiHistory();
+  const history = useEmojiHistory(open);
   const tone = useSkinTone();
   // The workspace's own emoji: in Frequently used, and last, as in Slack.
   const custom = useCustomEmoji();
