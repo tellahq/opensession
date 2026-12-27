@@ -477,6 +477,12 @@ and keep the newest wording when a later ruling replaces an older one.
   and a crisp inset edge without a drop shadow.
 - In session summaries, separate saved Assets from chat Screenshots. Omit
   empty groups and show a saved picture only once, under Assets.
+- Switching tabs moves nothing in the tab strip: tabs animate their
+  layout only while one is being dragged (opening and closing a tab keep
+  their own slide), the strip keeps its scroll position across the
+  switch, and the open tab holds the room for its ⋯ until the menu lands.
+  Guard: none in source; switch between tabs in the visual check.
+  (2026-12-15)
 - A sidebar or panel that opens beside the window's traffic lights clears
   them the way the Sessions sidebar does.
 - Resizing a sidebar or panel keeps its edge under the pointer and never
@@ -563,6 +569,10 @@ and keep the newest wording when a later ruling replaces an older one.
   space beside its anchor (`geometry.menuMaxHeight`) and scrolls only once
   that runs out. Only a select or combobox, whose options can run long,
   stops at the fixed `geometry.popupMaxHeight`. (2026-12-04)
+- Menu rows that do one thing to different places (move a draft to a new
+  tab or a new workspace) are one row ending in an ellipsis ("Move to…")
+  that opens the places, the way Schedule message opens its times. With
+  only one place available, the row goes there directly. (2026-12-15)
 - A bar floating over content (a message's hover bar, the composer inside
   the panel) takes the popup's paper, blur and ring, so a tinted theme
   tints it; never the flat panel grey with a hard border. (2026-12-02)
