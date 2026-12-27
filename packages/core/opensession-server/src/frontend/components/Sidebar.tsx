@@ -7,7 +7,7 @@ import { useCalmLayout } from "../lib/calm-layout";
 import { calmRows } from "./sidebar/calm-rows";
 import { useNavigation } from "../hooks/useNavigation";
 import { useSidebarDnd } from "../hooks/useSidebarDnd";
-import { useSidebarPeopleActivityNow } from "../hooks/useSidebarPeopleActivityNow";
+import { useSidebarPeopleActivityExpiry } from "../hooks/useSidebarPeopleActivityExpiry";
 import { useSidebarSources } from "../hooks/useSidebarSources";
 import { useSidebarStickyHeadings } from "../hooks/useSidebarStickyHeadings";
 import { useSidebarWorkspaceController } from "../hooks/useSidebarWorkspaceController";
@@ -338,7 +338,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   // lay out taller than the grouped list that follows a moment later.
   const sessionListHeld = !sessionListSettled && sessionListReserved !== null;
   const [search, setSearch] = useState("");
-  const peopleActivityNow = useSidebarPeopleActivityNow(sessions);
+  const [peopleActivityNow, setPeopleActivityNow] = useState(Date.now);
   // Groups are collapsed by default; the expanded set persists per browser
   const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
   const [hiddenTools, setHiddenTools] = useState(readHiddenSidebarTools);
@@ -629,6 +629,11 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     peopleActivityNow,
     automationOverview,
   });
+  useSidebarPeopleActivityExpiry(
+    activePersonGroups,
+    peopleActivityNow,
+    setPeopleActivityNow,
+  );
 
   // ── Hidden rows ─────────────────────────────────────────────────────────
   // "Hide from my sidebar" is the personal counterpart to Archive: archiving
