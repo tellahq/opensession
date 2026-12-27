@@ -301,13 +301,17 @@ and keep the newest wording when a later ruling replaces an older one.
   under its own section heading, clamped to its first lines with Show more,
   never on a `color.panel` plate. Guard: none in source; `/roadmap` is in
   `scripts/css-shots.ts`. (2026-12-03)
-- A list-and-detail page (Databases, Reports) keeps its header row for the
-  page alone: title, count, the one primary action. The open item heads its
-  own pane in Review's shape: its name large with its actions on that line
+- A list-and-detail page (Databases, Reports, Goals, Automations) keeps its
+  header row for the page alone: title, count, the one primary action. The
+  open item heads its own pane with `PaneHead` (`ui/pane-head.tsx`), in
+  Review's shape: its name large with its actions on that line
   (at most one button, the rest such as rename, download and delete in one
   More menu, a destructive one last and in red), what it is under that,
   then its views as `UnderlineTabs` on a hairline running the pane's full
-  width, with the open view's controls at the line's far end. (2026-12-02)
+  width, with the open view's controls at the line's far end. On a phone
+  a name too long to share its line keeps it, and the actions take the next.
+  The pane is the page's own fill. Guard: none in source; `/goals/<id>` is in
+  `scripts/css-shots.ts`. (2026-12-22)
 - A home that gathers other pages (Library's home, `LibraryHome.tsx`) spans
   the panel like a dashboard (`width="full"`, capped so it never runs four
   cards across): its charts side by side, then its cards flowing three

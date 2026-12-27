@@ -59,8 +59,9 @@ import {
   IconHash,
   IconPlayOutline,
   IconPlug,
+  IconPencil,
   IconPlus,
-  IconX,
+  IconTrash,
 } from "./icons";
 import {
   AGENT_NAME,
@@ -82,6 +83,8 @@ import {
   LIBRARY_PAGE_SCROLL,
 } from "../lib/library-classes";
 import { Page } from "../ui/page";
+import { PaneCloseButton, PaneHead } from "../ui/pane-head";
+import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { Switch } from "../ui/switch";
 import { formatDuration } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
@@ -493,60 +496,55 @@ export function Automations({
 
       {sel && (
         <aside {...stylex.props(styles.automationsStack2)}>
-          <div {...stylex.props(styles.automationsRow2)}>
-            {/* Phones get Back instead of Close: there the drawer is the page.
-                On a phone the actions take their own row, so the name is not
-                cut to a couple of letters beside them. */}
-            <span {...stylex.props(styles.narrowOnly)}>
-              <Button
-                variant="ghost"
-                xstyle={styles.drawerBack}
-                icon={<IconChevronLeft size={20} />}
-                onClick={() => onSelect("")}
-                title="Back to automations"
-                aria-label="Back to automations"
-              />
-            </span>
-            <span {...stylex.props(styles.automationsTitle2)}>
-              {editMode ? `Edit ${sel.name}` : sel.name}
-            </span>
-            {!editMode && (
-              <div {...stylex.props(styles.automationsRow3)}>
+          <PaneHead
+            // Back where the pane has taken the list's place, Close beside it.
+            leading={
+              <span {...stylex.props(styles.narrowOnly)}>
                 <Button
-                  size="sm"
-                  variant="soft"
+                  variant="ghost"
+                  size="md"
+                  xstyle={styles.drawerBack}
+                  icon={<IconChevronLeft size={20} />}
+                  onClick={() => onSelect("")}
+                  title="Back to automations"
+                  aria-label="Back to automations"
+                />
+              </span>
+            }
+            title={editMode ? `Edit ${sel.name}` : sel.name}
+            action={
+              !editMode && (
+                <Button
+                  size="md"
                   onClick={() => handleRunNow(sel)}
                   disabled={sel.isRunning}
                 >
                   Run now
                 </Button>
-                <Button
-                  size="sm"
-                  variant="soft"
-                  onClick={() => setEditMode(true)}
-                >
-                  Edit
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => handleDelete(sel)}
-                >
-                  Delete
-                </Button>
-              </div>
-            )}
-            <span {...stylex.props(styles.wideOnly)}>
-              <Button
-                variant="quiet"
-                xstyle={styles.drawerClose}
-                onClick={() => onSelect("")}
-                title="Close"
-                aria-label="Close"
-                icon={<IconX size={20} />}
-              />
-            </span>
-          </div>
+              )
+            }
+            menu={
+              !editMode && (
+                <>
+                  <Menu.Item onClick={() => setEditMode(true)}>
+                    <IconPencil size={20} className={MENU_ICON} />
+                    <MenuLabel>Edit</MenuLabel>
+                  </Menu.Item>
+                  <Menu.Separator />
+                  <Menu.Item tone="danger" onClick={() => handleDelete(sel)}>
+                    <IconTrash size={20} className={MENU_ICON} />
+                    <MenuLabel>Delete</MenuLabel>
+                  </Menu.Item>
+                </>
+              )
+            }
+            menuLabel="More automation actions"
+            close={
+              <span {...stylex.props(styles.wideOnly)}>
+                <PaneCloseButton onClick={() => onSelect("")} />
+              </span>
+            }
+          />
           <div {...stylex.props(styles.automationsStack3)}>
             {editMode ? (
               <div {...stylex.props(styles.formInline)}>
@@ -2246,8 +2244,11 @@ const styles = stylex.create({
   wideOnly: {
     display: { default: "contents", [pageMedia.paneNarrow]: "none" },
   },
-  drawerBack: { marginInline: `-${space.s8}`, flexShrink: 0 },
-  drawerClose: { marginBlock: `-${space.s4}` },
+  drawerBack: {
+    marginInline: `-${space.s8}`,
+    marginBlock: `-${space.s4}`,
+    flexShrink: 0,
+  },
   // The form's own layout, with no chrome: whatever hosts it (the detail
   // drawer, the create dialog) provides the surface, padding and heading.
   formInline: { display: "flex", flexDirection: "column", gap: space.s14 },
@@ -2348,56 +2349,7 @@ const styles = stylex.create({
     minWidth: 0,
     flex: "auto",
     flexDirection: "column",
-    borderLeftStyle: {
-      default: "solid",
-      [pageMedia.paneNarrow]: "solid",
-    },
-    borderLeftWidth: {
-      default: stroke.hairline,
-      [pageMedia.paneNarrow]: 0,
-    },
-    borderColor: color.line,
-    backgroundColor: color.panel,
-  },
-  automationsRow2: {
-    display: "flex",
-    flexShrink: 0,
-    alignItems: "center",
-    gap: space.s10,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderColor: color.divider,
-    paddingInline: space.s16,
-    paddingBlock: space.s12,
-    flexWrap: {
-      default: null,
-      [media.phone]: "wrap",
-    },
-  },
-  automationsTitle2: {
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    fontWeight: weight.strong,
-    flex: {
-      default: null,
-      [media.phone]: 1,
-    },
-  },
-  automationsRow3: {
-    marginLeft: {
-      default: "auto",
-      [media.phone]: 0,
-    },
-    display: "flex",
-    flexShrink: 0,
-    gap: space.s6,
-    width: {
-      default: null,
-      [media.phone]: "100%",
-    },
+    backgroundColor: color.page,
   },
   automationsStack3: {
     display: "flex",
@@ -2406,7 +2358,8 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: space.s14,
     overflowY: "auto",
-    paddingInline: space.s20,
+    // The head's own gutter, so the words share its edge.
+    paddingInline: { default: space.s16, [media.phone]: space.s12 },
     paddingTop: space.s16,
     paddingBottom: space.s40,
   },
@@ -2427,7 +2380,7 @@ const styles = stylex.create({
   },
   automationsChip: {
     borderRadius: radius.control,
-    backgroundColor: color.page,
+    backgroundColor: color.panel,
     paddingInline: space.s14,
     paddingBlock: space.s12,
     fontSize: text.label,

@@ -52,6 +52,8 @@ const ROUTES: [string, string][] = [
   ["automations", "/automations"],
   // A Library list drawn as page rows, with no static guard of its own.
   ["roadmap", "/roadmap"],
+  // An item open beside its list, headed by PaneHead (the demo's paused goal).
+  ["goal", "/goals/goal-demo-flake-burndown"],
 ];
 const VIEWPORTS: [string, number, number][] = [
   ["desktop", 1440, 900],
