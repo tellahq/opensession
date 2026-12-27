@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { color, space, text, weight } from "../ui/tokens.stylex";
 import { SessionVoiceOrb } from "./SessionVoiceOrb";
 import { SessionVoicePauseButton } from "./SessionVoicePauseButton";
@@ -43,9 +44,9 @@ export function SessionVoiceStatus({
           active={state !== "idle" && state !== "error" && state !== "paused"}
           connecting={state === "connecting"}
         />
-        <div {...stylex.props(styles.text)} role={error ? "alert" : "status"}>
+        <div {...stylex.props(styles.text)} role={error ? undefined : "status"}>
           {error ? (
-            <p>{error}</p>
+            <InlineAlert appearance="plain">{error}</InlineAlert>
           ) : (
             <>
               <p {...stylex.props(styles.state)}>

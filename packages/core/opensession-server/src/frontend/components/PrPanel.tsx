@@ -154,7 +154,7 @@ import { MergeBox, MergeStatusIcon } from "./pr/MergeBox";
 import { PR_COMMENTS_HEADING_ID } from "./pr/PrViews";
 import { GitStatusRows } from "./pr/GitStatus";
 import { ReviewToolbar } from "./pr/ReviewToolbar";
-import { EmptyState, LoadingState } from "../ui/state";
+import { InlineAlert, EmptyState, LoadingState } from "../ui/state";
 import { revealDiffFile } from "../lib/diff-navigation";
 import { canCommentOnReview } from "../lib/review-navigation";
 import { useIsPhone } from "../hooks/useIsPhone";
@@ -2339,14 +2339,14 @@ export function PrPanel({
       )}
 
       {closeError && (
-        <p role="alert" {...sx(styles.alertLine, SELECTABLE)}>
+        <InlineAlert appearance="plain" xstyle={styles.alertLine}>
           {closeError}
-        </p>
+        </InlineAlert>
       )}
       {mergeError && !reviewOpen && (
-        <p role="alert" {...sx(styles.alertLine, SELECTABLE)}>
+        <InlineAlert appearance="plain" xstyle={styles.alertLine}>
           {mergeError}
-        </p>
+        </InlineAlert>
       )}
 
       {mergeConfirmation}
@@ -2497,12 +2497,7 @@ const styles = stylex.create({
     fontWeight: weight.medium,
     color: color.fg,
   },
-  alertLine: {
-    paddingInline: space.s16,
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.red,
-  },
+  alertLine: { paddingInline: space.s16 },
 
   // The canvas.
   canvas: {

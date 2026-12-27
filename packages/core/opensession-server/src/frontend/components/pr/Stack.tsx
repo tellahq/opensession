@@ -6,6 +6,7 @@ import { errorMessage } from "../../lib/error-message";
 import type { PrDetails } from "../../lib/types";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
+import { InlineAlert } from "../../ui/state";
 import { toast } from "../../ui/toast";
 
 /**
@@ -53,7 +54,7 @@ export function StackLinkSection({
       <Button size="sm" onClick={link} disabled={linking}>
         {linking ? "Linking…" : "Link stack"}
       </Button>
-      {error && <span {...stylex.props(styles.error)}>{error}</span>}
+      {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
     </section>
   );
 }
@@ -73,5 +74,4 @@ const styles = stylex.create({
     lineHeight: leading.relaxed,
     color: color.dim,
   },
-  error: { fontSize: text.label, lineHeight: leading.small, color: color.red },
 });

@@ -7,6 +7,7 @@ import { MAX_FILE_UPLOAD_BYTES, formatBytes, uploadFile } from "../lib/images";
 import type { WSServerMessage } from "../lib/types";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { pickFiles } from "../lib/file-picker";
 import { Dot } from "../ui/status";
 import { SELECTABLE } from "../ui/dialog-styles";
@@ -246,11 +247,7 @@ function RequestCard({
         </div>
       )}
 
-      {error && (
-        <p {...stylex.props(styles.error)} role="alert">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
 
       <div {...stylex.props(styles.actions)}>
         {phase === "idle" ? (
@@ -352,12 +349,6 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
     fontVariantNumeric: "tabular-nums",
-  },
-  error: {
-    margin: 0,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.red,
   },
   actions: {
     display: "flex",

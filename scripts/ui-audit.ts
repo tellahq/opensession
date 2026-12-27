@@ -518,6 +518,30 @@ export function countHandLargeTitles(source: string): number {
   );
 }
 
+/** An element's only child is an error: `{error}`, `{call.error}`,
+ *  or one of them with a string to fall back on. */
+const ERROR_ONLY =
+  /^\s*\{\s*[\w.?]*[eE]rror(?:\s*(?:\|\||\?\?)\s*(["'`])(?:(?!\1)[^\\]|\\.)*\1)?\s*\}\s*$/;
+
+/**
+ * An error message drawn by hand: a bare `<p>`, `<div>`, `<span>` or
+ * `SettingsHint` holding nothing but the error. `InlineAlert` leads it with
+ * the warning glyph and announces it. What it or an `EmptyState` wraps does
+ * not count, nor does an error cut to one line in a bar, which carries its
+ * full text in `title`.
+ */
+export function countHandRolledErrors(source: string): number {
+  const code = stripComments(source).replace(
+    /<(InlineAlert|EmptyState)\b[\s\S]*?<\/\1>/g,
+    "",
+  );
+  let n = 0;
+  for (const name of ["p", "div", "span", "SettingsHint"])
+    for (const { attrs, children } of jsxElements(code, name))
+      if (children && ERROR_ONLY.test(children) && !/\stitle=/.test(attrs)) n++;
+  return n;
+}
+
 /** A figure set in the stat type (`text.stat`, `text-stat`): a summary
  *  number drawn by hand instead of by the kit's `StatTile`. */
 export function countStatsOutsideKit(source: string): number {
@@ -713,6 +737,13 @@ const SIGNALS: Signal[] = [
       "a skeleton in the content's shape (ListSkeleton, Skeleton, TranscriptSkeleton in ui/state.tsx); LoadingState is for work in progress, labelled Checking…, Preparing…",
     exempt: ["ui/", "components/DesignSystemGallery.tsx"],
     count: countContentLoadingMarks,
+  },
+  {
+    id: "hand-rolled-error",
+    instead:
+      '<InlineAlert appearance="plain"> from ui/state.tsx: one quiet line led by the warning glyph and announced through role="alert"; xstyle places it',
+    exempt: ["ui/", "components/DesignSystemGallery.tsx"],
+    count: countHandRolledErrors,
   },
   {
     id: "chart-outside-kit",

@@ -38,6 +38,7 @@ import {
   nextUnreviewedFile,
 } from "../../lib/review-navigation";
 import { Button } from "../../ui/button";
+import { InlineAlert } from "../../ui/state";
 import { Tooltip } from "../../ui/tooltip";
 import { ResponsiveDialog } from "../../ui/sheet";
 import {
@@ -489,8 +490,8 @@ export function PrFilesPage({
             ) : !diff?.patch || !diffOptions ? (
               <div {...stylex.props(styles.placeholder)}>
                 {diffError ? (
-                  <>
-                    <span {...stylex.props(styles.red)}>{diffError}</span>
+                  <div {...stylex.props(styles.diffError)}>
+                    <InlineAlert appearance="plain">{diffError}</InlineAlert>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -499,7 +500,7 @@ export function PrFilesPage({
                     >
                       Retry
                     </Button>
-                  </>
+                  </div>
                 ) : diffLoading ? (
                   "Loading pull request changes…"
                 ) : diffOutOfDate ? (
@@ -807,7 +808,6 @@ const styles = stylex.create({
   dim: { color: color.dim },
   faint: { color: color.faint },
   green: { color: color.green },
-  red: { color: color.red },
   meta: { fontSize: text.meta, fontWeight: weight.regular },
   supporting: { fontSize: text.label, fontWeight: weight.regular },
   pushEnd: { marginRight: "auto" },
@@ -861,6 +861,11 @@ const styles = stylex.create({
       [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
     },
     paddingBottom: space.s8,
+  },
+  diffError: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
   placeholder: {
     paddingBlock: space.s48,

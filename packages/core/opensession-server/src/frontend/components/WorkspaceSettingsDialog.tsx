@@ -21,6 +21,7 @@ import {
   useWorkspaceRecord,
 } from "../lib/workspace-records";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { Field, Input, Textarea } from "../ui/input";
 import { Menu } from "../ui/menu";
 import { Modal } from "../ui/modal";
@@ -167,7 +168,7 @@ export function WorkspaceSettingsDialog({
             </Menu.Popup>
           </Menu.Root>
           {sharing.error && (
-            <span {...stylex.props(styles.error)}>{sharing.error}</span>
+            <InlineAlert appearance="plain">{sharing.error}</InlineAlert>
           )}
         </div>
       )}
@@ -308,11 +309,6 @@ const styles = stylex.create({
     fontSize: text.label,
     fontWeight: weight.medium,
     color: color.dim,
-  },
-  error: {
-    fontSize: text.meta,
-    fontWeight: weight.medium,
-    color: color.red,
   },
   sheetHeader: {
     display: "flex",

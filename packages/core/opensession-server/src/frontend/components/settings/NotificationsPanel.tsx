@@ -17,6 +17,7 @@ import {
   type PushState,
 } from "../../lib/push";
 import { Button } from "../../ui/button";
+import { InlineAlert } from "../../ui/state";
 import { IconSpeaker } from "../icons";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import {
@@ -36,7 +37,7 @@ import {
 import { getCurrentUser } from "../UserPicker";
 import { Select, SettingRow } from "./shared";
 import * as stylex from "@stylexjs/stylex";
-import { color, space } from "../../ui/tokens.stylex";
+import { space } from "../../ui/tokens.stylex";
 import { settingsMedia } from "../../lib/settings.stylex";
 
 // ── Notifications ──────────────────────────────────────────────────────────
@@ -216,8 +217,12 @@ export function NotificationsPanel() {
           />
         ))}
       </SettingCard>
-      <SettingsHint xstyle={alertError ? styles.hintError : null}>
-        {alertError || "Everything still lands in your inbox."}
+      <SettingsHint>
+        {alertError ? (
+          <InlineAlert appearance="plain">{alertError}</InlineAlert>
+        ) : (
+          "Everything still lands in your inbox."
+        )}
       </SettingsHint>
     </SettingsPanel>
   );
@@ -231,8 +236,5 @@ const styles = stylex.create({
   },
   playButton: {
     flexShrink: 0,
-  },
-  hintError: {
-    color: color.red,
   },
 });

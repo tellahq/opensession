@@ -59,6 +59,7 @@ import {
 } from "../ui/tokens.stylex";
 import { plainScale } from "../lib/channels.stylex";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { Tooltip } from "../ui/tooltip";
 import {
   IconArrowUp,
@@ -1066,9 +1067,9 @@ export function PlainReplyBox({
         }}
       />
       {error && (
-        <div {...stylex.props(styles.replyError)} title={error}>
+        <InlineAlert appearance="plain" xstyle={styles.replyError}>
           {error}
-        </div>
+        </InlineAlert>
       )}
       <div
         {...stylex.props(
@@ -1609,14 +1610,7 @@ const styles = stylex.create({
       "::placeholder": color.faint,
     },
   },
-  replyError: {
-    marginTop: space.s4,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    color: color.red,
-  },
+  replyError: { marginTop: space.s4 },
   attachButton: { marginLeft: `calc(-1 * ${space.s6})` },
   /** The resting phone capsule: [+] [Reply…] [send], in that order. */
   attachButtonMinimized: { order: 1, marginLeft: 0 },

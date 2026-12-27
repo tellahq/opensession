@@ -1,9 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { Button } from "../../ui/button";
+import { InlineAlert } from "../../ui/state";
 import { Textarea } from "../../ui/input";
 import { Modal } from "../../ui/modal";
-import { color, font, space, text, weight } from "../../ui/tokens.stylex";
+import { font, space, text } from "../../ui/tokens.stylex";
 
 /**
  * Edit a block's source in a plain text field: a LaTeX equation, or Markdown
@@ -85,11 +86,7 @@ function SourceForm({
         }}
         xstyle={styles.source}
       />
-      {error && (
-        <p role="alert" {...stylex.props(styles.error)}>
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
       <Modal.Footer>
         <Button variant="ghost" onClick={onClose}>
           Cancel
@@ -105,10 +102,4 @@ function SourceForm({
 const styles = stylex.create({
   form: { display: "flex", flexDirection: "column", gap: space.s16 },
   source: { fontFamily: font.mono },
-  error: {
-    margin: 0,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.red,
-  },
 });

@@ -15,6 +15,7 @@ import { queueDeleteLabel, type QueueReceipt } from "../lib/session-queue";
 import { personKey } from "../lib/review-queue";
 import { composerFlap } from "../ui/composer-flap";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { section } from "../ui/section";
 import {
   color,
@@ -77,13 +78,7 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s8,
   },
-  failedText: {
-    minWidth: 0,
-    flex: 1,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.red,
-  },
+  failedText: { minWidth: 0, flex: 1 },
   /** An optimistic send: a readout, not a control, so it has no border. */
   status: {
     display: "inline-flex",
@@ -467,9 +462,9 @@ export function SessionQueue({
           />
           {item.state === "failed" && (
             <div {...stylex.props(styles.failedRow)}>
-              <span {...stylex.props(styles.failedText)} role="alert">
+              <InlineAlert appearance="plain" xstyle={styles.failedText}>
                 {item.error || "This message could not be delivered."}
-              </span>
+              </InlineAlert>
               <Button
                 variant="soft"
                 size="sm"

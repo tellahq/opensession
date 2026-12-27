@@ -26,6 +26,7 @@ import {
 } from "../lib/walkthrough-label";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { cn } from "../ui/cn";
 import { SendButton } from "../ui/send-button";
 import { toast } from "../ui/toast";
@@ -1243,9 +1244,9 @@ export function MediaLightboxGallery({
             />
           </div>
           {commentError && (
-            <div {...stylex.props(styles.commentError)} role="alert">
+            <InlineAlert appearance="plain" xstyle={styles.commentError}>
               {commentError}
-            </div>
+            </InlineAlert>
           )}
         </motion.form>
       )}
@@ -1605,8 +1606,6 @@ const styles = stylex.create({
   commentError: {
     paddingInline: space.s10,
     paddingBottom: space.s4,
-    fontSize: text.label,
-    color: color.red,
   },
   desktopFoot: {
     zIndex: layer.sticky,

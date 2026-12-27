@@ -41,6 +41,7 @@ import { anchoredCommentPosition } from "../lib/image-region-comment";
 import { errorMessage } from "../lib/error-message";
 import { randomUUID } from "../lib/random-uuid";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { cn } from "../ui/cn";
 import { duration } from "../ui/motion";
 import { Textarea } from "../ui/input";
@@ -391,9 +392,9 @@ export function BrowserAnnotationLayer({
             </Tooltip>
           </div>
           {error ? (
-            <div {...stylex.props(styles.error)} role="alert">
+            <InlineAlert appearance="plain" xstyle={styles.error}>
               {error}
-            </div>
+            </InlineAlert>
           ) : null}
         </motion.form>
       ) : null}
@@ -477,8 +478,6 @@ const styles = stylex.create({
   error: {
     paddingInline: space.s10,
     paddingBottom: space.s4,
-    fontSize: text.label,
-    color: color.red,
   },
   markActive: {
     backgroundColor: tint.blue10,

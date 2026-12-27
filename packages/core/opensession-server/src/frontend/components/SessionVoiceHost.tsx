@@ -8,6 +8,7 @@ import { getCurrentUser, useCurrentUser } from "./UserPicker";
 import { SessionVoiceOrb } from "./SessionVoiceOrb";
 import { SessionVoicePauseButton } from "./SessionVoicePauseButton";
 import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
 import { composerChipMotion } from "../ui/motion";
 import { IconCall, IconChevronRight } from "./icons";
 import {
@@ -52,7 +53,7 @@ const styles = stylex.create({
   },
   text: { minWidth: 0, flex: 1 },
   state: { fontSize: text.meta, fontWeight: weight.medium, color: color.dim },
-  error: { marginTop: space.s4, fontSize: text.meta, color: color.dim },
+  error: { marginTop: space.s4 },
   back: { marginInlineStart: `calc(-1 * ${space.s12})`, maxWidth: "100%" },
   title: {
     minWidth: 0,
@@ -123,9 +124,9 @@ export function SessionVoiceHost({
                 {SESSION_VOICE_STATUS[call.state]}
               </p>
               {call.error ? (
-                <p {...stylex.props(styles.error)} role="alert">
+                <InlineAlert appearance="plain" xstyle={styles.error}>
                   {call.error}
-                </p>
+                </InlineAlert>
               ) : null}
               <Button
                 variant="ghost"

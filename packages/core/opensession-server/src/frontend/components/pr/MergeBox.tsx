@@ -5,6 +5,7 @@ import type { PrDetails, PrReviewer } from "../../lib/types";
 import * as stylex from "@stylexjs/stylex";
 import { prScale } from "../../lib/prs.stylex";
 import { SELECTABLE } from "../../ui/dialog-styles";
+import { InlineAlert } from "../../ui/state";
 import { focusStyles } from "../../ui/focus-styles";
 import { appBodyMarker } from "../../ui/markers.stylex";
 import { sx } from "../../ui/sx";
@@ -109,9 +110,9 @@ export function MergeBox({
         {notes}
       </div>
       {error && (
-        <p role="alert" {...sx(styles.error, SELECTABLE)}>
+        <InlineAlert appearance="plain" xstyle={styles.error}>
           {error}
-        </p>
+        </InlineAlert>
       )}
       <div
         {...stylex.props(
@@ -347,14 +348,7 @@ const styles = stylex.create({
   },
   dot: { marginInline: space.s2 },
   rowLabel: { minWidth: 0, flex: 1, ...truncate },
-  error: {
-    margin: 0,
-    paddingInline: space.s16,
-    paddingBottom: space.s8,
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.red,
-  },
+  error: { paddingInline: space.s16, paddingBottom: space.s8 },
   readouts: {
     display: "grid",
     borderTopStyle: "solid",
