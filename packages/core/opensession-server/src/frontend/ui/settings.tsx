@@ -472,26 +472,53 @@ export function SettingCardSkeleton({
         }
       >
         {GHOST_ROWS.slice(0, rows).map((row) => (
-          <div
-            key={row.title}
-            {...stylex.props(styles.row, icon !== undefined && styles.rowTile)}
-          >
-            {icon !== undefined && (
-              // Inline size, like IconTile's own: the tile scale is a
-              // number a caller passes, not a step in the class scale.
-              <SkeletonBar
-                className={markTileClass(icon)}
-                style={{ width: icon, height: icon }}
-              />
-            )}
-            <SettingRowText>
-              <SkeletonBar width={row.title} />
-              <SkeletonBar width={row.description} line="supporting" />
-            </SettingRowText>
-          </div>
+          <GhostRow key={row.title} row={row} icon={icon} />
         ))}
       </SettingCardSurface>
     </Skeleton>
+  );
+}
+
+/** One row of `SettingCardSkeleton`, for a single row still arriving inside
+ *  a card that has already drawn (one integration among loaded ones). */
+export function SettingRowSkeleton({
+  icon,
+  label = "Loading",
+  ...props
+}: React.ComponentPropsWithoutRef<"div"> & {
+  /** Tile size in px, matching the `IconTile` the row carries. */
+  icon?: number;
+  label?: string;
+}) {
+  return (
+    <Skeleton label={label} {...props}>
+      <GhostRow row={GHOST_ROWS[0]!} icon={icon} />
+    </Skeleton>
+  );
+}
+
+function GhostRow({
+  row,
+  icon,
+}: {
+  row: (typeof GHOST_ROWS)[number];
+  icon: number | undefined;
+}) {
+  return (
+    <div {...stylex.props(styles.row, icon !== undefined && styles.rowTile)}>
+      {icon !== undefined && (
+        // Inline size, like IconTile's own: the tile scale is a
+        // number a caller passes, not a step in the class scale.
+        <SkeletonBar
+          className={markTileClass(icon)}
+          style={{ width: icon, height: icon }}
+        />
+      )}
+      <SettingRowText>
+        <SkeletonBar width={row.title} />
+        <SkeletonBar width={row.description} line="supporting" />
+      </SettingRowText>
+    </div>
   );
 }
 

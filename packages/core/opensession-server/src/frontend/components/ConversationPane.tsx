@@ -5,7 +5,7 @@ import { Spinner } from "../ui/spinner";
 import type { PlainThread, UnifiedSession } from "../lib/types";
 import { fetchPlainThreadById, startPlainTriageApi } from "../lib/api";
 import { useIsPhone } from "../hooks/useIsPhone";
-import { InlineAlert, LoadingState } from "../ui/state";
+import { InlineAlert, TranscriptSkeleton } from "../ui/state";
 import { Tooltip } from "../ui/tooltip";
 import { mineStatus } from "../lib/sidebar-lanes";
 import { MINE_STATUS_META } from "../lib/sidebar-types";
@@ -424,7 +424,7 @@ export function ConversationPane({
           )}
         >
           {loading && !thread ? (
-            <LoadingState>Loading ticket…</LoadingState>
+            <TranscriptSkeleton label="Loading ticket" />
           ) : error && !thread ? (
             <InlineAlert>Couldn't load this Plain thread: {error}</InlineAlert>
           ) : (
