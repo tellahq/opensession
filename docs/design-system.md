@@ -292,6 +292,12 @@ and keep the newest wording when a later ruling replaces an older one.
   the page's empty state. Settings panels get there under `SettingsAsPage`
   (plates flatten, row empties become the page's); Pull requests and Issues
   draw the same rows from `lib/pr-list-classes.ts`. (2026-12-02)
+- Every list on a `Page` draws that row, Tasks included: it starts on the
+  title's edge and ends on the header action's, with no slot held open for a
+  value the row does not have. `ListRow variant="page"` is a row that opens
+  something; a row with several controls spreads `pageRowStyles`
+  (`ui/page-row-styles.ts`). Guard: `hand-page-outdent` counts the pages that
+  still pull their rows out by hand. (2026-12-23)
 - A plan is that list too, not a board of grey cards. Roadmap's Now, Next,
   Later and Done are sections headed like Pull requests' Open and Merged
   (`prListStyles.sectionLabel`, a faint count, the section's add at the far

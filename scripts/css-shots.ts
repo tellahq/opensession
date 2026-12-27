@@ -50,6 +50,7 @@ const ROUTES: [string, string][] = [
   ["preferences", "/settings/preferences"],
   ["reviews", "/reviews"],
   ["automations", "/automations"],
+  ["docs", "/docs"],
   // A Library list drawn as page rows, with no static guard of its own.
   ["roadmap", "/roadmap"],
 ];

@@ -1,14 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
-import { cardListChild } from "../ui/card-list-styles";
 import React, { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { BASE_PATH } from "../lib/base";
 import { DEFAULT_DOC_TITLE, docTitle } from "../lib/brand";
 import type { TodoItem, WSServerMessage } from "../lib/types";
 import { Button } from "../ui/button";
-import { Card, CardList } from "../ui/card";
 import { Page } from "../ui/page";
-import { EmptyState, InlineAlert } from "../ui/state";
+import { pageRowStyles } from "../ui/page-row-styles";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { getCurrentUser } from "./UserPicker";
 import { IconListCircles, IconPlus, IconX } from "./icons";
 import { Checkbox } from "../ui/checkbox";
@@ -18,7 +17,6 @@ import { Input } from "../ui/input";
 import { clockOptions } from "../lib/time";
 import {
   color,
-  controlHeight,
   geometry,
   media,
   space,
@@ -27,14 +25,7 @@ import {
 } from "../ui/tokens.stylex";
 
 const styles = stylex.create({
-  row: {
-    display: "flex",
-    minHeight: controlHeight.touch,
-    alignItems: "center",
-    gap: space.s12,
-    paddingInline: { default: space.s16, [media.small]: space.s12 },
-    paddingBlock: space.s10,
-  },
+  list: { margin: 0, padding: 0, listStyleType: "none" },
   /** The label is the checkbox's hit area: 44px around a 16px box, pulled
    *  back by its own padding so the row lays out around the box. */
   check: {
@@ -77,14 +68,13 @@ const styles = stylex.create({
   add: { display: "flex", minWidth: 0, flex: 1 },
   addField: { minWidth: 0, flex: 1 },
   alert: { marginBottom: space.s12 },
-  loading: {
-    paddingInline: space.s16,
-    paddingBlock: space.s32,
-    textAlign: "center",
-    fontSize: text.body,
-    color: color.dim,
-  },
   completed: { marginTop: space.s20 },
+  /** The panel clips while it opens. It reaches past the column by the
+   *  checkbox's hit area, so neither that nor its focus ring is cut. */
+  completedPanel: {
+    marginInline: `calc(-1 * ${space.s14})`,
+    paddingInline: space.s14,
+  },
   count: { color: color.faint },
 });
 
@@ -144,7 +134,7 @@ function TaskRow({
 }) {
   const done = task.status === "done";
   return (
-    <li {...stylex.props(cardListChild.rule, styles.row)}>
+    <li {...stylex.props(pageRowStyles.row)}>
       {/* The label is the checkbox's hit area: 44px around a 16px box,
           pulled back by its own padding so the row lays out around the box. */}
       <label {...stylex.props(styles.check)}>
@@ -358,11 +348,14 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
       )}
 
       {tasks === null ? (
-        <Card>
-          <div {...stylex.props(styles.loading)}>Loading…</div>
-        </Card>
+        <ListSkeleton
+          variant="rows"
+          placement="page"
+          rows={4}
+          label="Loading tasks"
+        />
       ) : open.length ? (
-        <CardList as="ul">
+        <ul {...stylex.props(styles.list)}>
           {open.map((task) => (
             <TaskRow
               key={task.id}
@@ -372,7 +365,7 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
               onOpenSession={onOpenSession}
             />
           ))}
-        </CardList>
+        </ul>
       ) : (
         <EmptyState
           placement="page"
@@ -386,6 +379,7 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
       {done.length > 0 && (
         <Disclosure
           className={stylex.props(styles.completed).className}
+          panelClassName={stylex.props(styles.completedPanel).className}
           title={
             <>
               Completed{" "}
@@ -393,7 +387,7 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
             </>
           }
         >
-          <CardList as="ul">
+          <ul {...stylex.props(styles.list)}>
             {done.map((task) => (
               <TaskRow
                 key={task.id}
@@ -403,7 +397,7 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
                 onOpenSession={onOpenSession}
               />
             ))}
-          </CardList>
+          </ul>
         </Disclosure>
       )}
     </Page>

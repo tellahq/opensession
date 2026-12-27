@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { focusStyles } from "./focus-styles";
+import { pageRowStyles } from "./page-row-styles";
 import { sx, type Styles } from "./sx";
 import {
   color,
@@ -38,6 +39,7 @@ const styles = stylex.create({
   // retune: Settings sets it to body leading. Not on `listRowClass`, whose
   // link rows inherit their line, nor on `bare`, whose caller owns the look.
   buttonLine: { lineHeight: leading.normal },
+  start: { alignItems: "flex-start" },
   // A one-line row (an avatar or a glyph beside a single line of text)
   // centres its parts instead of hanging them from the top.
   center: { alignItems: "center" },
@@ -85,6 +87,9 @@ type ListRowVariant = "plain" | "card" | "step";
  * line, a glyph slot (`size-step-glyph`) and its text, that opens the step's
  * detail under it.
  *
+ * `variant="page"` is a row of a page's list (ui/page-row-styles): its text on
+ * the title's edge, an inset hairline over it, its wash running past both.
+ *
  * `align="center"` is for a one-line row, whose leading mark and trailing
  * meta centre on the line rather than hang from the top of a wrapped title.
  *
@@ -120,7 +125,7 @@ export function ListRow({
   type = "button",
   ...props
 }: React.ComponentProps<"button"> & {
-  variant?: ListRowVariant | "bare";
+  variant?: ListRowVariant | "page" | "bare";
   align?: "start" | "center";
   /** StyleX merged last in the primitive's own stylex.props call, so it wins
    *  by argument order. Never pass StyleX through `className`. */
@@ -135,8 +140,10 @@ export function ListRow({
             [
               styles.buttonLine,
               styles.row,
-              align === "center" && styles.center,
-              styles[variant],
+              variant === "page"
+                ? [pageRowStyles.row, pageRowStyles.lit]
+                : styles[variant],
+              align === "center" ? styles.center : styles.start,
               focusStyles.ringInset,
               xstyle,
             ],
