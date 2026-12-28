@@ -1,10 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import {
   color,
-  controlHeight,
   corner,
-  media,
-  motion,
   radius,
   space,
   text,
@@ -13,8 +10,8 @@ import {
 
 /**
  * The parts the Channels list pages share (activity, threads, search,
- * unreads, drafts): a group's heading row naming the conversation, and the
- * card its messages sit in.
+ * unreads, drafts): a conversation's name and meta, and the card its messages
+ * sit in. components/channels/ConversationGroup.tsx puts them together.
  */
 export const channelPage = stylex.create({
   /** The groups, one under the other. */
@@ -23,39 +20,6 @@ export const channelPage = stylex.create({
     flexDirection: "column",
     gap: space.s24,
     paddingBottom: space.s40,
-  },
-  group: { display: "flex", flexDirection: "column", gap: space.s8 },
-  /** The conversation a group is in: a list row that hugs its content.
-   *  Pass it to a `variant="bare"` ListRow with `focusStyles.ringInset`. */
-  groupHead: {
-    display: "flex",
-    width: "auto",
-    minWidth: 0,
-    alignItems: "center",
-    gap: space.s8,
-    textAlign: "left",
-    borderRadius: radius.sm,
-    ["cornerShape"]: corner.squircle,
-    paddingInline: space.s6,
-    paddingBlock: space.s4,
-    minHeight: { default: null, [media.phone]: controlHeight.touch },
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-    },
-    transitionProperty:
-      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
-  },
-  /** A heading row standing alone in its group's column. */
-  hug: { alignSelf: "flex-start" },
-  /** The heading row of the conversation that is open. */
-  groupHeadCurrent: {
-    backgroundColor: {
-      default: color.selected,
-      ":hover": { default: color.selected, [media.hover]: color.hover },
-    },
   },
   groupTitle: {
     overflow: "hidden",
@@ -96,8 +60,8 @@ export const channelState = stylex.create({
   pad8: { paddingBlock: space.s8 },
   pad24: { paddingBlock: space.s24 },
   pad48: { paddingBlock: space.s48 },
-  /** An error inside a message card, on the card's inner edge. */
-  inCard: { padding: space.s12 },
+  /** An error inside a message card, on the messages' edge. */
+  inCard: { paddingInline: space.s20, paddingBlock: space.s12 },
   /** The sidebar's empty list, as Sessions shows its own. */
   sidebarEmpty: {
     marginInline: space.s16,

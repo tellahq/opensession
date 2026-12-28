@@ -39,7 +39,7 @@ import { toast } from "../../ui/toast";
 import { IconMessage } from "../icons";
 import { ChannelComposer } from "./ChannelComposer";
 import { ChannelMessageRow } from "./ChannelMessageRow";
-import { ConversationGlyph } from "./ConversationList";
+import { ConversationGroup } from "./ConversationGroup";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -59,7 +59,7 @@ function ThreadCard({
 }: {
   thread: ThreadSummary;
   label: string;
-  conversation: Parameters<typeof ConversationGlyph>[0]["conversation"];
+  conversation: Parameters<typeof ConversationGroup>[0]["conversation"];
   onOpen: () => void;
   onReact: (message: ChannelMessage, name: string, look?: ReactionLook) => void;
   onReplied: () => void;
@@ -72,82 +72,66 @@ function ThreadCard({
   ]);
   const direct = conversation.kind === "dm" || conversation.kind === "group";
   return (
-    <section
+    <ConversationGroup
       aria-label={`Thread in ${label}`}
-      {...stylex.props(channelPage.group)}
+      conversation={conversation}
+      label={label}
+      meta={people}
+      stacked
+      onOpen={onOpen}
     >
-      {/* The conversation it is in, on the message text's left edge. */}
-      <ListRow
-        onClick={onOpen}
-        variant="bare"
-        xstyle={[channelPage.groupHead, channelPage.hug, focusStyles.ringInset]}
-      >
-        <ConversationGlyph conversation={conversation} size={20} />
-        <span {...stylex.props(styles.names)}>
-          <span {...stylex.props(channelPage.groupTitle)}>{label}</span>
-          {people && (
-            <span
-              {...stylex.props(channelPage.truncate, channelPage.groupMeta)}
-            >
-              {people}
-            </span>
-          )}
-        </span>
-      </ListRow>
-      <div {...stylex.props(channelPage.card)}>
+      <ChannelMessageRow
+        channelId={thread.channelId}
+        message={thread.parent}
+        head
+        className={ROW_IN_CARD}
+        onReact={(name, emoji) => onReact(thread.parent, name, emoji)}
+      />
+      {hidden > 0 && (
+        <ListRow
+          onClick={onOpen}
+          variant="bare"
+          xstyle={[styles.more, focusStyles.ringInset]}
+        >
+          Show {hidden} more {hidden === 1 ? "reply" : "replies"}
+        </ListRow>
+      )}
+      {thread.latest.map((reply) => (
         <ChannelMessageRow
+          key={reply.ts}
           channelId={thread.channelId}
-          message={thread.parent}
+          message={reply}
           head
           className={ROW_IN_CARD}
-          onReact={(name, emoji) => onReact(thread.parent, name, emoji)}
+          onReact={(name, emoji) => onReact(reply, name, emoji)}
         />
-        {hidden > 0 && (
-          <ListRow
-            onClick={onOpen}
-            variant="bare"
-            xstyle={[styles.more, focusStyles.ringInset]}
-          >
-            Show {hidden} more {hidden === 1 ? "reply" : "replies"}
-          </ListRow>
-        )}
-        {thread.latest.map((reply) => (
-          <ChannelMessageRow
-            key={reply.ts}
-            channelId={thread.channelId}
-            message={reply}
-            head
-            className={ROW_IN_CARD}
-            onReact={(name, emoji) => onReact(reply, name, emoji)}
-          />
-        ))}
-        <div {...stylex.props(styles.reply)}>
-          <ChannelComposer
-            compact
-            placeholder="Reply"
-            disabled={false}
-            draftOf={{ channelId: thread.channelId, thread: thread.parent.ts }}
-            broadcastLabel={direct ? undefined : `Also send to ${label}`}
-            onSend={(text, broadcast) =>
-              postMessage(thread.channelId, text, {
-                ts: thread.parent.ts,
-                broadcast,
+      ))}
+      <div {...stylex.props(styles.reply)}>
+        <ChannelComposer
+          compact
+          placeholder="Reply"
+          disabled={false}
+          draftOf={{ channelId: thread.channelId, thread: thread.parent.ts }}
+          broadcastLabel={direct ? undefined : `Also send to ${label}`}
+          onSend={(text, broadcast) =>
+            postMessage(thread.channelId, text, {
+              ts: thread.parent.ts,
+              broadcast,
+            })
+              .then(() => {
+                onReplied();
+                return true;
               })
-                .then(() => {
-                  onReplied();
-                  return true;
-                })
-                .catch((e) => {
-                  toast(errorMessage(e, "Couldn't send the reply"), {
-                    variant: "error",
-                  });
-                  return false;
-                })
-            }
-          />
-        </div>
+              .catch((e) => {
+                toast(errorMessage(e, "Couldn't send the reply"), {
+                  variant: "error",
+                });
+                return false;
+              })
+          }
+        />
       </div>
-    </section>
+    </ConversationGroup>
   );
 }
 
@@ -277,7 +261,6 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
 }
 
 const styles = stylex.create({
-  names: { display: "flex", minWidth: 0, flexDirection: "column" },
   /** Show the replies between the parent and the latest ones: a link on the
    *  message text's edge. */
   more: {

@@ -330,6 +330,11 @@ and keep the newest wording when a later ruling replaces an older one.
   (2026-12-02)
 - A list page's top bar and the list under it share one axis; the scroller
   reserves its gutter on both edges.
+- A heading over a card lines up with the card's content, not with its
+  edge. Over a card of messages it takes the message row's two columns: the
+  glyph centred over the photos, the name on the message text's edge
+  (`ConversationGroup`, `components/channels/`). Guard: none in source;
+  `/channels/threads` is in `scripts/css-shots.ts`. (2026-12-28)
 - A row that does nothing on click takes no hover wash. (2026-12-03)
 - Say a thing in one place: while the session's summary card shows a pull
   request's checks and action, the header leaves its PR action out and the
