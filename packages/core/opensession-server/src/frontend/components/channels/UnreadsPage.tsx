@@ -23,6 +23,7 @@ import {
 import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
 import { channelPage, channelState } from "../../lib/channel-page";
+import { channelScale } from "../../lib/channels.stylex";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
 import {
@@ -41,7 +42,7 @@ import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconInbox } from "../icons";
 import { ChannelMessageRow } from "./ChannelMessageRow";
-import { ConversationGlyph } from "./ConversationList";
+import { ConversationGroup } from "./ConversationGroup";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -218,89 +219,67 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                 ? slice.messages.length + slice.more
                 : conversation.unreadCount;
             return (
-              <section
+              <ConversationGroup
                 key={conversation.id}
                 data-unread={conversation.id}
                 aria-label={`Unread in ${label}`}
                 aria-current={isCurrent ? "true" : undefined}
-                {...stylex.props(channelPage.group)}
-              >
-                <div {...stylex.props(styles.headRow)}>
-                  <ListRow
-                    onClick={() => open(conversation.id)}
-                    variant="bare"
-                    xstyle={[
-                      channelPage.groupHead,
-                      isCurrent && channelPage.groupHeadCurrent,
-                      focusStyles.ringInset,
-                    ]}
-                  >
-                    <ConversationGlyph conversation={conversation} size={20} />
-                    <span {...stylex.props(channelPage.groupTitle)}>
-                      {label}
-                    </span>
-                    {!!count && (
-                      <span
-                        {...stylex.props(channelPage.groupMeta, styles.shrink0)}
-                      >
-                        {count} new
-                      </span>
-                    )}
-                  </ListRow>
-                  <span {...stylex.props(styles.spacer)} />
+                conversation={conversation}
+                label={label}
+                meta={count ? `${count} new` : undefined}
+                onOpen={() => open(conversation.id)}
+                action={
                   <Button
                     variant="ghost"
                     size="sm"
+                    xstyle={styles.shrink0}
                     onClick={() => void markOneRead(conversation.id)}
                   >
                     Mark as read
                   </Button>
-                </div>
-                <div {...stylex.props(channelPage.card)}>
-                  {!slice ? (
-                    <ListSkeleton
-                      variant="bare"
-                      lines={2}
-                      rows={2}
-                      label="Loading messages"
-                    />
-                  ) : "error" in slice ? (
-                    <InlineAlert
-                      appearance="plain"
-                      xstyle={channelState.inCard}
-                    >
-                      {slice.error}
-                    </InlineAlert>
-                  ) : (
-                    <>
-                      {slice.more > 0 && (
-                        <ListRow
-                          onClick={() => open(conversation.id)}
-                          variant="bare"
-                          xstyle={[styles.earlier, focusStyles.ringInset]}
-                        >
-                          {slice.more} earlier new{" "}
-                          {slice.more === 1 ? "message" : "messages"}
-                        </ListRow>
-                      )}
-                      {slice.messages.map((message, index) => (
-                        <ChannelMessageRow
-                          key={message.ts}
-                          channelId={conversation.id}
-                          message={message}
-                          head={
-                            index === 0 ||
-                            slice.messages[index - 1]!.userName !==
-                              message.userName
-                          }
-                          className={classString(channelPage.cardRow)}
-                          onJump={() => open(conversation.id, message.ts)}
-                        />
-                      ))}
-                    </>
-                  )}
-                </div>
-              </section>
+                }
+              >
+                {!slice ? (
+                  <ListSkeleton
+                    variant="bare"
+                    lines={2}
+                    rows={2}
+                    rowClassName={classString(styles.ghost)}
+                    label="Loading messages"
+                  />
+                ) : "error" in slice ? (
+                  <InlineAlert appearance="plain" xstyle={channelState.inCard}>
+                    {slice.error}
+                  </InlineAlert>
+                ) : (
+                  <>
+                    {slice.more > 0 && (
+                      <ListRow
+                        onClick={() => open(conversation.id)}
+                        variant="bare"
+                        xstyle={[styles.earlier, focusStyles.ringInset]}
+                      >
+                        {slice.more} earlier new{" "}
+                        {slice.more === 1 ? "message" : "messages"}
+                      </ListRow>
+                    )}
+                    {slice.messages.map((message, index) => (
+                      <ChannelMessageRow
+                        key={message.ts}
+                        channelId={conversation.id}
+                        message={message}
+                        head={
+                          index === 0 ||
+                          slice.messages[index - 1]!.userName !==
+                            message.userName
+                        }
+                        className={classString(channelPage.cardRow)}
+                        onJump={() => open(conversation.id, message.ts)}
+                      />
+                    ))}
+                  </>
+                )}
+              </ConversationGroup>
             );
           })}
         </div>
@@ -310,9 +289,9 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
 }
 
 const styles = stylex.create({
-  headRow: { display: "flex", alignItems: "center", gap: space.s8 },
   shrink0: { flexShrink: 0 },
-  spacer: { flex: "1 1 0%" },
+  /** A ghost row on the message text's edge, where the words will land. */
+  ghost: { paddingLeft: channelScale.messageText },
   /** The messages before the ones shown: opens the conversation at them. */
   earlier: {
     display: "flex",
@@ -322,7 +301,8 @@ const styles = stylex.create({
     textAlign: "left",
     borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
-    paddingInline: space.s16,
+    paddingLeft: channelScale.messageText,
+    paddingRight: space.s20,
     paddingBlock: space.s8,
     minHeight: { default: null, [media.phone]: controlHeight.touch },
     fontSize: text.label,

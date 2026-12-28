@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { channelPage } from "../../lib/channel-page";
-import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
 import { useEffect, useState } from "react";
 import { useChannelActivity } from "../../hooks/useChannelActivity";
@@ -15,12 +14,11 @@ import {
   useSlackConversations,
 } from "../../lib/slack-conversations";
 import { Dot } from "../../ui/status";
-import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { IconBell } from "../icons";
 import { ChannelMessageRow } from "./ChannelMessageRow";
-import { ConversationGlyph } from "./ConversationList";
+import { ConversationGroup } from "./ConversationGroup";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -82,46 +80,38 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
             const fresh =
               !seenBefore || Number(item.message.ts) > Number(seenBefore);
             return (
-              <section
+              <ConversationGroup
                 key={`${item.channelId}:${item.message.ts}`}
                 aria-label={`Mention in ${label}`}
-                {...stylex.props(channelPage.group)}
-              >
-                <ListRow
-                  onClick={() => open(item)}
-                  variant="bare"
-                  xstyle={[
-                    channelPage.groupHead,
-                    channelPage.hug,
-                    focusStyles.ringInset,
-                  ]}
-                >
-                  <ConversationGlyph conversation={conversation} size={20} />
-                  <span {...stylex.props(channelPage.groupTitle)}>{label}</span>
-                  <span {...stylex.props(channelPage.groupMeta)}>
+                conversation={conversation}
+                label={label}
+                meta={
+                  <>
                     {item.threadTs
                       ? "Mentioned you in a thread"
                       : "Mentioned you"}
                     {" · "}
                     {shortWhen(tsDate(item.message.ts))}
-                  </span>
+                  </>
+                }
+                mark={
                   <Dot
                     tone="accent"
                     title={fresh ? "New" : undefined}
                     xstyle={fresh ? undefined : styles.hidden}
                   />
-                </ListRow>
-                <div {...stylex.props(channelPage.card)}>
-                  <ChannelMessageRow
-                    channelId={item.channelId}
-                    message={item.message}
-                    head
-                    className={classString(channelPage.cardRow)}
-                    inThread={!!item.threadTs}
-                    onJump={() => open(item)}
-                  />
-                </div>
-              </section>
+                }
+                onOpen={() => open(item)}
+              >
+                <ChannelMessageRow
+                  channelId={item.channelId}
+                  message={item.message}
+                  head
+                  className={classString(channelPage.cardRow)}
+                  inThread={!!item.threadTs}
+                  onJump={() => open(item)}
+                />
+              </ConversationGroup>
             );
           })}
         </div>

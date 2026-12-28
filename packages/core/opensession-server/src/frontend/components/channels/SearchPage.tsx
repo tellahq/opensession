@@ -63,7 +63,7 @@ import { FileSearchResults } from "./FileSearchResults";
 import { PeopleSearchResults } from "./PeopleSearchResults";
 import { ChannelSearchResults } from "./ChannelSearchResults";
 import { UnderlineTabs } from "../../ui/tabs";
-import { ConversationGlyph } from "./ConversationList";
+import { ConversationGroup } from "./ConversationGroup";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 type Sort = "score" | "timestamp";
@@ -354,40 +354,27 @@ export function SearchPage({
               { name: first.channelName, isDirect: first.isDirect },
             );
             return (
-              <section
+              <ConversationGroup
                 key={group.channelId}
                 aria-label={label}
-                {...stylex.props(channelPage.group)}
+                conversation={conversation}
+                label={label}
+                onOpen={() =>
+                  navigate({ view: "channels", id: group.channelId })
+                }
               >
-                <ListRow
-                  onClick={() =>
-                    navigate({ view: "channels", id: group.channelId })
-                  }
-                  variant="bare"
-                  xstyle={[
-                    channelPage.groupHead,
-                    channelPage.hug,
-                    styles.headTitle,
-                    focusStyles.ringInset,
-                  ]}
-                >
-                  <ConversationGlyph conversation={conversation} size={20} />
-                  <span {...stylex.props(channelPage.truncate)}>{label}</span>
-                </ListRow>
-                <div {...stylex.props(channelPage.card)}>
-                  {group.results.map((result) => (
-                    <ChannelMessageRow
-                      key={result.message.ts}
-                      channelId={result.channelId}
-                      message={result.message}
-                      head
-                      className={classString(channelPage.cardRow)}
-                      inThread={!!result.threadTs}
-                      onJump={() => open(result)}
-                    />
-                  ))}
-                </div>
-              </section>
+                {group.results.map((result) => (
+                  <ChannelMessageRow
+                    key={result.message.ts}
+                    channelId={result.channelId}
+                    message={result.message}
+                    head
+                    className={classString(channelPage.cardRow)}
+                    inThread={!!result.threadTs}
+                    onJump={() => open(result)}
+                  />
+                ))}
+              </ConversationGroup>
             );
           })}
           {last && last.page < last.pages && (
@@ -723,10 +710,5 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     fontVariantNumeric: "tabular-nums",
     color: color.dim,
-  },
-  headTitle: {
-    fontSize: text.itemTitle,
-    fontWeight: weight.strong,
-    color: color.fg,
   },
 });

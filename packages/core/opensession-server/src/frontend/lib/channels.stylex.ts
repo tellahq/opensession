@@ -159,6 +159,9 @@ export const channelScale = stylex.defineConsts({
   /** A person's profile card, kept clear of a phone's edges. */
   /** Where a message's text starts: past the avatar gutter. */
   messageText: "64px",
+  /** From a message card's edge to its messages' photos: the card's 4px of
+   *  air and the row's own 20px. */
+  cardMessageInset: "24px",
   /** The search box before the sort control wraps under it. */
   queryBasis: "240px",
   /** A drafts row runs 12px past its list on each side, so its wash lines
